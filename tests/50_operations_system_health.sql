@@ -50,13 +50,13 @@ reset role;
 -- dept_a: 3 submitted (review queue), 1 overdue high-priority, 1 approved on time 5 days ago,
 --         1 approved 100 days ago (outside 30 days). dept_b: 1 assigned. dept_old: 1 in progress.
 insert into public.work_assignments (assignment_id, member_id, department_id, title, description, priority, status, due_date, assigned_by_member_id, updated_at) values
-  ('WA-1', 'PK-M1', 'dept_a', 'Submitted one', 'Synthetic work item.', 'normal', 'submitted', current_date + 5, 'PK-IO', now()),
-  ('WA-2', 'PK-M1', 'dept_a', 'Submitted two', 'Synthetic work item.', 'normal', 'submitted', current_date + 5, 'PK-IO', now()),
+  ('WA-1', 'PK-M1', 'dept_a', 'Submitted one', 'Synthetic work item.', 'normal', 'submitted', app.ist_today() + 5, 'PK-IO', now()),
+  ('WA-2', 'PK-M1', 'dept_a', 'Submitted two', 'Synthetic work item.', 'normal', 'submitted', app.ist_today() + 5, 'PK-IO', now()),
   ('WA-3', 'PK-M1', 'dept_a', 'Submitted three', 'Synthetic work item.', 'normal', 'submitted', null, 'PK-IO', now()),
-  ('WA-4', 'PK-M1', 'dept_a', 'Overdue urgent', 'Synthetic work item.', 'urgent', 'in_progress', current_date - 2, 'PK-IO', now()),
-  ('WA-5', 'PK-M1', 'dept_a', 'Done on time', 'Synthetic work item.', 'normal', 'approved', current_date - 2, 'PK-IO', now() - interval '5 days'),
+  ('WA-4', 'PK-M1', 'dept_a', 'Overdue urgent', 'Synthetic work item.', 'urgent', 'in_progress', app.ist_today() - 2, 'PK-IO', now()),
+  ('WA-5', 'PK-M1', 'dept_a', 'Done on time', 'Synthetic work item.', 'normal', 'approved', app.ist_today() - 2, 'PK-IO', now() - interval '5 days'),
   ('WA-6', 'PK-M1', 'dept_a', 'Done long ago', 'Synthetic work item.', 'normal', 'approved', null, 'PK-IO', now() - interval '100 days'),
-  ('WA-7', 'PK-M2', 'dept_b', 'Just assigned', 'Synthetic work item.', 'high', 'assigned', current_date, 'PK-IO', now()),
+  ('WA-7', 'PK-M2', 'dept_b', 'Just assigned', 'Synthetic work item.', 'high', 'assigned', app.ist_today(), 'PK-IO', now()),
   ('WA-8', 'PK-M1', 'dept_old', 'Old department work', 'Synthetic work item.', 'normal', 'in_progress', null, 'PK-IO', now());
 insert into public.work_submissions (assignment_id, member_id, department_id, revision_number, note, review_status, reviewed_by_member_id, reviewed_at) values
   ('WA-5', 'PK-M1', 'dept_a', 1, 'Finished.', 'approved', 'PK-IO', now() - interval '5 days'),
