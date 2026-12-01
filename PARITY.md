@@ -17,11 +17,12 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | Administration: access-template edits and appointed-access requests | AdministrationGovernance.gs | ⬜ (role_template_change_requests table exists; D1 semantics) |
 | Administration: volunteering programme launch | AdministrationGovernance.gs | ✅ migration 0800 |
 | Executive Council: Trustee sign-off on major decisions | ExecutiveCouncil.gs (apiExecutiveTrusteeSignoffDecision) | ✅ migration 0700 (`api.trustee_decide_decision`) |
-| Integrated Operations, System Health | IntegratedOperations.gs, SystemHealth.gs | ⬜ (read views) |
+| Integrated Operations snapshot (30/90/365/all-time, per-department counts, signals) | IntegratedOperations.gs | ✅ migration 0900, Operations screen |
+| System Health identity & access report | SystemHealth.gs | ✅ migration 0900, Council screen (checks re-mapped, see change log) |
 | Member Registry Sheet sync | MemberRegistry.gs | ⬜ |
 | Frontend: sign-in, access states, shell, Home, Profile, Inbox | Index/Client/Styles.html | ✅ slice 1 (`web/`), UI checks pass |
-| Frontend: My Work, Onboarding, Volunteering (ledger + review queue), Department Management, Members (HR/Admin), Council | Client.html renderers | ✅ slice 2 (`web/`), UI checks pass at 1440px and 390px |
-| Frontend: Campaigns, Integrated Operations, System Health, volunteering submission, HR onboarding review, organisation set-up | Client.html renderers | ⬜ waiting for the back-end ports above |
+| Frontend: My Work, Onboarding, Volunteering (incl. submission + HR panel), Department Management, Members (HR/Admin), Administration, Operations, Council (incl. System Health) | Client.html renderers | ✅ slices 2–4 (`web/`), UI checks pass at 1440px and 390px |
+| Frontend: Campaigns, HR onboarding review, access-template edits | Client.html renderers | ⬜ waiting for the back-end ports above |
 
 ## Change log from the old build (record each change reported from the ChatGPT track)
 | Date | Change in old build | Mirrored here? |
@@ -34,3 +35,4 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | 2026-12-02 | Ported structure + onboarding publishing + Trustee decision sign-off. Differences: permission = `hr.members.manage` (old check is in Administration.gs, not supplied); no 400-member/450-write reopen ceiling; Trustee may also decline (as for appointments, DATA-005) | ✅ migration 0700 · *confirm the permission with the ChatGPT track* |
 | 2026-12-02 | Website fix (new build only): Inbox no longer re-fetches notifications in a loop | ✅ |
 | 2026-12-02 | Ported Volunteering.gs (rule version PK-VOLUNTEERING-2025-v1). Differences: rule catalogue stored as data and each department's schedule can be set explicitly (DATA-007), with the old ID mapping as default; daily counts and one-time module keys derived from entries (a rejection frees them); department-route review requires a department-scoped manager role (SEC-001) rather than department membership; reviewers see member IDs, not names | ✅ migration 0800 · *tell the ChatGPT track about the schedule setting* |
+| 2026-12-02 | Ported IntegratedOperations.gs and SystemHealth.gs. Differences: Operations counts every assignment (no 500-record cap); completion time = approving review. System Health keeps the report shape and severities, but the old memberAccess/uidMappings comparisons are re-mapped to this schema's equivalents (Google account email, base role, appointed roles, departments, expired invitations); several old failures are impossible here by constraint | ✅ migration 0900 |

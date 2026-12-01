@@ -6,6 +6,7 @@ import { formatDateTime, ROLE_LABELS, TIER_LABELS } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { SystemHealthCheck } from '../components/SystemHealth';
 
 type Policy = {
   version: number; appointment_approvals_required: number; council_appointment_approvals_required: number;
@@ -70,6 +71,7 @@ export function CouncilPage() {
       <PolicySection d={d} me={me} voter={voter} nameOf={nameOf} action={action} />
       <AppointmentsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
       <ResolutionsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
+      <SystemHealthCheck />
     </div>
   );
 }

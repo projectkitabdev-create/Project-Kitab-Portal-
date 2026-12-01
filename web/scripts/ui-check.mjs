@@ -44,7 +44,7 @@ const PROFILE = {
         'volunteer.hours.read.self', 'hr.members.read', 'hr.members.manage', 'hr.tiers.manage', 'hr.onboarding.read', 'hr.audit.read',
         'admin.members.read', 'admin.members.manage', 'work.read.all', 'work.assign.all', 'work.review.all',
         'volunteer.hours.review.managers', 'volunteer.hours.review.executive', 'volunteer.hours.submit.self',
-        'hr.volunteering.read', 'hr.volunteering.manage'].map((code) => ({ code, departmentId: null }))
+        'hr.volunteering.read', 'hr.volunteering.manage', 'operations.read.all', 'operations.analytics.read'].map((code) => ({ code, departmentId: null }))
   ],
   unreadNotifications: 2
 };
@@ -109,6 +109,16 @@ const TABLES = {
   role_definitions: [{ role_code: 'department_manager', name: 'Department Manager', scope_kind: 'department' }, { role_code: 'hr_admin', name: 'Human Resources', scope_kind: 'organisation' }]
 };
 const RPCS = {
+  integrated_operations_snapshot: { ok: true, windowDays: 30, serverTime: new Date(NOW).toISOString(),
+    dataNote: 'This snapshot includes every work assignment. Member identities, private task descriptions and HR records are not exposed here.',
+    summary: { activeItems: 6, awaitingReview: 3, overdue: 1, highPriority: 2, completedInWindow: 1, onTimeCompleted: 1, totalTracked: 7, deliveryRate: 14, departmentsWithWork: 2, unassignedDepartment: 1 },
+    departments: [
+      { id: 'content_writing', name: 'Content Writing', divisionName: 'Multimedia', activeItems: 4, assigned: 0, inProgress: 1, awaitingReview: 3, changesRequested: 0, overdue: 1, highPriority: 1, completedInWindow: 1, onTimeCompleted: 1, totalTracked: 5, deliveryRate: 20 },
+      { id: 'pr', name: 'PR and Outreach', divisionName: 'Outreach', activeItems: 1, assigned: 1, inProgress: 0, awaitingReview: 0, changesRequested: 0, overdue: 0, highPriority: 1, completedInWindow: 0, onTimeCompleted: 0, totalTracked: 1, deliveryRate: 0 }],
+    signals: [
+      { severity: 'attention', title: 'Overdue work needs attention', description: '1 open work item(s) are past their recorded deadline. Review department capacity and dependencies.' },
+      { severity: 'attention', title: 'Submission review queue', description: 'Content Writing has 3 submissions waiting for review.' },
+      { severity: 'info', title: 'Workload concentration', description: 'Content Writing currently holds 67% of tracked open work. Check whether cross-department support is appropriate.' }] },
   my_volunteering_departments: [{ department_id: 'content_writing', name: 'Content Writing', rule_group: 'content_writing' }, { department_id: 'pr', name: 'PR and Outreach', rule_group: null }],
   department_roster: [
     { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true },
@@ -186,6 +196,7 @@ const scenarios = [
   { name: 'members', path: '/members', session: true },
   { name: 'council', path: '/council', session: true },
   { name: 'administration', path: '/administration', session: true },
+  { name: 'operations', path: '/operations', session: true },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];
 const viewports = [{ w: 1440, h: 900 }, { w: 390, h: 844 }];

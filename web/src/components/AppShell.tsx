@@ -7,6 +7,7 @@ import { useManagedDepartments } from '../pages/Management';
 import { useCanSeeMembers } from '../pages/Members';
 import { useCanSeeCouncil } from '../pages/Council';
 import { useCanSeeAdministration } from '../pages/Administration';
+import { useCanSeeOperations } from '../pages/Operations';
 
 type NavItem = { to: string; label: string; badge?: number; show: boolean };
 
@@ -22,6 +23,7 @@ export function useNavItems(): NavItem[] {
   const members = useCanSeeMembers();
   const council = useCanSeeCouncil();
   const administration = useCanSeeAdministration();
+  const operations = useCanSeeOperations();
   return [
     { to: '/', label: 'Home', show: true },
     { to: '/inbox', label: 'Inbox', badge: profile.unreadNotifications, show: true },
@@ -31,6 +33,7 @@ export function useNavItems(): NavItem[] {
     { to: '/management', label: 'Department management', show: can('work.read.all') || can('work.assign.all') || managed.length > 0 },
     { to: '/members', label: 'Members', show: members },
     { to: '/administration', label: 'Administration', show: administration },
+    { to: '/operations', label: 'Operations', show: operations },
     { to: '/council', label: 'Council', show: council },
     { to: '/profile', label: 'My profile', show: true }
   ];
