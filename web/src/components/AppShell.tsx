@@ -2,6 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
+import { useIsVolunteeringReviewer } from '../pages/Volunteering';
+import { useManagedDepartments } from '../pages/Management';
+import { useCanSeeMembers } from '../pages/Members';
+import { useCanSeeCouncil } from '../pages/Council';
 
 type NavItem = { to: string; label: string; badge?: number; show: boolean };
 
@@ -9,11 +13,22 @@ type NavItem = { to: string; label: string; badge?: number; show: boolean };
  * Navigation lists ONLY screens that exist and that the member may use.
  * Visibility is a convenience; the database enforces every permission.
  */
-function useNavItems(): NavItem[] {
+export function useNavItems(): NavItem[] {
   const profile = useProfile();
+  const { can } = useSession();
+  const reviewer = useIsVolunteeringReviewer();
+  const managed = useManagedDepartments();
+  const members = useCanSeeMembers();
+  const council = useCanSeeCouncil();
   return [
     { to: '/', label: 'Home', show: true },
     { to: '/inbox', label: 'Inbox', badge: profile.unreadNotifications, show: true },
+    { to: '/work', label: 'My work', show: can('work.read.self') },
+    { to: '/onboarding', label: 'Onboarding', show: can('onboarding.read.self') },
+    { to: '/volunteering', label: 'Volunteering', show: can('volunteer.hours.read.self') || reviewer },
+    { to: '/management', label: 'Department management', show: can('work.read.all') || can('work.assign.all') || managed.length > 0 },
+    { to: '/members', label: 'Members', show: members },
+    { to: '/council', label: 'Council', show: council },
     { to: '/profile', label: 'My profile', show: true }
   ];
 }

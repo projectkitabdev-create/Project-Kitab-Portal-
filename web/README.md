@@ -1,10 +1,16 @@
 # Project Kitab Member Portal — website (`web/`)
 
-React + Vite single-page app, hosted free on Cloudflare Pages, talking directly to Supabase.
+React + Vite single-page app, hosted free on Cloudflare Workers Static Assets, talking directly to Supabase.
 All permissions are enforced by the database (RLS + `api.*` functions); the website only hides
 what a member can't use.
 
-## Slice 1 (this version)
+## Slice 2: workspace screens
+My work (start, submit, reviewer notes) · Onboarding checklist · Volunteering (ledger, entries, review queue) ·
+Department management (roster, assign, review, cancel) · Members (invite, departments, status, tier, audit) ·
+Council (governance policy, appointments and revocations with Trustee sign-off, resolutions and votes).
+Each screen and route appears only for members whose capabilities allow it; the database still enforces everything.
+
+## Slice 1
 - Google sign-in (Supabase Auth, PKCE).
 - Automatic invitation linking on first sign-in (`api.claim_invitation`), including founding Council invitations.
 - "Access not available" screen for Google accounts that are not members.
@@ -34,21 +40,18 @@ Open http://localhost:5173.
 - `npm run check:ui`: builds against a FAKE backend and checks every screen at 1440px and 390px for
   contrast (WCAG AA), text ≥ 12px, 44px touch targets, no horizontal overflow, skip link first in Tab order,
   and no JavaScript errors. Screenshots go to `web/ui-check-output/`. One-time setup:
-  `npm i -D playwright` then `npx playwright install chromium`.
+  `npm i --no-save playwright` then `npx playwright install chromium`.
 
-## Deploy (Cloudflare Pages, free)
-Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git → this repository, then:
-
-| Setting | Value |
-|---|---|
-| Production branch | `main` |
-| Root directory | `web` |
-| Build command | `npm run build` |
-| Build output directory | `dist` |
-| Environment variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `NODE_VERSION` = `22` |
-
-`public/_redirects` makes deep links work; `public/_headers` adds basic security headers.
+## Deploy (Cloudflare Workers Static Assets, free)
+The live draft is https://kitab-portal.projectkitabdev.workers.dev. From the repository root, with the `cf` CLI signed in
+(`cf auth login`) and `web/.env.production.local` holding the two public Supabase values (same format as `.env.example`):
+```powershell
+npm run deploy
+```
+That builds `web/` and runs `cf deploy web/dist`. `cloudflare.config.ts` (repo root) names the Worker and turns on
+single-page-app routing so deep links like `/council` work; `public/_headers` adds the security headers (including a
+Content-Security-Policy that only allows this site and `*.supabase.co`). Roll back with `cf workers versions list kitab-portal`.
 
 After the first deploy, in Supabase → Authentication → URL Configuration:
-- **Site URL**: your `https://<name>.pages.dev` address
-- **Redirect URLs**: add `https://<name>.pages.dev/**` and `http://localhost:5173/**`
+- **Site URL**: `https://kitab-portal.projectkitabdev.workers.dev`
+- **Redirect URLs**: add `https://kitab-portal.projectkitabdev.workers.dev/**` and `http://localhost:5173/**`

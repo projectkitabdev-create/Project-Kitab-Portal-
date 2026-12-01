@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { SessionProvider, useSession } from './lib/session';
 import { AppShell } from './components/AppShell';
@@ -6,6 +7,13 @@ import { ConfigMissingScreen, ErrorScreen, NotMemberScreen, SignInScreen } from 
 import { HomePage } from './pages/Home';
 import { InboxPage } from './pages/Inbox';
 import { ProfilePage } from './pages/Profile';
+import { WorkPage } from './pages/Work';
+import { OnboardingPage } from './pages/Onboarding';
+import { VolunteeringPage } from './pages/Volunteering';
+import { ManagementPage } from './pages/Management';
+import { MembersPage } from './pages/Members';
+import { CouncilPage } from './pages/Council';
+import { useNavItems } from './components/AppShell';
 
 function NotFoundPage() {
   return (
@@ -14,6 +22,25 @@ function NotFoundPage() {
       <p>That page doesn’t exist, or it hasn’t been rebuilt yet.</p>
       <Link className="btn btn-primary" to="/">Go to Home</Link>
     </div>
+  );
+}
+
+const PAGES: Record<string, ComponentType> = {
+  '/work': WorkPage, '/onboarding': OnboardingPage, '/volunteering': VolunteeringPage,
+  '/management': ManagementPage, '/members': MembersPage, '/council': CouncilPage
+};
+
+/** Routes only for screens this member may use (same rule as the menu); others fall to "not found". */
+function WorkspaceRoutes() {
+  const allowed = useNavItems().filter((i) => i.show && PAGES[i.to]);
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/inbox" element={<InboxPage />} />
+      <Route path="/profile" element={<ProfilePage />} />
+      {allowed.map((i) => { const Page = PAGES[i.to]; return <Route key={i.to} path={i.to} element={<Page />} />; })}
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   );
 }
 
@@ -28,12 +55,7 @@ function Gate() {
     case 'ready':
       return (
         <AppShell>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/inbox" element={<InboxPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+          <WorkspaceRoutes />
         </AppShell>
       );
   }

@@ -17,7 +17,8 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | Integrated Operations, System Health | IntegratedOperations.gs, SystemHealth.gs | ⬜ (read views) |
 | Member Registry Sheet sync | MemberRegistry.gs | ⬜ |
 | Frontend: sign-in, access states, shell, Home, Profile, Inbox | Index/Client/Styles.html | ✅ slice 1 (`web/`), UI checks pass |
-| Frontend: Onboarding, My Work, Dept Mgmt, HR, Admin, Volunteering, Campaigns, IO, Council | Client.html renderers | ⬜ |
+| Frontend: My Work, Onboarding, Volunteering (ledger + review queue), Department Management, Members (HR/Admin), Council | Client.html renderers | ✅ slice 2 (`web/`), UI checks pass at 1440px and 390px |
+| Frontend: Campaigns, Integrated Operations, System Health, volunteering submission, HR onboarding review, organisation set-up | Client.html renderers | ⬜ waiting for the back-end ports above |
 
 ## Change log from the old build (record each change reported from the ChatGPT track)
 | Date | Change in old build | Mirrored here? |
@@ -25,3 +26,4 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | 2026-12-01 | Baseline = source snapshot 2026-12-01 | — |
 | 2026-12-01 | (New build only) Founding Council bootstrap; Council covers HR during development | Equivalent of ExecutiveCouncilBootstrap.gs ✅ |
 | 2026-12-01 | (New build only) D8(b) small-Council rule: 1 approval for Council appointments while Council < 3 | ✅ migration 0600 · *Tell ChatGPT track if the old build should match* |
+| 2026-12-01 | Owner confirmed decisions D1–D7 (README §5) as drafted | ✅ already implemented |

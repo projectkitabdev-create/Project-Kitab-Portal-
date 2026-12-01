@@ -1,9 +1,8 @@
 # Project Kitab IT AM Portal: Postgres / Supabase draft
 
-**Status:** DRAFT for review. Nothing here has been deployed or connected to any live system.
-It was executed against a throwaway local PostgreSQL 16 database with **synthetic data only**:
-all 6 migrations and the seed apply cleanly, and **103/103 permission and workflow checks pass**
-(`tests/run_local.sh`).
+**Status:** DRAFT. Not live and no real members: a **synthetic-data** draft runs on a free Supabase project
+(Mumbai) with the website on Cloudflare. All 6 migrations and the seed apply cleanly, and
+**103/103 permission and workflow checks pass** (`tests/run_local.sh`; `npm test` on Windows; GitHub Actions on every push).
 
 ## 1. What's in this folder
 
@@ -21,7 +20,10 @@ all 6 migrations and the seed apply cleanly, and **103/103 permission and workfl
 | `tests/10_rls_and_workflows.sql` | 73 checks across 10 synthetic accounts |
 | `tests/20_founding_bootstrap.sql` | 30 checks for the founding bootstrap (each test file runs in its own fresh database) |
 | `tests/run_local.sh` | Builds a throwaway database, applies everything, and runs the checks |
-| `web/` | The website (React + Vite, Cloudflare Pages). See `web/README.md` |
+| `tests/run_windows.sh` | `npm test` on Windows: runs `tests/run_local.sh` against the local PostgreSQL 17 |
+| `.github/workflows/test.yml` | Runs the whole suite on GitHub Actions (PostgreSQL 17) on every push and pull request |
+| `web/` | The website (React + Vite), hosted on Cloudflare Workers Static Assets. See `web/README.md` |
+| `cloudflare.config.ts` | Cloudflare settings for `cf deploy` (Worker `kitab-portal`, single-page-app routing) |
 
 ## 2. Security model in one paragraph
 
@@ -79,9 +81,9 @@ cannot be called directly by users. The tests confirm all of this.
 | PERF-001/002: quota and per-call bootstrap | No per-read quota; permission checks are local SQL, with no network round trips |
 | SEC-008: undocumented capability aliases | Only catalogued capabilities exist (foreign key) |
 
-## 5. Decisions for you to confirm
+## 5. Decisions (D1–D7 confirmed by the owner on 2026-12-01; D8 decided the same day)
 
-| # | Decision | Draft choice |
+| # | Decision | Confirmed choice |
 |---|---|---|
 | **D1** | Capabilities come **only** from role templates; there are no per-member custom capability lists. Changing a template affects everyone holding that role. | Chosen for consistency. The migration script must **report any live member whose `capabilityCodes` differ from their template** before cut-over. |
 | **D2** | At migration, each department leader's current `departmentIds` become their role scope rows. | This preserves today's authority exactly; only *future* HR membership edits stop widening it. |
@@ -104,19 +106,22 @@ cannot be called directly by users. The tests confirm all of this.
 
 ## 7. Running it
 
-**Locally (no account needed):** with PostgreSQL 15+ available:
+**Locally (no account needed):** on Windows, `npm test` (uses the PostgreSQL 17 installed by winget). Elsewhere, with PostgreSQL 15+:
 ```bash
 PGHOST=/path/to/socket PGPORT=5432 PGUSER=postgres tests/run_local.sh
 ```
 
-**On Supabase (when you're ready):** use a new free project in the Mumbai region and install the Supabase CLI (free). Then:
+**On Supabase:** the draft project is **Project Kitab Organisational Portal (Mumbai)**, ref `bmwvojumtvfrasimzfnc`,
+region `ap-south-1`, free plan; all 6 migrations and the seed are applied. The Supabase CLI is a pinned dev
+dependency (`npm install` once; pinned to 3.4.0 because Windows Smart App Control blocked a brand-new release).
+On Windows PowerShell use `npx.cmd` if scripts are blocked.
 ```bash
-supabase link --project-ref <your-project-ref>
+npx supabase link --project-ref bmwvojumtvfrasimzfnc
 ```
 ```bash
-supabase db push
+npx supabase db push --remote
 ```
-After that, run `seed.sql` once in the SQL editor. Enable **only** the Google auth provider, and add `api` to *Settings → API → Exposed schemas*. Do **not** run the files in `tests/` on Supabase.
+For a brand-new project, also run `npx supabase db query --remote -f supabase/seed.sql` once. Enable **only** the Google auth provider, and add `api` to *Settings → API → Exposed schemas*. Do **not** run the files in `tests/` on Supabase.
 
 **From the website (supabase-js):**
 ```js

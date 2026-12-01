@@ -176,3 +176,61 @@ details[open] > summary::before { content: '▾'; }
 .inbox-item .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
 
 .site-footer { color: var(--ink-subtle); font-size: var(--fs-14); text-align: center; padding: var(--sp-5) var(--sp-4); border-top: 1px solid var(--line); }
+
+/* Workspace screens: forms, items, tables, statuses ====================== */
+.form { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); max-width: 720px; }
+.form-row { display: grid; gap: var(--sp-3); }
+@media (min-width: 700px) { .form-row { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } }
+.form > .btn, .form > button { justify-self: start; }
+.field { display: grid; gap: var(--sp-1); }
+.field-label { font-weight: 600; font-size: var(--fs-14); color: var(--ink); }
+.field-hint { font-size: var(--fs-14); color: var(--ink-muted); }
+input[type=text], input[type=email], input[type=url], input[type=number], input[type=date], select, textarea {
+  font: inherit; color: var(--ink); background: var(--surface-sunken); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md); padding: var(--sp-2) var(--sp-3); min-height: var(--target); width: 100%;
+}
+textarea { resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(--brand-teal); margin: 0; }
+.check-row { display: flex; align-items: flex-start; gap: var(--sp-3); min-height: var(--target); padding: var(--sp-2) 0; cursor: pointer; }
+.checkbox-group { border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--sp-2) var(--sp-4); margin: 0; }
+.checkbox-group legend { padding: 0 var(--sp-1); }
+
+.btn-danger { background: transparent; color: var(--danger); border-color: var(--danger-line); }
+.btn-danger:hover { background: var(--danger-surface); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.notice-ok { background: var(--info-surface); color: var(--ink); border: 1px solid var(--success); }
+
+.item-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.item-list > .card + .card { margin-top: 0; }
+.item { display: grid; gap: var(--sp-2); }
+.item-list > .item:not(.card) { border-top: 1px solid var(--line); padding-top: var(--sp-4); }
+.item-list > .item:not(.card):first-child { border-top: 0; padding-top: 0; }
+.item p { margin: 0; }
+.item-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.item-head h2, .item-head h3 { margin: 0; margin-right: auto; }
+.quote { border-left: 3px solid var(--brand-teal); background: var(--surface-raised); padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-sm); }
+.plain-list { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-2); }
+.highlight { border-color: var(--brand-gold); }
+
+.status-pill {
+  display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--sp-2); border-radius: 12px;
+  font-size: var(--fs-12); font-weight: 700; border: 1px solid var(--line-strong); color: var(--ink-muted); white-space: nowrap;
+}
+.status-pill.tone-good { color: var(--success); border-color: var(--success); }
+.status-pill.tone-warn { color: var(--warning); border-color: var(--warning); }
+.status-pill.tone-bad { color: var(--danger); border-color: var(--danger-line); }
+
+.table-wrap { overflow-x: auto; }
+.table-wrap:focus-visible { box-shadow: var(--focus-ring); }
+.data-table { width: 100%; border-collapse: collapse; font-size: var(--fs-14); }
+.data-table th, .data-table td { text-align: left; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); vertical-align: top; }
+.data-table th { color: var(--ink-muted); font-weight: 600; }
+.data-table .btn-text { min-height: var(--target); }
+
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
+.progress { width: 100%; height: 12px; accent-color: var(--brand-teal); margin: var(--sp-2) 0 var(--sp-3); }
+/* Let wide tables scroll inside their card instead of stretching the page column on phones. */
+.shell > div, .main, .page, .card, .table-wrap { min-width: 0; }
+.table-wrap { position: relative; } /* keeps screen-reader-only text inside the scroll area */
+.data-table td { min-width: 9ch; }

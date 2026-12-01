@@ -1,0 +1,217 @@
+import { useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { useProfile, useSession } from '../lib/session';
+import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
+import { formatDateTime, ROLE_LABELS, TIER_LABELS } from '../lib/labels';
+import { departmentName, useDepartments, type Department } from '../lib/useDepartments';
+import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
+import { ErrorState, SkeletonList } from '../components/States';
+
+type Member = { member_id: string; display_name: string; email_lower: string; member_type: string; status: string; tier: string | null; primary_department_id: string | null };
+type Invite = { invitation_id: string; email_lower: string; display_name: string; tier: string | null; department_ids: string[]; status: string; expires_at: string; is_founding: boolean };
+type Audit = { created_at: string; module: string; event_type: string; actor_member_id: string | null; target_member_id: string | null; reason: string | null };
+
+const TIERS = ['tier_1', 'tier_2', 'tier_3'];
+
+/** HR and Administration share this screen; the Council also covers HR during development. */
+export function useCanSeeMembers(): boolean {
+  const { can } = useSession();
+  return can('hr.members.read') || can('admin.members.read');
+}
+
+export function MembersPage() {
+  const profile = useProfile();
+  const { can } = useSession();
+  const { byId } = useDepartments();
+  const isCouncilReader = profile.roles.some((r) => ['executive_council', 'managing_trustee'].includes(r.roleCode)) && can('admin.members.read');
+  const canAudit = can('hr.audit.read') || isCouncilReader;
+  const { data, error, loading, reload } = useLoad(async () => {
+    const [members, memberDepts, roles, invites, runs, audit] = await Promise.all([
+      rows<Member>(supabase.from('members').select('member_id, display_name, email_lower, member_type, status, tier, primary_department_id').order('display_name')),
+      rows<{ member_id: string; department_id: string }>(supabase.from('member_departments').select('member_id, department_id')),
+      rows<{ member_id: string; role_code: string; department_id: string | null }>(supabase.from('role_assignments').select('member_id, role_code, department_id').is('revoked_at', null)),
+      rows<Invite>(supabase.from('member_invitations').select('invitation_id, email_lower, display_name, tier, department_ids, status, expires_at, is_founding').order('created_at', { ascending: false }).range(0, 99)),
+      can('hr.onboarding.read') ? rows<{ member_id: string; status: string }>(supabase.from('onboarding_runs').select('member_id, status')) : Promise.resolve([]),
+      canAudit ? rows<Audit>(supabase.from('audit_log').select('created_at, module, event_type, actor_member_id, target_member_id, reason').order('created_at', { ascending: false }).range(0, 49)) : Promise.resolve([])
+    ]);
+    return { members, memberDepts, roles, invites, runs, audit };
+  }, [canAudit]);
+  const action = useAction(reload);
+  const [editing, setEditing] = useState('');
+
+  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (loading && !data) return <div className="page"><SkeletonList label="Loading members" /></div>;
+  const d = data!;
+  const deptsOf = (id: string) => d.memberDepts.filter((x) => x.member_id === id).map((x) => x.department_id);
+  const nameOf = (id: string | null) => (id && d.members.find((m) => m.member_id === id)?.display_name) || id || '—';
+  const activeDepts = Object.values(byId).filter((x) => x.status === 'active');
+  const canManage = can('hr.members.manage');
+  const canTier = can('hr.tiers.manage');
+  const editMember = d.members.find((m) => m.member_id === editing);
+
+  return (
+    <div className="page">
+      <PageHeader eyebrow="Members" title="Member registry" lead="Invite members and keep their departments, status and tier up to date. Every change needs a reason and is audited." />
+      <Notice notice={action.notice} />
+      {editMember && (
+        <EditMember key={editMember.member_id} m={editMember} depts={deptsOf(editMember.member_id)} activeDepts={activeDepts}
+          canManage={canManage} canTier={canTier} action={action} onClose={() => setEditing('')} />
+      )}
+      {canManage && <InviteForm activeDepts={activeDepts} action={action} />}
+
+      <section className="card" aria-labelledby="registry-heading">
+        <h2 id="registry-heading">Members ({d.members.length})</h2>
+        <DataTable caption="Members" headers={['Name', 'Status', 'Type / tier', 'Departments', 'Roles', 'Onboarding', '']} empty="No members yet."
+          rows={d.members.map((m) => [
+            <><strong>{m.display_name}</strong><br /><span className="muted">{m.email_lower}</span></>,
+            <Status value={m.status} />,
+            m.member_type === 'appointed_role' ? 'Appointed role' : (m.tier ? TIER_LABELS[m.tier] ?? m.tier : 'Regular member'),
+            deptsOf(m.member_id).map((x) => departmentName(byId, x)).join(', ') || '—',
+            d.roles.filter((r) => r.member_id === m.member_id).map((r) => (ROLE_LABELS[r.role_code] ?? r.role_code) + (r.department_id ? ` (${departmentName(byId, r.department_id)})` : '')).join(', ') || '—',
+            humanize(d.runs.find((r) => r.member_id === m.member_id)?.status),
+            (canManage || canTier) && m.member_id !== profile.member.memberId && m.status !== 'invited'
+              ? <button type="button" className="btn btn-text" onClick={() => setEditing(m.member_id)}>Edit<span className="visually-hidden">: {m.display_name}</span></button> : ''
+          ])} />
+      </section>
+
+      <section className="card" aria-labelledby="invites-heading">
+        <h2 id="invites-heading">Invitations</h2>
+        <DataTable caption="Invitations" headers={['Name', 'Email', 'Tier', 'Departments', 'Status', 'Expires']} empty="No invitations."
+          rows={d.invites.map((i) => [i.display_name + (i.is_founding ? ' (founding Council)' : ''), i.email_lower, i.tier ? TIER_LABELS[i.tier] ?? i.tier : '—',
+            i.department_ids.map((x) => departmentName(byId, x)).join(', ') || '—', <Status value={i.status} />, formatDate(i.expires_at)])} />
+      </section>
+
+      {canAudit && (
+        <section className="card" aria-labelledby="audit-heading">
+          <h2 id="audit-heading">Recent audit trail</h2>
+          <DataTable caption="Audit trail" headers={['When', 'Module', 'Event', 'By', 'Member', 'Reason']} empty="No audit entries."
+            rows={d.audit.map((a) => [formatDateTime(a.created_at), humanize(a.module), a.event_type, nameOf(a.actor_member_id), nameOf(a.target_member_id), a.reason ?? ''])} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+function DeptPicker({ activeDepts, value, onChange }: { activeDepts: Department[]; value: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <fieldset className="checkbox-group">
+      <legend className="field-label">Departments</legend>
+      {activeDepts.map((d) => (
+        <label key={d.department_id} className="check-row">
+          <input type="checkbox" checked={value.includes(d.department_id)}
+            onChange={(e) => onChange(e.target.checked ? [...value, d.department_id] : value.filter((x) => x !== d.department_id))} />
+          <span>{d.name}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function InviteForm({ activeDepts, action }: { activeDepts: Department[]; action: ReturnType<typeof useAction> }) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [tier, setTier] = useState('tier_1');
+  const [depts, setDepts] = useState<string[]>([]);
+  const [primary, setPrimary] = useState('');
+  const [reason, setReason] = useState('');
+  const primaryValue = depts.includes(primary) ? primary : depts[0] ?? '';
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const ok = await action.run(() => rpc('admin_create_invitation', { p_display_name: name, p_email: email, p_tier: tier,
+      p_department_ids: depts, p_primary_department_id: primaryValue, p_reason: reason }),
+      'Invitation created. They can now sign in with that Google account.');
+    if (ok) { setName(''); setEmail(''); setDepts([]); setReason(''); }
+  }
+  return (
+    <section className="card" aria-labelledby="invite-heading">
+      <details>
+        <summary id="invite-heading">Invite a member</summary>
+        {activeDepts.length === 0 ? <p className="muted">Create a department first.</p> : (
+          <form className="form" onSubmit={(e) => void submit(e)}>
+            <div className="form-row">
+              <Field label="Full name"><input type="text" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={100} required /></Field>
+              <Field label="Google email"><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={180} required /></Field>
+            </div>
+            <Field label="Tier">
+              <select value={tier} onChange={(e) => setTier(e.target.value)}>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABELS[t]}</option>)}</select>
+            </Field>
+            <DeptPicker activeDepts={activeDepts} value={depts} onChange={setDepts} />
+            {depts.length > 1 && (
+              <Field label="Primary department">
+                <select value={primaryValue} onChange={(e) => setPrimary(e.target.value)}>
+                  {depts.map((x) => <option key={x} value={x}>{activeDepts.find((d) => d.department_id === x)?.name ?? x}</option>)}
+                </select>
+              </Field>
+            )}
+            <Field label="Reason" hint="10+ characters. Recorded in the audit trail.">
+              <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} minLength={10} maxLength={1000} required />
+            </Field>
+            <button type="submit" className="btn btn-primary" disabled={action.busy || depts.length === 0}>Create invitation</button>
+          </form>
+        )}
+      </details>
+    </section>
+  );
+}
+
+function EditMember({ m, depts, activeDepts, canManage, canTier, action, onClose }: {
+  m: Member; depts: string[]; activeDepts: Department[]; canManage: boolean; canTier: boolean;
+  action: ReturnType<typeof useAction>; onClose: () => void;
+}) {
+  const [nextDepts, setNextDepts] = useState(depts);
+  const [primary, setPrimary] = useState(m.primary_department_id ?? '');
+  const [status, setStatus] = useState(m.status);
+  const [tier, setTier] = useState(m.tier ?? 'tier_1');
+  const [reason, setReason] = useState('');
+  const regular = m.member_type === 'regular_member';
+  const primaryValue = nextDepts.includes(primary) ? primary : nextDepts[0] ?? '';
+  const save = (fn: string, params: Record<string, unknown>, text: string) =>
+    void action.run(() => rpc(fn, { p_member_id: m.member_id, p_reason: reason, ...params }), text);
+
+  return (
+    <section className="card highlight" aria-labelledby="edit-heading">
+      <div className="item-head"><h2 id="edit-heading">Edit {m.display_name}</h2>
+        <button type="button" className="btn btn-text" onClick={onClose}>Close</button></div>
+      <Field label="Reason for the change" hint="10+ characters. Needed for every change below.">
+        <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} minLength={10} maxLength={1000} />
+      </Field>
+      {canManage && (
+        <div className="form">
+          <h3>Departments</h3>
+          <DeptPicker activeDepts={activeDepts} value={nextDepts} onChange={setNextDepts} />
+          {nextDepts.length > 1 && (
+            <Field label="Primary department">
+              <select value={primaryValue} onChange={(e) => setPrimary(e.target.value)}>
+                {nextDepts.map((x) => <option key={x} value={x}>{activeDepts.find((d) => d.department_id === x)?.name ?? x}</option>)}
+              </select>
+            </Field>
+          )}
+          <button type="button" className="btn btn-secondary" disabled={action.busy || nextDepts.length === 0}
+            onClick={() => save('hr_update_member_departments', { p_department_ids: nextDepts, p_primary_department_id: primaryValue }, 'Departments updated.')}>
+            Save departments</button>
+        </div>
+      )}
+      {canManage && regular && (
+        <div className="form">
+          <h3>Status</h3>
+          <Field label="Status">
+            <select value={status} onChange={(e) => setStatus(e.target.value)}>
+              {['active', 'inactive', 'suspended'].map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
+            </select>
+          </Field>
+          <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => save('hr_set_member_status', { p_status: status }, 'Status updated.')}>Save status</button>
+        </div>
+      )}
+      {canTier && regular && (
+        <div className="form">
+          <h3>Tier</h3>
+          <Field label="Tier" hint="Tiers change one step at a time.">
+            <select value={tier} onChange={(e) => setTier(e.target.value)}>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABELS[t]}</option>)}</select>
+          </Field>
+          <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => save('hr_change_member_tier', { p_tier: tier }, 'Tier updated.')}>Save tier</button>
+        </div>
+      )}
+      {!regular && <p className="muted">Appointed members' roles and status change through the Executive Council.</p>}
+    </section>
+  );
+}

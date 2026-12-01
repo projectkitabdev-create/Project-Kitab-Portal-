@@ -39,7 +39,12 @@ const PROFILE = {
             memberType: 'appointed_role', tier: null, primaryDepartmentId: 'content_writing' },
   departments: ['content_writing', 'pr'],
   roles: [{ roleCode: 'regular_member', departmentId: null }, { roleCode: 'executive_council', departmentId: null }],
-  capabilities: [{ code: 'work.submit.self', departmentId: null }, { code: 'hr.members.manage', departmentId: null }],
+  capabilities: [
+    ...['work.read.self', 'work.start.self', 'work.submit.self', 'onboarding.read.self', 'onboarding.complete.self',
+        'volunteer.hours.read.self', 'hr.members.read', 'hr.members.manage', 'hr.tiers.manage', 'hr.onboarding.read', 'hr.audit.read',
+        'admin.members.read', 'admin.members.manage', 'work.read.all', 'work.assign.all', 'work.review.all',
+        'volunteer.hours.review.managers', 'volunteer.hours.review.executive'].map((code) => ({ code, departmentId: null }))
+  ],
   unreadNotifications: 2
 };
 const DEPARTMENTS = [
@@ -52,6 +57,47 @@ const NOTIFICATIONS = [
   { notification_id: 'NTF-2', module: 'executive', title: 'New Council resolution for voting', body: 'A resolution is open for Council review and voting.', action_view: 'executive', priority: 'high', is_read: false, created_at: new Date(NOW - 7200e3).toISOString() },
   { notification_id: 'NTF-3', module: 'hr', title: 'Your department assignment changed', body: 'HR updated your department assignment.', action_view: 'profile', priority: 'normal', is_read: true, created_at: new Date(NOW - 86400e3).toISOString() }
 ];
+
+// Synthetic rows for the workspace screens (keyed by table or rpc name).
+const ISO = (h) => new Date(NOW - h * 3600e3).toISOString();
+const TABLES = {
+  work_assignments: [
+    { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: '2026-12-15', assigned_at: ISO(48), cancel_reason: null },
+    { assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', title: 'Library stock-take', description: 'Count the books on the donated shelf.', priority: 'normal', status: 'submitted', due_date: null, assigned_at: ISO(30), cancel_reason: null }],
+  work_submissions: [
+    { submission_id: 'S-1', assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', revision_number: 1, note: 'First draft attached.', evidence_url: 'https://example.org/draft', submitted_at: ISO(20), review_status: 'changes_requested', review_note: 'Please add the event dates.' },
+    { submission_id: 'S-2', assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', revision_number: 1, note: '240 books counted.', evidence_url: null, submitted_at: ISO(5), review_status: 'pending_review', review_note: null }],
+  onboarding_templates: [{ template_id: 'org_core', scope_type: 'organisation', scope_id: 'project_kitab', title: 'Welcome to Project Kitab', description: 'The induction every member completes.', version: 1, status: 'published' }],
+  onboarding_template_items: [
+    { template_id: 'org_core', item_id: 'code_of_conduct', title: 'Read the code of conduct', description: 'Read and accept the code of conduct.', required: true, estimated_minutes: 10, sort_order: 1 },
+    { template_id: 'org_core', item_id: 'meet_team', title: 'Meet your team', description: 'Join an introduction call with your department.', required: true, estimated_minutes: 30, sort_order: 2 }],
+  onboarding_item_completions: [{ template_id: 'org_core', item_id: 'code_of_conduct' }],
+  onboarding_runs: [{ member_id: 'PK-MBR-SYNTH01', status: 'in_progress', review_status: 'not_requested', member_completed_at: null, review_note: null, reopen_reason: null }],
+  volunteering_ledgers: [{ member_id: 'PK-MBR-SYNTH01', total_approved_hours: 12.5, live_approved_hours: 12.5, legacy_credited_hours: 0, submitted_entries: 3, approved_entries: 2, highest_milestone_level: 1, programme_status: 'active' }],
+  volunteering_entries: [
+    { entry_id: 'VH-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', activity_label: 'Reading session', activity_date: '2026-11-20', calculated_hours: 2, max_awarded_hours: 2, approved_hours: 2, status: 'approved', review_route: 'department_manager', late_band: 'on_time', review_due_at: ISO(1), output_description: 'Ran a reading session.', evidence_url: null, requires_output: false, review_note: null },
+    { entry_id: 'VH-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', activity_label: 'Book drive', activity_date: '2026-11-28', calculated_hours: 3, max_awarded_hours: 3, approved_hours: 0, status: 'pending_review', review_route: 'integrated_operations', late_band: 'on_time', review_due_at: ISO(-48), output_description: 'Collected 80 donated books.', evidence_url: 'https://example.org/photos', requires_output: true, review_note: null }],
+  volunteering_milestones: [{ level: 1, hours: 10, title: 'Level 1' }, { level: 2, hours: 25, title: 'Level 2' }],
+  members: [
+    { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', email_lower: 'founder@example.org', member_type: 'appointed_role', status: 'active', tier: null, primary_department_id: 'content_writing' },
+    { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', email_lower: 'member@example.org', member_type: 'regular_member', status: 'active', tier: 'tier_1', primary_department_id: 'content_writing' }],
+  member_departments: [{ member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing' }, { member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing' }],
+  role_assignments: [{ member_id: 'PK-MBR-SYNTH01', role_code: 'executive_council', department_id: null }],
+  member_invitations: [{ invitation_id: 'INV-1', email_lower: 'new@example.org', display_name: 'New Volunteer', tier: 'tier_1', department_ids: ['pr'], status: 'invited', expires_at: ISO(-720), is_founding: false }],
+  audit_log: [{ created_at: ISO(2), module: 'administration', event_type: 'admin.member_invited', actor_member_id: 'PK-MBR-SYNTH01', target_member_id: 'PK-MBR-SYNTH02', reason: 'Synthetic recruitment' }],
+  governance_policies: [],
+  governance_policy_proposals: [{ proposal_id: 'EGP-1', status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'First governance policy for the draft build.', appointment_approvals_required: 1, council_appointment_approvals_required: 2, decision_quorum_percent: 50, decision_approval_percent: 51, minimum_voting_days: 0, founder_signoff_major_decisions: false, founder_signoff_council_appointments: false, created_at: ISO(3) }],
+  appointment_requests: [{ request_id: 'EAP-1', action: 'appoint', target_member_id: 'PK-MBR-SYNTH02', role_code: 'department_manager', department_ids: ['content_writing'], status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'Leads the reading programme.', required_approvals: 1, trustee_signoff_required: false, decision_note: null, created_at: ISO(6) }],
+  appointment_approvals: [],
+  council_decisions: [{ decision_id: 'ECD-1', title: 'Adopt the new portal after testing', summary: 'Move members to the new portal once every module passes testing.', category: 'organisational', is_major: false, status: 'open_for_vote', requested_by_member_id: 'PK-MBR-SYNTH03', created_at: ISO(4), quorum_percent: 50, approval_percent: 51, earliest_resolution_at: ISO(4), resolution_note: null }],
+  council_votes: [],
+  role_definitions: [{ role_code: 'department_manager', name: 'Department Manager', scope_kind: 'department' }, { role_code: 'hr_admin', name: 'Human Resources', scope_kind: 'organisation' }]
+};
+const RPCS = {
+  department_roster: [
+    { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true },
+    { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', member_type: 'appointed_role', tier: null, can_receive_work: true }]
+};
 
 function fakeJwt() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -76,6 +122,10 @@ async function mockBackend(page, { member = true } = {}) {
       if (route.request().method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'content-range': '*/2' } });
       return json(NOTIFICATIONS, { 'content-range': `0-${NOTIFICATIONS.length - 1}/*` });
     }
+    const rpcName = (url.pathname.match(/\/rpc\/([a-z_]+)$/) || [])[1];
+    if (rpcName) return json(RPCS[rpcName] ?? { ok: true });
+    const table = (url.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
+    if (table && TABLES[table]) return json(TABLES[table], { 'content-range': '0-' + (TABLES[table].length - 1) + '/*' });
     return json({});
   });
 }
@@ -113,6 +163,12 @@ const scenarios = [
   { name: 'home', path: '/', session: true },
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
+  { name: 'work', path: '/work', session: true },
+  { name: 'onboarding', path: '/onboarding', session: true },
+  { name: 'volunteering', path: '/volunteering', session: true },
+  { name: 'management', path: '/management', session: true },
+  { name: 'members', path: '/members', session: true },
+  { name: 'council', path: '/council', session: true },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];
 const viewports = [{ w: 1440, h: 900 }, { w: 390, h: 844 }];

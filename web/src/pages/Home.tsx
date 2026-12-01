@@ -61,10 +61,10 @@ export function HomePage() {
       </section>
 
       <section className="card" aria-labelledby="coming-heading">
-        <h2 id="coming-heading">More workspaces are on the way</h2>
+        <h2 id="coming-heading">Still being rebuilt</h2>
         <p className="muted">
-          Onboarding, My Work, Volunteering Hours and the leadership centres are being rebuilt and will appear in
-          your menu as each one is ready.
+          Submitting volunteering hours, Campaigns, HR onboarding review, Integrated Operations, System Health
+          and organisation set-up are still being ported. They will appear in your menu as each one is ready.
         </p>
       </section>
     </div>

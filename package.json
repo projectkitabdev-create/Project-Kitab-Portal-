@@ -1,0 +1,14 @@
+{
+  "name": "kitab-portal",
+  "private": true,
+  "type": "module",
+  "description": "Project Kitab portal (new build): React site in web/, Supabase backend in supabase/.",
+  "scripts": {
+    "test": "bash tests/run_windows.sh",
+    "build": "npm --prefix web run build",
+    "deploy": "npm --prefix web run build && cf deploy web/dist"
+  },
+  "devDependencies": {
+    "supabase": "3.4.0"
+  }
+}

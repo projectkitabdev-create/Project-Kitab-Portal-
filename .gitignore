@@ -14,3 +14,6 @@ web/ui-check-output/
 # Safe to commit: a template with blanks, and fake values used only by the UI check.
 !web/.env.example
 !web/.env.uicheck
+# Cloudflare cf CLI build output, and the local preview launcher
+.cloudflare/
+.claude/launch.json
