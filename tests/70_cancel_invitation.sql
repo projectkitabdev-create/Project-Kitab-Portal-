@@ -29,13 +29,14 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"77777777-0000-0000-0000-000000000001"}', false);
 set role authenticated;
 select test.expect_error(format($q$select api.admin_cancel_member_invitation(%L, 'short')$q$, :'invitee'), 'ADMIN_REASON_REQUIRED');
-select test.expect_error($q$select api.admin_cancel_member_invitation('PK-M1', 'An already-linked member')$q$, 'ADMIN_INVITATION_NOT_PENDING');
+select test.expect_error($q$select api.admin_cancel_member_invitation('PK-M1', 'An already-linked member')$q$, 'ADMIN_INVITATION_ALREADY_CLAIMED');
 select test.ok((api.admin_cancel_member_invitation(:'invitee', 'Candidate withdrew before joining') ->> 'status') = 'cancelled', 'HR cancels an unclaimed invitation');
-select test.expect_error(format($q$select api.admin_cancel_member_invitation(%L, 'Cancelling it a second time')$q$, :'invitee'), 'ADMIN_INVITATION_NOT_PENDING');
+select test.expect_error(format($q$select api.admin_cancel_member_invitation(%L, 'Cancelling it a second time')$q$, :'invitee'), 'ADMIN_INVITATION_ALREADY_CLAIMED');
 reset role;
 select test.ok((select status = 'cancelled' and cancelled_by_member_id = 'PK-HR' and cancellation_reason = 'Candidate withdrew before joining'
                   from public.member_invitations where member_id = :'invitee'), 'who, when and why are recorded');
-select test.ok((select status = 'invited' and auth_user_id is null from public.members where member_id = :'invitee'), 'the member record stays unlinked');
+select test.ok((select status = 'inactive' and auth_user_id is null from public.members where member_id = :'invitee'), 'the member record becomes inactive and stays unlinked (old build)');
+select test.ok(not exists (select 1 from app.system_health_issues() where member_id = :'invitee'), 'System Health does not flag a cancelled invitation');
 
 -- The invitee can no longer sign up with it ...
 select set_config('request.jwt.claims', '{"sub":"77777777-0000-0000-0000-000000000003"}', false);
@@ -51,6 +52,13 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"77777777-0000-0000-0000-000000000003"}', false);
 set role authenticated;
 select test.ok((api.claim_invitation() ->> 'linked')::boolean, 'the reissued invitation can be claimed');
+reset role;
+
+-- An invited member with no live invitation (e.g. it expired and was marked so).
+insert into public.members (member_id, display_name, email_lower, member_type, status) values ('PK-LAPSED', 'Synthetic Lapsed', 'lapsed@example.org', 'regular_member', 'invited');
+select set_config('request.jwt.claims', '{"sub":"77777777-0000-0000-0000-000000000001"}', false);
+set role authenticated;
+select test.expect_error($q$select api.admin_cancel_member_invitation('PK-LAPSED', 'No live invitation to cancel')$q$, 'ADMIN_INVITATION_NOT_ACTIVE');
 reset role;
 
 -- Founding Council invitations belong to the bootstrap and cannot be cancelled here.

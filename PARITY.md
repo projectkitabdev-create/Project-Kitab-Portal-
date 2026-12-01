@@ -6,8 +6,8 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 |---|---|---|
 | Sign-in, invitation linking, profile | Code.gs, Auth.gs, Administration.gs | ✅ `claim_invitation`, `my_profile` |
 | Founding authority bootstrap | EDITOR_ONLY/ExecutiveCouncilBootstrap.gs | ✅ `app.bootstrap_founding_council` (SQL Editor only) |
-| HR: departments, tier, status | HR.gs | ✅ (HR onboarding review ⬜) |
-| Cancel an unclaimed invitation | Administration.gs (apiAdminCancelMemberInvitation) | ✅ migration 1100, Members screen · rules inferred from Client.html |
+| HR: departments, tier, status, onboarding review | HR.gs | ✅ (onboarding review: migration 1300, Members screen) |
+| Cancel an unclaimed invitation | Administration.gs (apiAdminCancelMemberInvitation) | ✅ migrations 1100 + 1200, Members screen · confirmed against Administration.gs |
 | My Work / Department Management | MyWork.gs, DepartmentManagement.gs | ✅ incl. new cancel |
 | Onboarding member progress | Onboarding.gs | ✅ (template publishing ⬜) |
 | Volunteering: submission + credit rules, late bands, daily cap, module bonus, review routing, legacy window and claims, certificates, fraud removal | Volunteering.gs | ✅ migration 0800, Volunteering screen + HR panel |
@@ -23,7 +23,7 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | Member Registry Sheet sync | MemberRegistry.gs | ⬜ |
 | Frontend: sign-in, access states, shell, Home, Profile, Inbox | Index/Client/Styles.html | ✅ slice 1 (`web/`), UI checks pass |
 | Frontend: My Work, Onboarding, Volunteering (incl. submission + HR panel), Department Management, Members (HR/Admin), Administration, Operations, Council (incl. System Health) | Client.html renderers | ✅ slices 2–4 (`web/`), UI checks pass at 1440px and 390px |
-| Frontend: Campaigns, HR onboarding review | Client.html renderers | ⬜ waiting for HR.gs and Campaigns.gs |
+| Frontend: Campaigns | Client.html renderers | ⬜ (Campaigns.gs received; next) |
 
 ## Change log from the old build (record each change reported from the ChatGPT track)
 | Date | Change in old build | Mirrored here? |
@@ -39,3 +39,6 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | 2026-12-02 | Ported IntegratedOperations.gs and SystemHealth.gs. Differences: Operations counts every assignment (no 500-record cap); completion time = approving review. System Health keeps the report shape and severities, but the old memberAccess/uidMappings comparisons are re-mapped to this schema's equivalents (Google account email, base role, appointed roles, departments, expired invitations); several old failures are impossible here by constraint | ✅ migration 0900 |
 | 2026-12-02 | Ported access templates (AdministrationGovernance.gs A2) under D1. Differences: a template is everyone's access, so EVERY change (including those an executive could save directly in the old build) is a request approved by a different Council voter; members cannot request changes to roles they hold; "apply a regular template to one member" has no equivalent (no per-member lists). Same allow-list, locked Executive Council template, core member permissions and error codes | ✅ migration 1000 · *tell the ChatGPT track* |
 | 2026-12-02 | Ported invitation cancellation. Administration.gs was not supplied, so the rules follow Client.html and the existing tables: HR cancels an unclaimed invitation by member ID with a 10+ character reason; the member record stays unlinked so the invitation can be reissued; founding Council invitations cannot be cancelled here | ✅ migration 1100 · *confirm against Administration.gs* |
+| 2026-12-02 | Received Administration.gs, HR.gs, Campaigns.gs, MemberRegistry.gs | Kept outside the repo |
+| 2026-12-02 | Invitation cancellation checked against Administration.gs: the member becomes 'inactive' (not left 'invited'); codes ADMIN_INVITATION_ALREADY_CLAIMED / ADMIN_INVITATION_NOT_ACTIVE. Permission (HR + hr.members.manage or Council + admin.members.manage) confirmed, which also confirms migration 0700's assumption. New build only: System Health's LINKED_MEMBER_MISSING_UID now ignores never-linked members, so cancelled invitations are not reported as critical | ✅ migration 1200 |
+| 2026-12-02 | Ported HR.gs apiHRReviewOnboarding: same rules, codes and notifications | ✅ migration 1300 |

@@ -31,7 +31,8 @@ export function MembersPage() {
       rows<{ member_id: string; department_id: string }>(supabase.from('member_departments').select('member_id, department_id')),
       rows<{ member_id: string; role_code: string; department_id: string | null }>(supabase.from('role_assignments').select('member_id, role_code, department_id').is('revoked_at', null)),
       rows<Invite>(supabase.from('member_invitations').select('invitation_id, member_id, email_lower, display_name, tier, department_ids, status, expires_at, is_founding').order('created_at', { ascending: false }).range(0, 99)),
-      can('hr.onboarding.read') ? rows<{ member_id: string; status: string }>(supabase.from('onboarding_runs').select('member_id, status')) : Promise.resolve([]),
+      can('hr.onboarding.read') ? rows<{ member_id: string; status: string; review_status: string; member_completed_at: string | null }>(
+        supabase.from('onboarding_runs').select('member_id, status, review_status, member_completed_at')) : Promise.resolve([]),
       canAudit ? rows<Audit>(supabase.from('audit_log').select('created_at, module, event_type, actor_member_id, target_member_id, reason').order('created_at', { ascending: false }).range(0, 49)) : Promise.resolve([])
     ]);
     return { members, memberDepts, roles, invites, runs, audit };
@@ -53,6 +54,10 @@ export function MembersPage() {
     <div className="page">
       <PageHeader eyebrow="Members" title="Member registry" lead="Invite members and keep their departments, status and tier up to date. Every change needs a reason and is audited." />
       <Notice notice={action.notice} />
+      {can('hr.onboarding.review') && (
+        <OnboardingReviews pending={d.runs.filter((r) => r.review_status === 'pending_hr_or_department_review')}
+          nameOf={nameOf} me={profile.member.memberId} action={action} />
+      )}
       {editMember && (
         <EditMember key={editMember.member_id} m={editMember} depts={deptsOf(editMember.member_id)} activeDepts={activeDepts}
           canManage={canManage} canTier={canTier} action={action} onClose={() => setEditing('')} />
@@ -232,5 +237,42 @@ function CancelInvite({ invite, action }: { invite: Invite; action: ReturnType<t
         <button type="button" className="btn btn-text" onClick={() => setOpen(false)}>Keep it</button>
       </div>
     </form>
+  );
+}
+
+/** HR's onboarding review queue (HR.gs apiHRReviewOnboarding). */
+function OnboardingReviews({ pending, nameOf, me, action }: {
+  pending: { member_id: string; member_completed_at: string | null }[]; nameOf: (id: string | null) => string; me: string;
+  action: ReturnType<typeof useAction>;
+}) {
+  return (
+    <section className="card" aria-labelledby="onboarding-review-heading">
+      <h2 id="onboarding-review-heading">Onboarding awaiting review ({pending.length})</h2>
+      {pending.length === 0 ? <p className="muted">No completed inductions are waiting for review.</p> : (
+        <ul className="item-list">{pending.map((r) => <OnboardingReviewItem key={r.member_id} run={r} who={nameOf(r.member_id)} isMe={r.member_id === me} action={action} />)}</ul>
+      )}
+    </section>
+  );
+}
+
+function OnboardingReviewItem({ run, who, isMe, action }: {
+  run: { member_id: string; member_completed_at: string | null }; who: string; isMe: boolean; action: ReturnType<typeof useAction>;
+}) {
+  const [note, setNote] = useState('');
+  const go = (decision: 'approve' | 'request_changes') => void action.run(() => rpc('hr_review_onboarding', { p_member_id: run.member_id, p_decision: decision, p_note: note }),
+    decision === 'approve' ? `${who}'s induction approved.` : `Changes requested from ${who}.`);
+  return (
+    <li className="item">
+      <div className="item-head"><h3>{who}</h3><span className="muted">finished {formatDate(run.member_completed_at)}</span></div>
+      {isMe ? <p className="muted">Someone else must review your own induction.</p> : (
+        <div className="form">
+          <Field label="Note" hint="Required when requesting changes (10+ characters)."><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} /></Field>
+          <div className="actions">
+            <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => go('approve')}>Approve<span className="visually-hidden">: {who}</span></button>
+            <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => go('request_changes')}>Request changes<span className="visually-hidden">: {who}</span></button>
+          </div>
+        </div>
+      )}
+    </li>
   );
 }

@@ -108,8 +108,8 @@ update public.role_assignments set revoked_at = now(), revoked_by_member_id = 'P
 update public.members set primary_department_id = 'dept_b' where member_id = 'PK-IO';                     -- PRIMARY_DEPARTMENT_NOT_ASSIGNED (IO)
 delete from public.member_departments where member_id = 'PK-M2';                                          -- REGULAR_MEMBER_WITHOUT_DEPARTMENT (M2)
 insert into public.role_assignments (member_id, role_code, department_id) values ('PK-M2', 'department_manager', 'dept_old'); -- ROLE_ON_INACTIVE_DEPARTMENT + REGULAR_MEMBER_HOLDS_APPOINTED_ROLE (M2)
-insert into public.members (member_id, display_name, email_lower, member_type, status) values
-  ('PK-GONE', 'Synthetic Leaver', 'gone@example.org', 'regular_member', 'inactive');                       -- LINKED_MEMBER_MISSING_UID
+insert into public.members (member_id, display_name, email_lower, member_type, status, linked_at) values
+  ('PK-GONE', 'Synthetic Leaver', 'gone@example.org', 'regular_member', 'inactive', now() - interval '30 days');                       -- LINKED_MEMBER_MISSING_UID
 insert into public.members (member_id, display_name, email_lower, member_type, status) values
   ('PK-LATE', 'Synthetic Invitee', 'late@example.org', 'regular_member', 'invited');
 insert into public.member_invitations (member_id, email_lower, display_name, tier, department_ids, primary_department_id, reason, expires_at, created_by_member_id)

@@ -44,7 +44,7 @@ const PROFILE = {
         'volunteer.hours.read.self', 'hr.members.read', 'hr.members.manage', 'hr.tiers.manage', 'hr.onboarding.read', 'hr.audit.read',
         'admin.members.read', 'admin.members.manage', 'work.read.all', 'work.assign.all', 'work.review.all',
         'volunteer.hours.review.managers', 'volunteer.hours.review.executive', 'volunteer.hours.submit.self',
-        'hr.volunteering.read', 'hr.volunteering.manage', 'operations.read.all', 'operations.analytics.read'].map((code) => ({ code, departmentId: null }))
+        'hr.volunteering.read', 'hr.volunteering.manage', 'operations.read.all', 'operations.analytics.read', 'hr.onboarding.review'].map((code) => ({ code, departmentId: null }))
   ],
   unreadNotifications: 2
 };
@@ -73,7 +73,8 @@ const TABLES = {
     { template_id: 'org_core', item_id: 'code_of_conduct', title: 'Read the code of conduct', description: 'Read and accept the code of conduct.', required: true, estimated_minutes: 10, sort_order: 1 },
     { template_id: 'org_core', item_id: 'meet_team', title: 'Meet your team', description: 'Join an introduction call with your department.', required: true, estimated_minutes: 30, sort_order: 2 }],
   onboarding_item_completions: [{ template_id: 'org_core', item_id: 'code_of_conduct' }],
-  onboarding_runs: [{ member_id: 'PK-MBR-SYNTH01', status: 'in_progress', review_status: 'not_requested', member_completed_at: null, review_note: null, reopen_reason: null }],
+  onboarding_runs: [{ member_id: 'PK-MBR-SYNTH01', status: 'in_progress', review_status: 'not_requested', member_completed_at: null, review_note: null, reopen_reason: null },
+    { member_id: 'PK-MBR-SYNTH02', status: 'member_completed_pending_review', review_status: 'pending_hr_or_department_review', member_completed_at: ISO(20), review_note: null, reopen_reason: null }],
   volunteering_ledgers: [{ member_id: 'PK-MBR-SYNTH01', total_approved_hours: 12.5, live_approved_hours: 12.5, legacy_credited_hours: 0, submitted_entries: 3, approved_entries: 2, highest_milestone_level: 1, programme_status: 'active' }],
   volunteering_entries: [
     { entry_id: 'VH-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', activity_label: 'Reading session', activity_date: '2026-11-20', calculated_hours: 2, max_awarded_hours: 2, approved_hours: 2, status: 'approved', review_route: 'department_manager', late_band: 'on_time', review_due_at: ISO(1), output_description: 'Ran a reading session.', evidence_url: null, requires_output: false, review_note: null },
