@@ -1,8 +1,8 @@
 # Project Kitab IT AM Portal: Postgres / Supabase draft
 
 **Status:** DRAFT. Not live and no real members: a **synthetic-data** draft runs on a free Supabase project
-(Mumbai) with the website on Cloudflare. All 10 migrations and the seed apply cleanly, and
-**289/289 permission and workflow checks pass** (`tests/run_local.sh`; `npm test` on Windows; GitHub Actions on every push).
+(Mumbai) with the website on Cloudflare. All 11 migrations and the seed apply cleanly, and
+**301/301 permission and workflow checks pass** (`tests/run_local.sh`; `npm test` on Windows; GitHub Actions on every push).
 
 ## 1. What's in this folder
 
@@ -18,6 +18,7 @@
 | `supabase/migrations/…0800_volunteering_programme.sql` | Volunteering Hours Programme: credit catalogue (7 schedules, 34 activities), submission with late bands and daily caps, legacy claims, certificates, fraud removal, programme launch |
 | `supabase/migrations/…0900_operations_system_health.sql` | Read-only Integrated Operations snapshot (counts, signals) and System Health integrity report |
 | `supabase/migrations/…1000_role_template_changes.sql` | Role (access) template changes: per-role allow-list, requests by HR/Council, approval by a different Council voter (D1) |
+| `supabase/migrations/…1100_cancel_invitation.sql` | Cancel an unclaimed invitation (reissuable later) |
 | `supabase/scripts/bootstrap_founding_council.sql` | The one-time script the owner fills in and runs in the SQL Editor (never commit the filled-in copy) |
 | `supabase/seed.sql` | Capability catalogue, role templates, volunteering milestones, campaign transitions. **No member data.** |
 | `tests/00_supabase_shim.sql` | Test-only stand-in for Supabase's `auth` schema and roles (never run this on Supabase) |
@@ -27,6 +28,7 @@
 | `tests/40_volunteering.sql` | 90 checks for migration 0800 |
 | `tests/50_operations_system_health.sql` | 23 checks for migration 0900 |
 | `tests/60_role_template_changes.sql` | 29 checks for migration 1000 |
+| `tests/70_cancel_invitation.sql` | 12 checks for migration 1100 |
 | `tests/run_local.sh` | Builds a throwaway database, applies everything, and runs the checks |
 | `tests/run_windows.sh` | `npm test` on Windows: runs `tests/run_local.sh` against the local PostgreSQL 17 |
 | `.github/workflows/test.yml` | Runs the whole suite on GitHub Actions (PostgreSQL 17) on every push and pull request |
@@ -106,7 +108,7 @@ cannot be called directly by users. The tests confirm all of this.
 
 1. *(Done in migration 0800: volunteering submission, credit rules as data, daily limit, late bands, legacy claims and window, certificates, programme removal and launch.)*
 2. **Campaign workflows:** create/update campaign, milestone and workstream functions.
-3. **Administration:** invitation cancellation. *(Role-template change requests: done in migration 1000.)* *(Divisions, departments and onboarding template publishing: done in migration 0700.)*
+3. *(Administration: role-template change requests done in migration 1000; invitation cancellation in migration 1100.)* *(Divisions, departments and onboarding template publishing: done in migration 0700.)*
 4. **HR onboarding review** (needs HR.gs). *(Integrated Operations and System Health: done in migration 0900.)*
 5. **Member Registry:** a `service_role` read-only export view for the Apps Script Sheet sync.
 6. **Firestore → Postgres import:** a one-time Apps Script export of every collection to JSON. Then a load script that keeps the existing IDs, maps `memberAccess` per D1/D2, writes history into `audit_log`, and produces a **reconciliation report** (row counts plus D1 exceptions) before cut-over.
@@ -120,7 +122,7 @@ PGHOST=/path/to/socket PGPORT=5432 PGUSER=postgres tests/run_local.sh
 ```
 
 **On Supabase:** the draft project is **Project Kitab Organisational Portal (Mumbai)**, ref `bmwvojumtvfrasimzfnc`,
-region `ap-south-1`, free plan; all 10 migrations and the seed are applied. The Supabase CLI is a pinned dev
+region `ap-south-1`, free plan; all 11 migrations and the seed are applied. The Supabase CLI is a pinned dev
 dependency (`npm install` once; pinned to 3.4.0 because Windows Smart App Control blocked a brand-new release).
 On Windows PowerShell use `npx.cmd` if scripts are blocked.
 ```bash

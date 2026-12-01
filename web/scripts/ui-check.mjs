@@ -1,4 +1,4 @@
-// Automated UI/accessibility check against a FAKE Supabase backend (synthetic data only).
+﻿// Automated UI/accessibility check against a FAKE Supabase backend (synthetic data only).
 // Run with `npm run check:ui` (builds with .env.uicheck, then runs this script).
 // Requires Playwright with Chromium. One-time on a laptop:
 //   npm i -D playwright  and then  npx playwright install chromium
@@ -84,7 +84,7 @@ const TABLES = {
     { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', email_lower: 'member@example.org', member_type: 'regular_member', status: 'active', tier: 'tier_1', primary_department_id: 'content_writing' }],
   member_departments: [{ member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing' }, { member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing' }],
   role_assignments: [{ member_id: 'PK-MBR-SYNTH01', role_code: 'executive_council', department_id: null }],
-  member_invitations: [{ invitation_id: 'INV-1', email_lower: 'new@example.org', display_name: 'New Volunteer', tier: 'tier_1', department_ids: ['pr'], status: 'invited', expires_at: ISO(-720), is_founding: false }],
+  member_invitations: [{ invitation_id: 'INV-1', member_id: 'PK-MBR-SYNTH09', email_lower: 'new@example.org', display_name: 'New Volunteer', tier: 'tier_1', department_ids: ['pr'], status: 'invited', expires_at: ISO(-720), is_founding: false }],
   audit_log: [{ created_at: ISO(2), module: 'administration', event_type: 'admin.member_invited', actor_member_id: 'PK-MBR-SYNTH01', target_member_id: 'PK-MBR-SYNTH02', reason: 'Synthetic recruitment' }],
   divisions: [
     { division_id: 'multimedia', name: 'Multimedia', grouping_type: 'division', status: 'active', sort_order: 1 },

@@ -8,7 +8,7 @@ import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
 
 type Member = { member_id: string; display_name: string; email_lower: string; member_type: string; status: string; tier: string | null; primary_department_id: string | null };
-type Invite = { invitation_id: string; email_lower: string; display_name: string; tier: string | null; department_ids: string[]; status: string; expires_at: string; is_founding: boolean };
+type Invite = { invitation_id: string; member_id: string; email_lower: string; display_name: string; tier: string | null; department_ids: string[]; status: string; expires_at: string; is_founding: boolean };
 type Audit = { created_at: string; module: string; event_type: string; actor_member_id: string | null; target_member_id: string | null; reason: string | null };
 
 const TIERS = ['tier_1', 'tier_2', 'tier_3'];
@@ -30,7 +30,7 @@ export function MembersPage() {
       rows<Member>(supabase.from('members').select('member_id, display_name, email_lower, member_type, status, tier, primary_department_id').order('display_name')),
       rows<{ member_id: string; department_id: string }>(supabase.from('member_departments').select('member_id, department_id')),
       rows<{ member_id: string; role_code: string; department_id: string | null }>(supabase.from('role_assignments').select('member_id, role_code, department_id').is('revoked_at', null)),
-      rows<Invite>(supabase.from('member_invitations').select('invitation_id, email_lower, display_name, tier, department_ids, status, expires_at, is_founding').order('created_at', { ascending: false }).range(0, 99)),
+      rows<Invite>(supabase.from('member_invitations').select('invitation_id, member_id, email_lower, display_name, tier, department_ids, status, expires_at, is_founding').order('created_at', { ascending: false }).range(0, 99)),
       can('hr.onboarding.read') ? rows<{ member_id: string; status: string }>(supabase.from('onboarding_runs').select('member_id, status')) : Promise.resolve([]),
       canAudit ? rows<Audit>(supabase.from('audit_log').select('created_at, module, event_type, actor_member_id, target_member_id, reason').order('created_at', { ascending: false }).range(0, 49)) : Promise.resolve([])
     ]);
@@ -76,9 +76,11 @@ export function MembersPage() {
 
       <section className="card" aria-labelledby="invites-heading">
         <h2 id="invites-heading">Invitations</h2>
-        <DataTable caption="Invitations" headers={['Name', 'Email', 'Tier', 'Departments', 'Status', 'Expires']} empty="No invitations."
+        <p className="muted">Unclaimed invitations expire after 30 days. Cancelled or expired invitations can be reissued from “Invite a member”.</p>
+        <DataTable caption="Invitations" headers={['Name', 'Email', 'Tier', 'Departments', 'Status', 'Expires', '']} empty="No invitations."
           rows={d.invites.map((i) => [i.display_name + (i.is_founding ? ' (founding Council)' : ''), i.email_lower, i.tier ? TIER_LABELS[i.tier] ?? i.tier : '—',
-            i.department_ids.map((x) => departmentName(byId, x)).join(', ') || '—', <Status value={i.status} />, formatDate(i.expires_at)])} />
+            i.department_ids.map((x) => departmentName(byId, x)).join(', ') || '—', <Status value={i.status} />, formatDate(i.expires_at),
+            canManage && i.status === 'invited' && !i.is_founding ? <CancelInvite key={i.invitation_id} invite={i} action={action} /> : ''])} />
       </section>
 
       {canAudit && (
@@ -213,5 +215,22 @@ function EditMember({ m, depts, activeDepts, canManage, canTier, action, onClose
       )}
       {!regular && <p className="muted">Appointed members' roles and status change through the Executive Council.</p>}
     </section>
+  );
+}
+
+/** "Cancel invite" for an unclaimed invitation (old Administration Centre), with a reason. */
+function CancelInvite({ invite, action }: { invite: Invite; action: ReturnType<typeof useAction> }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  if (!open) return <button type="button" className="btn btn-text" onClick={() => setOpen(true)}>Cancel invite<span className="visually-hidden">: {invite.display_name}</span></button>;
+  return (
+    <form className="form" onSubmit={(e) => { e.preventDefault(); void action.run(() => rpc('admin_cancel_member_invitation', { p_member_id: invite.member_id, p_reason: reason }),
+      `Invitation for ${invite.display_name} cancelled. It can be reissued later.`); }}>
+      <Field label="Reason (10+ characters)"><input type="text" value={reason} onChange={(e) => setReason(e.target.value)} minLength={10} maxLength={1000} required /></Field>
+      <div className="actions">
+        <button type="submit" className="btn btn-danger" disabled={action.busy}>Cancel invitation</button>
+        <button type="button" className="btn btn-text" onClick={() => setOpen(false)}>Keep it</button>
+      </div>
+    </form>
   );
 }
