@@ -185,7 +185,7 @@ details[open] > summary::before { content: '▾'; }
 .field { display: grid; gap: var(--sp-1); }
 .field-label { font-weight: 600; font-size: var(--fs-14); color: var(--ink); }
 .field-hint { font-size: var(--fs-14); color: var(--ink-muted); }
-input[type=text], input[type=email], input[type=url], input[type=number], input[type=date], select, textarea {
+input[type=text], input[type=email], input[type=url], input[type=number], input[type=date], input[type=datetime-local], select, textarea {
   font: inherit; color: var(--ink); background: var(--surface-sunken); border: 1px solid var(--line-strong);
   border-radius: var(--radius-md); padding: var(--sp-2) var(--sp-3); min-height: var(--target); width: 100%;
 }
@@ -208,7 +208,8 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
 .item-list > .item:not(.card):first-child { border-top: 0; padding-top: 0; }
 .item p { margin: 0; }
 .item-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
-.item-head h2, .item-head h3 { margin: 0; margin-right: auto; }
+.item-head h2, .item-head h3, .item-head h4 { margin: 0; margin-right: auto; }
+h4 { font-size: var(--fs-16); margin: 0 0 var(--sp-2); }
 .quote { border-left: 3px solid var(--brand-teal); background: var(--surface-raised); padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-sm); }
 .plain-list { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-2); }
 .highlight { border-color: var(--brand-gold); }

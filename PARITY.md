@@ -9,12 +9,13 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | HR: departments, tier, status | HR.gs | ✅ (HR onboarding review ⬜) |
 | My Work / Department Management | MyWork.gs, DepartmentManagement.gs | ✅ incl. new cancel |
 | Onboarding member progress | Onboarding.gs | ✅ (template publishing ⬜) |
-| Volunteering review + ledger | Volunteering.gs | ✅ review · 🟡 submission/credit rules, legacy, certificates |
+| Volunteering: submission + credit rules, late bands, daily cap, module bonus, review routing, legacy window and claims, certificates, fraud removal | Volunteering.gs | ✅ migration 0800, Volunteering screen + HR panel |
 | Executive Council: policy, appointments, revocation, votes | ExecutiveCouncil.gs | ✅ |
 | Notifications inbox | Notifications.gs | ✅ |
 | Campaigns | Campaigns.gs | 🟡 |
 | Administration: divisions, departments (archive rules), onboarding template publishing + run reopening | AdministrationGovernance.gs | ✅ migration 0700, Administration screen |
-| Administration: access-template edits and appointed-access requests; volunteering programme launch | AdministrationGovernance.gs | ⬜ (role_template_change_requests table exists; D1 semantics) |
+| Administration: access-template edits and appointed-access requests | AdministrationGovernance.gs | ⬜ (role_template_change_requests table exists; D1 semantics) |
+| Administration: volunteering programme launch | AdministrationGovernance.gs | ✅ migration 0800 |
 | Executive Council: Trustee sign-off on major decisions | ExecutiveCouncil.gs (apiExecutiveTrusteeSignoffDecision) | ✅ migration 0700 (`api.trustee_decide_decision`) |
 | Integrated Operations, System Health | IntegratedOperations.gs, SystemHealth.gs | ⬜ (read views) |
 | Member Registry Sheet sync | MemberRegistry.gs | ⬜ |
@@ -32,3 +33,4 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | 2026-12-02 | Old-build source received (AdministrationGovernance, ExecutiveCouncil, Volunteering, IntegratedOperations, SystemHealth, Index/Client/Styles). Not received: HR.gs, Campaigns.gs, MemberRegistry.gs | Kept outside the repo |
 | 2026-12-02 | Ported structure + onboarding publishing + Trustee decision sign-off. Differences: permission = `hr.members.manage` (old check is in Administration.gs, not supplied); no 400-member/450-write reopen ceiling; Trustee may also decline (as for appointments, DATA-005) | ✅ migration 0700 · *confirm the permission with the ChatGPT track* |
 | 2026-12-02 | Website fix (new build only): Inbox no longer re-fetches notifications in a loop | ✅ |
+| 2026-12-02 | Ported Volunteering.gs (rule version PK-VOLUNTEERING-2025-v1). Differences: rule catalogue stored as data and each department's schedule can be set explicitly (DATA-007), with the old ID mapping as default; daily counts and one-time module keys derived from entries (a rejection frees them); department-route review requires a department-scoped manager role (SEC-001) rather than department membership; reviewers see member IDs, not names | ✅ migration 0800 · *tell the ChatGPT track about the schedule setting* |

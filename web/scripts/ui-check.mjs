@@ -43,7 +43,8 @@ const PROFILE = {
     ...['work.read.self', 'work.start.self', 'work.submit.self', 'onboarding.read.self', 'onboarding.complete.self',
         'volunteer.hours.read.self', 'hr.members.read', 'hr.members.manage', 'hr.tiers.manage', 'hr.onboarding.read', 'hr.audit.read',
         'admin.members.read', 'admin.members.manage', 'work.read.all', 'work.assign.all', 'work.review.all',
-        'volunteer.hours.review.managers', 'volunteer.hours.review.executive'].map((code) => ({ code, departmentId: null }))
+        'volunteer.hours.review.managers', 'volunteer.hours.review.executive', 'volunteer.hours.submit.self',
+        'hr.volunteering.read', 'hr.volunteering.manage'].map((code) => ({ code, departmentId: null }))
   ],
   unreadNotifications: 2
 };
@@ -88,6 +89,17 @@ const TABLES = {
   divisions: [
     { division_id: 'multimedia', name: 'Multimedia', grouping_type: 'division', status: 'active', sort_order: 1 },
     { division_id: 'outreach', name: 'Outreach', grouping_type: 'separate_division', status: 'active', sort_order: 2 }],
+  volunteering_config: [{ programme_launch_at: ISO(720), rule_version: 'PK-VOLUNTEERING-2025-v1', legacy_window_open: true,
+    legacy_window_start: '2026-11-01', legacy_window_end: '2099-12-31', legacy_window_notice: 'Submit pre-portal hours this month.', holiday_dates: ['2026-12-25'] }],
+  volunteering_rule_groups: [{ rule_group: 'content_writing', label: 'Content Writing (Multimedia)' }, { rule_group: 'pr', label: 'PR and Outreach' }],
+  volunteering_activities: [
+    { rule_group: 'content_writing', activity_id: 'content_blog_500_1000', label: 'Blog or article (500 to 1,000 words)', credit_text: '2 hours',
+      fields: [{ name: 'wordCount', label: 'Final word count', type: 'number', min: 500, max: 1000, step: 1 }], requires_output: true, requires_pre_approval: false, note: '', sort_order: 1 },
+    { rule_group: 'content_writing', activity_id: 'content_script_copy', label: 'Script or campaign copy', credit_text: '1 to 3 hours; agreed before starting',
+      fields: [{ name: 'preApprovedHours', label: 'Hours agreed with manager', type: 'number', min: 1, max: 3, step: 0.5 }], requires_output: true, requires_pre_approval: true, note: '', sort_order: 2 }],
+  volunteering_milestone_events: [{ level: 1, member_id: 'PK-MBR-SYNTH01', created_at: ISO(24), announcement_text: 'Project Kitab recognises Synthetic Council Member for reaching Level 1 (Certificate of Participation) in the Volunteering Hours Programme.' }],
+  volunteering_legacy_claims: [{ member_id: 'PK-MBR-SYNTH02', estimated_hours: 30, credited_hours_on_approval: 22.5, explanation: 'Weekend reading sessions in 2024 before the portal existed.', evidence_url: null, status: 'pending_hr_review', submitted_at: ISO(5), review_note: null }],
+  volunteering_certificate_requests: [{ request_id: 'VCR-1', member_id: 'PK-MBR-SYNTH02', level: 1, certificate_title: 'Certificate of Participation', required_signatory: 'Department Director', status: 'requested', requested_at: ISO(30), dispatch_due_at: ISO(-120), dispatched_at: null, signatory_name: null, hr_note: null }],
   governance_policies: [],
   governance_policy_proposals: [{ proposal_id: 'EGP-1', status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'First governance policy for the draft build.', appointment_approvals_required: 1, council_appointment_approvals_required: 2, decision_quorum_percent: 50, decision_approval_percent: 51, minimum_voting_days: 0, founder_signoff_major_decisions: false, founder_signoff_council_appointments: false, created_at: ISO(3) }],
   appointment_requests: [{ request_id: 'EAP-1', action: 'appoint', target_member_id: 'PK-MBR-SYNTH02', role_code: 'department_manager', department_ids: ['content_writing'], status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'Leads the reading programme.', required_approvals: 1, trustee_signoff_required: false, decision_note: null, created_at: ISO(6) }],
@@ -97,6 +109,7 @@ const TABLES = {
   role_definitions: [{ role_code: 'department_manager', name: 'Department Manager', scope_kind: 'department' }, { role_code: 'hr_admin', name: 'Human Resources', scope_kind: 'organisation' }]
 };
 const RPCS = {
+  my_volunteering_departments: [{ department_id: 'content_writing', name: 'Content Writing', rule_group: 'content_writing' }, { department_id: 'pr', name: 'PR and Outreach', rule_group: null }],
   department_roster: [
     { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true },
     { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', member_type: 'appointed_role', tier: null, can_receive_work: true }]
