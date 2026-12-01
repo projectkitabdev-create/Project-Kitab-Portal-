@@ -15,7 +15,8 @@ insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values
   ('22222222-0000-0000-0000-000000000001', 'founder.one@example.org', now(), '{"provider":"google"}'),
   ('22222222-0000-0000-0000-000000000002', 'founder.two@example.org', now(), '{"provider":"google"}'),
   ('22222222-0000-0000-0000-000000000003', 'new.member@example.org',  now(), '{"provider":"google"}'),
-  ('22222222-0000-0000-0000-000000000004', 'third.councillor@example.org', now(), '{"provider":"google"}');
+  ('22222222-0000-0000-0000-000000000004', 'third.councillor@example.org', now(), '{"provider":"google"}'),
+  ('22222222-0000-0000-0000-000000000005', 'fourth.councillor@example.org', now(), '{"provider":"google"}');
 
 -- ------------------------------------------------ cannot run from the website --
 select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000001"}', false);
@@ -96,17 +97,36 @@ select test.ok((api.council_review_policy((select proposal_id from public.govern
                '2 councillors can adopt the first governance policy');
 reset role;
 
--- Known limitation for owner decision: with exactly 2 councillors and the minimum of 2 approvals
--- for Council appointments, a 3rd councillor can never be appointed (requester cannot approve).
-insert into public.members (member_id, auth_user_id, display_name, email_lower, member_type, status, tier)
-values ('PK-THIRD', '22222222-0000-0000-0000-000000000004', 'Third Councillor', 'third.councillor@example.org', 'regular_member', 'active', 'tier_1');
-insert into public.role_assignments (member_id, role_code) values ('PK-THIRD', 'regular_member');
+-- D8 option (b): while the Council has fewer than 3 voters, a Council appointment needs 1 approval.
+insert into public.members (member_id, auth_user_id, display_name, email_lower, member_type, status, tier) values
+  ('PK-THIRD',  '22222222-0000-0000-0000-000000000004', 'Third Councillor',  'third.councillor@example.org',  'regular_member', 'active', 'tier_1'),
+  ('PK-FOURTH', '22222222-0000-0000-0000-000000000005', 'Fourth Councillor', 'fourth.councillor@example.org', 'regular_member', 'active', 'tier_1');
+insert into public.role_assignments (member_id, role_code) values ('PK-THIRD', 'regular_member'), ('PK-FOURTH', 'regular_member');
+
 select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000001"}', false);
 set role authenticated;
 select api.council_request_appointment('appoint', 'PK-THIRD', 'executive_council', null, 'Grow the Council to three members');
+select test.expect_error($$select api.council_review_appointment((select request_id from public.appointment_requests where target_member_id = 'PK-THIRD'), 'approve', 'Approving my own request')$$,
+                         'EXEC_SELF_REVIEW_BLOCKED');
 select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000002"}', false);
-select test.ok((api.council_review_appointment((select request_id from public.appointment_requests limit 1), 'approve', 'Support growing the Council') ->> 'status') = 'pending_approval',
-               'LIMITATION CONFIRMED: with 2 councillors a 3rd cannot reach 2 approvals (needs owner decision)');
+select test.ok((api.council_review_appointment((select request_id from public.appointment_requests where target_member_id = 'PK-THIRD'), 'approve', 'Support growing the Council') ->> 'status') = 'applied',
+               'D8(b): with 2 councillors, 1 approval from the other councillor appoints a 3rd');
+reset role;
+select test.ok((select count(*) from app.council_member_ids()) = 3, 'Council now has 3 voting members');
+select test.ok((select (details ->> 'smallCouncilRule')::boolean from public.audit_log
+                 where event_type = 'executive.appointment_approval_recorded' order by created_at desc limit 1),
+               'audit records that the small-Council rule was used');
+
+-- With 3 councillors the normal policy threshold (2) applies again.
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000001"}', false);
+set role authenticated;
+select api.council_request_appointment('appoint', 'PK-FOURTH', 'executive_council', null, 'Grow the Council to four members');
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000002"}', false);
+select test.ok((api.council_review_appointment((select request_id from public.appointment_requests where target_member_id = 'PK-FOURTH'), 'approve', 'First approval for the fourth') ->> 'status') = 'pending_approval',
+               'with 3 councillors, one approval is no longer enough');
+select set_config('request.jwt.claims', '{"sub":"22222222-0000-0000-0000-000000000004"}', false);
+select test.ok((api.council_review_appointment((select request_id from public.appointment_requests where target_member_id = 'PK-FOURTH'), 'approve', 'Second approval for the fourth') ->> 'status') = 'applied',
+               'second approval reaches the normal threshold of 2');
 reset role;
 
 \echo ALL TESTS PASSED

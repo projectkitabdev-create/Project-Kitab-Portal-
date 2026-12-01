@@ -2,7 +2,7 @@
 
 **Status:** DRAFT for review. Nothing here has been deployed or connected to any live system.
 It was executed against a throwaway local PostgreSQL 16 database with **synthetic data only**:
-all 5 migrations and the seed apply cleanly, and **98/98 permission and workflow checks pass**
+all 6 migrations and the seed apply cleanly, and **103/103 permission and workflow checks pass**
 (`tests/run_local.sh`).
 
 ## 1. What's in this folder
@@ -14,11 +14,12 @@ all 5 migrations and the seed apply cleanly, and **98/98 permission and workflow
 | `supabase/migrations/…0300_rls.sql` | Row Level Security (RLS) on every table + grants |
 | `supabase/migrations/…0400_api.sql` | 24 `api.*` workflow functions: the only write path |
 | `supabase/migrations/…0500_founding_bootstrap.sql` | One-time founding Council bootstrap; invitations can carry roles; Council also receives HR onboarding notices |
+| `supabase/migrations/…0600_small_council_rule.sql` | D8(b): Council appointments need 1 approval while the Council has fewer than 3 voters |
 | `supabase/scripts/bootstrap_founding_council.sql` | The one-time script the owner fills in and runs in the SQL Editor (never commit the filled-in copy) |
 | `supabase/seed.sql` | Capability catalogue, role templates, volunteering milestones, campaign transitions. **No member data.** |
 | `tests/00_supabase_shim.sql` | Test-only stand-in for Supabase's `auth` schema and roles (never run this on Supabase) |
 | `tests/10_rls_and_workflows.sql` | 73 checks across 10 synthetic accounts |
-| `tests/20_founding_bootstrap.sql` | 25 checks for the founding bootstrap (each test file runs in its own fresh database) |
+| `tests/20_founding_bootstrap.sql` | 30 checks for the founding bootstrap (each test file runs in its own fresh database) |
 | `tests/run_local.sh` | Builds a throwaway database, applies everything, and runs the checks |
 
 ## 2. Security model in one paragraph
@@ -87,7 +88,7 @@ cannot be called directly by users. The tests confirm all of this.
 | **D4** | Appointed members keep the `regular_member` role, so My Work, onboarding and volunteering still work for them. | Matches today's behaviour. |
 | **D5** | A governance policy change still needs one *different* Council voter. | Same as today. The audit (SEC-004) suggests requiring more; not implemented. A `minimum_voting_days` field was added (default 0 = today). |
 | **D6** | Revoking someone's last appointed role requires choosing the tier they return to. | Enforced; tested. |
-| **D8** | **Exactly 2 founding councillors (decided).** Under the current minimum of 2 approvals for Council appointments, a 3rd councillor can never be appointed: the requester cannot approve, leaving only 1 approver. Options: (a) bootstrap 3 founders; (b) let the policy allow 1 approval for Council appointments while the Council has fewer than 3 members; (c) count the requester's approval. | **Open.** Confirmed by test. Nothing changed yet. |
+| **D8** | **Exactly 2 founding councillors (decided).** Under the current minimum of 2 approvals for Council appointments, a 3rd councillor can never be appointed: the requester cannot approve, leaving only 1 approver. Options: (a) bootstrap 3 founders; (b) let the policy allow 1 approval for Council appointments while the Council has fewer than 3 members; (c) count the requester's approval. | **Decided 2026-12-01: option (b)**, migration 0600. Tested: a 2-member Council appoints a 3rd with 1 approval; from 3 members the normal threshold applies again. Remaining edge: a 2-member Council still cannot *revoke* one of its own two members (the only possible approver is the target). |
 | **D7** | Campaign status transitions table (planning → active / on hold / cancelled, …). | A proposal; campaign functions not written yet. |
 
 ## 6. Not yet ported (next steps)

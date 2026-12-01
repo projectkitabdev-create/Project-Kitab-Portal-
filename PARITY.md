@@ -23,3 +23,4 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 |---|---|---|
 | 2026-12-01 | Baseline = source snapshot 2026-12-01 | — |
 | 2026-12-01 | (New build only) Founding Council bootstrap; Council covers HR during development | Equivalent of ExecutiveCouncilBootstrap.gs ✅ |
+| 2026-12-01 | (New build only) D8(b) small-Council rule: 1 approval for Council appointments while Council < 3 | ✅ migration 0600 · *Tell ChatGPT track if the old build should match* |
