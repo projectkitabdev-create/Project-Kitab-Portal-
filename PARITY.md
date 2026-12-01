@@ -13,7 +13,7 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | Volunteering: submission + credit rules, late bands, daily cap, module bonus, review routing, legacy window and claims, certificates, fraud removal | Volunteering.gs | ✅ migration 0800, Volunteering screen + HR panel |
 | Executive Council: policy, appointments, revocation, votes | ExecutiveCouncil.gs | ✅ |
 | Notifications inbox | Notifications.gs | ✅ |
-| Campaigns | Campaigns.gs | 🟡 |
+| Campaigns | Campaigns.gs | ✅ migration 1400, Campaigns screen |
 | Administration: divisions, departments (archive rules), onboarding template publishing + run reopening | AdministrationGovernance.gs | ✅ migration 0700, Administration screen |
 | Administration: access-template edits and appointed-access requests | AdministrationGovernance.gs | ✅ migration 1000, Administration screen (D1: every change needs a different Council approver) |
 | Administration: volunteering programme launch | AdministrationGovernance.gs | ✅ migration 0800 |
@@ -23,7 +23,7 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | Member Registry Sheet sync | MemberRegistry.gs | ⬜ |
 | Frontend: sign-in, access states, shell, Home, Profile, Inbox | Index/Client/Styles.html | ✅ slice 1 (`web/`), UI checks pass |
 | Frontend: My Work, Onboarding, Volunteering (incl. submission + HR panel), Department Management, Members (HR/Admin), Administration, Operations, Council (incl. System Health) | Client.html renderers | ✅ slices 2–4 (`web/`), UI checks pass at 1440px and 390px |
-| Frontend: Campaigns | Client.html renderers | ⬜ (Campaigns.gs received; next) |
+| Frontend: Campaigns | Client.html renderers | ✅ migration 1400 |
 
 ## Change log from the old build (record each change reported from the ChatGPT track)
 | Date | Change in old build | Mirrored here? |
@@ -42,3 +42,4 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | 2026-12-02 | Received Administration.gs, HR.gs, Campaigns.gs, MemberRegistry.gs | Kept outside the repo |
 | 2026-12-02 | Invitation cancellation checked against Administration.gs: the member becomes 'inactive' (not left 'invited'); codes ADMIN_INVITATION_ALREADY_CLAIMED / ADMIN_INVITATION_NOT_ACTIVE. Permission (HR + hr.members.manage or Council + admin.members.manage) confirmed, which also confirms migration 0700's assumption. New build only: System Health's LINKED_MEMBER_MISSING_UID now ignores never-linked members, so cancelled invitations are not reported as critical | ✅ migration 1200 |
 | 2026-12-02 | Ported HR.gs apiHRReviewOnboarding: same rules, codes and notifications | ✅ migration 1300 |
+| 2026-12-02 | Ported Campaigns.gs: same access rules, validation, codes, activity log and notifications. Difference (D7, confirmed): campaign status follows the agreed transitions (the old build allowed any status); stage stays free | ✅ migration 1400 · *tell the ChatGPT track if the old build should match* |

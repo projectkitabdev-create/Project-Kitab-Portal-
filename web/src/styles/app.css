@@ -239,3 +239,4 @@ h4 { font-size: var(--fs-16); margin: 0 0 var(--sp-2); }
 .shell > div, .main, .page, .card, .table-wrap { min-width: 0; }
 .table-wrap { position: relative; } /* keeps screen-reader-only text inside the scroll area */
 .data-table td { min-width: 9ch; }
+.inline-select { width: auto; margin-left: var(--sp-2); vertical-align: middle; }

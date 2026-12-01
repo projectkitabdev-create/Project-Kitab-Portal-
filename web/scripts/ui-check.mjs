@@ -44,7 +44,7 @@ const PROFILE = {
         'volunteer.hours.read.self', 'hr.members.read', 'hr.members.manage', 'hr.tiers.manage', 'hr.onboarding.read', 'hr.audit.read',
         'admin.members.read', 'admin.members.manage', 'work.read.all', 'work.assign.all', 'work.review.all',
         'volunteer.hours.review.managers', 'volunteer.hours.review.executive', 'volunteer.hours.submit.self',
-        'hr.volunteering.read', 'hr.volunteering.manage', 'operations.read.all', 'operations.analytics.read', 'hr.onboarding.review'].map((code) => ({ code, departmentId: null }))
+        'hr.volunteering.read', 'hr.volunteering.manage', 'operations.read.all', 'operations.analytics.read', 'hr.onboarding.review', 'campaigns.read.all', 'campaigns.manage'].map((code) => ({ code, departmentId: null }))
   ],
   unreadNotifications: 2
 };
@@ -101,6 +101,13 @@ const TABLES = {
   volunteering_milestone_events: [{ level: 1, member_id: 'PK-MBR-SYNTH01', created_at: ISO(24), announcement_text: 'Project Kitab recognises Synthetic Council Member for reaching Level 1 (Certificate of Participation) in the Volunteering Hours Programme.' }],
   volunteering_legacy_claims: [{ member_id: 'PK-MBR-SYNTH02', estimated_hours: 30, credited_hours_on_approval: 22.5, explanation: 'Weekend reading sessions in 2024 before the portal existed.', evidence_url: null, status: 'pending_hr_review', submitted_at: ISO(5), review_note: null }],
   volunteering_certificate_requests: [{ request_id: 'VCR-1', member_id: 'PK-MBR-SYNTH02', level: 1, certificate_title: 'Certificate of Participation', required_signatory: 'Department Director', status: 'requested', requested_at: ISO(30), dispatch_due_at: ISO(-120), dispatched_at: null, signatory_name: null, hr_note: null }],
+  campaigns: [{ campaign_id: 'cmp_1', title: 'Reading Month 2027', summary: 'A month of community reading events.', status: 'active', stage: 'execution', start_date: '2027-01-01', target_date: '2027-01-31', updated_at: ISO(2) }],
+  campaign_departments: [{ campaign_id: 'cmp_1', department_id: 'content_writing' }, { campaign_id: 'cmp_1', department_id: 'pr' }],
+  campaign_milestones: [{ milestone_id: 'cms_1', campaign_id: 'cmp_1', department_id: null, title: 'Launch event', description: 'Opening day.', status: 'in_progress', due_date: '2027-01-05' },
+    { milestone_id: 'cms_2', campaign_id: 'cmp_1', department_id: 'content_writing', title: 'Blog series live', description: '', status: 'pending', due_date: '2026-11-20' }],
+  campaign_workstreams: [{ workstream_id: 'cws_1', campaign_id: 'cmp_1', department_id: 'pr', title: 'Press outreach', description: '', status: 'blocked', due_date: '2026-12-18' }],
+  campaign_activity: [{ campaign_id: 'cmp_1', event_type: 'workstream.status_changed', summary: 'Department deliverable status changed: Press outreach → blocked', actor_member_id: 'PK-MBR-SYNTH01', created_at: ISO(2) }],
+  campaign_status_transitions: [{ from_status: 'active', to_status: 'on_hold' }, { from_status: 'active', to_status: 'completed' }, { from_status: 'active', to_status: 'cancelled' }],
   governance_policies: [],
   governance_policy_proposals: [{ proposal_id: 'EGP-1', status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'First governance policy for the draft build.', appointment_approvals_required: 1, council_appointment_approvals_required: 2, decision_quorum_percent: 50, decision_approval_percent: 51, minimum_voting_days: 0, founder_signoff_major_decisions: false, founder_signoff_council_appointments: false, created_at: ISO(3) }],
   appointment_requests: [{ request_id: 'EAP-1', action: 'appoint', target_member_id: 'PK-MBR-SYNTH02', role_code: 'department_manager', department_ids: ['content_writing'], status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'Leads the reading programme.', required_approvals: 1, trustee_signoff_required: false, decision_note: null, created_at: ISO(6) }],
@@ -214,6 +221,7 @@ const scenarios = [
   { name: 'council', path: '/council', session: true },
   { name: 'administration', path: '/administration', session: true },
   { name: 'operations', path: '/operations', session: true },
+  { name: 'campaigns', path: '/campaigns', session: true },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];
 const viewports = [{ w: 1440, h: 900 }, { w: 390, h: 844 }];

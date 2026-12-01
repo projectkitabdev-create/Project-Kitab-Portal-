@@ -1,8 +1,8 @@
 # Project Kitab IT AM Portal: Postgres / Supabase draft
 
 **Status:** DRAFT. Not live and no real members: a **synthetic-data** draft runs on a free Supabase project
-(Mumbai) with the website on Cloudflare. All 13 migrations and the seed apply cleanly, and
-**318/318 permission and workflow checks pass** (`tests/run_local.sh`; `npm test` on Windows; GitHub Actions on every push).
+(Mumbai) with the website on Cloudflare. All 14 migrations and the seed apply cleanly, and
+**355/355 permission and workflow checks pass** (`tests/run_local.sh`; `npm test` on Windows; GitHub Actions on every push).
 
 ## 1. What's in this folder
 
@@ -21,6 +21,7 @@
 | `supabase/migrations/…1100_cancel_invitation.sql` | Cancel an unclaimed invitation (reissuable later) |
 | `supabase/migrations/…1200_invitation_cancel_parity.sql` | Invitation cancellation aligned with Administration.gs; System Health no longer flags cancelled invitations |
 | `supabase/migrations/…1300_hr_onboarding_review.sql` | HR review of completed onboarding (approve / request changes) |
+| `supabase/migrations/…1400_campaigns.sql` | Campaigns Division: campaigns, milestones, department deliverables, activity log; status follows D7 |
 | `supabase/scripts/bootstrap_founding_council.sql` | The one-time script the owner fills in and runs in the SQL Editor (never commit the filled-in copy) |
 | `supabase/seed.sql` | Capability catalogue, role templates, volunteering milestones, campaign transitions. **No member data.** |
 | `tests/00_supabase_shim.sql` | Test-only stand-in for Supabase's `auth` schema and roles (never run this on Supabase) |
@@ -32,6 +33,7 @@
 | `tests/60_role_template_changes.sql` | 29 checks for migration 1000 |
 | `tests/70_cancel_invitation.sql` | 14 checks for migrations 1100 and 1200 |
 | `tests/80_hr_onboarding_review.sql` | 15 checks for migration 1300 |
+| `tests/90_campaigns.sql` | 37 checks for migration 1400 |
 | `tests/run_local.sh` | Builds a throwaway database, applies everything, and runs the checks |
 | `tests/run_windows.sh` | `npm test` on Windows: runs `tests/run_local.sh` against the local PostgreSQL 17 |
 | `.github/workflows/test.yml` | Runs the whole suite on GitHub Actions (PostgreSQL 17) on every push and pull request |
@@ -105,12 +107,12 @@ cannot be called directly by users. The tests confirm all of this.
 | **D5** | A governance policy change still needs one *different* Council voter. | Same as today. The audit (SEC-004) suggests requiring more; not implemented. A `minimum_voting_days` field was added (default 0 = today). |
 | **D6** | Revoking someone's last appointed role requires choosing the tier they return to. | Enforced; tested. |
 | **D8** | **Exactly 2 founding councillors (decided).** Under the current minimum of 2 approvals for Council appointments, a 3rd councillor can never be appointed: the requester cannot approve, leaving only 1 approver. Options: (a) bootstrap 3 founders; (b) let the policy allow 1 approval for Council appointments while the Council has fewer than 3 members; (c) count the requester's approval. | **Decided 2026-12-01: option (b)**, migration 0600. Tested: a 2-member Council appoints a 3rd with 1 approval; from 3 members the normal threshold applies again. Remaining edge: a 2-member Council still cannot *revoke* one of its own two members (the only possible approver is the target). |
-| **D7** | Campaign status transitions table (planning → active / on hold / cancelled, …). | A proposal; campaign functions not written yet. |
+| **D7** | Campaign status transitions table (planning → active / on hold / cancelled, …). | Confirmed; enforced by api.update_campaign (migration 1400). |
 
 ## 6. Not yet ported (next steps)
 
 1. *(Done in migration 0800: volunteering submission, credit rules as data, daily limit, late bands, legacy claims and window, certificates, programme removal and launch.)*
-2. **Campaign workflows:** create/update campaign, milestone and workstream functions.
+2. *(Campaign workflows: done in migration 1400.)*
 3. *(Administration: role-template change requests done in migration 1000; invitation cancellation in migration 1100.)* *(Divisions, departments and onboarding template publishing: done in migration 0700.)*
 4. *(HR onboarding review: done in migration 1300. Integrated Operations and System Health: done in migration 0900.)*
 5. **Member Registry:** a `service_role` read-only export view for the Apps Script Sheet sync.
@@ -125,7 +127,7 @@ PGHOST=/path/to/socket PGPORT=5432 PGUSER=postgres tests/run_local.sh
 ```
 
 **On Supabase:** the draft project is **Project Kitab Organisational Portal (Mumbai)**, ref `bmwvojumtvfrasimzfnc`,
-region `ap-south-1`, free plan; all 13 migrations and the seed are applied. The Supabase CLI is a pinned dev
+region `ap-south-1`, free plan; all 14 migrations and the seed are applied. The Supabase CLI is a pinned dev
 dependency (`npm install` once; pinned to 3.4.0 because Windows Smart App Control blocked a brand-new release).
 On Windows PowerShell use `npx.cmd` if scripts are blocked.
 ```bash

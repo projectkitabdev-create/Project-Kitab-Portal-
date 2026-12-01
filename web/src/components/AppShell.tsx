@@ -8,6 +8,7 @@ import { useCanSeeMembers } from '../pages/Members';
 import { useCanSeeCouncil } from '../pages/Council';
 import { useCanSeeAdministration } from '../pages/Administration';
 import { useCanSeeOperations } from '../pages/Operations';
+import { useCanSeeCampaigns } from '../pages/Campaigns';
 
 type NavItem = { to: string; label: string; badge?: number; show: boolean };
 
@@ -24,6 +25,7 @@ export function useNavItems(): NavItem[] {
   const council = useCanSeeCouncil();
   const administration = useCanSeeAdministration();
   const operations = useCanSeeOperations();
+  const campaigns = useCanSeeCampaigns();
   return [
     { to: '/', label: 'Home', show: true },
     { to: '/inbox', label: 'Inbox', badge: profile.unreadNotifications, show: true },
@@ -34,6 +36,7 @@ export function useNavItems(): NavItem[] {
     { to: '/members', label: 'Members', show: members },
     { to: '/administration', label: 'Administration', show: administration },
     { to: '/operations', label: 'Operations', show: operations },
+    { to: '/campaigns', label: 'Campaigns', show: campaigns },
     { to: '/council', label: 'Council', show: council },
     { to: '/profile', label: 'My profile', show: true }
   ];
