@@ -95,3 +95,6 @@ insert into public.campaign_status_transitions (from_status, to_status) values
   ('planning', 'active'), ('planning', 'on_hold'), ('planning', 'cancelled'),
   ('active', 'on_hold'), ('active', 'completed'), ('active', 'cancelled'),
   ('on_hold', 'active'), ('on_hold', 'cancelled');
+
+-- Which capabilities each role template may hold (adminGovAllowedCapabilitiesForRole_; migration 1000).
+select app.seed_role_allowed_capabilities();

@@ -106,7 +106,23 @@ const TABLES = {
   appointment_approvals: [],
   council_decisions: [{ decision_id: 'ECD-1', title: 'Adopt the new portal after testing', summary: 'Move members to the new portal once every module passes testing.', category: 'organisational', is_major: false, status: 'open_for_vote', requested_by_member_id: 'PK-MBR-SYNTH03', created_at: ISO(4), quorum_percent: 50, approval_percent: 51, earliest_resolution_at: ISO(4), resolution_note: null }],
   council_votes: [],
-  role_definitions: [{ role_code: 'department_manager', name: 'Department Manager', scope_kind: 'department' }, { role_code: 'hr_admin', name: 'Human Resources', scope_kind: 'organisation' }]
+  role_definitions: [
+    { role_code: 'department_manager', name: 'Department Manager', scope_kind: 'department', description: 'Appointed, department-scoped assignment and review access.', member_type: 'appointed_role', template_version: 1 },
+    { role_code: 'hr_admin', name: 'Human Resources', scope_kind: 'organisation', description: 'Organisation-wide member administration and HR oversight.', member_type: 'appointed_role', template_version: 2 },
+    { role_code: 'executive_council', name: 'Executive Council', scope_kind: 'organisation', description: 'Highest organisational authority.', member_type: 'appointed_role', template_version: 1 }],
+  capabilities: [
+    { capability_code: 'work.read.department', label: 'View work in appointed department scope', capability_group: 'Department leadership' },
+    { capability_code: 'work.assign.department', label: 'Assign work in appointed department scope', capability_group: 'Department leadership' },
+    { capability_code: 'work.review.department', label: 'Review work in appointed department scope', capability_group: 'Department leadership' }],
+  role_capabilities: [
+    { role_code: 'department_manager', capability_code: 'work.read.department' }, { role_code: 'department_manager', capability_code: 'work.assign.department' },
+    { role_code: 'department_manager', capability_code: 'work.review.department' }],
+  role_allowed_capabilities: [
+    { role_code: 'department_manager', capability_code: 'work.read.department' }, { role_code: 'department_manager', capability_code: 'work.assign.department' },
+    { role_code: 'department_manager', capability_code: 'work.review.department' }],
+  role_template_change_requests: [{ request_id: 'ACR-1', role_code: 'department_manager', base_template_version: 1,
+    proposed_capability_codes: ['work.read.department', 'work.review.department'], proposed_name: null, proposed_description: null,
+    status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'Separate assigning from reviewing.', review_note: null, created_at: ISO(3) }]
 };
 const RPCS = {
   integrated_operations_snapshot: { ok: true, windowDays: 30, serverTime: new Date(NOW).toISOString(),

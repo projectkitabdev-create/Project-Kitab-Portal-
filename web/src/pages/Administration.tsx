@@ -5,6 +5,7 @@ import { humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { ROLE_LABELS, TIER_LABELS } from '../lib/labels';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { RoleTemplates } from './RoleTemplates';
 
 type Division = { division_id: string; name: string; grouping_type: string; status: string; sort_order: number };
 type Department = { department_id: string; division_id: string; name: string; description: string; status: string; sort_order: number };
@@ -88,6 +89,8 @@ export function AdministrationPage() {
           </ul>
         )}
       </section>
+
+      <RoleTemplates />
     </div>
   );
 }
