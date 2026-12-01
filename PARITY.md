@@ -16,7 +16,8 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | Administration structure / templates | AdministrationGovernance.gs | 🟡 |
 | Integrated Operations, System Health | IntegratedOperations.gs, SystemHealth.gs | ⬜ (read views) |
 | Member Registry Sheet sync | MemberRegistry.gs | ⬜ |
-| Frontend | Index/Client/Styles.html | ⬜ |
+| Frontend: sign-in, access states, shell, Home, Profile, Inbox | Index/Client/Styles.html | ✅ slice 1 (`web/`), UI checks pass |
+| Frontend: Onboarding, My Work, Dept Mgmt, HR, Admin, Volunteering, Campaigns, IO, Council | Client.html renderers | ⬜ |
 
 ## Change log from the old build (record each change reported from the ChatGPT track)
 | Date | Change in old build | Mirrored here? |

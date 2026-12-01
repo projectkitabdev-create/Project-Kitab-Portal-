@@ -1,0 +1,86 @@
+/* =============================================================================
+   Project Kitab design tokens — the ONLY place colours, type and spacing are defined.
+   Components use these variables; never hard-code a colour in a component.
+   Standard: body 16px, type scale 12/14/16/20/28/36, 4/8px spacing rhythm,
+   44px minimum touch targets, WCAG AA contrast (checked by `npm run check:ui`).
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+
+  /* Brand */
+  --brand-navy: #173b57;
+  --brand-navy-deep: #102d43;
+  --brand-teal: #358aa0;
+  --brand-gold: #d6a74c;
+  --brand-teal-deep: #12465c;
+  --badge-ink: #1d1606;
+  --avatar-ink: #04151d;
+
+  /* Surfaces (dark-first) */
+  --canvas: #071721;
+  --surface: #0f2636;
+  --surface-raised: #15334a;
+  --surface-sunken: #0a1d2a;
+  --line: #2a4a5e;
+  --line-strong: #3d6378;
+
+  /* Text */
+  --ink: #eef5f8;
+  --ink-muted: #b9cad3;
+  --ink-subtle: #93aab6;
+
+  /* One action accent */
+  --action: #1f6f84;
+  --action-hover: #27839a;
+  --action-ink: #ffffff;
+  --link: #8fd3e4;
+
+  /* Status (tuned for text on dark surfaces) */
+  --success: #6fd0a8;
+  --warning: #e8bf6a;
+  --danger: #f39b9b;
+  --danger-surface: #3a1d22;
+  --danger-line: #6b3a40;
+  --info-surface: #12384a;
+
+  /* Focus */
+  --focus-ring: 0 0 0 3px var(--canvas), 0 0 0 5px var(--brand-gold);
+
+  /* Type */
+  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --fs-12: 0.75rem;
+  --fs-14: 0.875rem;
+  --fs-16: 1rem;
+  --fs-20: 1.25rem;
+  --fs-28: 1.75rem;
+  --fs-36: 2.25rem;
+  --lh-body: 1.55;
+  --lh-tight: 1.2;
+
+  /* Spacing (4/8 rhythm) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  /* Shape & depth */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+
+  /* Interaction */
+  --target: 44px;
+  --motion: 160ms ease-out;
+
+  /* Layout */
+  --sidebar-width: 264px;
+  --content-max: 1120px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion: 0ms linear; }
+}

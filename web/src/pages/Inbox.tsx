@@ -1,0 +1,139 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api, supabase } from '../lib/supabase';
+import { useSession } from '../lib/session';
+import { messageFor } from '../lib/errors';
+import { formatDateTime } from '../lib/labels';
+import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+
+type Notification = {
+  notification_id: string;
+  module: string;
+  title: string;
+  body: string;
+  action_view: string | null;
+  priority: 'low' | 'normal' | 'high';
+  is_read: boolean;
+  created_at: string;
+};
+
+const PAGE_SIZE = 20;
+/** Only link to screens that exist in this build. */
+const VIEW_ROUTES: Record<string, string> = { home: '/', profile: '/profile' };
+
+export function InboxPage() {
+  const { setUnread } = useSession();
+  const [items, setItems] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [hasMore, setHasMore] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+
+  const refreshUnread = useCallback(async () => {
+    const { count } = await supabase.from('notifications').select('notification_id', { count: 'exact', head: true }).eq('is_read', false);
+    if (typeof count === 'number') setUnread(count);
+  }, [setUnread]);
+
+  // Newest first, paged: the database returns exactly the latest items (fixes the old "random 60").
+  const load = useCallback(async (offset: number) => {
+    setLoading(true);
+    setError('');
+    const { data, error: err } = await supabase
+      .from('notifications')
+      .select('notification_id, module, title, body, action_view, priority, is_read, created_at')
+      .order('created_at', { ascending: false })
+      .range(offset, offset + PAGE_SIZE - 1);
+    if (err) { setError(messageFor(err, 'Your inbox could not be loaded.')); setLoading(false); return; }
+    const rows = (data ?? []) as Notification[];
+    setItems((prev) => (offset === 0 ? rows : [...prev, ...rows]));
+    setHasMore(rows.length === PAGE_SIZE);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void load(0); void refreshUnread(); }, [load, refreshUnread]);
+
+  async function markRead(id: string) {
+    setBusy(true);
+    const { error: err } = await api().rpc('mark_notification_read', { p_notification_id: id });
+    setBusy(false);
+    if (err) { setStatus(messageFor(err, 'That notification could not be updated.')); return; }
+    setItems((prev) => prev.map((n) => (n.notification_id === id ? { ...n, is_read: true } : n)));
+    setStatus('Marked as read.');
+    void refreshUnread();
+  }
+
+  async function markAll() {
+    setBusy(true);
+    const { data, error: err } = await api().rpc('mark_all_notifications_read');
+    setBusy(false);
+    if (err) { setStatus(messageFor(err, 'Your inbox could not be updated.')); return; }
+    setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    setStatus(`Marked ${data?.updated ?? 0} as read.`);
+    setUnread(0);
+  }
+
+  const unreadVisible = items.filter((n) => !n.is_read).length;
+
+  return (
+    <div className="page">
+      <header className="page-header">
+        <p className="eyebrow">Inbox</p>
+        <h1>Your updates</h1>
+        <p className="lead">Assignments, review outcomes, volunteering updates and governance messages addressed to you.</p>
+      </header>
+
+      <div className="toolbar">
+        <span className="muted">{items.length ? `Showing ${items.length} most recent` : ''}</span>
+        {unreadVisible > 0 && (
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void markAll()}>Mark all as read</button>
+        )}
+      </div>
+      <p className="visually-hidden" role="status" aria-live="polite">{status}</p>
+
+      {error && items.length === 0 ? (
+        <ErrorState message={error} onRetry={() => void load(0)} />
+      ) : loading && items.length === 0 ? (
+        <SkeletonList label="Loading your inbox" />
+      ) : items.length === 0 ? (
+        <EmptyState title="You’re all caught up">New updates will appear here when something needs your attention.</EmptyState>
+      ) : (
+        <>
+          <ul className="inbox-list">
+            {items.map((n) => {
+              const route = n.action_view ? VIEW_ROUTES[n.action_view] : undefined;
+              return (
+                <li key={n.notification_id} className={`inbox-item${n.is_read ? '' : ' is-unread'}`}>
+                  <div className="meta">
+                    {!n.is_read && <span className="unread-dot">● Unread</span>}
+                    <span>{n.module.replace(/_/g, ' ')}</span>
+                    <time dateTime={n.created_at}>{formatDateTime(n.created_at)}</time>
+                    {n.priority === 'high' && <span>High priority</span>}
+                  </div>
+                  <h2>{n.title}</h2>
+                  <p>{n.body}</p>
+                  <div className="actions">
+                    {route && <Link className="btn btn-secondary" to={route}>Open</Link>}
+                    {!n.is_read && (
+                      <button type="button" className="btn btn-text" disabled={busy} onClick={() => void markRead(n.notification_id)}>
+                        Mark as read<span className="visually-hidden">: {n.title}</span>
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {error && <p className="notice notice-error" role="alert">{error}</p>}
+          {hasMore && (
+            <div style={{ textAlign: 'center', marginTop: 'var(--sp-5)' }}>
+              <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => void load(items.length)}>
+                {loading ? 'Loading…' : 'Show older updates'}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

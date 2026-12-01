@@ -21,6 +21,7 @@ all 6 migrations and the seed apply cleanly, and **103/103 permission and workfl
 | `tests/10_rls_and_workflows.sql` | 73 checks across 10 synthetic accounts |
 | `tests/20_founding_bootstrap.sql` | 30 checks for the founding bootstrap (each test file runs in its own fresh database) |
 | `tests/run_local.sh` | Builds a throwaway database, applies everything, and runs the checks |
+| `web/` | The website (React + Vite, Cloudflare Pages). See `web/README.md` |
 
 ## 2. Security model in one paragraph
 

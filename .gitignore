@@ -5,3 +5,12 @@ supabase/.temp/
 supabase/.branches/
 node_modules/
 *.log
+# Web app
+web/node_modules/
+web/dist/
+web/dist-uicheck/
+web/.env.local
+web/ui-check-output/
+# Safe to commit: a template with blanks, and fake values used only by the UI check.
+!web/.env.example
+!web/.env.uicheck
