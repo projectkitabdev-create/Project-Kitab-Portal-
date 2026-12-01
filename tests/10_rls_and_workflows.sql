@@ -143,8 +143,10 @@ select test.ok((api.set_onboarding_item('department_dept_a_v1', 'dept_intro', tr
 select api.set_onboarding_item('department_dept_a_v1', 'dept_intro', false);
 select api.set_onboarding_item('department_dept_a_v1', 'dept_intro', true);
 reset role;
-select test.ok((select count(*) from public.notifications where event_type = 'onboarding.member_completed') = 2,
-               'HR notified on each transition into pending review only (not on every tick)');
+select test.ok((select count(*) = 4 and min(n) = 2 and max(n) = 2 from (
+                 select recipient_member_id, count(*) n from public.notifications
+                 where event_type = 'onboarding.member_completed' group by 1) x),
+               'HR + 3 Council reviewers each notified once per transition into pending review (not on every tick)');
 -- DATA-002: dept_b and tier templates do not exist, yet member 2's plan still resolves
 -- (organisation items only) instead of failing the whole onboarding page.
 select test.ok((select total = 2 from app.onboarding_counts('PK-M2')), 'missing department/tier templates do not break onboarding (DATA-002 fixed)');
