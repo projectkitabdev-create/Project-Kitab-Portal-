@@ -1,0 +1,7 @@
+# Supabase local state and secrets — never commit
+.env
+.env.*
+supabase/.temp/
+supabase/.branches/
+node_modules/
+*.log

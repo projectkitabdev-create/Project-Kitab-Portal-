@@ -1,0 +1,97 @@
+-- =============================================================================
+-- Seed: catalogues only (NO member data). Values copied from the current code:
+--   AdministrationGovernance.gs PK_ADMIN_CAPABILITY_CATALOG / adminGovDefaultTemplates_
+--   Volunteering.gs PK_VOLUNTEERING_MILESTONES
+-- Departments/divisions are NOT seeded: they are imported from live Firestore.
+-- =============================================================================
+
+insert into public.capabilities (capability_code, label, capability_group, regular_allowed) values
+  ('org.overview.read', 'View shared organisation overview', 'Member workspace', true),
+  ('department.workspace.read', 'View assigned department workspace', 'Member workspace', true),
+  ('onboarding.read.self', 'View own onboarding', 'Member workspace', true),
+  ('onboarding.complete.self', 'Complete own onboarding', 'Member workspace', true),
+  ('work.read.self', 'View own assignments', 'My Work', true),
+  ('work.start.self', 'Start own assignments', 'My Work', true),
+  ('work.submit.self', 'Submit own work', 'My Work', true),
+  ('volunteer.hours.read.self', 'View own volunteering ledger', 'Volunteering', true),
+  ('volunteer.hours.submit.self', 'Submit own volunteering hours', 'Volunteering', true),
+  ('work.read.department', 'View work in appointed department scope', 'Department leadership', false),
+  ('work.assign.department', 'Assign work in appointed department scope', 'Department leadership', false),
+  ('work.review.department', 'Review work in appointed department scope', 'Department leadership', false),
+  ('volunteer.hours.review.department', 'Review volunteering hours for appointed departments', 'Department leadership', false),
+  ('work.read.all', 'View organisation-wide work aggregates', 'Integrated Operations', false),
+  ('work.analytics.all', 'View organisation-wide work analytics', 'Integrated Operations', false),
+  ('work.assign.all', 'Assign organisation-wide work', 'Executive authority', false),
+  ('work.review.all', 'Review organisation-wide work', 'Executive authority', false),
+  ('operations.read.all', 'Open Integrated Operations', 'Integrated Operations', false),
+  ('operations.analytics.read', 'View cross-department analytics', 'Integrated Operations', false),
+  ('volunteer.hours.review.managers', 'Review manager and director volunteering submissions', 'Integrated Operations', false),
+  ('volunteer.hours.review.executive', 'Review Executive Council volunteering submissions', 'Executive Council', false),
+  ('campaigns.read.all', 'View Campaigns portfolio', 'Campaigns Division', false),
+  ('campaigns.manage', 'Manage campaigns and milestones', 'Campaigns Division', false),
+  ('hr.members.read', 'View organisation-wide member records', 'Human Resources', false),
+  ('hr.members.manage', 'Manage member records and invitations', 'Human Resources', false),
+  ('hr.tiers.manage', 'Manage regular-member tiers', 'Human Resources', false),
+  ('hr.onboarding.read', 'View organisation onboarding progress', 'Human Resources', false),
+  ('hr.onboarding.review', 'Review member onboarding', 'Human Resources', false),
+  ('hr.audit.read', 'View HR and operational audit history', 'Human Resources', false),
+  ('hr.volunteering.read', 'View volunteering programme records', 'Human Resources', false),
+  ('hr.volunteering.manage', 'Administer legacy window, programme removal and certificates', 'Human Resources', false),
+  ('admin.members.read', 'View administration records', 'Executive Council', false),
+  ('admin.members.manage', 'Manage administration and approve privileged access requests', 'Executive Council', false),
+  ('executive.major_decision.signoff', 'Provide Managing Trustee sign-off on major Council decisions', 'Managing Trustee', false);
+
+insert into public.role_definitions (role_code, name, description, member_type, scope_kind, is_protected, is_council_role) values
+  ('regular_member', 'Member', 'Self-service member workspace. Tier changes interface complexity, not authority.', 'regular_member', 'organisation', false, false),
+  ('department_manager', 'Department Manager', 'Appointed, department-scoped assignment and review access.', 'appointed_role', 'department', true, false),
+  ('department_director', 'Department Director', 'Appointed, department-scoped leadership and review access.', 'appointed_role', 'department', true, false),
+  ('acting_manager', 'Acting Manager', 'Temporary, explicitly appointed department management access.', 'appointed_role', 'department', true, false),
+  ('hr_admin', 'Human Resources', 'Organisation-wide member administration and HR oversight.', 'appointed_role', 'organisation', true, false),
+  ('integrated_operations', 'Integrated Operations', 'Cross-department analytics and manager-hours review.', 'appointed_role', 'organisation', true, false),
+  ('campaigns_leadership', 'Campaigns Leadership', 'Organisation-wide Campaigns Division authority.', 'appointed_role', 'organisation', true, false),
+  ('executive_council', 'Executive Council', 'Highest organisational authority; Council votes and approvals.', 'appointed_role', 'organisation', true, true),
+  ('managing_trustee', 'Founder / Managing Trustee', 'Trust-level oversight and final sign-off where policy requires it.', 'appointed_role', 'organisation', true, true);
+
+insert into public.role_capabilities (role_code, capability_code)
+select 'regular_member', capability_code from public.capabilities where regular_allowed;
+
+insert into public.role_capabilities (role_code, capability_code)
+select r, c from unnest(array['department_manager', 'department_director', 'acting_manager']) r,
+               unnest(array['work.read.department', 'work.assign.department', 'work.review.department', 'volunteer.hours.review.department']) c;
+
+insert into public.role_capabilities (role_code, capability_code)
+select 'hr_admin', c from unnest(array['hr.members.read', 'hr.members.manage', 'hr.tiers.manage', 'hr.onboarding.read',
+  'hr.onboarding.review', 'hr.audit.read', 'hr.volunteering.read', 'hr.volunteering.manage']) c;
+
+insert into public.role_capabilities (role_code, capability_code)
+select 'integrated_operations', c from unnest(array['operations.read.all', 'operations.analytics.read', 'work.read.all',
+  'work.analytics.all', 'volunteer.hours.review.managers']) c;
+
+insert into public.role_capabilities (role_code, capability_code)
+select 'campaigns_leadership', c from unnest(array['campaigns.read.all', 'campaigns.manage']) c;
+
+insert into public.role_capabilities (role_code, capability_code)
+select 'executive_council', c from unnest(array['admin.members.read', 'admin.members.manage', 'hr.members.read', 'hr.members.manage',
+  'hr.tiers.manage', 'hr.onboarding.read', 'hr.onboarding.review', 'hr.audit.read', 'hr.volunteering.read', 'hr.volunteering.manage',
+  'operations.read.all', 'operations.analytics.read', 'work.read.all', 'work.analytics.all', 'work.assign.all', 'work.review.all',
+  'campaigns.read.all', 'campaigns.manage', 'volunteer.hours.review.managers', 'volunteer.hours.review.executive']) c;
+
+-- DECISION D3 (README): today the Managing Trustee template lists ~21 capabilities, but most
+-- are INERT because HR/Campaigns/IO/Department modules exclude the role. In this model every
+-- template capability is honoured, so the draft grants MT only what it can actually use today.
+-- Owner to confirm before migration.
+insert into public.role_capabilities (role_code, capability_code)
+select 'managing_trustee', c from unnest(array['admin.members.read', 'admin.members.manage', 'executive.major_decision.signoff']) c;
+
+insert into public.volunteering_milestones (level, hours, title, signer, meaning) values
+  (1, 15,  'Certificate of Participation', 'Department Director', 'Acknowledges that the volunteer showed up and contributed.'),
+  (2, 30,  'Certificate of Appreciation', 'Director of Integrated Operations', 'Recognises consistent, quality contribution beyond the basics.'),
+  (3, 60,  'Letter of Appreciation', 'President / Vice President', 'Recognises specific contributions and commitment on Project Kitab letterhead.'),
+  (4, 100, 'Letter of Recommendation', 'Managing Trustee', 'A personalised letter detailing the volunteer''s role and impact.'),
+  (5, 150, 'Senior Volunteer + Premium LOR', 'Board of Directors; Premium LOR co-signed by President and Managing Trustee', 'Senior Volunteer status and premium letter of recommendation.');
+
+-- Proposed campaign lifecycle (audit DATA-006). Owner to confirm.
+insert into public.campaign_status_transitions (from_status, to_status) values
+  ('planning', 'active'), ('planning', 'on_hold'), ('planning', 'cancelled'),
+  ('active', 'on_hold'), ('active', 'completed'), ('active', 'cancelled'),
+  ('on_hold', 'active'), ('on_hold', 'cancelled');
