@@ -20,7 +20,7 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | Executive Council: Trustee sign-off on major decisions | ExecutiveCouncil.gs (apiExecutiveTrusteeSignoffDecision) | ✅ migration 0700 (`api.trustee_decide_decision`) |
 | Integrated Operations snapshot (30/90/365/all-time, per-department counts, signals) | IntegratedOperations.gs | ✅ migration 0900, Operations screen |
 | System Health identity & access report | SystemHealth.gs | ✅ migration 0900, Council screen (checks re-mapped, see change log) |
-| Member Registry Sheet sync | MemberRegistry.gs | ⬜ |
+| Member Registry Sheet sync | MemberRegistry.gs | ✅ migration 1500 + integrations/member-registry |
 | Frontend: sign-in, access states, shell, Home, Profile, Inbox | Index/Client/Styles.html | ✅ slice 1 (`web/`), UI checks pass |
 | Frontend: My Work, Onboarding, Volunteering (incl. submission + HR panel), Department Management, Members (HR/Admin), Administration, Operations, Council (incl. System Health) | Client.html renderers | ✅ slices 2–4 (`web/`), UI checks pass at 1440px and 390px |
 | Frontend: Campaigns | Client.html renderers | ✅ migration 1400 |
@@ -43,3 +43,4 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | 2026-12-02 | Invitation cancellation checked against Administration.gs: the member becomes 'inactive' (not left 'invited'); codes ADMIN_INVITATION_ALREADY_CLAIMED / ADMIN_INVITATION_NOT_ACTIVE. Permission (HR + hr.members.manage or Council + admin.members.manage) confirmed, which also confirms migration 0700's assumption. New build only: System Health's LINKED_MEMBER_MISSING_UID now ignores never-linked members, so cancelled invitations are not reported as critical | ✅ migration 1200 |
 | 2026-12-02 | Ported HR.gs apiHRReviewOnboarding: same rules, codes and notifications | ✅ migration 1300 |
 | 2026-12-02 | Ported Campaigns.gs: same access rules, validation, codes, activity log and notifications. Difference (D7, confirmed): campaign status follows the agreed transitions (the old build allowed any status); stage stays free | ✅ migration 1400 · *tell the ChatGPT track if the old build should match* |
+| 2026-12-02 | Ported MemberRegistry.gs: same sheet, headers, matching, conflict codes and never-delete rule. Differences: the Sheet PULLS hourly with a revocable registry token (the old build pushed from the portal with full access); the "Firebase UID" column shows "Linked" instead of a raw sign-in ID; schema version 2.0 | ✅ migration 1500 · *tell the ChatGPT track if the old build should match* |

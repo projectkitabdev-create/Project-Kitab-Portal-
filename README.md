@@ -1,8 +1,8 @@
 # Project Kitab IT AM Portal: Postgres / Supabase draft
 
 **Status:** DRAFT. Not live and no real members: a **synthetic-data** draft runs on a free Supabase project
-(Mumbai) with the website on Cloudflare. All 14 migrations and the seed apply cleanly, and
-**355/355 permission and workflow checks pass** (`tests/run_local.sh`; `npm test` on Windows; GitHub Actions on every push).
+(Mumbai) with the website on Cloudflare. All 15 migrations and the seed apply cleanly, and
+**378/378 permission and workflow checks pass** (`tests/run_local.sh`; `npm test` on Windows; GitHub Actions on every push).
 
 ## 1. What's in this folder
 
@@ -22,6 +22,8 @@
 | `supabase/migrations/…1200_invitation_cancel_parity.sql` | Invitation cancellation aligned with Administration.gs; System Health no longer flags cancelled invitations |
 | `supabase/migrations/…1300_hr_onboarding_review.sql` | HR review of completed onboarding (approve / request changes) |
 | `supabase/migrations/…1400_campaigns.sql` | Campaigns Division: campaigns, milestones, department deliverables, activity log; status follows D7 |
+| `supabase/migrations/…1500_member_registry_export.sql` | Read-only Member Registry export, guarded by a registry token (only its hash is stored) |
+| `integrations/member-registry/MemberRegistrySync.gs` | Apps Script for the private registry Google Sheet: pulls the export hourly into "Master Registry" |
 | `supabase/scripts/bootstrap_founding_council.sql` | The one-time script the owner fills in and runs in the SQL Editor (never commit the filled-in copy) |
 | `supabase/seed.sql` | Capability catalogue, role templates, volunteering milestones, campaign transitions. **No member data.** |
 | `tests/00_supabase_shim.sql` | Test-only stand-in for Supabase's `auth` schema and roles (never run this on Supabase) |
@@ -34,6 +36,7 @@
 | `tests/70_cancel_invitation.sql` | 14 checks for migrations 1100 and 1200 |
 | `tests/80_hr_onboarding_review.sql` | 15 checks for migration 1300 |
 | `tests/90_campaigns.sql` | 37 checks for migration 1400 |
+| `tests/95_member_registry.sql` | 23 checks for migration 1500 |
 | `tests/run_local.sh` | Builds a throwaway database, applies everything, and runs the checks |
 | `tests/run_windows.sh` | `npm test` on Windows: runs `tests/run_local.sh` against the local PostgreSQL 17 |
 | `.github/workflows/test.yml` | Runs the whole suite on GitHub Actions (PostgreSQL 17) on every push and pull request |
@@ -115,7 +118,7 @@ cannot be called directly by users. The tests confirm all of this.
 2. *(Campaign workflows: done in migration 1400.)*
 3. *(Administration: role-template change requests done in migration 1000; invitation cancellation in migration 1100.)* *(Divisions, departments and onboarding template publishing: done in migration 0700.)*
 4. *(HR onboarding review: done in migration 1300. Integrated Operations and System Health: done in migration 0900.)*
-5. **Member Registry:** a `service_role` read-only export view for the Apps Script Sheet sync.
+5. *(Member Registry: done in migration 1500. The Sheet pulls a token-guarded export; no service key leaves Supabase.)*
 6. **Firestore → Postgres import:** a one-time Apps Script export of every collection to JSON. Then a load script that keeps the existing IDs, maps `memberAccess` per D1/D2, writes history into `audit_log`, and produces a **reconciliation report** (row counts plus D1 exceptions) before cut-over.
 7. Convert `tests/` to pgTAP so `supabase test db` runs them in CI (GitHub Actions, free).
 
@@ -127,7 +130,7 @@ PGHOST=/path/to/socket PGPORT=5432 PGUSER=postgres tests/run_local.sh
 ```
 
 **On Supabase:** the draft project is **Project Kitab Organisational Portal (Mumbai)**, ref `bmwvojumtvfrasimzfnc`,
-region `ap-south-1`, free plan; all 14 migrations and the seed are applied. The Supabase CLI is a pinned dev
+region `ap-south-1`, free plan; all 15 migrations and the seed are applied. The Supabase CLI is a pinned dev
 dependency (`npm install` once; pinned to 3.4.0 because Windows Smart App Control blocked a brand-new release).
 On Windows PowerShell use `npx.cmd` if scripts are blocked.
 ```bash
