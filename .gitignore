@@ -5,3 +5,10 @@ supabase/.temp/
 supabase/.branches/
 node_modules/
 *.log
+
+# Cloudflare cf CLI build output and local state
+.cloudflare/
+# Local preview launcher for the Claude desktop app
+.claude/launch.json
+# Scratch files from tests/run_local.sh
+tests/.tmp/

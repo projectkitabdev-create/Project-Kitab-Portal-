@@ -15,9 +15,10 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | Administration structure / templates | AdministrationGovernance.gs | 🟡 |
 | Integrated Operations, System Health | IntegratedOperations.gs, SystemHealth.gs | ⬜ (read views) |
 | Member Registry Sheet sync | MemberRegistry.gs | ⬜ |
-| Frontend | Index/Client/Styles.html | ⬜ |
+| Frontend | Index/Client/Styles.html | 🟡 `web/`: Home/inbox, My Work, Onboarding checklist, Volunteering ledger + review queue, Department Management, Members (HR/Admin: invite, departments, status, tier, audit), Council (policy, appointments/revocations, Trustee sign-off, resolutions). Not yet: screens for unported modules below |
 
 ## Change log from the old build (record each change reported from the ChatGPT track)
 | Date | Change in old build | Mirrored here? |
 |---|---|---|
 | 2026-12-01 | Baseline = source snapshot 2026-12-01 | — |
+| 2026-12-01 | Owner confirmed decisions D1–D7 (README §5) as drafted | ✅ already implemented |

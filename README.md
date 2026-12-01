@@ -2,7 +2,7 @@
 
 **Status:** DRAFT for review. Nothing here has been deployed or connected to any live system.
 It was executed against a throwaway local PostgreSQL 16 database with **synthetic data only**:
-all 4 migrations and the seed apply cleanly, and **73/73 permission and workflow checks pass**
+all 4 migrations and the seed apply cleanly, and **90/90 checks pass** (73 permission and workflow checks plus 17 for the first-admin bootstrap)
 (`tests/run_local.sh`).
 
 ## 1. What's in this folder
@@ -16,7 +16,13 @@ all 4 migrations and the seed apply cleanly, and **73/73 permission and workflow
 | `supabase/seed.sql` | Capability catalogue, role templates, volunteering milestones, campaign transitions. **No member data.** |
 | `tests/00_supabase_shim.sql` | Test-only stand-in for Supabase's `auth` schema and roles (never run this on Supabase) |
 | `tests/10_rls_and_workflows.sql` | 73 checks across 10 synthetic accounts |
+| `tests/20_bootstrap.sql` | 17 checks for `supabase/bootstrap/first_admin.sql`, run in a separate empty database |
+| `.github/workflows/test.yml` | Runs the whole suite on GitHub Actions (PostgreSQL 17) on every push and pull request |
 | `tests/run_local.sh` | Builds a throwaway database, applies everything, and runs the checks |
+| `web/` | Static frontend (no build step): one module per screen in `web/js/views/`. See §8 |
+| `tests/ui/fake-supabase.js` | Fake backend for the local smoke page `http://localhost:8788/__smoke/` (never deployed) |
+| `tests/run_windows.sh` | `npm test` on Windows: runs `tests/run_local.sh` against the local PostgreSQL 17 |
+| `scripts/serve-web.mjs` | Local preview server for `web/` that applies `web/_headers` (`npm run serve`) |
 
 ## 2. Security model in one paragraph
 
@@ -74,9 +80,9 @@ cannot be called directly by users. The tests confirm all of this.
 | PERF-001/002: quota and per-call bootstrap | No per-read quota; permission checks are local SQL, with no network round trips |
 | SEC-008: undocumented capability aliases | Only catalogued capabilities exist (foreign key) |
 
-## 5. Decisions for you to confirm
+## 5. Decisions (D1–D7 confirmed by the owner on 2026-12-01)
 
-| # | Decision | Draft choice |
+| # | Decision | Confirmed choice |
 |---|---|---|
 | **D1** | Capabilities come **only** from role templates; there are no per-member custom capability lists. Changing a template affects everyone holding that role. | Chosen for consistency. The migration script must **report any live member whose `capabilityCodes` differ from their template** before cut-over. |
 | **D2** | At migration, each department leader's current `departmentIds` become their role scope rows. | This preserves today's authority exactly; only *future* HR membership edits stop widening it. |
@@ -98,19 +104,32 @@ cannot be called directly by users. The tests confirm all of this.
 
 ## 7. Running it
 
-**Locally (no account needed):** with PostgreSQL 15+ available:
+**Locally (no account needed):** on Windows, `npm test` (uses the PostgreSQL 17 installed by winget). Elsewhere, with PostgreSQL 15+:
 ```bash
 PGHOST=/path/to/socket PGPORT=5432 PGUSER=postgres tests/run_local.sh
 ```
 
-**On Supabase (when you're ready):** use a new free project in the Mumbai region and install the Supabase CLI (free). Then:
+**On Supabase:** the draft project is **Project Kitab Organisational Portal (Mumbai)**, ref `bmwvojumtvfrasimzfnc`,
+in region `ap-south-1` on the free plan. Migrations and seed are applied. The Supabase CLI is a pinned dev dependency
+(`npm install` once). It's pinned to 3.4.0 because Windows Smart App Control blocked the brand-new 3.5.0 binary.
+On Windows PowerShell, use `npx.cmd` if scripts are blocked.
 ```bash
-supabase link --project-ref <your-project-ref>
+npx supabase link --project-ref bmwvojumtvfrasimzfnc
 ```
 ```bash
-supabase db push
+npx supabase db push --remote
 ```
-After that, run `seed.sql` once in the SQL editor. Enable **only** the Google auth provider, and add `api` to *Settings → API → Exposed schemas*. Do **not** run the files in `tests/` on Supabase.
+```bash
+npx supabase db query --remote -f supabase/seed.sql      # once per new project
+```
+**First admin (once per new project):** `supabase/bootstrap/first_admin.sql` creates a synthetic *Sandbox*
+division and department, plus an invitation for one test Google account. After that account's first sign-in,
+running the script again appoints it to the Executive Council. Fill in the email only in a temporary copy, never
+in the committed file. On the Mumbai project, both phases were run on 2026-12-01. The first admin is the dev test account `PK-MBR-D07460B094`.
+
+Enable **only** the Google auth provider, and add `api` to *Settings → Data API → Exposed schemas*. Do **not** run the
+files in `tests/` on Supabase. The database password was randomly generated and never stored: reset it under
+*Settings → Database* if you ever need it.
 
 **From the website (supabase-js):**
 ```js
@@ -121,3 +140,21 @@ const { data: inbox } = await supabase.from('notifications')       // newest fir
 const { error } = await supabase.schema('api').rpc('submit_my_work',
   { p_assignment_id: id, p_note: note, p_evidence_url: url });     // error.message = stable code
 ```
+
+## 8. Frontend (`web/`) and hosting
+
+Plain HTML, CSS and JavaScript with **no build step**. supabase-js 2.120.0 is vendored in `web/vendor/`
+(MIT licence alongside), so the strict Content-Security-Policy in `web/_headers` only has to allow this
+site and `*.supabase.co`. The page reads through RLS and writes only through `api.*` functions, and it
+renders data with `textContent`, never `innerHTML`.
+
+- **Connect it to Supabase:** put the project URL and the **anon** key in `web/config.js`. Both are public by
+  design. **Never** put the `service_role` key there. While they're empty, the site shows "Not connected yet".
+- **In Supabase → Authentication → URL Configuration:** set *Site URL* to the deployed URL, and add it plus
+  `http://localhost:8788` to *Redirect URLs*.
+- **Preview locally:** `npm run serve`, then open http://localhost:8788.
+- **Host:** Cloudflare Workers Static Assets (free), deployed with the `cf` CLI: `npm run deploy` (= `cf deploy web`).
+  The Worker is named `kitab-portal` (from `package.json`) and is served at
+  https://kitab-portal.projectkitabdev.workers.dev. The site sends `noindex` while it's a draft.
+- **Roll back a deploy:** `cf workers versions list kitab-portal`, then redeploy an earlier commit of `web/`. To remove
+  the site entirely: `cf workers delete kitab-portal`.

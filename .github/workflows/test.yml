@@ -1,0 +1,51 @@
+# Runs the database test suite (tests/run_local.sh) on every push and pull request.
+# Free on GitHub Actions; uses a throwaway PostgreSQL 17 (same major version as Supabase).
+# Synthetic data only. Never connects to the Supabase project.
+name: Database tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres   # throwaway CI database, not a real credential
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo apt-get install -y -q curl ca-certificates
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Run tests
+        run: |
+          out="$(bash tests/run_local.sh 2>&1)" || { echo "$out"; exit 1; }
+          echo "$out" | grep -v '^PASS'
+          echo "passed checks: $(echo "$out" | grep -c '^PASS')"
+          echo "$out" | grep -q 'ALL BOOTSTRAP TESTS PASSED'

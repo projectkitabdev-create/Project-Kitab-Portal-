@@ -1,0 +1,13 @@
+{
+  "name": "kitab-portal",
+  "private": true,
+  "description": "Project Kitab IT AM portal (new build): static frontend in web/, Supabase backend in supabase/.",
+  "scripts": {
+    "serve": "node scripts/serve-web.mjs 8788",
+    "deploy": "cf deploy web",
+    "test": "bash tests/run_windows.sh"
+  },
+  "devDependencies": {
+    "supabase": "3.4.0"
+  }
+}

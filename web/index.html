@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Project Kitab Portal (draft)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="draft-banner" role="note">Draft build: not live, synthetic data only.</div>
+
+  <header class="topbar">
+    <h1>Project Kitab Portal</h1>
+    <div id="session" class="session" hidden>
+      <span id="session-email"></span>
+      <button id="sign-out" type="button" class="secondary">Sign out</button>
+    </div>
+  </header>
+  <nav id="nav" class="nav" aria-label="Sections" hidden></nav>
+
+  <main>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section id="view-unconfigured" class="card" hidden>
+      <h2>Not connected yet</h2>
+      <p>This site isn't linked to a Supabase project. Add the project URL and anon key to
+        <code>web/config.js</code>, then deploy again.</p>
+    </section>
+
+    <section id="view-signin" class="card" hidden>
+      <h2>Sign in</h2>
+      <p>Use the Google account your invitation was sent to.</p>
+      <button id="sign-in" type="button">Sign in with Google</button>
+    </section>
+
+    <section id="view-unprovisioned" class="card" hidden>
+      <h2>No access yet</h2>
+      <p>You're signed in, but this Google account doesn't have a Project Kitab invitation.
+        Ask an administrator to invite this email address.</p>
+    </section>
+
+    <div id="view-app" hidden>
+      <div id="view" class="view"></div>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="vendor/supabase-js-2.120.0.umd.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 # Working agreement: Project Kitab IT AM, new build
 
 ## Roles
-- **Claude owns the NEW build:** Supabase (Postgres, Auth, RLS) + static frontend on Cloudflare Pages + GitHub. All tools must be free; never introduce anything that needs billing or a payment card.
+- **Claude owns the NEW build:** Supabase (Postgres, Auth, RLS) + static frontend (`web/`) on Cloudflare Workers Static Assets, deployed with the `cf` CLI (`cf deploy web`) + GitHub. (Chosen over Cloudflare Pages on 2026-12-01: Cloudflare's current recommendation for new static sites; still free.) All tools must be free; never introduce anything that needs billing or a payment card.
 - **The owner continues the OLD build with ChatGPT:** Google Apps Script + Firebase (Auth + Firestore). It is a parallel, separate track.
 - **Neither build is live.** No production data or real users exist yet. Never use real member data; synthetic data only.
 
