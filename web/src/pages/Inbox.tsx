@@ -21,7 +21,7 @@ const PAGE_SIZE = 20;
 /** Only link to screens that exist in this build. */
 const VIEW_ROUTES: Record<string, string> = {
   home: '/', profile: '/profile', work: '/work', onboarding: '/onboarding', volunteering: '/volunteering',
-  management: '/management', hr: '/members', administration: '/members', executive: '/council'
+  management: '/management', hr: '/members', administration: '/administration', executive: '/council'
 };
 
 export function InboxPage() {

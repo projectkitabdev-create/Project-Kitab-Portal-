@@ -23,7 +23,7 @@ type Request = {
 type Decision = {
   decision_id: string; title: string; summary: string; category: string; is_major: boolean; status: string;
   requested_by_member_id: string; created_at: string; quorum_percent: number; approval_percent: number;
-  earliest_resolution_at: string; resolution_note: string | null;
+  earliest_resolution_at: string; resolution_note: string | null; trustee_note: string | null;
 };
 type Vote = { decision_id: string; voter_member_id: string; vote: string; note: string };
 type Action = ReturnType<typeof useAction>;
@@ -69,7 +69,7 @@ export function CouncilPage() {
       <Notice notice={action.notice} />
       <PolicySection d={d} me={me} voter={voter} nameOf={nameOf} action={action} />
       <AppointmentsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
-      <ResolutionsSection d={d} me={me} voter={voter} nameOf={nameOf} action={action} />
+      <ResolutionsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
     </div>
   );
 }
@@ -260,14 +260,14 @@ function RequestForm({ d, me, action }: { d: Data; me: string; action: Action })
   );
 }
 
-function ResolutionsSection({ d, me, voter, nameOf, action }: SectionProps) {
+function ResolutionsSection({ d, me, voter, trustee, nameOf, action }: SectionProps & { trustee: boolean }) {
   return (
     <section className="card" aria-labelledby="res-heading">
       <h2 id="res-heading">Resolutions</h2>
       {voter && <RaiseResolution action={action} />}
       {d.decisions.length === 0 ? <EmptyState title="No resolutions yet">Resolutions raised by Council members appear here for voting.</EmptyState> : (
         <ul className="item-list">
-          {d.decisions.map((x) => <Resolution key={x.decision_id} x={x} votes={d.votes.filter((v) => v.decision_id === x.decision_id)} me={me} voter={voter} nameOf={nameOf} action={action} />)}
+          {d.decisions.map((x) => <Resolution key={x.decision_id} x={x} votes={d.votes.filter((v) => v.decision_id === x.decision_id)} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />)}
         </ul>
       )}
     </section>
@@ -294,7 +294,7 @@ function RaiseResolution({ action }: { action: Action }) {
   );
 }
 
-function Resolution({ x, votes, me, voter, nameOf, action }: { x: Decision; votes: Vote[]; me: string; voter: boolean; nameOf: (id: string | null) => string; action: Action }) {
+function Resolution({ x, votes, me, voter, trustee, nameOf, action }: { x: Decision; votes: Vote[]; me: string; voter: boolean; trustee: boolean; nameOf: (id: string | null) => string; action: Action }) {
   const [note, setNote] = useState('');
   const [resolution, setResolution] = useState('');
   const open = x.status === 'open_for_vote';
@@ -307,6 +307,10 @@ function Resolution({ x, votes, me, voter, nameOf, action }: { x: Decision; vote
       <p className="muted">{humanize(x.category)} · raised by {nameOf(x.requested_by_member_id)} · {formatDate(x.created_at)} · {tally} · quorum {x.quorum_percent}%, approval {x.approval_percent}%
         {open ? ` · can close from ${formatDateTime(x.earliest_resolution_at)}` : ''}</p>
       {x.resolution_note && <p className="quote"><strong>Resolution:</strong> {x.resolution_note}</p>}
+      {x.trustee_note && <p className="quote"><strong>Trustee:</strong> {x.trustee_note}</p>}
+      {x.status === 'awaiting_trustee_signoff' && trustee && x.requested_by_member_id !== me && (
+        <TrusteeDecision id={x.decision_id} action={action} />
+      )}
       {votes.length > 0 && (
         <details><summary>Votes ({votes.length})</summary>
           <ul className="plain-list">{votes.map((v) => <li key={v.voter_member_id}>{nameOf(v.voter_member_id)}: {humanize(v.vote)} — {v.note}</li>)}</ul>
@@ -334,5 +338,21 @@ function Resolution({ x, votes, me, voter, nameOf, action }: { x: Decision; vote
         </details>
       )}
     </li>
+  );
+}
+
+/** Managing Trustee's final sign-off on a major decision (or decline). */
+function TrusteeDecision({ id, action }: { id: string; action: Action }) {
+  const [note, setNote] = useState('');
+  const go = (decision: 'approve' | 'reject') => void action.run(() => rpc('trustee_decide_decision', { p_decision_id: id, p_decision: decision, p_note: note }),
+    decision === 'approve' ? 'Decision signed off.' : 'Decision declined.');
+  return (
+    <div className="form">
+      <Field label="Trustee sign-off note" hint="10+ characters."><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} /></Field>
+      <div className="actions">
+        <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => go('approve')}>Sign off</button>
+        <button type="button" className="btn btn-danger" disabled={action.busy} onClick={() => go('reject')}>Decline</button>
+      </div>
+    </div>
   );
 }

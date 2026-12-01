@@ -1,8 +1,8 @@
 # Project Kitab IT AM Portal: Postgres / Supabase draft
 
 **Status:** DRAFT. Not live and no real members: a **synthetic-data** draft runs on a free Supabase project
-(Mumbai) with the website on Cloudflare. All 6 migrations and the seed apply cleanly, and
-**103/103 permission and workflow checks pass** (`tests/run_local.sh`; `npm test` on Windows; GitHub Actions on every push).
+(Mumbai) with the website on Cloudflare. All 7 migrations and the seed apply cleanly, and
+**147/147 permission and workflow checks pass** (`tests/run_local.sh`; `npm test` on Windows; GitHub Actions on every push).
 
 ## 1. What's in this folder
 
@@ -14,11 +14,13 @@
 | `supabase/migrations/…0400_api.sql` | 24 `api.*` workflow functions: the only write path |
 | `supabase/migrations/…0500_founding_bootstrap.sql` | One-time founding Council bootstrap; invitations can carry roles; Council also receives HR onboarding notices |
 | `supabase/migrations/…0600_small_council_rule.sql` | D8(b): Council appointments need 1 approval while the Council has fewer than 3 voters |
+| `supabase/migrations/…0700_admin_structure_onboarding_trustee.sql` | Divisions/departments (archive, never delete), onboarding template publishing with run reopening, Trustee sign-off on major decisions |
 | `supabase/scripts/bootstrap_founding_council.sql` | The one-time script the owner fills in and runs in the SQL Editor (never commit the filled-in copy) |
 | `supabase/seed.sql` | Capability catalogue, role templates, volunteering milestones, campaign transitions. **No member data.** |
 | `tests/00_supabase_shim.sql` | Test-only stand-in for Supabase's `auth` schema and roles (never run this on Supabase) |
 | `tests/10_rls_and_workflows.sql` | 73 checks across 10 synthetic accounts |
 | `tests/20_founding_bootstrap.sql` | 30 checks for the founding bootstrap (each test file runs in its own fresh database) |
+| `tests/30_admin_structure_onboarding.sql` | 44 checks for migration 0700 |
 | `tests/run_local.sh` | Builds a throwaway database, applies everything, and runs the checks |
 | `tests/run_windows.sh` | `npm test` on Windows: runs `tests/run_local.sh` against the local PostgreSQL 17 |
 | `.github/workflows/test.yml` | Runs the whole suite on GitHub Actions (PostgreSQL 17) on every push and pull request |
@@ -98,7 +100,7 @@ cannot be called directly by users. The tests confirm all of this.
 
 1. **Volunteering submission and credit calculation:** port `PK_VOLUNTEERING_RULES` as data, plus the daily limit and late-band logic. Also legacy claims, legacy window, certificates, and programme removal.
 2. **Campaign workflows:** create/update campaign, milestone and workstream functions.
-3. **Administration structure and templates:** save division/department, publish onboarding template (with reopen), role-template change requests, volunteering programme launch, invitation cancellation.
+3. **Administration:** role-template (access template) change requests, volunteering programme launch, invitation cancellation. *(Divisions, departments and onboarding template publishing: done in migration 0700.)*
 4. **HR onboarding review**, and the HR/Integrated Operations/system-health read models (as views).
 5. **Member Registry:** a `service_role` read-only export view for the Apps Script Sheet sync.
 6. **Firestore → Postgres import:** a one-time Apps Script export of every collection to JSON. Then a load script that keeps the existing IDs, maps `memberAccess` per D1/D2, writes history into `audit_log`, and produces a **reconciliation report** (row counts plus D1 exceptions) before cut-over.
@@ -112,7 +114,7 @@ PGHOST=/path/to/socket PGPORT=5432 PGUSER=postgres tests/run_local.sh
 ```
 
 **On Supabase:** the draft project is **Project Kitab Organisational Portal (Mumbai)**, ref `bmwvojumtvfrasimzfnc`,
-region `ap-south-1`, free plan; all 6 migrations and the seed are applied. The Supabase CLI is a pinned dev
+region `ap-south-1`, free plan; all 7 migrations and the seed are applied. The Supabase CLI is a pinned dev
 dependency (`npm install` once; pinned to 3.4.0 because Windows Smart App Control blocked a brand-new release).
 On Windows PowerShell use `npx.cmd` if scripts are blocked.
 ```bash

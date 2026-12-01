@@ -6,6 +6,7 @@ import { useIsVolunteeringReviewer } from '../pages/Volunteering';
 import { useManagedDepartments } from '../pages/Management';
 import { useCanSeeMembers } from '../pages/Members';
 import { useCanSeeCouncil } from '../pages/Council';
+import { useCanSeeAdministration } from '../pages/Administration';
 
 type NavItem = { to: string; label: string; badge?: number; show: boolean };
 
@@ -20,6 +21,7 @@ export function useNavItems(): NavItem[] {
   const managed = useManagedDepartments();
   const members = useCanSeeMembers();
   const council = useCanSeeCouncil();
+  const administration = useCanSeeAdministration();
   return [
     { to: '/', label: 'Home', show: true },
     { to: '/inbox', label: 'Inbox', badge: profile.unreadNotifications, show: true },
@@ -28,6 +30,7 @@ export function useNavItems(): NavItem[] {
     { to: '/volunteering', label: 'Volunteering', show: can('volunteer.hours.read.self') || reviewer },
     { to: '/management', label: 'Department management', show: can('work.read.all') || can('work.assign.all') || managed.length > 0 },
     { to: '/members', label: 'Members', show: members },
+    { to: '/administration', label: 'Administration', show: administration },
     { to: '/council', label: 'Council', show: council },
     { to: '/profile', label: 'My profile', show: true }
   ];

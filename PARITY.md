@@ -13,7 +13,9 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | Executive Council: policy, appointments, revocation, votes | ExecutiveCouncil.gs | ✅ |
 | Notifications inbox | Notifications.gs | ✅ |
 | Campaigns | Campaigns.gs | 🟡 |
-| Administration structure / templates | AdministrationGovernance.gs | 🟡 |
+| Administration: divisions, departments (archive rules), onboarding template publishing + run reopening | AdministrationGovernance.gs | ✅ migration 0700, Administration screen |
+| Administration: access-template edits and appointed-access requests; volunteering programme launch | AdministrationGovernance.gs | ⬜ (role_template_change_requests table exists; D1 semantics) |
+| Executive Council: Trustee sign-off on major decisions | ExecutiveCouncil.gs (apiExecutiveTrusteeSignoffDecision) | ✅ migration 0700 (`api.trustee_decide_decision`) |
 | Integrated Operations, System Health | IntegratedOperations.gs, SystemHealth.gs | ⬜ (read views) |
 | Member Registry Sheet sync | MemberRegistry.gs | ⬜ |
 | Frontend: sign-in, access states, shell, Home, Profile, Inbox | Index/Client/Styles.html | ✅ slice 1 (`web/`), UI checks pass |
@@ -27,3 +29,6 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | 2026-12-01 | (New build only) Founding Council bootstrap; Council covers HR during development | Equivalent of ExecutiveCouncilBootstrap.gs ✅ |
 | 2026-12-01 | (New build only) D8(b) small-Council rule: 1 approval for Council appointments while Council < 3 | ✅ migration 0600 · *Tell ChatGPT track if the old build should match* |
 | 2026-12-01 | Owner confirmed decisions D1–D7 (README §5) as drafted | ✅ already implemented |
+| 2026-12-02 | Old-build source received (AdministrationGovernance, ExecutiveCouncil, Volunteering, IntegratedOperations, SystemHealth, Index/Client/Styles). Not received: HR.gs, Campaigns.gs, MemberRegistry.gs | Kept outside the repo |
+| 2026-12-02 | Ported structure + onboarding publishing + Trustee decision sign-off. Differences: permission = `hr.members.manage` (old check is in Administration.gs, not supplied); no 400-member/450-write reopen ceiling; Trustee may also decline (as for appointments, DATA-005) | ✅ migration 0700 · *confirm the permission with the ChatGPT track* |
+| 2026-12-02 | Website fix (new build only): Inbox no longer re-fetches notifications in a loop | ✅ |

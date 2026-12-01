@@ -109,16 +109,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!error && data?.ok) setState({ status: 'ready', session: state.session, profile: data as Profile });
   }, [state]);
 
+  // Stable identity, and no state change when the count is unchanged. Otherwise every
+  // update re-created this function, re-ran the Inbox's count effect and looped forever.
+  const setUnread = useCallback((count: number) => setState((s) => {
+    const next = Math.max(0, count);
+    if (s.status !== 'ready' || s.profile.unreadNotifications === next) return s;
+    return { ...s, profile: { ...s.profile, unreadNotifications: next } };
+  }), []);
+
   const value = useMemo<SessionApi>(() => {
     const caps = state.status === 'ready' ? state.profile.capabilities : [];
     return {
       state, signIn, signOut, refreshProfile,
       can: (c) => caps.some((x) => x.code === c && !x.departmentId),
       canInDepartment: (c, d) => caps.some((x) => x.code === c && (!x.departmentId || x.departmentId === d)),
-      setUnread: (count) => setState((s) => (s.status === 'ready'
-        ? { ...s, profile: { ...s.profile, unreadNotifications: Math.max(0, count) } } : s))
+      setUnread
     };
-  }, [state, signIn, signOut, refreshProfile]);
+  }, [state, signIn, signOut, refreshProfile, setUnread]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

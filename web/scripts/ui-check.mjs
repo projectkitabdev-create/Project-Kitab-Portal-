@@ -85,6 +85,9 @@ const TABLES = {
   role_assignments: [{ member_id: 'PK-MBR-SYNTH01', role_code: 'executive_council', department_id: null }],
   member_invitations: [{ invitation_id: 'INV-1', email_lower: 'new@example.org', display_name: 'New Volunteer', tier: 'tier_1', department_ids: ['pr'], status: 'invited', expires_at: ISO(-720), is_founding: false }],
   audit_log: [{ created_at: ISO(2), module: 'administration', event_type: 'admin.member_invited', actor_member_id: 'PK-MBR-SYNTH01', target_member_id: 'PK-MBR-SYNTH02', reason: 'Synthetic recruitment' }],
+  divisions: [
+    { division_id: 'multimedia', name: 'Multimedia', grouping_type: 'division', status: 'active', sort_order: 1 },
+    { division_id: 'outreach', name: 'Outreach', grouping_type: 'separate_division', status: 'active', sort_order: 2 }],
   governance_policies: [],
   governance_policy_proposals: [{ proposal_id: 'EGP-1', status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'First governance policy for the draft build.', appointment_approvals_required: 1, council_appointment_approvals_required: 2, decision_quorum_percent: 50, decision_approval_percent: 51, minimum_voting_days: 0, founder_signoff_major_decisions: false, founder_signoff_council_appointments: false, created_at: ISO(3) }],
   appointment_requests: [{ request_id: 'EAP-1', action: 'appoint', target_member_id: 'PK-MBR-SYNTH02', role_code: 'department_manager', department_ids: ['content_writing'], status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'Leads the reading programme.', required_approvals: 1, trustee_signoff_required: false, decision_note: null, created_at: ISO(6) }],
@@ -169,6 +172,7 @@ const scenarios = [
   { name: 'management', path: '/management', session: true },
   { name: 'members', path: '/members', session: true },
   { name: 'council', path: '/council', session: true },
+  { name: 'administration', path: '/administration', session: true },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];
 const viewports = [{ w: 1440, h: 900 }, { w: 390, h: 844 }];
