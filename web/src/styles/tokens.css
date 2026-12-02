@@ -2,11 +2,11 @@
    Project Kitab design tokens: the ONLY place colours, type, depth and motion are defined.
    Components use these variables; never hard-code a colour in a component.
 
-   Direction: "the reading room after dark". Night-ink surfaces from the brand navy, a
-   bookish serif (Literata, drawn for long-form reading) for headings, a hyperlegible
-   sans (Atkinson Hyperlegible Next) for everything people read and operate, and one
-   warm accent: Kitab gold, reserved for the single most important action on a screen
-   and for the "stamp" that confirms a completed action.
+   ONE organisation palette, sampled from Project Kitab's own posts and profile picture
+   (2026-12-02; event brands such as Catalysts of Change, NSIDS and The Kitab Cup excluded):
+   navy and Kitab teal for the room, mist and white for paper, and Kitab gold reserved for the
+   single most important action on a screen. Department colours (--dept-*) appear only on a
+   department's own work; see lib/departmentColours.ts.
 
    Standard: body 16px; type scale 12/14/16/18/21/24/36/48 (classic scale);
    4/8px spacing; 44px minimum targets (48px for primary actions);
@@ -15,51 +15,70 @@
 :root {
   color-scheme: dark;
 
-  /* Brand */
-  --brand-navy: #173b57;
-  --brand-navy-deep: #0c2232;
-  --brand-teal: #3a9bb3;
-  --brand-teal-deep: #12465c;
-  --brand-gold: #e3b55b;
-  --brand-gold-soft: #f0cf8c;
-  --badge-ink: #1e1504;
-  --avatar-ink: #04151d;
+  /* Organisation palette */
+  --kitab-navy: #061a2b;
+  --kitab-teal-900: #0b2f3b;
+  --kitab-teal-800: #0f3f4d;
+  --kitab-teal-700: #17707f;
+  --kitab-teal-500: #208398;
+  --kitab-teal-300: #6cc6d4;
+  --kitab-mist: #c9e0e0;
+  --kitab-gold: #f2c200;
+  --kitab-gold-hi: #ffd83d;
+
+  /* Legacy names, kept so existing components follow the palette */
+  --brand-navy: var(--kitab-teal-800);
+  --brand-navy-deep: var(--kitab-teal-900);
+  --brand-teal: var(--kitab-teal-500);
+  --brand-teal-deep: var(--kitab-teal-800);
+  --brand-gold: var(--kitab-gold);
+  --brand-gold-soft: #ffd95c;
+  --badge-ink: #1c1600;
+  --avatar-ink: #061a2b;
+
+  /* Department colours: used only for a department's own work. All take navy text. */
+  --dept-1: #b7a6f5;
+  --dept-2: #ff8a6b;
+  --dept-3: #8fd18a;
+  --dept-4: #7cc4f2;
+  --dept-5: #f59ac0;
+  --dept-6: #cde86a;
+  --dept-ink: #061a2b;
 
   /* Surfaces: three elevation tiers, each a step lighter (light comes from above) */
-  --canvas: #071721;
-  --surface-sunken: #091b27;
-  --surface: #0e2433;
-  --surface-raised: #143247;
-  --surface-hover: #193b53;
-  --line: #24465a;
-  --line-strong: #3a6177;
+  --canvas: #061a2b;
+  --surface-sunken: #08212f;
+  --surface: #0b2a38;
+  --surface-raised: #103746;
+  --surface-hover: #154455;
+  --line: #1f4a59;
+  --line-strong: #2f6676;
   --highlight: rgba(255, 255, 255, 0.06);   /* top-edge light on raised things */
 
   /* Text */
-  --ink: #f0f5f7;
-  --ink-muted: #b6c8d1;
-  --ink-subtle: #93aab6;
+  --ink: #eef5f4;
+  --ink-muted: #b9cfd3;
+  --ink-subtle: #9bb6bc;
 
   /* Actions: gold = THE primary action (one per view); teal = everything else */
-  --action: #e3b55b;
-  --action-hover: #ecc472;
-  --action-edge: #a87c2c;
-  --action-ink: #1e1504;
-  --secondary: #1f6f84;
-  --link: #93d6e6;
+  --action: #f2c200;
+  --action-hover: #ffd83d;
+  --action-edge: #a88400;
+  --action-ink: #1c1600;
+  --secondary: var(--kitab-teal-700);
+  --link: #7fd0dc;
 
   /* Status (tuned for text on dark surfaces) */
   --success: #6fd0a8;
   --success-surface: #0f3329;
-  --warning: #e8bf6a;
+  --warning: #f2cf6a;
   --danger: #f39b9b;
   --danger-surface: #3a1d22;
   --danger-line: #6b3a40;
-  --info-surface: #12384a;
+  --info-surface: #103a48;
 
-  /* Focus: gold ring, always visible on keyboard focus */
-  --focus-ring: 0 0 0 3px var(--canvas), 0 0 0 5px var(--brand-gold);
-
+  /* Focus: Kitab teal ring, always visible on keyboard focus (gold is for actions) */
+  --focus-ring: 0 0 0 3px var(--canvas), 0 0 0 5px var(--kitab-teal-300);
   /* Type */
   --font-sans: "Atkinson Hyperlegible Next Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-serif: "Literata Variable", Georgia, "Times New Roman", serif;
