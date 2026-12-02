@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { humanize } from '../lib/data';
+import { celebrate, shake } from '../lib/motion';
 
 /** Page heading block shared by every workspace screen. */
 export function PageHeader({ eyebrow, title, lead }: { eyebrow: string; title: string; lead?: string }) {
@@ -36,11 +37,23 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-/** Outcome of the last action, announced to screen readers. */
+/**
+ * Outcome of the last action. Screen readers hear it through the live region.
+ * Success is shown as the stamped slip (it flies from where the person tapped);
+ * an error stays on the page, next to the work, and shakes once so it is noticed.
+ */
 export function Notice({ notice }: { notice: { kind: 'ok' | 'error'; text: string } | null }) {
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!notice) return;
+    if (notice.kind === 'ok') celebrate(notice.text);
+    else shake(errorRef.current);
+  }, [notice]);
   return (
     <div role="status" aria-live="polite">
-      {notice && <p className={`notice ${notice.kind === 'error' ? 'notice-error' : 'notice-ok'}`}>{notice.text}</p>}
+      {notice && (notice.kind === 'error'
+        ? <p ref={errorRef} className="notice notice-error">{notice.text}</p>
+        : <span className="visually-hidden">{notice.text}</span>)}
     </div>
   );
 }

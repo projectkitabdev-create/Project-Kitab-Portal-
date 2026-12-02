@@ -129,7 +129,7 @@ export function InboxPage() {
           </ul>
           {error && <p className="notice notice-error" role="alert">{error}</p>}
           {hasMore && (
-            <div style={{ textAlign: 'center', marginTop: 'var(--sp-5)' }}>
+            <div className="load-more">
               <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => void load(items.length)}>
                 {loading ? 'Loading…' : 'Show older updates'}
               </button>

@@ -1,61 +1,78 @@
 /* =============================================================================
-   Project Kitab design tokens — the ONLY place colours, type and spacing are defined.
+   Project Kitab design tokens: the ONLY place colours, type, depth and motion are defined.
    Components use these variables; never hard-code a colour in a component.
-   Standard: body 16px, type scale 12/14/16/20/28/36, 4/8px spacing rhythm,
-   44px minimum touch targets, WCAG AA contrast (checked by `npm run check:ui`).
+
+   Direction: "the reading room after dark". Night-ink surfaces from the brand navy, a
+   bookish serif (Literata, drawn for long-form reading) for headings, a hyperlegible
+   sans (Atkinson Hyperlegible Next) for everything people read and operate, and one
+   warm accent: Kitab gold, reserved for the single most important action on a screen
+   and for the "stamp" that confirms a completed action.
+
+   Standard: body 16px; type scale 12/14/16/18/21/24/36/48 (classic scale);
+   4/8px spacing; 44px minimum targets (48px for primary actions);
+   WCAG AA contrast (checked by `npm run check:ui`); every animation under 300ms.
    ========================================================================== */
 :root {
   color-scheme: dark;
 
   /* Brand */
   --brand-navy: #173b57;
-  --brand-navy-deep: #102d43;
-  --brand-teal: #358aa0;
-  --brand-gold: #d6a74c;
+  --brand-navy-deep: #0c2232;
+  --brand-teal: #3a9bb3;
   --brand-teal-deep: #12465c;
-  --badge-ink: #1d1606;
+  --brand-gold: #e3b55b;
+  --brand-gold-soft: #f0cf8c;
+  --badge-ink: #1e1504;
   --avatar-ink: #04151d;
 
-  /* Surfaces (dark-first) */
+  /* Surfaces: three elevation tiers, each a step lighter (light comes from above) */
   --canvas: #071721;
-  --surface: #0f2636;
-  --surface-raised: #15334a;
-  --surface-sunken: #0a1d2a;
-  --line: #2a4a5e;
-  --line-strong: #3d6378;
+  --surface-sunken: #091b27;
+  --surface: #0e2433;
+  --surface-raised: #143247;
+  --surface-hover: #193b53;
+  --line: #24465a;
+  --line-strong: #3a6177;
+  --highlight: rgba(255, 255, 255, 0.06);   /* top-edge light on raised things */
 
   /* Text */
-  --ink: #eef5f8;
-  --ink-muted: #b9cad3;
+  --ink: #f0f5f7;
+  --ink-muted: #b6c8d1;
   --ink-subtle: #93aab6;
 
-  /* One action accent */
-  --action: #1f6f84;
-  --action-hover: #27839a;
-  --action-ink: #ffffff;
-  --link: #8fd3e4;
+  /* Actions: gold = THE primary action (one per view); teal = everything else */
+  --action: #e3b55b;
+  --action-hover: #ecc472;
+  --action-edge: #a87c2c;
+  --action-ink: #1e1504;
+  --secondary: #1f6f84;
+  --link: #93d6e6;
 
   /* Status (tuned for text on dark surfaces) */
   --success: #6fd0a8;
+  --success-surface: #0f3329;
   --warning: #e8bf6a;
   --danger: #f39b9b;
   --danger-surface: #3a1d22;
   --danger-line: #6b3a40;
   --info-surface: #12384a;
 
-  /* Focus */
+  /* Focus: gold ring, always visible on keyboard focus */
   --focus-ring: 0 0 0 3px var(--canvas), 0 0 0 5px var(--brand-gold);
 
   /* Type */
-  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-serif: "Literata Variable", Georgia, "Times New Roman", serif;
   --fs-12: 0.75rem;
   --fs-14: 0.875rem;
   --fs-16: 1rem;
-  --fs-20: 1.25rem;
-  --fs-28: 1.75rem;
+  --fs-18: 1.125rem;
+  --fs-20: 1.3125rem;   /* 21px */
+  --fs-28: 1.5rem;      /* 24px */
   --fs-36: 2.25rem;
+  --fs-48: 3rem;
   --lh-body: 1.55;
-  --lh-tight: 1.2;
+  --lh-tight: 1.15;
 
   /* Spacing (4/8 rhythm) */
   --sp-1: 4px;
@@ -65,22 +82,48 @@
   --sp-5: 24px;
   --sp-6: 32px;
   --sp-7: 48px;
+  --sp-8: 64px;
 
-  /* Shape & depth */
+  /* Shape: radius follows hierarchy (bigger container, bigger radius) */
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Depth: layered shadows so flat things read as objects */
+  --shadow-1: 0 1px 0 var(--highlight) inset, 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.18);
+  --shadow-2: 0 1px 0 var(--highlight) inset, 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.32);
+  --shadow-3: 0 1px 0 var(--highlight) inset, 0 8px 16px rgba(0, 0, 0, 0.35), 0 24px 64px rgba(0, 0, 0, 0.45);
+  --shadow: var(--shadow-2);
 
   /* Interaction */
   --target: 44px;
-  --motion: 160ms ease-out;
+  --target-primary: 48px;
+
+  /* Motion. Frequent things move least: taps 90ms, small changes 160ms, entrances 240ms,
+     nothing over 300ms. Slow in, slow out; springs only for impact and release. */
+  --t-tap: 90ms;
+  --t-quick: 160ms;
+  --t-base: 240ms;
+  --t-max: 300ms;
+  --stagger: 20ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%,
+    1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%,
+    0.997 69.8%, 1.003 76.9%, 1);
+  --motion: var(--t-quick) var(--ease-out);
 
   /* Layout */
-  --sidebar-width: 264px;
+  --sidebar-width: 272px;
   --content-max: 1120px;
+  --measure: 68ch;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --motion: 0ms linear; }
+  :root {
+    --t-tap: 0ms; --t-quick: 0ms; --t-base: 0ms; --t-max: 0ms; --stagger: 0ms;
+    --motion: 0ms linear;
+  }
 }

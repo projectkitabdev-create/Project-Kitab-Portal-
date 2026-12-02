@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 
-/** Full-screen centred panel used before the app shell exists (sign-in, loading, access). */
+/** Full-screen panel used before the app shell exists (sign-in, loading, access). */
 export function CenterPanel({ children, label }: { children: ReactNode; label: string }) {
   return (
     <main className="center-screen" aria-label={label}>
+      <img className="watermark" src="/brand/emblem.png" alt="" aria-hidden="true" width={720} height={720} />
       <div className="panel">
-        <img className="wordmark" src="/brand/wordmark.png" alt="Project Kitab" width={220} height={62} />
+        <img className="wordmark" src="/brand/wordmark.png" alt="Project Kitab" width={200} height={56} />
         {children}
       </div>
     </main>
@@ -24,10 +25,33 @@ export function LoadingPanel({ title, detail }: { title: string; detail: string 
   );
 }
 
+/** A book that closes as it appears: the end of a list is a finished chapter. */
+function ClosedBook() {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 12h30a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6z" opacity="0.35" />
+      <g className="book-cover">
+        <path d="M14 12h30a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6z" />
+        <path d="M14 46a6 6 0 0 1 6-6h30" />
+        <path d="M24 22h16M24 29h10" />
+      </g>
+    </svg>
+  );
+}
+
+function Alert() {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="32" cy="32" r="22" />
+      <path d="M32 21v14M32 43v.5" strokeWidth="4" />
+    </svg>
+  );
+}
+
 export function EmptyState({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="card state">
-      <div className="symbol" aria-hidden="true">✓</div>
+      <div className="symbol" aria-hidden="true"><ClosedBook /></div>
       <h2>{title}</h2>
       <p>{children}</p>
       {action}
@@ -37,9 +61,9 @@ export function EmptyState({ title, children, action }: { title: string; childre
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="card state" role="alert">
-      <div className="symbol" aria-hidden="true">!</div>
-      <h2>Something didn’t load</h2>
+    <div className="card state is-error" role="alert">
+      <div className="symbol" aria-hidden="true"><Alert /></div>
+      <h2>This page didn’t load</h2>
       <p>{message}</p>
       {onRetry && <button type="button" className="btn btn-secondary" onClick={onRetry}>Try again</button>}
     </div>

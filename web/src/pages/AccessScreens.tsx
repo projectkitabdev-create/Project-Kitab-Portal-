@@ -1,14 +1,30 @@
 import { useState } from 'react';
 import { CenterPanel } from '../components/States';
+import { SIGNED_OUT_FLAG } from '../components/AppShell';
 import { useSession } from '../lib/session';
+import { firstName } from '../lib/labels';
+
+/** Reads (once) the name left by Sign out, so the session ends on a kind note. */
+function useFarewell(): string | null {
+  const [name] = useState(() => {
+    try { const v = sessionStorage.getItem(SIGNED_OUT_FLAG); sessionStorage.removeItem(SIGNED_OUT_FLAG); return v; } catch { return null; }
+  });
+  return name;
+}
 
 export function SignInScreen({ notice }: { notice?: string }) {
   const { signIn } = useSession();
   const [busy, setBusy] = useState(false);
+  const farewell = useFarewell();
   return (
     <CenterPanel label="Sign in">
-      <p className="eyebrow">Member portal</p>
-      <h1>One organisation. One workspace.</h1>
+      {farewell ? (
+        <p className="farewell" role="status">
+          <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeWidth="2.5" /><path d="M13 20.5l4.6 4.6L27.5 15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          You’ve signed out. See you soon, {firstName(farewell)}.
+        </p>
+      ) : <p className="eyebrow">Member portal</p>}
+      <h1>{farewell ? 'Sign in again' : 'Every hand, a book.'}</h1>
       <p className="lead">Sign in with the Google account linked to your Project Kitab membership.</p>
       <button
         type="button"
@@ -36,7 +52,7 @@ export function NotMemberScreen({ email, message }: { email: string; message: st
         If you were invited, make sure you chose the exact Google account the invitation was sent to.
         Otherwise, ask Project Kitab HR to invite you.
       </p>
-      <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 'var(--sp-4)' }} onClick={() => void signOut()}>
+      <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 'var(--sp-5)' }} onClick={() => void signOut()}>
         Sign out and use another account
       </button>
     </CenterPanel>

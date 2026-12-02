@@ -2,36 +2,52 @@ import { Link } from 'react-router-dom';
 import { useProfile } from '../lib/session';
 import { firstName, primaryRoleLabel, TIER_LABELS } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
+import { useNavItems } from '../components/AppShell';
 
-/** Role-aware home: one focal point (welcome), one primary action (next step), supporting facts. */
+/** Greeting by the time of day in India, where the organisation works. */
+function greeting(): string {
+  const hour = Number(new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()));
+  if (hour < 5) return 'Working late';
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/**
+ * Home, in order of importance: who you are (the title), the ONE next step (the only gold
+ * object on the page), then your spaces as large targets, then the facts.
+ */
 export function HomePage() {
   const profile = useProfile();
   const { byId } = useDepartments();
+  const spaces = useNavItems().filter((i) => i.show && i.to !== '/');
   const roleLabel = primaryRoleLabel(profile.roles.map((r) => r.roleCode));
   const unread = profile.unreadNotifications;
   const tier = profile.member.tier ? TIER_LABELS[profile.member.tier] : null;
+  const appointed = profile.roles.filter((r) => r.roleCode !== 'regular_member').length;
 
   const next = unread > 0
-    ? { title: `You have ${unread} unread ${unread === 1 ? 'update' : 'updates'}`,
+    ? { title: `${unread} ${unread === 1 ? 'update is' : 'updates are'} waiting for you`,
         detail: 'Assignments, review outcomes and governance messages addressed to you arrive in your Inbox.',
         to: '/inbox', action: 'Open your Inbox' }
     : { title: 'You’re all caught up',
-        detail: 'Check that your profile, departments and role look right. Tell HR if anything is wrong.',
+        detail: 'Nothing is waiting for you. Check that your profile, departments and role look right, and tell HR if anything is wrong.',
         to: '/profile', action: 'Review your profile' };
 
   return (
-    <div className="page stack">
-      <section className="card hero" aria-labelledby="welcome-heading">
+    <div className="page">
+      <section className="hero" aria-labelledby="welcome-heading">
         <div className="row">
           <div>
-            <p className="eyebrow">Project Kitab · Member workspace</p>
-            <h1 id="welcome-heading">Welcome, {firstName(profile.member.displayName)}</h1>
+            <p className="greeting">{greeting()},</p>
+            <h1 id="welcome-heading">{firstName(profile.member.displayName)}</h1>
             <div className="pill-row">
               <span className="pill">{roleLabel}</span>
               {tier && <span className="pill">{tier}</span>}
+              {profile.member.primaryDepartmentId && <span className="pill">{departmentName(byId, profile.member.primaryDepartmentId)}</span>}
             </div>
           </div>
-          <img className="emblem" src="/brand/emblem.png" alt="" width={88} height={88} />
+          <img className="emblem" src="/brand/emblem.png" alt="" width={120} height={120} />
         </div>
       </section>
 
@@ -42,30 +58,33 @@ export function HomePage() {
         <Link className="btn btn-primary" to={next.to}>{next.action}</Link>
       </section>
 
-      <section aria-label="Summary" className="grid grid-3">
+      <section className="home-spaces-section" aria-labelledby="spaces-heading">
+        <h2 id="spaces-heading" className="visually-hidden">Your spaces</h2>
+        <ul className="home-spaces">
+          {spaces.map((s) => (
+            <li key={s.to}>
+              <Link className="space-link press" to={s.to}>
+                <strong>{s.label}</strong>
+                <span>{s.to === '/inbox' && unread > 0 ? <span className="count">{unread} unread</span> : s.hint}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-label="Summary" className="grid stat-row">
         <div className="card stat">
           <div className="value">{unread}</div>
-          <div className="label">Unread updates</div>
+          <div className="label">Unread</div>
         </div>
         <div className="card stat">
           <div className="value">{profile.departments.length}</div>
-          <div className="label">
-            {profile.departments.length === 1 ? 'Department' : 'Departments'}
-            {profile.member.primaryDepartmentId && <> · primary: {departmentName(byId, profile.member.primaryDepartmentId)}</>}
-          </div>
+          <div className="label">{profile.departments.length === 1 ? 'Department' : 'Departments'}</div>
         </div>
         <div className="card stat">
-          <div className="value">{profile.roles.filter((r) => r.roleCode !== 'regular_member').length || '—'}</div>
+          <div className="value">{appointed || 'None'}</div>
           <div className="label">Appointed roles</div>
         </div>
-      </section>
-
-      <section className="card" aria-labelledby="coming-heading">
-        <h2 id="coming-heading">Still being rebuilt</h2>
-        <p className="muted">
-          Submitting volunteering hours, Campaigns, HR onboarding review, Integrated Operations, System Health
-          and organisation set-up are still being ported. They will appear in your menu as each one is ready.
-        </p>
       </section>
     </div>
   );
