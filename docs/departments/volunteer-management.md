@@ -1,0 +1,91 @@
+# Volunteer Management: workflow requirements
+
+Sources, sent to the owner on 2026-12-02 and summarised here with names replaced by roles:
+- the CEO's deck "How to Get Away with Volunteer Management" (four case files: survival, events, growth
+  and success);
+- the "Volunteer Guidelines" (20 Nov 2026), which apply to **every** volunteer, intern and POC.
+
+Status: **received, not yet built.** This is the department that turns everything else into drives:
+"Volunteers show up, briefed → drives happen, on time → children learn."
+
+## Roles
+- **Location POC** (one per location, from this department): speaks for Project Kitab and owns that
+  location's drives from start to finish. The **site coordinator** belongs to the partner and speaks
+  for the location.
+- **Event POC:** owns one event.
+- **University POC:** looks after a set of partner universities, grouped by location.
+
+Locations today: CP and SRM, with Ghaziabad next. New locations come through Expansions
+(`expansions.md`).
+
+## Every drive: the four-step plan
+| When | Step | What happens |
+|---|---|---|
+| 7 days before | Spread the word | Drive posted on the on-field group; coordinator reminded; everyone who joins is this drive's list |
+| 1–2 days before | Brief | Guidelines, do's and don'ts, the curriculum, every doubt answered. **No briefing, no drive** |
+| Drive day | Run | "Reached" and "Left" posted; at most **2 hours** on location; the POC is reachable throughout |
+| After | Evidence | Photo link, feedback form, feedback analysed, hours logged for everyone who came |
+
+From the Integrated Operations rules: confirmations go out **48 h and 24 h** before, and attendance is
+recorded **the same day**.
+
+**Evidence log:** one row per volunteer per drive, with name, phone, drive (location and date), entry
+time, exit time and hours. Hours come from the entry and exit times. If it isn't in the log, it didn't
+happen.
+
+## Events (MUN, Volfest and other big days)
+3–4 weeks before: get the brief (date, venue, timings, roles, headcount) → 2–3 weeks: call for
+volunteers, with backups → 1 week: lock the list, assign roles and shifts, make the event group →
+1–2 days: brief everyone (schedule, venue map, dress code, contacts) → on the day and after: check-in
+and check-out, POC on site, then photos, feedback and hours.
+
+**Event kit, ready before day one:** role sheet, shift timings, check-in and check-out, backups on
+standby, venue map and reporting point, POC and emergency contacts, volunteer ID, then photos, feedback
+and hours. Every event is added to the calendar the day it's confirmed. No surprise events.
+
+## Recruitment and growth
+- New form fillers are added **every 3 days**, never later than **5 days**. Only recent entries;
+  never dig up old ones.
+- Recruiting is everyone's job: share the form, make every first drive a good one, and ask new
+  volunteers how they heard about us.
+- **Journey:** fills the form → added and welcomed within 3 days → briefed, first drive → second
+  drive → regular → brings a friend.
+- **Four habits:** a personal welcome from the location POC; know them by name and thank them after
+  every drive; talk beyond drives; ask regulars to bring one friend.
+
+## Internship programme (university partners)
+- Every intern reports to a director, manager or assistant manager, who fills in their internship
+  report after **at least 1 month**. Reports are honest ("no grace marks"). An intern unhappy with
+  theirs may repeat the internship.
+- **Certificate after ≥10 hours** and **LOR after ≥20 hours**, with the exact hours written on them.
+
+## Volunteer Guidelines (apply to everyone)
+- **Conduct:** no abusive language; zero tolerance for discrimination (the drive doesn't count, the
+  person leaves, no certificate); no harassment; no substances; no promises, money collection or media
+  talk without approval; follow the POC and disagree in private.
+- **Attendance:** more than **15 minutes late without telling** anyone means the drive doesn't
+  count. Mark attendance with the POC on arrival and on leaving. Give at least **24 hours' notice** if
+  you can't come. Stay through cleanup.
+- **With children:** ask before any physical contact and before individual photos; never post
+  beneficiaries on personal social media; share photos only with the NGO.
+- **Teaching:** Show (5 min) → Try (10) → Apply (10) → Share (5). Use the learners' own language, and
+  note who struggled for the next team.
+- **After the drive, within 24 hours:** feedback form, photos to the POC or shared folder, issues to the
+  POC or the VM team.
+- **Certificates and letters** come from **HR**, only when eligibility is met. Attendance, feedback and
+  photos are checked first.
+- Volunteers sign an **acknowledgement** that they've read and agree to the guidelines.
+
+## Mapping to the current build
+| Asked for | Exists today | Gap |
+|---|---|---|
+| Acknowledgement of the guidelines | Onboarding book with seal | Put the guidelines in the volunteer onboarding template; **the seal is the acknowledgement** (content only, no code) |
+| Locations, coordinators and POCs | none | **Sites** register (feature G) |
+| Drives: post, RSVP, confirmations, attendance, evidence log | Volunteering entries | **Drives** (feature C): RSVP list, 48/24 h confirmations, entry/exit check-in, late-arrival and no-show rules, hours generated from attendance |
+| Feedback form and analysis | none | A built-in drive feedback form, with a per-drive summary for the POC (replaces the "[add link]" placeholder) |
+| Photo link | none | A per-drive link field (Drive or another free folder). Uploads in the portal are an owner decision (storage) |
+| Events with roles and shifts | Campaigns (milestones, deliverables) | Event roles, shifts and backups on a drive of type "event" |
+| New volunteers in 3 days (5 max) | Member invitations | An "added within" timer on volunteer form entries |
+| Internship report after 1 month | none | An intern flag, supervisor and report form (later) |
+| Certificate 10 h, LOR 20 h | Milestone levels and certificate requests | **Check that the portal's milestone levels match 10 h and 20 h** (owner to confirm) |
+| Teaching method and curriculum | — | Links to the Curriculum Development module repository |

@@ -1,0 +1,73 @@
+# Management (directors, managers, assistant managers): proposed workflow
+
+Status: **proposed by Claude on 2026-12-02 at the owner's request.** It is built from the rules already
+in the HR, Integrated Operations, Content Writing and Volunteer Management documents, so every
+department is run the same way. It needs the Executive Council's sign-off.
+
+## Who does what
+| Level | Accountable for | In practice |
+|---|---|---|
+| **Director** | Outcomes | Sets the month's priorities and KPIs; takes decisions passed up; reports upward; owns hiring for the department |
+| **Manager** | Execution | Assigns and reviews work, approves hours, settles most issues, keeps the records current |
+| **Assistant Manager** | Support | Reviews first drafts, runs standups when the Manager is away, supervises interns, looks after new members |
+
+The rule from the Integrated Operations plan: **most issues are settled at Manager level, before they
+reach the Director.**
+
+## The weekly rhythm (every department)
+| When | What | Standard |
+|---|---|---|
+| **Monday** | Plan | Every task for the week has **one owner, a deadline and an expected outcome**. Work is spread fairly by availability and interest, not dumped on the same few people |
+| **Monday or Tuesday** | Standup (15–20 min) | What's done, what's next, what's blocked. Short notes in the portal |
+| **Within 48 h of submission** | Review work | Specific, actionable feedback. Approve, or return with notes |
+| **Within 5 working days** | Approve hours | Department managers approve hours (HR only chases). The portal already tracks this deadline |
+| **Within 24 h** | First response to any issue | Settle it, or pass it up the ladder with a recommendation |
+| **Friday** | Close the week | Tracker current, overdue items flagged with a new date, and wins thanked by name |
+
+## The monthly rhythm
+| By | What |
+|---|---|
+| **2nd** | HR members' department snapshots go to the HR Manager |
+| **3rd** | Each department head's **monthly report**: KPIs met or missed (one line each), tasks and hours, active and inactive members, joins and exits, open issues, next month's focus. The numbers are filled in by the portal; the head adds the lines |
+| **5th** | Directors review; reports go to the CEO and Executive Council |
+| **Last week** | **Month-end KPI review:** each KPI Met or Missed with a reason. Each miss gets a fix, an owner and a date next month |
+
+Every **6 months**, each department reviews its own workflow document and proposes changes.
+
+## Issues: the escalation ladder
+**Department head → Integrated Operations Manager → Integrated Operations Director → Board.**
+- Settle at the lowest level that can. Pass an issue up only **with a recommendation**.
+- Only **money above the board's limit**, **legal or registration matters**, and **reputation or
+  safety** may go to the board directly.
+- Conflicts, welfare concerns and complaints about people also go to the department's **HR member
+  within 48 hours**.
+- Volunteers raise drive concerns with their POC, then the VM head (Volunteer Guidelines).
+
+## People
+- **New members:** welcomed, added to the group and onboarding started within **7 days** (with HR).
+- **Inactive members (6+ weeks):** HR checks in; the manager offers a lighter or different task
+  before anyone is removed.
+- **Interns:** supervised by a director, manager or assistant manager, who writes an **honest** report
+  after at least one month.
+- **Growing leaders:** each manager names one member they're preparing as a future lead. This is the
+  "grows its own next leaders" phase from the Volunteer Management deck.
+
+## Working across departments
+- Requests to another department go **through the portal as a request** (copy, design, volunteers, a
+  partner introduction), not as a private message. That way they have an owner, a due date and a
+  record.
+- The receiving department accepts or sends the request back within **1 working day**.
+- Disagreements between teams go up the ladder. They don't go to the board directly.
+
+## Management KPIs *(proposed, apply to every head)*
+1. Every task has an owner, a deadline and an outcome (spot-checked monthly).
+2. ≥90% of submissions reviewed within 48 h.
+3. ≥95% of hours approved within 5 working days.
+4. A first response to every issue within 24 h; zero unauthorised escalations.
+5. The monthly report is on time, and the month-end review is held.
+6. **Tracked, not scored:** active vs inactive members, and how evenly work is spread.
+
+## Portal features needed
+A **manager dashboard**: the team's tasks, overdue items, submissions waiting more than 48 h, hours
+waiting more than 5 days, inactive members and open issues. Also the **monthly report and KPI review**
+(feature F), the **issue tracker** (feature E) and **cross-department requests** (feature B).

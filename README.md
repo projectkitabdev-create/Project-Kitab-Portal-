@@ -142,6 +142,8 @@ npx supabase db push --remote
 ```
 **Placeholder onboarding (draft project only):** `supabase/content/placeholder_onboarding.sql` adds a clearly marked five-step "Everyone" induction so the onboarding book and its seal can be tried out. It was applied on 2026-12-02. It uses template ID `organisation_v1`, so publishing the final organisation induction under Administration replaces it. The final processes for each tier and department come once they're agreed internally. To apply it again (it's safe to re-run and never overwrites a published template), run `npx supabase db query --remote -f supabase/content/placeholder_onboarding.sql`.
 
+**Department workflows:** `docs/departments/README.md` indexes each department's and division's workflow, whether received from the department or proposed. It also lists the shared portal features (A–H) that department workspaces need, in build order, and the conflicts found between the source documents.
+
 For a brand-new project, also run `npx supabase db query --remote -f supabase/seed.sql` once (it also fills the role allow-list from migration 1000). Enable **only** the Google auth provider, and add `api` to *Settings → API → Exposed schemas*. Do **not** run the files in `tests/` on Supabase.
 
 **From the website (supabase-js):**
