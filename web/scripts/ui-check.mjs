@@ -162,7 +162,7 @@ const SESSION = {
   user: { id: '00000000-0000-0000-0000-000000000001', email: 'founder@example.org', aud: 'authenticated', role: 'authenticated', app_metadata: { provider: 'google' }, user_metadata: {} }
 };
 
-async function mockBackend(page, { member = true } = {}) {
+async function mockBackend(page, { member = true, empty = [] } = {}) {
   await page.route('https://uicheckmock.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
     const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
@@ -181,6 +181,7 @@ async function mockBackend(page, { member = true } = {}) {
       return json(RPCS[rpcName] ?? { ok: true });
     }
     const table = (url.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
+    if (table && empty.includes(table)) return json([], { 'content-range': '*/0' });
     if (table && TABLES[table]) return json(TABLES[table], { 'content-range': '0-' + (TABLES[table].length - 1) + '/*' });
     return json({});
   });
@@ -221,6 +222,31 @@ const scenarios = [
   { name: 'profile', path: '/profile', session: true },
   { name: 'work', path: '/work', session: true },
   { name: 'onboarding', path: '/onboarding', session: true },
+  // Tapping the book's own buttons: the view switch, Back to the cover, then "Open the book".
+  // Before HR publishes any template: a closed book that leads to Administration, no dead buttons.
+  { name: 'onboarding-empty', path: '/onboarding', session: true, empty: ['onboarding_templates', 'onboarding_template_items'], act: async (page, problems) => {
+    if (await page.locator('.view-switch').count()) problems.push('Book/Checklist switch shown with nothing to switch between');
+    if (!(await page.locator('.book-unwritten').count())) problems.push('the not-yet-written book is missing');
+    await page.screenshot({ path: join(OUT, `onboarding-unwritten-${page.viewportSize().width}.png`), fullPage: true });
+    const link = page.getByRole('link', { name: 'Write the first pages' });
+    if (page.viewportSize().width < 600) await link.tap(); else await link.click();
+    await page.waitForTimeout(500);
+    if (!page.url().endsWith('/administration')) problems.push(`"Write the first pages" did not open Administration (${page.url()})`);
+  } },
+  { name: 'onboarding-taps', path: '/onboarding', session: true, act: async (page, problems) => {
+    const tap = async (name) => { const b = page.getByRole('button', { name }).first(); if (page.viewportSize().width < 600) await b.tap(); else await b.click(); await page.waitForTimeout(450); };
+    const folio = async () => (await page.locator('.book-folio').count()) ? page.locator('.book-folio').textContent() : null;
+    await tap('Checklist');
+    if (await page.locator('.book').count()) problems.push('tapping Checklist did not switch views');
+    await tap('Book');
+    if (!(await page.locator('.book').count())) problems.push('tapping Book did not switch back to the book');
+    await tap(/Back/); await tap(/Back/);
+    if ((await folio()) !== 'Page 1 of 6') problems.push(`tapping Back did not reach the cover (${await folio()})`);
+    await tap('Open the book');
+    if ((await folio()) !== 'Page 2 of 6') problems.push(`tapping "Open the book" did not turn the page (${await folio()})`);
+    await tap(/Next/);
+    if ((await folio()) !== 'Page 3 of 6') problems.push(`tapping Next did not turn the page (${await folio()})`);
+  } },
   // The onboarding book: turn to the department chapter, hold to stamp, release early, keyboard stamp.
   { name: 'onboarding-book', path: '/onboarding', session: true, act: async (page, problems) => {
     const folio = () => page.locator('.book-folio').textContent();
@@ -261,11 +287,13 @@ const browser = await chromium.launch();
 let failures = 0;
 for (const vp of viewports) {
   for (const s of scenarios) {
-    const context = await browser.newContext({ viewport: { width: vp.w, height: vp.h } });
+    // Phone widths get a real touch screen, so taps go through the same path as on a phone.
+    const touch = vp.w < 600;
+    const context = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await mockBackend(page, { member: s.member !== false });
+    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [] });
     if (s.session) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
     }

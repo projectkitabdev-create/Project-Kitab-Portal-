@@ -674,3 +674,11 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
 @media (prefers-reduced-motion: reduce) { .stamp-mark.is-fresh { animation: none; } .stamp-slot, .seal { transition: none; } }
 
 .end-missing { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
+
+/* Onboarding view switch and the not-yet-written book */
+.view-switch .btn { gap: var(--sp-2); }
+.view-switch .tick { flex: none; }
+.onboarding-view { scroll-margin-top: 88px; }
+.onboarding-view > * + * { margin-top: var(--sp-5); }
+.book-unwritten { grid-template-rows: 1fr; min-height: 0; }
+.book-unwritten .book-note { margin-top: var(--sp-2); font-size: var(--fs-14); }

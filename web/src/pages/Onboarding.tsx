@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession, type Profile } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
@@ -7,7 +8,7 @@ import { departmentColour } from '../lib/departmentColours';
 import { firstName } from '../lib/labels';
 import { reducedMotion } from '../lib/motion';
 import { Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { ErrorState, SkeletonList } from '../components/States';
 
 type Template = { template_id: string; scope_type: string; scope_id: string; title: string; description: string; version: number };
 type Item = { template_id: string; item_id: string; title: string; description: string; required: boolean; estimated_minutes: number; sort_order: number };
@@ -53,7 +54,12 @@ export function OnboardingPage() {
   }, [me]);
   const action = useAction(reload);
   const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'book'));
-  const chooseView = (v: View) => { setView(v); localStorage.setItem(VIEW_KEY, v); };
+  // Every tap answers: switch if needed, then bring the chosen view into sight (on a phone the
+  // book starts below the fold, so tapping the already-selected "Book" must still do something).
+  const chooseView = (v: View) => {
+    setView(v); localStorage.setItem(VIEW_KEY, v);
+    window.setTimeout(() => document.getElementById('onboarding-view')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 0);
+  };
 
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page"><SkeletonList label="Loading your induction" /></div>;
@@ -81,13 +87,18 @@ export function OnboardingPage() {
     <div className="page">
       <PageHeader eyebrow="Onboarding" title="Your First Chapter"
         lead="Every member starts here. Read each page and collect a stamp for every required step. When your passport is full, HR reviews your induction." />
-      <div className="view-switch" role="group" aria-label="How to show your induction">
-        <button type="button" className="btn btn-secondary" aria-pressed={view === 'book'} onClick={() => chooseView('book')}>Book</button>
-        <button type="button" className="btn btn-secondary" aria-pressed={view === 'list'} onClick={() => chooseView('list')}>Checklist</button>
-      </div>
+      {mine.length > 0 && (
+        <div className="view-switch" role="group" aria-label="How to show your induction">
+          <button type="button" className="btn btn-secondary" aria-pressed={view === 'book'} onClick={() => chooseView('book')}>
+            {view === 'book' && <Tick />}Book</button>
+          <button type="button" className="btn btn-secondary" aria-pressed={view === 'list'} onClick={() => chooseView('list')}>
+            {view === 'list' && <Tick />}Checklist</button>
+        </div>
+      )}
       <Notice notice={action.notice} />
+      <div id="onboarding-view" className="onboarding-view">
       {mine.length === 0 ? (
-        <EmptyState title="No induction steps yet">Induction templates are published by administrators. They will appear here when ready.</EmptyState>
+        <UnwrittenBook canPublish={can('hr.members.manage')} />
       ) : view === 'book' ? (
         <Book key="book" name={firstName(profile.member.displayName)} chapters={mine} itemsOf={itemsOf} doneAt={doneAt}
           required={required} completed={completed} run={run} locked={locked} editable={editable} busy={action.busy}
@@ -123,7 +134,37 @@ export function OnboardingPage() {
           ))}
         </>
       )}
+      </div>
     </div>
+  );
+}
+
+function Tick() {
+  return <svg className="tick" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
+/** Shown until HR publishes the first onboarding template: a closed book, not a dead end. */
+function UnwrittenBook({ canPublish }: { canPublish: boolean }) {
+  return (
+    <section className="book book-unwritten" aria-labelledby="book-page-heading">
+      <div className="book-spine" aria-hidden="true" />
+      <div className="book-page">
+        <div className="book-cover">
+          <img className="book-emblem" src="/brand/emblem.png" alt="" width="88" height="88" />
+          <p className="book-kicker">Project Kitab · Har Haath Mein Kitab</p>
+          <h2 id="book-page-heading" className="book-title">Your First Chapter is still being written</h2>
+          {canPublish ? (
+            <>
+              <p className="book-lead">No induction pages have been published yet. Publish an onboarding template and every member it applies to gets these pages, one per step.</p>
+              <Link className="btn btn-primary" to="/administration">Write the first pages</Link>
+              <p className="book-note">Under Administration, open “Publish an onboarding template”.</p>
+            </>
+          ) : (
+            <p className="book-lead">HR hasn’t published the induction pages yet. When they do, your book opens here, one page per step. Check back soon.</p>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
