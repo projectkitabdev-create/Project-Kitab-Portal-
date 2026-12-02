@@ -7,7 +7,7 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { firstName } from '../lib/labels';
 import { reducedMotion } from '../lib/motion';
-import { Notice, PageHeader } from '../components/Ui';
+import { Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
 
 type Template = { template_id: string; scope_type: string; scope_id: string; title: string; description: string; version: number };
@@ -88,12 +88,8 @@ export function OnboardingPage() {
       <PageHeader eyebrow="Onboarding" title="Your First Chapter"
         lead="Every member starts here. Read each page and collect a stamp for every required step. When your passport is full, HR reviews your induction." />
       {mine.length > 0 && (
-        <div className="view-switch" role="group" aria-label="How to show your induction">
-          <button type="button" className="btn btn-secondary" aria-pressed={view === 'book'} onClick={() => chooseView('book')}>
-            {view === 'book' && <Tick />}Book</button>
-          <button type="button" className="btn btn-secondary" aria-pressed={view === 'list'} onClick={() => chooseView('list')}>
-            {view === 'list' && <Tick />}Checklist</button>
-        </div>
+        <ViewSwitch label="How to show your induction" value={view} onChange={chooseView}
+          options={[{ value: 'book', label: 'Book' }, { value: 'list', label: 'Checklist' }]} />
       )}
       <Notice notice={action.notice} />
       <div id="onboarding-view" className="onboarding-view">
@@ -137,10 +133,6 @@ export function OnboardingPage() {
       </div>
     </div>
   );
-}
-
-function Tick() {
-  return <svg className="tick" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
 /** Shown until HR publishes the first onboarding template: a closed book, not a dead end. */

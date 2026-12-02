@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
+import { departmentColour } from '../lib/departmentColours';
 import { formatDateTime } from '../lib/labels';
-import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
+import { reducedMotion } from '../lib/motion';
+import { DataTable, Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 
 type Assignment = {
@@ -15,14 +18,37 @@ type Submission = {
   submission_id: string; assignment_id: string; revision_number: number; note: string | null;
   evidence_url: string | null; submitted_at: string; review_status: string; review_note: string | null;
 };
+type View = 'wheel' | 'list';
 
 const OPEN = ['assigned', 'in_progress', 'changes_requested', 'submitted'];
+const VIEW_KEY = 'pk-work-view';
+// What to do next comes first: work sent back, then work not yet sent, then work waiting on a reviewer.
+const URGENCY: Record<string, number> = { changes_requested: 0, in_progress: 1, assigned: 2, submitted: 3 };
 
+function byNext(a: Assignment, b: Assignment): number {
+  return (URGENCY[a.status] ?? 9) - (URGENCY[b.status] ?? 9)
+    || (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999')
+    || a.assigned_at.localeCompare(b.assigned_at);
+}
+
+const STATUS_LINE: Record<string, string> = {
+  changes_requested: 'Changes requested', in_progress: 'In progress', assigned: 'Not started', submitted: 'With your reviewer'
+};
+const dueText = (a: Assignment) => (a.due_date ? `Due ${formatDate(a.due_date)}` : 'No due date');
+
+/**
+ * My work. Open assignments sit on a wheel: scroll, swipe or use the arrow keys; the one in the
+ * reading line lights up in its department's colour, and Open (or Enter) brings up the task.
+ * A plain list sits beside it. The open task lives in the address (?task=…), so the phone's Back
+ * button returns to the wheel where it was.
+ */
 export function WorkPage() {
   const profile = useProfile();
   const { can } = useSession();
   const { byId } = useDepartments();
   const me = profile.member.memberId;
+  const [params, setParams] = useSearchParams();
+  const taskId = params.get('task');
   const { data, error, loading, reload } = useLoad(async () => {
     const [assignments, submissions] = await Promise.all([
       rows<Assignment>(supabase.from('work_assignments')
@@ -35,45 +61,216 @@ export function WorkPage() {
     return { assignments, submissions };
   }, [me]);
   const action = useAction(reload);
+  const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'wheel'));
+  const [filter, setFilter] = useState<string>('all');
+  const [wheelIndex, setWheelIndex] = useState(0);
+  const returning = useRef(false);
+
+  const chooseView = (v: View) => {
+    setView(v); localStorage.setItem(VIEW_KEY, v);
+    window.setTimeout(() => document.getElementById('work-view')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 0);
+  };
+  const openTask = useCallback((id: string) => { setParams({ task: id }); window.scrollTo({ top: 0 }); }, [setParams]);
 
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (loading && !data) return <div className="page"><SkeletonList label="Loading your assignments" /></div>;
 
-  const open = data?.assignments.filter((a) => OPEN.includes(a.status)) ?? [];
-  const done = data?.assignments.filter((a) => !OPEN.includes(a.status)) ?? [];
+  const colourOf = (a: Assignment) => departmentColour(byId, a.department_id);
+  const nameOf = (a: Assignment) => departmentName(byId, a.department_id);
+  const subsOf = (a: Assignment) => data!.submissions.filter((s) => s.assignment_id === a.assignment_id);
+
+  if (taskId) {
+    const a = data!.assignments.find((x) => x.assignment_id === taskId);
+    returning.current = true;
+    return (
+      <div className="page">
+        <Notice notice={action.notice} />
+        {a ? (
+          <TaskPage a={a} deptName={nameOf(a)} colour={colourOf(a)} submissions={subsOf(a)}
+            canStart={can('work.start.self')} canSubmit={can('work.submit.self')} action={action} />
+        ) : (
+          <EmptyState title="That task isn’t here">It may have been finished, cancelled or moved. <Link to="/work">Back to your tasks</Link></EmptyState>
+        )}
+      </div>
+    );
+  }
+
+  const open = data!.assignments.filter((a) => OPEN.includes(a.status)).sort(byNext);
+  const done = data!.assignments.filter((a) => !OPEN.includes(a.status));
+  const depts = [...new Set(open.map((a) => a.department_id))].sort((x, y) => departmentName(byId, x).localeCompare(departmentName(byId, y)));
+  const shown = filter === 'all' ? open : open.filter((a) => a.department_id === filter);
+  const focusWheel = returning.current; returning.current = false;
 
   return (
     <div className="page">
-      <PageHeader eyebrow="My work" title="Your assignments"
-        lead="Start an assignment, submit your work for review, and read your reviewer's notes." />
+      <PageHeader eyebrow="My work" title="Pick what’s next"
+        lead="Turn the wheel to choose an assignment, then open it to start, submit your work and read your reviewer’s notes." />
       <Notice notice={action.notice} />
-      {loading && !data ? <SkeletonList label="Loading your assignments" /> : open.length === 0 ? (
+      {open.length === 0 ? (
         <EmptyState title="Nothing assigned right now">New assignments from your department leaders will appear here.</EmptyState>
       ) : (
-        <ul className="item-list">
-          {open.map((a) => (
-            <AssignmentCard key={a.assignment_id} a={a} deptName={departmentName(byId, a.department_id)}
-              submissions={data!.submissions.filter((s) => s.assignment_id === a.assignment_id)}
-              canStart={can('work.start.self')} canSubmit={can('work.submit.self')} action={action} />
-          ))}
-        </ul>
+        <>
+          <div className="work-tools">
+            <ViewSwitch label="Show your assignments as" value={view} onChange={chooseView}
+              options={[{ value: 'wheel', label: 'Wheel' }, { value: 'list', label: 'List' }]} />
+            {depts.length > 1 && (
+              <div className="chips" role="group" aria-label="Show assignments from">
+                <button type="button" className="chip" aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setWheelIndex(0); }}>All</button>
+                {depts.map((d) => (
+                  <button key={d} type="button" className="chip" aria-pressed={filter === d} style={{ '--c': departmentColour(byId, d) } as CSSProperties}
+                    onClick={() => { setFilter(d); setWheelIndex(0); }}>
+                    <span className="chip-dot" aria-hidden="true" />{departmentName(byId, d)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div id="work-view" className="work-view">
+            {view === 'wheel' ? (
+              <Wheel key={filter} tasks={shown} index={wheelIndex} onIndex={setWheelIndex} onOpen={openTask}
+                colourOf={colourOf} nameOf={nameOf} autoFocus={focusWheel} />
+            ) : (
+              <ul className="task-rows">
+                {shown.map((a) => (
+                  <li key={a.assignment_id}>
+                    <Link className="task-row press" to={`?task=${encodeURIComponent(a.assignment_id)}`} style={{ '--c': colourOf(a) } as CSSProperties}>
+                      <span className="task-row-spine" aria-hidden="true" />
+                      <span className="task-row-text">
+                        <strong>{a.title}</strong>
+                        <span>{nameOf(a)} · {STATUS_LINE[a.status] ?? humanize(a.status)} · {dueText(a)}</span>
+                      </span>
+                      <span className="task-row-go" aria-hidden="true">Open →</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </>
       )}
       {done.length > 0 && (
         <section className="card" aria-labelledby="done-heading">
           <h2 id="done-heading">Finished and cancelled</h2>
           <DataTable caption="Finished assignments" headers={['Title', 'Department', 'Status', 'Note']} empty=""
-            rows={done.map((a) => [a.title, departmentName(byId, a.department_id), <Status value={a.status} />, a.cancel_reason ?? ''])} />
+            rows={done.map((a) => [a.title, nameOf(a), <Status value={a.status} />, a.cancel_reason ?? ''])} />
         </section>
       )}
     </div>
   );
 }
 
-function AssignmentCard({ a, deptName, submissions, canStart, canSubmit, action }: {
-  a: Assignment; deptName: string; submissions: Submission[]; canStart: boolean; canSubmit: boolean;
+const CARD_H = 120;
+const PITCH = 130;   // card height + gap
+
+/**
+ * The wheel: a scroll-snapping drum. Cards tilt away from the reading line; the centred card
+ * fills with its department's colour. Arrow keys / Home / End turn it, Enter opens the task.
+ * Built as a listbox so screen readers hear "Title, 2 of 5" as it turns.
+ */
+function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, autoFocus }: {
+  tasks: Assignment[]; index: number; onIndex: (i: number) => void; onOpen: (id: string) => void;
+  colourOf: (a: Assignment) => string; nameOf: (a: Assignment) => string; autoFocus: boolean;
+}) {
+  const wheelRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const clamp = useCallback((i: number) => Math.max(0, Math.min(tasks.length - 1, i)), [tasks.length]);
+  const [current, setCurrent] = useState(() => clamp(index));
+  const currentRef = useRef(current);
+  const onIndexRef = useRef(onIndex); onIndexRef.current = onIndex;
+
+  useEffect(() => {
+    const wheel = wheelRef.current; const track = trackRef.current;
+    if (!wheel || !track) return;
+    const cards = Array.from(track.children) as HTMLElement[];
+    let raf = 0;
+    const pad = () => { const p = Math.max(0, (wheel.clientHeight - CARD_H) / 2); track.style.paddingTop = track.style.paddingBottom = `${p}px`; };
+    const update = () => {
+      raf = 0;
+      // Once the wheel leaves the page (a task was opened) it reads as scrolled to 0; that must
+      // not be taken as "the member turned back to the first task".
+      if (!wheel.isConnected) return;
+      const mid = wheel.scrollTop + wheel.clientHeight / 2;
+      const calm = reducedMotion();
+      cards.forEach((c) => {
+        const d = (c.offsetTop + CARD_H / 2 - mid) / PITCH; const a = Math.min(Math.abs(d), 3);
+        c.style.transform = calm ? 'none' : `perspective(760px) translateZ(${(-a * 38).toFixed(1)}px) rotateX(${(-d * 17).toFixed(2)}deg)`;
+        c.style.opacity = String(Math.max(0.18, 1 - a * 0.28));
+      });
+      const idx = Math.max(0, Math.min(cards.length - 1, Math.round(wheel.scrollTop / PITCH)));
+      if (idx !== currentRef.current) { currentRef.current = idx; setCurrent(idx); onIndexRef.current(idx); }
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    pad();
+    wheel.scrollTop = currentRef.current * PITCH;
+    update();
+    wheel.addEventListener('scroll', onScroll, { passive: true });
+    const ro = new ResizeObserver(() => { if (!wheel.isConnected) return; pad(); wheel.scrollTop = currentRef.current * PITCH; update(); });
+    ro.observe(wheel);
+    if (autoFocus) wheel.focus({ preventScroll: true });
+    return () => { wheel.removeEventListener('scroll', onScroll); ro.disconnect(); cancelAnimationFrame(raf); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasks]);
+
+  const turnTo = (i: number) => wheelRef.current?.scrollTo({ top: clamp(i) * PITCH, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const i = currentRef.current;
+    if (e.key === 'ArrowDown') { e.preventDefault(); turnTo(i + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); turnTo(i - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); turnTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); turnTo(tasks.length - 1); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(tasks[i].assignment_id); }
+  };
+
+  if (tasks.length === 0) return <EmptyState title="Nothing here">No open assignments from this department.</EmptyState>;
+  const chosen = tasks[current] ?? tasks[0];
+
+  return (
+    <div className="wheel-block">
+      <div className="wheel-wrap">
+        <div ref={wheelRef} className="wheel" tabIndex={0} role="listbox"
+          aria-label="Your assignments. Up and down arrows turn the wheel, Enter opens the task."
+          aria-activedescendant={`wopt-${chosen.assignment_id}`} onKeyDown={onKeyDown}>
+          <div ref={trackRef} className="wheel-track">
+            {tasks.map((a, i) => (
+              <div key={a.assignment_id} id={`wopt-${a.assignment_id}`} role="option" aria-selected={i === current}
+                aria-posinset={i + 1} aria-setsize={tasks.length}
+                className={`wcard${i === current ? ' is-centered' : ''}`} style={{ '--c': colourOf(a) } as CSSProperties}
+                onClick={() => (i === current ? onOpen(a.assignment_id) : turnTo(i))}>
+                <span className="wcard-dept">{nameOf(a)}</span>
+                <span className="wcard-title">{a.title}</span>
+                <span className="wcard-meta">
+                  <span>{STATUS_LINE[a.status] ?? humanize(a.status)}</span>
+                  <span>{dueText(a)}</span>
+                  {a.priority !== 'normal' && <span className="wcard-flag">{humanize(a.priority)} priority</span>}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="wheel-slot" aria-hidden="true" />
+      </div>
+      <div className="wheel-action">
+        <div className="wheel-now" aria-live="polite">
+          <strong>{chosen.title}</strong>
+          <span>{current + 1} of {tasks.length} · {nameOf(chosen)} · {dueText(chosen)}</span>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={() => onOpen(chosen.assignment_id)}>
+          Open<span className="visually-hidden">: {chosen.title}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** One assignment, opened from the wheel or the list: same actions as before, in its department's colour. */
+function TaskPage({ a, deptName, colour, submissions, canStart, canSubmit, action }: {
+  a: Assignment; deptName: string; colour: string; submissions: Submission[]; canStart: boolean; canSubmit: boolean;
   action: ReturnType<typeof useAction>;
 }) {
   const [note, setNote] = useState('');
   const [url, setUrl] = useState('');
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [a.assignment_id]);
   const latest = submissions[0];
   const startable = canStart && ['assigned', 'changes_requested'].includes(a.status);
   const submittable = canSubmit && ['assigned', 'in_progress', 'changes_requested'].includes(a.status);
@@ -86,50 +283,59 @@ function AssignmentCard({ a, deptName, submissions, canStart, canSubmit, action 
   }
 
   return (
-    <li className="card item">
-      <div className="item-head">
-        <h2>{a.title}</h2>
-        <Status value={a.status} />
-        {a.priority !== 'normal' && <Status value={a.priority} />}
-      </div>
-      <p>{a.description}</p>
-      <p className="muted">{deptName} · due {formatDate(a.due_date)} · assigned {formatDate(a.assigned_at)}</p>
-      {latest?.review_note && (
-        <p className="quote"><strong>Reviewer note (revision {latest.revision_number}):</strong> {latest.review_note}</p>
-      )}
-      {submissions.length > 0 && (
-        <details>
-          <summary>{submissions.length} earlier {submissions.length === 1 ? 'submission' : 'submissions'}</summary>
-          <ul className="plain-list">
-            {submissions.map((s) => (
-              <li key={s.submission_id}>
-                Revision {s.revision_number} · {formatDateTime(s.submitted_at)} · {humanize(s.review_status)}
-                {s.note && <p>{s.note}</p>}
-                {s.evidence_url && <a href={s.evidence_url} target="_blank" rel="noopener noreferrer">Evidence link</a>}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <div className="actions">
-        {startable && (
-          <button type="button" className="btn btn-secondary" disabled={action.busy}
-            onClick={() => void action.run(() => rpc('start_my_work', { p_assignment_id: a.assignment_id }), 'Marked as started.')}>
-            Start<span className="visually-hidden">: {a.title}</span>
-          </button>
+    <article className="task-page" style={{ '--c': colour } as CSSProperties}>
+      <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">←</span> All tasks</Link>
+      <header className="task-hero">
+        <p className="task-hero-dept">{deptName}</p>
+        <h1 ref={headingRef} tabIndex={-1}>{a.title}</h1>
+        <p className="task-hero-meta">
+          <span>{STATUS_LINE[a.status] ?? humanize(a.status)}</span>
+          <span>{dueText(a)}</span>
+          <span>Assigned {formatDate(a.assigned_at)}</span>
+          {a.priority !== 'normal' && <span>{humanize(a.priority)} priority</span>}
+        </p>
+      </header>
+      <section className="card task-body" aria-label="Assignment details">
+        {a.description && <p className="task-description">{a.description}</p>}
+        {latest?.review_note && (
+          <p className="quote"><strong>Reviewer note (revision {latest.revision_number}):</strong> {latest.review_note}</p>
         )}
-      </div>
-      {submittable && (
-        <form className="form" onSubmit={(e) => void submit(e)}>
-          <Field label="What did you do?">
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={1500} />
-          </Field>
-          <Field label="Evidence link (optional)" hint="Must start with https://">
-            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} inputMode="url" />
-          </Field>
-          <button type="submit" className="btn btn-primary" disabled={action.busy || (!note.trim() && !url.trim())}>Submit for review</button>
-        </form>
-      )}
-    </li>
+        {a.status === 'submitted' && <p className="muted">Your work is with your reviewer. You’ll hear back in your Inbox.</p>}
+        {startable && (
+          <div className="actions">
+            <button type="button" className="btn btn-secondary" disabled={action.busy}
+              onClick={() => void action.run(() => rpc('start_my_work', { p_assignment_id: a.assignment_id }), 'Marked as started.')}>
+              {a.status === 'changes_requested' ? 'Start the changes' : 'Start this task'}
+            </button>
+          </div>
+        )}
+        {submittable && (
+          <form className="form" onSubmit={(e) => void submit(e)}>
+            <h2 className="task-form-title">Send it for review</h2>
+            <Field label="What did you do?">
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={1500} />
+            </Field>
+            <Field label="Evidence link (optional)" hint="Must start with https://">
+              <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} inputMode="url" />
+            </Field>
+            <button type="submit" className="btn btn-primary" disabled={action.busy || (!note.trim() && !url.trim())}>Submit for review</button>
+          </form>
+        )}
+        {submissions.length > 0 && (
+          <details>
+            <summary>{submissions.length} earlier {submissions.length === 1 ? 'submission' : 'submissions'}</summary>
+            <ul className="plain-list">
+              {submissions.map((s) => (
+                <li key={s.submission_id}>
+                  Revision {s.revision_number} · {formatDateTime(s.submitted_at)} · {humanize(s.review_status)}
+                  {s.note && <p>{s.note}</p>}
+                  {s.evidence_url && <a href={s.evidence_url} target="_blank" rel="noopener noreferrer">Evidence link</a>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+    </article>
   );
 }

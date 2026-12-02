@@ -64,7 +64,10 @@ const ISO = (h) => new Date(NOW - h * 3600e3).toISOString();
 const TABLES = {
   work_assignments: [
     { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: '2026-12-15', assigned_at: ISO(48), cancel_reason: null },
-    { assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', title: 'Library stock-take', description: 'Count the books on the donated shelf.', priority: 'normal', status: 'submitted', due_date: null, assigned_at: ISO(30), cancel_reason: null }],
+    { assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', title: 'Library stock-take', description: 'Count the books on the donated shelf.', priority: 'normal', status: 'submitted', due_date: null, assigned_at: ISO(30), cancel_reason: null },
+    { assignment_id: 'WA-3', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Write three captions for the book drive', description: 'Short captions for the book drive posts.', priority: 'normal', status: 'assigned', due_date: '2026-12-20', assigned_at: ISO(20), cancel_reason: null },
+    { assignment_id: 'WA-4', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Proofread the volunteer handbook', description: 'Check spelling and tone in chapters 1 to 3.', priority: 'normal', status: 'in_progress', due_date: '2026-12-10', assigned_at: ISO(40), cancel_reason: null },
+    { assignment_id: 'WA-5', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Thank-you note to partner school', description: 'A short thank-you note.', priority: 'normal', status: 'approved', due_date: null, assigned_at: ISO(200), cancel_reason: null }],
   work_submissions: [
     { submission_id: 'S-1', assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', revision_number: 1, note: 'First draft attached.', evidence_url: 'https://example.org/draft', submitted_at: ISO(20), review_status: 'changes_requested', review_note: 'Please add the event dates.' },
     { submission_id: 'S-2', assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', revision_number: 1, note: '240 books counted.', evidence_url: null, submitted_at: ISO(5), review_status: 'pending_review', review_note: null }],
@@ -221,6 +224,63 @@ const scenarios = [
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
   { name: 'work', path: '/work', session: true },
+  // The task wheel: keyboard turns it, the centred card takes its department colour, Enter/Open
+  // opens the task page, Back returns to the wheel, the filter and list view work by tap.
+  { name: 'work-wheel', path: '/work', session: true, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc, step) => {
+      try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
+      catch (e) {
+        await page.screenshot({ path: join(OUT, `work-wheel-failed-${page.viewportSize().width}.png`) });
+        throw new Error(`${step}: ${e.message.split('\n').filter((l) => /intercepts|Timeout/.test(l)).slice(0, 2).join(' | ')}`);
+      }
+      await page.waitForTimeout(500);
+    };
+    const centred = () => page.locator('.wcard.is-centered .wcard-title').textContent();
+    const options = await page.getByRole('option').count();
+    if (options !== 4) problems.push(`wheel shows ${options} tasks, expected the 4 open ones`);
+    if ((await centred()) !== 'Draft the December newsletter') problems.push(`wheel starts on "${await centred()}", expected the task with changes requested`);
+    await page.locator('.wheel').focus();
+    await page.keyboard.press('ArrowDown'); await page.waitForTimeout(700);
+    const second = await centred();
+    if (second === 'Draft the December newsletter') problems.push('ArrowDown did not turn the wheel');
+    const lit = await page.evaluate(() => {
+      const on = document.querySelector('.wcard.is-centered'); const off = document.querySelector('.wcard:not(.is-centered)');
+      return !!on && !!off && getComputedStyle(on).backgroundColor !== getComputedStyle(off).backgroundColor;
+    });
+    if (!lit) problems.push('the centred card is not lit in its department colour');
+    if (!(await page.locator('.wheel-now strong').textContent()).includes(second ?? '')) problems.push('the "now" bar does not follow the wheel');
+    await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+    if (!page.url().includes('?task=')) problems.push('Enter did not open the task');
+    if ((await page.locator('.task-hero h1').textContent()) !== second) problems.push('the opened task is not the centred one');
+    problems.push(...(await page.evaluate(measure)).problems.map((p) => `task page: ${p}`));
+    await page.screenshot({ path: join(OUT, `work-task-${page.viewportSize().width}.png`), fullPage: true });
+    await press(page.getByRole('link', { name: /All tasks/ }), 'All tasks link');
+    if (page.url().includes('?task=')) problems.push('"All tasks" did not return to the wheel');
+    if ((await centred()) !== second) {
+      const state = await page.evaluate(() => { const w = document.querySelector('.wheel'); return { top: w?.scrollTop, active: w?.getAttribute('aria-activedescendant'), url: location.href }; });
+      problems.push(`the wheel did not keep its place after coming back (centred "${await centred()}", expected "${second}", ${JSON.stringify(state)})`);
+    }
+    const wide = await page.evaluate(() => {
+      const vw = document.documentElement.clientWidth;
+      const out = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > vw + 1)
+        .map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}:${Math.round(e.getBoundingClientRect().right)}`);
+      return { vw, sw: document.documentElement.scrollWidth, sx: window.scrollX, out: out.slice(0, 6) };
+    });
+    if (wide.sw > wide.vw + 1 || wide.sx) problems.push(`sideways overflow after returning: ${JSON.stringify(wide)}`);
+    await press(page.getByRole('button', { name: /^Open/ }), 'Open button');
+    if (!page.url().includes('?task=')) problems.push('the Open button did not open the task');
+    await page.goBack(); await page.waitForTimeout(500);
+    await press(page.getByRole('button', { name: 'PR and Outreach' }), 'department filter');
+    if ((await page.getByRole('option').count()) !== 1) problems.push('the department filter did not narrow the wheel');
+    await press(page.getByRole('button', { name: 'All', exact: true }), 'All filter');
+    await press(page.getByRole('button', { name: 'List' }), 'List view');
+    if ((await page.locator('.task-row').count()) !== 4) problems.push('list view does not show the 4 open tasks');
+    await press(page.locator('.task-row').first(), 'list row');
+    if (!page.url().includes('?task=WA-1')) problems.push('tapping a list row did not open that task');
+    await page.goBack(); await page.waitForTimeout(400);
+    await press(page.getByRole('button', { name: 'Wheel' }), 'Wheel view');
+  } },
   { name: 'onboarding', path: '/onboarding', session: true },
   // Tapping the book's own buttons: the view switch, Back to the cover, then "Open the book".
   // Before HR publishes any template: a closed book that leads to Administration, no dead buttons.
