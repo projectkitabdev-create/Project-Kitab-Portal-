@@ -224,6 +224,39 @@ const scenarios = [
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
   { name: 'work', path: '/work', session: true },
+  // Focus: opened from a task; mood and length choices; the timer runs, audio really starts,
+  // the session ends with "Session complete"; the sounds setting is remembered.
+  { name: 'focus', path: '/focus?task=WA-1', session: true,
+    init: () => {
+      const Real = window.AudioContext;
+      window.__ctxs = [];
+      window.AudioContext = class extends Real { constructor(...a) { super(...a); window.__ctxs.push(this); } };
+    },
+    act: async (page, problems) => {
+      const phone = page.viewportSize().width < 600;
+      const press = async (loc) => { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); await page.waitForTimeout(300); };
+      const time = () => page.locator('.dial-time').textContent();
+      if (!(await page.locator('.focus-task').textContent()).includes('Draft the December newsletter')) problems.push('Focus does not name the task it was opened from');
+      await press(page.getByRole('button', { name: 'Monsoon' }));
+      if ((await page.getByRole('button', { name: 'Monsoon' }).getAttribute('aria-pressed')) !== 'true') problems.push('choosing Monsoon did not stick');
+      await press(page.getByRole('button', { name: 'Test: 3 s' }));
+      if ((await time()) !== '00:03') problems.push(`the dial shows ${await time()} for a 3-second session`);
+      await press(page.locator('#focus-play'));
+      await page.waitForTimeout(1300);
+      if ((await time()) === '00:03') problems.push('the timer did not count down after Start');
+      if ((await page.locator('#focus-play').getAttribute('aria-label')) !== 'Pause the session and music') problems.push('the play button did not turn into Pause');
+      if (!(await page.evaluate(() => window.__ctxs.some((c) => c.state === 'running')))) problems.push('the music did not start (no running audio context)');
+      await page.screenshot({ path: join(OUT, `focus-running-${page.viewportSize().width}.png`) });
+      await page.waitForTimeout(2600);
+      if (!(await page.getByRole('heading', { name: 'Session complete' }).count())) problems.push('the session did not end with "Session complete"');
+      const focused = await page.evaluate(() => document.activeElement?.textContent?.trim());
+      if (focused !== 'Back to the task') problems.push(`after the session, focus is on "${focused}", expected "Back to the task"`);
+      await page.screenshot({ path: join(OUT, `focus-done-${page.viewportSize().width}.png`) });
+      await press(page.getByRole('button', { name: 'Another session' }));
+      if ((await time()) !== '00:03') problems.push('"Another session" did not reset the timer');
+      await press(page.locator('.focus-toggle input'));
+      if ((await page.evaluate(() => localStorage.getItem('pk-sounds'))) !== 'on') problems.push('the sounds setting was not saved');
+    } },
   // The task wheel: keyboard turns it, the centred card takes its department colour, Enter/Open
   // opens the task page, Back returns to the wheel, the filter and list view work by tap.
   { name: 'work-wheel', path: '/work', session: true, act: async (page, problems) => {
@@ -356,6 +389,7 @@ for (const vp of viewports) {
     await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [] });
     if (s.session) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
+      if (s.init) await page.addInitScript(s.init);
     }
     await page.goto(BASE + s.path);
     await page.waitForTimeout(700);

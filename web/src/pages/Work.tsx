@@ -7,6 +7,7 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { formatDateTime } from '../lib/labels';
 import { reducedMotion } from '../lib/motion';
+import { popFeedback, tickFeedback } from '../lib/feedback';
 import { DataTable, Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 
@@ -70,7 +71,7 @@ export function WorkPage() {
     setView(v); localStorage.setItem(VIEW_KEY, v);
     window.setTimeout(() => document.getElementById('work-view')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 0);
   };
-  const openTask = useCallback((id: string) => { setParams({ task: id }); window.scrollTo({ top: 0 }); }, [setParams]);
+  const openTask = useCallback((id: string) => { popFeedback(); setParams({ task: id }); window.scrollTo({ top: 0 }); }, [setParams]);
 
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page"><SkeletonList label="Loading your assignments" /></div>;
@@ -197,7 +198,7 @@ function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, autoFocus }: {
         c.style.opacity = String(Math.max(0.18, 1 - a * 0.28));
       });
       const idx = Math.max(0, Math.min(cards.length - 1, Math.round(wheel.scrollTop / PITCH)));
-      if (idx !== currentRef.current) { currentRef.current = idx; setCurrent(idx); onIndexRef.current(idx); }
+      if (idx !== currentRef.current) { currentRef.current = idx; setCurrent(idx); onIndexRef.current(idx); tickFeedback(); }
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
     pad();
@@ -301,6 +302,12 @@ function TaskPage({ a, deptName, colour, submissions, canStart, canSubmit, actio
           <p className="quote"><strong>Reviewer note (revision {latest.revision_number}):</strong> {latest.review_note}</p>
         )}
         {a.status === 'submitted' && <p className="muted">Your work is with your reviewer. You’ll hear back in your Inbox.</p>}
+        {a.status !== 'submitted' && (
+          <Link className="btn btn-secondary focus-link" to={`/focus?task=${encodeURIComponent(a.assignment_id)}`}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="14" width="5" height="7" rx="2" /><rect x="16" y="14" width="5" height="7" rx="2" /></svg>
+            Focus on this task, with music
+          </Link>
+        )}
         {startable && (
           <div className="actions">
             <button type="button" className="btn btn-secondary" disabled={action.busy}

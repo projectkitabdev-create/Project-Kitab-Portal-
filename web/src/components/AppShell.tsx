@@ -38,6 +38,7 @@ export function useNavItems(): NavItem[] {
     { to: '/work', label: 'My work', hint: 'Assignments and submissions', group: 'mine', show: can('work.read.self') },
     { to: '/onboarding', label: 'Onboarding', hint: 'Your induction checklist', group: 'mine', show: can('onboarding.read.self') },
     { to: '/volunteering', label: 'Volunteering', hint: 'Log hours and certificates', group: 'mine', show: can('volunteer.hours.read.self') || reviewer },
+    { to: '/focus', label: 'Focus', hint: 'A timer with music', group: 'mine', show: true },
     { to: '/profile', label: 'My profile', hint: 'Roles and departments', group: 'mine', show: true },
     { to: '/management', label: 'Department management', hint: 'Assign and review work', group: 'organisation', show: can('work.read.all') || can('work.assign.all') || managed.length > 0 },
     { to: '/members', label: 'Members', hint: 'Invite and review members', group: 'organisation', show: members },

@@ -771,3 +771,68 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
 .task-form-title { font-size: var(--fs-20); margin: 0; }
 .task-body .form { margin-top: 0; padding-top: var(--sp-4); border-top: 1px dashed var(--line-strong); }
 @media (prefers-reduced-motion: reduce) { .wcard, .task-row, .chip { transition: none; } .task-hero { animation: none; } }
+
+/* Focus: timer + live music ==================================================
+   A dark room in the organisation palette; the dial and glow take --accent (Kitab teal, or the
+   task's department colour). Scenes are drawn on the canvas behind everything. */
+.focus-room {
+  --accent: var(--kitab-teal-300);
+  position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-rows: auto 1fr auto; gap: var(--sp-4);
+  min-height: min(820px, calc(100dvh - 140px)); border-radius: var(--radius-lg); border: 1px solid var(--line-strong);
+  background: #061a2b; color: #ffffff; box-shadow: var(--shadow-3);
+}
+.focus-scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.focus-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4) 0; }
+.focus-back { color: #dbeef0; }
+.focus-back:hover { background: rgba(255, 255, 255, 0.08); }
+.focus-title { margin: 0; font-size: var(--fs-18); font-family: var(--font-sans); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #dbeef0; }
+.focus-center { display: grid; place-items: center; align-content: center; gap: var(--sp-4); text-align: center; padding: 0 var(--sp-4); }
+.focus-task { margin: 0; font-size: var(--fs-14); padding: var(--sp-1) var(--sp-4); border-radius: var(--radius-pill); background: rgba(6, 26, 43, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.14); max-width: min(560px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e6f1f2; }
+.focus-task strong { color: #ffffff; }
+
+.dial { position: relative; width: min(320px, 72vw); aspect-ratio: 1; display: grid; place-items: center; }
+.dial-glow { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%);
+  filter: blur(18px); transform: scale(var(--amp, 1)); transition: transform 90ms linear; }
+.dial svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.dial circle { fill: none; stroke-width: 5; }
+.dial-track { stroke: rgba(255, 255, 255, 0.12); }
+.dial-value { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.dial-time { position: relative; font-family: var(--font-serif); font-weight: 300; font-size: clamp(3.4rem, 14vw, 5.4rem); letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums; text-shadow: 0 2px 18px rgba(6, 26, 43, 0.6); }
+.dial-mood { position: absolute; bottom: 25%; font-size: var(--fs-14); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #dbeef0; }
+
+.focus-controls { display: grid; justify-items: center; gap: var(--sp-3); padding: 0 var(--sp-4) var(--sp-5); }
+.focus-room .chip { --c: var(--accent); background: rgba(6, 26, 43, 0.72); border-color: rgba(255, 255, 255, 0.22); color: #ffffff; }
+.focus-room .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--kitab-navy); }
+.focus-room .chips { justify-content: center; }
+.focus-play {
+  width: 84px; height: 84px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 35%, var(--kitab-gold-hi), var(--kitab-gold) 70%); color: var(--action-ink);
+  box-shadow: 0 4px 0 var(--action-edge), 0 12px 30px rgba(0, 0, 0, 0.45); transition: transform var(--t-base) var(--ease-spring), box-shadow var(--t-tap);
+}
+.focus-play:hover { transform: translateY(-2px) scale(1.03); }
+.focus-play:active { transform: translateY(2px) scale(0.95); box-shadow: 0 1px 0 var(--action-edge), 0 4px 10px rgba(0, 0, 0, 0.4); }
+.focus-settings { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2) var(--sp-5); }
+.focus-volume { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); font-size: var(--fs-14); font-weight: 600; color: #e6f1f2; }
+.focus-volume input { width: 140px; accent-color: var(--accent); }
+.focus-toggle { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); font-size: var(--fs-14); color: #e6f1f2; cursor: pointer; max-width: 360px; }
+.focus-toggle input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.focus-note { margin: 0; font-size: var(--fs-12); color: #c7dcdf; text-align: center; max-width: 46ch; }
+
+.focus-done { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: var(--sp-4); background: rgba(3, 12, 21, 0.72); backdrop-filter: blur(6px);
+  animation: rise var(--t-base) var(--ease-out) both; }
+.focus-done-card { display: grid; justify-items: center; gap: var(--sp-2); text-align: center; max-width: 420px; padding: var(--sp-6) var(--sp-5);
+  border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow-3); color: var(--ink); }
+.focus-done-card h2 { margin: var(--sp-2) 0 0; }
+.focus-done-card p { margin: 0 0 var(--sp-3); color: var(--ink-muted); }
+.focus-done-card .actions { justify-content: center; }
+.focus-done-seal { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; border: 4px solid var(--accent); color: var(--accent); transform: rotate(-12deg); }
+.focus-link { justify-self: start; gap: var(--sp-2); }
+@media (max-width: 599.98px) {
+  .focus-room { min-height: calc(100dvh - 120px); border-radius: var(--radius-md); }
+  .focus-top { padding: var(--sp-2) var(--sp-2) 0; }
+  .focus-title { display: none; }
+  .focus-link { justify-self: stretch; }
+}
+@media (prefers-reduced-motion: reduce) { .dial-glow, .dial-value, .focus-play { transition: none; } .focus-done { animation: none; } }
