@@ -569,3 +569,108 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
 .space-link { min-height: 76px; padding: var(--sp-3) var(--sp-4); }
 .space-link strong { font-size: var(--fs-16); }
 .home-spaces > li { display: grid; }
+
+/* Onboarding: "Your First Chapter" =========================================
+   A book with one page per induction step and a Kitab Passport of stamps.
+   Organisation palette; a department's chapter takes that department's colour (--c). */
+.view-switch { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.view-switch .btn[aria-pressed="true"] { background: var(--kitab-teal-700); border-color: var(--kitab-teal-300); color: #ffffff; }
+
+.passport { display: grid; gap: var(--sp-3); }
+.passport-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.passport-head h2 { font-size: var(--fs-20); margin: 0; }
+.passport-count { margin: 0; color: var(--ink-muted); }
+.passport-count strong { font-family: var(--font-serif); font-size: var(--fs-28); color: var(--ink); margin-right: var(--sp-1); }
+.stamp-slots { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.stamp-slot {
+  --c: var(--kitab-teal-300);
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: transparent; border: 2px dashed var(--line-strong); color: var(--ink-muted); font: 700 var(--fs-14)/1 var(--font-sans);
+  transition: transform var(--t-base) var(--ease-spring), border-color var(--t-quick), background-color var(--t-quick);
+}
+.stamp-slot[style] { border-color: color-mix(in srgb, var(--c) 60%, var(--line-strong)); }
+.stamp-slot:hover { border-color: var(--c); color: var(--ink); transform: translateY(-2px); }
+.stamp-slot.is-done { background: var(--c); border: 2px solid var(--c); color: var(--kitab-navy); transform: rotate(-8deg); }
+.stamp-slot.is-done:hover { transform: rotate(-8deg) translateY(-2px); }
+
+.book {
+  --c: var(--kitab-teal-300);
+  position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr); grid-template-rows: 1fr auto;
+  min-height: 460px; border-radius: 6px var(--radius-lg) var(--radius-lg) 6px; overflow: hidden;
+  background: linear-gradient(90deg, var(--surface-sunken) 0, var(--surface) 28px, var(--surface) 100%);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-2), 3px 3px 0 -1px var(--surface-raised), 6px 6px 0 -2px var(--line), 9px 9px 0 -3px var(--surface-raised);
+  perspective: 1600px; touch-action: pan-y;
+}
+.book-spine { grid-row: 1 / -1; background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent), var(--c); }
+.book:not([data-dept]) .book-spine { background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent), var(--kitab-teal-700); }
+.book-page { padding: var(--sp-6) clamp(var(--sp-5), 5vw, var(--sp-8)); transform-origin: left center; animation: page-turn var(--t-max) var(--ease-out) both; }
+.book-page[data-dir="back"] { animation-name: page-turn-back; }
+@keyframes page-turn { from { opacity: 0; transform: rotateY(-10deg) translateX(18px); } }
+@keyframes page-turn-back { from { opacity: 0; transform: rotateY(8deg) translateX(-18px); } }
+@media (prefers-reduced-motion: reduce) { .book-page { animation: none; } }
+
+.book-cover, .book-end { display: grid; justify-items: center; text-align: center; gap: var(--sp-2); max-width: 560px; margin: 0 auto; }
+.book-emblem { width: 88px; height: 88px; opacity: 0.95; margin-bottom: var(--sp-2); }
+.book-kicker { margin: 0; color: var(--kitab-teal-300); font-size: var(--fs-14); font-weight: 700; letter-spacing: 0.04em; }
+.book-title { margin: 0; font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; }
+.book-lead { margin: 0 0 var(--sp-3); color: var(--ink-muted); font-size: var(--fs-18); max-width: 46ch; }
+.book-toc-title { margin: var(--sp-3) 0 0; font-size: var(--fs-14); color: var(--ink-muted); }
+.book-toc { list-style: none; margin: 0 0 var(--sp-4); padding: 0; width: 100%; display: grid; gap: var(--sp-2); text-align: left; }
+.toc-link {
+  --c: var(--kitab-teal-300);
+  display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--target); padding: var(--sp-2) var(--sp-3);
+  background: var(--surface-sunken); border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--ink); cursor: pointer; text-align: left; font: inherit;
+}
+.toc-link:hover { border-color: var(--c); }
+.toc-link strong { display: block; }
+.toc-link small { display: block; color: var(--ink-muted); font-size: var(--fs-14); }
+.toc-dot { flex: none; width: 10px; height: 28px; border-radius: 3px; background: var(--c); }
+
+.book-leaf { max-width: 62ch; }
+.book-chapter { margin: 0 0 var(--sp-3); font-size: var(--fs-14); font-weight: 700; color: var(--ink); display: inline-flex; flex-wrap: wrap; gap: 0 var(--sp-1);
+  padding: 2px var(--sp-3) 2px var(--sp-2); border-left: 4px solid var(--kitab-teal-300); background: var(--surface-sunken); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+.book[data-dept] .book-chapter { border-left-color: var(--c); }
+.book-chapter span { font-weight: 500; color: var(--ink-muted); }
+.book-heading { margin: 0 0 var(--sp-1); font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.25rem); line-height: 1.15; }
+.book-meta { margin: 0 0 var(--sp-4); color: var(--ink-muted); font-size: var(--fs-14); }
+.book-text { font-size: var(--fs-18); line-height: 1.65; white-space: pre-line; margin: 0 0 var(--sp-5); }
+.book-note { color: var(--ink-muted); margin: 0; }
+.book-seal-area { padding-top: var(--sp-4); border-top: 1px dashed var(--line-strong); }
+
+.book-nav { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); background: var(--surface-sunken); }
+.book-folio { color: var(--ink-muted); font-size: var(--fs-14); font-variant-numeric: tabular-nums; text-align: center; }
+@media (max-width: 599.98px) {
+  .book { grid-template-columns: 8px minmax(0, 1fr); min-height: 420px; }
+  .book-page { padding: var(--sp-5) var(--sp-4); }
+  .book-nav { padding: var(--sp-2) var(--sp-3); }
+  .book-nav .btn { padding: 0 var(--sp-4); }
+}
+
+.seal-wrap { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; }
+.seal {
+  position: relative; width: 112px; height: 112px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  background: radial-gradient(circle at 40% 35%, var(--kitab-gold-hi), var(--kitab-gold) 70%); color: var(--action-ink);
+  box-shadow: 0 4px 0 var(--action-edge), 0 10px 24px rgba(0, 0, 0, 0.35);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
+  transition: transform var(--t-base) var(--ease-spring), box-shadow var(--t-tap);
+}
+.seal:active { transform: translateY(2px) scale(0.96); box-shadow: 0 1px 0 var(--action-edge), 0 4px 10px rgba(0, 0, 0, 0.3); }
+.seal svg { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); transform: rotate(-90deg); }
+.seal-track { fill: none; stroke: rgba(28, 22, 0, 0.18); stroke-width: 6; }
+.seal-fill { fill: none; stroke: var(--kitab-navy); stroke-width: 6; stroke-linecap: round; }
+.seal-label { position: relative; font-weight: 800; font-size: var(--fs-14); line-height: 1.15; display: block; padding: 0 22px; }
+.seal[disabled] { opacity: 0.6; cursor: progress; }
+.seal-hint { margin: 0; color: var(--ink-muted); font-size: var(--fs-14); max-width: 28ch; }
+
+.stamped { display: flex; align-items: center; gap: var(--sp-4); }
+.stamped-title { margin: 0; font-weight: 700; }
+.stamp-mark { display: block; flex: none; width: 88px; height: 88px; color: var(--kitab-teal-300); transform: rotate(-12deg); }
+.book[data-dept] .stamp-mark { color: var(--c); }
+.stamp-mark svg { width: 100%; height: 100%; display: block; }
+.stamp-mark.is-big { width: 120px; height: 120px; margin-top: var(--sp-4); color: var(--kitab-gold); }
+.stamp-mark.is-fresh { animation: stamp-thunk 420ms var(--ease-out) both; }
+@keyframes stamp-thunk { 0% { opacity: 0; transform: rotate(-24deg) scale(1.9); } 60% { opacity: 1; transform: rotate(-10deg) scale(0.94); } 100% { transform: rotate(-12deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .stamp-mark.is-fresh { animation: none; } .stamp-slot, .seal { transition: none; } }
+
+.end-missing { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }

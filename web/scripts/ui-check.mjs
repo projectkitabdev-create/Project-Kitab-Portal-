@@ -68,11 +68,14 @@ const TABLES = {
   work_submissions: [
     { submission_id: 'S-1', assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', revision_number: 1, note: 'First draft attached.', evidence_url: 'https://example.org/draft', submitted_at: ISO(20), review_status: 'changes_requested', review_note: 'Please add the event dates.' },
     { submission_id: 'S-2', assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', revision_number: 1, note: '240 books counted.', evidence_url: null, submitted_at: ISO(5), review_status: 'pending_review', review_note: null }],
-  onboarding_templates: [{ template_id: 'org_core', scope_type: 'organisation', scope_id: 'project_kitab', title: 'Welcome to Project Kitab', description: 'The induction every member completes.', version: 1, status: 'published' }],
+  onboarding_templates: [{ template_id: 'org_core', scope_type: 'organisation', scope_id: 'project_kitab', title: 'Welcome to Project Kitab', description: 'The induction every member completes.', version: 1, status: 'published' },
+    { template_id: 'cw_intro', scope_type: 'department', scope_id: 'content_writing', title: 'Content Writing basics', description: 'How the department plans, writes and reviews.', version: 2, status: 'published' }],
   onboarding_template_items: [
     { template_id: 'org_core', item_id: 'code_of_conduct', title: 'Read the code of conduct', description: 'Read and accept the code of conduct.', required: true, estimated_minutes: 10, sort_order: 1 },
-    { template_id: 'org_core', item_id: 'meet_team', title: 'Meet your team', description: 'Join an introduction call with your department.', required: true, estimated_minutes: 30, sort_order: 2 }],
-  onboarding_item_completions: [{ template_id: 'org_core', item_id: 'code_of_conduct' }],
+    { template_id: 'org_core', item_id: 'meet_team', title: 'Meet your team', description: 'Join an introduction call with your department.', required: true, estimated_minutes: 30, sort_order: 2 },
+    { template_id: 'cw_intro', item_id: 'style_guide', title: 'Read the style guide', description: 'Tone, spelling and formats used in every piece.', required: true, estimated_minutes: 15, sort_order: 1 },
+    { template_id: 'cw_intro', item_id: 'past_issues', title: 'Browse past newsletters', description: 'Optional: see what earlier issues looked like.', required: false, estimated_minutes: 10, sort_order: 2 }],
+  onboarding_item_completions: [{ template_id: 'org_core', item_id: 'code_of_conduct', completed_at: ISO(30) }],
   onboarding_runs: [{ member_id: 'PK-MBR-SYNTH01', status: 'in_progress', review_status: 'not_requested', member_completed_at: null, review_note: null, reopen_reason: null },
     { member_id: 'PK-MBR-SYNTH02', status: 'member_completed_pending_review', review_status: 'pending_hr_or_department_review', member_completed_at: ISO(20), review_note: null, reopen_reason: null }],
   volunteering_ledgers: [{ member_id: 'PK-MBR-SYNTH01', total_approved_hours: 12.5, live_approved_hours: 12.5, legacy_credited_hours: 0, submitted_entries: 3, approved_entries: 2, highest_milestone_level: 1, programme_status: 'active' }],
@@ -173,7 +176,10 @@ async function mockBackend(page, { member = true } = {}) {
       return json(NOTIFICATIONS, { 'content-range': `0-${NOTIFICATIONS.length - 1}/*` });
     }
     const rpcName = (url.pathname.match(/\/rpc\/([a-z_]+)$/) || [])[1];
-    if (rpcName) return json(RPCS[rpcName] ?? { ok: true });
+    if (rpcName) {
+      (page.rpcCalls ??= []).push({ name: rpcName, body: route.request().postDataJSON() });
+      return json(RPCS[rpcName] ?? { ok: true });
+    }
     const table = (url.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
     if (table && TABLES[table]) return json(TABLES[table], { 'content-range': '0-' + (TABLES[table].length - 1) + '/*' });
     return json({});
@@ -215,6 +221,30 @@ const scenarios = [
   { name: 'profile', path: '/profile', session: true },
   { name: 'work', path: '/work', session: true },
   { name: 'onboarding', path: '/onboarding', session: true },
+  // The onboarding book: turn to the department chapter, hold to stamp, release early, keyboard stamp.
+  { name: 'onboarding-book', path: '/onboarding', session: true, act: async (page, problems) => {
+    const folio = () => page.locator('.book-folio').textContent();
+    const stamps = () => (page.rpcCalls ?? []).filter((c) => c.name === 'set_onboarding_item');
+    if ((await folio()) !== 'Page 3 of 6') problems.push(`book opened at "${await folio()}", expected the first unstamped page (3)`);
+    await page.getByRole('button', { name: /Next/ }).click();
+    await page.waitForTimeout(400);
+    if (!(await page.locator('.book[data-dept]').count())) problems.push('department chapter page did not take the department colour');
+    const box = await page.locator('.seal').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down(); await page.waitForTimeout(250); await page.mouse.up(); await page.waitForTimeout(200);
+    if (stamps().length) problems.push('releasing the seal early still stamped');
+    await page.mouse.down(); await page.waitForTimeout(1000); await page.mouse.up(); await page.waitForTimeout(300);
+    const held = stamps()[0]?.body;
+    if (!held || held.p_item_id !== 'style_guide' || held.p_completed !== true) problems.push(`holding the seal did not stamp style_guide (${JSON.stringify(held)})`);
+    await page.waitForTimeout(1200);
+    if ((await folio()) !== 'Page 5 of 6') problems.push(`after stamping the book did not turn to page 5 (${await folio()})`);
+    await page.getByRole('button', { name: /Back/ }).focus();
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400);
+    if ((await folio()) !== 'Page 3 of 6') problems.push(`arrow keys did not turn back to page 3 (${await folio()})`);
+    await page.locator('.seal').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+    const keyed = stamps()[1]?.body;
+    if (!keyed || keyed.p_item_id !== 'meet_team') problems.push(`Enter on the seal did not stamp meet_team (${JSON.stringify(keyed)})`);
+  } },
   { name: 'volunteering', path: '/volunteering', session: true },
   { name: 'management', path: '/management', session: true },
   { name: 'members', path: '/members', session: true },
@@ -241,8 +271,11 @@ for (const vp of viewports) {
     }
     await page.goto(BASE + s.path);
     await page.waitForTimeout(700);
+    const acted = [];
+    if (s.act) { try { await s.act(page, acted); } catch (e) { acted.push(`interaction failed: ${e.message.split('\n')[0]}`); } }
     const result = await page.evaluate(measure);
-    if (s.session && s.member !== false) {
+    result.problems.push(...acted);
+    if (s.session && s.member !== false && !s.act) {   // interaction scenarios leave focus inside the page on purpose
       await page.keyboard.press('Tab');
       const first = await page.evaluate(() => document.activeElement?.textContent?.trim());
       if (first !== 'Skip to main content') result.problems.push(`first Tab focus is "${first}", expected the skip link`);

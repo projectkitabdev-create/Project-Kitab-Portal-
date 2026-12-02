@@ -2,18 +2,25 @@ import type { Department } from './useDepartments';
 
 /**
  * Each department owns one colour, used only on that department's own work
- * (its rows on Home, and later its workspace, task cards and shelf books).
+ * (its rows on Home, its onboarding pages, and later its workspace, task cards and shelf books).
  *
- * Interim rule until the owner decides how colours are chosen (README §5, D9): colours are
- * handed out from a fixed six-colour palette (tokens.css --dept-1..6) in alphabetical order
- * of department name, so the same department always gets the same colour on every screen.
- * With more than six departments the palette repeats.
+ * D9 (decided by the owner on 2026-12-02): colours are chosen at random. The "random" pick is
+ * made from the department's id (a hash), so it is different for every department yet the
+ * same on every screen and every visit, needs no database column, and does not shift when
+ * other departments are added or renamed. Two departments can land on the same colour, as
+ * with any random pick; the palette (tokens.css --dept-1..8) keeps that rare.
  */
-const PALETTE = ['var(--dept-1)', 'var(--dept-2)', 'var(--dept-3)', 'var(--dept-4)', 'var(--dept-5)', 'var(--dept-6)'];
+const PALETTE = ['var(--dept-1)', 'var(--dept-2)', 'var(--dept-3)', 'var(--dept-4)',
+  'var(--dept-5)', 'var(--dept-6)', 'var(--dept-7)', 'var(--dept-8)'];
 
-export function departmentColour(byId: Record<string, Department>, id: string | null | undefined): string {
+/** FNV-1a: a small, well-mixed string hash. */
+function hash(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+
+export function departmentColour(_byId: Record<string, Department>, id: string | null | undefined): string {
   if (!id) return 'var(--kitab-mist)';
-  const ordered = Object.values(byId).sort((a, b) => a.name.localeCompare(b.name) || a.department_id.localeCompare(b.department_id));
-  const index = ordered.findIndex((d) => d.department_id === id);
-  return index < 0 ? 'var(--kitab-mist)' : PALETTE[index % PALETTE.length];
+  return PALETTE[hash(id) % PALETTE.length];
 }
