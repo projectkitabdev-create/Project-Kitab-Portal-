@@ -8,13 +8,15 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const app = $('#app');
 
 // ---------------------------------------------------------------- data (samples)
+// Each department owns one colour. It is used only for that department's work:
+// its workspace, its task cards, its books on your shelf.
 const DEPTS = {
-  design: { name: 'Design', c: 'var(--lavender)' },
-  outreach: { name: 'Outreach', c: 'var(--coral)' },
-  content: { name: 'Content & Social', c: 'var(--lime)' },
-  drives: { name: 'Book Drives', c: 'var(--teal)' },
-  research: { name: 'Research', c: 'var(--blue)', on: '#fff' },
-  partnerships: { name: 'Partnerships', c: 'var(--rose)' }
+  design: { name: 'Design', c: 'var(--d-design)', blurb: 'Posters, layouts and the Kitab look', lead: 'Riya', members: 18, hours: 64, goal: ['Book Drive posters', 9, 12] },
+  outreach: { name: 'Outreach', c: 'var(--d-outreach)', blurb: 'Schools, communities and drop-off points', lead: 'Arjun', members: 26, hours: 112, goal: ['Partner schools confirmed', 14, 20] },
+  content: { name: 'Content & Social', c: 'var(--d-content)', blurb: 'Stories, reels and the monthly recap', lead: 'Sana', members: 15, hours: 58, goal: ['December posts', 11, 16] },
+  drives: { name: 'Book Drives', c: 'var(--d-drives)', blurb: 'Collect, sort and deliver books', lead: 'Kabir', members: 34, hours: 190, goal: ['Books sorted', 1284, 2000] },
+  research: { name: 'Research', c: 'var(--d-research)', blurb: 'Learn what works for young readers', lead: 'Ishaan', members: 9, hours: 37, goal: ['Visit reports', 5, 8] },
+  partnerships: { name: 'Partnerships', c: 'var(--d-partnerships)', blurb: 'The cafés, shops and schools who help', lead: 'Meher', members: 11, hours: 41, goal: ['Thank-you notes', 6, 10] }
 };
 const TASKS = [
   { id: 't1', short: 'Book Drive posters', dept: 'design', title: 'Design three posters for the December Book Drive', due: 'Due Fri', effort: 'About 45 min', credit: 1.5,
@@ -32,15 +34,16 @@ const TASKS = [
   { id: 't7', short: 'Bookmark template', dept: 'design', title: 'Make a bookmark template for new readers', due: 'Next week', effort: 'About 1 h', credit: 1,
     steps: ['Pick two sizes', 'Design the front and back', 'Export print-ready files'] }
 ];
+// The personal bookmark: a small accent (ribbon, avatar, stamps, focus rings). Kitab teal by default.
 const BOOKMARKS = [
-  { id: 'gold', name: 'Marigold', c: '#e8b85c' }, { id: 'lime', name: 'Lime', c: '#dcf25a' }, { id: 'lavender', name: 'Lavender', c: '#b8a5ff' },
-  { id: 'coral', name: 'Coral', c: '#ff7e62' }, { id: 'teal', name: 'Teal', c: '#58d2c0' }, { id: 'rose', name: 'Rose', c: '#ff9fc6' }
+  { id: 'teal', name: 'Kitab teal', c: '#6cc6d4' }, { id: 'mist', name: 'Mist', c: '#c9e0e0' }, { id: 'lavender', name: 'Lavender', c: '#b7a6f5' },
+  { id: 'coral', name: 'Coral', c: '#ff8a6b' }, { id: 'rose', name: 'Rose', c: '#f59ac0' }, { id: 'leaf', name: 'Leaf', c: '#8fd18a' }
 ];
 
 // ---------------------------------------------------------------- state
-const DEFAULTS = { name: '', bookmark: 'gold', shelves: [], onboarded: false, stamps: 0, theme: 'night', role: 'volunteer',
+const DEFAULTS = { name: '', bookmark: 'teal', shelves: [], onboarded: false, stamps: 0, theme: 'night', role: 'volunteer',
   time: 'live', season: 'live', sound: false, steps: {}, completed: [], flash: null, mood: 'library', length: 25 };
-const KEY = 'pk-prototype-v1';
+const KEY = 'pk-prototype-v2';
 const state = (() => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULTS }; } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode */ } };
 const firstName = () => state.name.trim() || 'Aarav';
@@ -48,7 +51,7 @@ const accent = () => (BOOKMARKS.find((b) => b.id === state.bookmark) || BOOKMARK
 function applyLook() {
   document.documentElement.dataset.theme = state.theme;
   document.documentElement.style.setProperty('--accent', accent());
-  $('meta[name="theme-color"]').content = state.theme === 'night' ? '#08131b' : '#efe6d5';
+  $('meta[name="theme-color"]').content = state.theme === 'night' ? '#061a2b' : '#e3eeed';
 }
 
 function sfx(kind) { if (state.sound) music.uiSound(kind); }
@@ -108,6 +111,7 @@ function route() {
   const [path, query = ''] = h.split('?');
   const q = new URLSearchParams(query);
   if (path.startsWith('/task/')) return { name: 'task', id: path.slice(6) };
+  if (path.startsWith('/dept/')) return { name: 'dept', id: path.slice(6) };
   if (path === '/tasks') return { name: 'tasks' };
   if (path === '/focus') return { name: 'focus', task: q.get('task') };
   if (path === '/chapter') return { name: 'chapter' };
@@ -124,8 +128,11 @@ function render() {
   if (r.name === 'chapter') { app.innerHTML = chapterView(); bindChapter(); }
   else if (r.name === 'focus') { app.innerHTML = focusView(r); bindFocus(r); }
   else {
-    const body = r.name === 'tasks' ? tasksView() : r.name === 'task' ? taskView(r.id) : homeView();
-    app.innerHTML = shell(r.name, body);
+    const body = r.name === 'tasks' ? tasksView() : r.name === 'task' ? taskView(r.id) : r.name === 'dept' ? deptView(r.id) : homeView();
+    // Inside a department's workspace (or one of its tasks) the accent becomes the department's colour.
+    const t = r.name === 'task' ? TASKS.find((x) => x.id === r.id) : null;
+    const deptColour = r.name === 'dept' ? DEPTS[r.id]?.c : t ? DEPTS[t.dept].c : null;
+    app.innerHTML = shell(r.name, body, deptColour);
     bindShell();
     if (r.name === 'home') bindHome();
     if (r.name === 'tasks') bindTasks();
@@ -146,13 +153,13 @@ window.addEventListener('hashchange', () => {
 function navItem(href, label, icon, active) {
   return `<a class="nav-item" href="${href}" ${active ? 'aria-current="page"' : ''}>${icon}<span>${label}</span></a>`;
 }
-function shell(name, body) {
+function shell(name, body, deptColour) {
   const nav = (cls) => `
     ${navItem('#/', 'Home', ICON.home, name === 'home')}
     ${navItem('#/tasks', 'Tasks', ICON.tasks, name === 'tasks' || name === 'task')}
     ${navItem('#/focus', 'Focus', ICON.focus, false)}`;
   return `
-  <div class="shell">
+  <div class="shell"${deptColour ? ` style="--accent:${deptColour}" data-dept` : ''}>
     <nav class="rail" aria-label="Main">
       <img class="emblem" src="brand/emblem.png" alt="Project Kitab" width="44" height="44" />
       ${nav()}
@@ -312,14 +319,78 @@ function hero() {
 }
 function shelfBooks() {
   const samples = [
-    { t: 'Diwali posters', c: 'var(--lavender)', h: 104, w: 34 }, { t: 'Reading fair', c: 'var(--coral)', h: 88, w: 30 },
-    { t: 'Library visit', c: 'var(--teal)', h: 116, w: 38 }, { t: 'Your First Chapter', c: accent(), h: 124, w: 40, id: 'chapter' }
+    { t: 'Diwali posters', c: 'var(--d-design)', h: 104, w: 34 }, { t: 'Reading fair', c: 'var(--d-outreach)', h: 88, w: 30 },
+    { t: 'Library visit', c: 'var(--d-research)', h: 116, w: 38 }, { t: 'Your First Chapter', c: accent(), h: 124, w: 40, id: 'chapter' }
   ];
   const done = state.completed.map((d) => { const t = TASKS.find((x) => x.id === d.id); return { t: t.short, c: DEPTS[t.dept].c, h: 90 + t.credit * 14, w: 28 + t.credit * 6, id: t.id }; });
   const all = [...samples, ...done];
-  return all.map((b) => `<span class="book${state.flash === b.id ? ' is-new' : ''}" style="background:${b.c};height:${b.h}px;width:${b.w}px${b.c === 'var(--blue)' ? ';color:#fff' : ''}" title="${esc(b.t)}"><span>${esc(b.t)}</span></span>`).join('')
+  return all.map((b) => `<span class="book${state.flash === b.id ? ' is-new' : ''}" style="background:${b.c};height:${b.h}px;width:${b.w}px" title="${esc(b.t)}"><span>${esc(b.t)}</span></span>`).join('')
     + '<span class="book ghost" style="height:96px" aria-hidden="true"></span><span class="book ghost lean" style="height:100px" aria-hidden="true"></span>';
 }
+function myDepts() { return state.shelves.length ? state.shelves : ['design']; }
+function openIn(dept) { return TASKS.filter((t) => t.dept === dept && !state.completed.some((c) => c.id === t.id)); }
+function deptTile() {
+  return `
+  <section class="tile span-2 depts" aria-labelledby="depts-h">
+    <p class="label" id="depts-h">Your departments</p>
+    <p class="sub">Each one has its own workspace, in its own colour.</p>
+    <ul class="dept-rows">
+      ${myDepts().map((id) => { const d = DEPTS[id]; const n = openIn(id).length; return `
+      <li><a class="dept-row" href="#/dept/${id}" style="--c:${d.c}">
+        <span class="spine-chip" aria-hidden="true"></span>
+        <span><strong>${d.name}</strong><small>${n} open ${n === 1 ? 'task' : 'tasks'} · ${d.members} members</small></span>
+        <span class="go" aria-hidden="true">${ICON.arrow}</span>
+      </a></li>`; }).join('')}
+    </ul>
+  </section>`;
+}
+
+// A department's workspace: the whole room takes the department's colour.
+function deptView(id) {
+  const d = DEPTS[id];
+  if (!d) return `<div id="view" tabindex="-1" class="panel"><h1>That department isn’t here</h1><a class="btn" href="#/">Back home</a></div>`;
+  const open = openIn(id); const [goalName, have, want] = d.goal; const pct = Math.round((have / want) * 100);
+  const done = state.completed.filter((c) => TASKS.find((t) => t.id === c.id)?.dept === id);
+  return `
+  <div id="view" tabindex="-1" class="dept-room rise" style="--c:${d.c}">
+    <header class="dept-hero">
+      <p class="eyebrow">Department workspace · sample</p>
+      <h1>${d.name}</h1>
+      <p class="blurb">${d.blurb}</p>
+      <div class="pills">
+        <span class="pill">${myDepts().includes(id) ? 'You’re a member' : 'Visiting'}</span>
+        <span class="pill">Lead: ${d.lead}</span>
+        <span class="pill">${d.members} members</span>
+      </div>
+      <dl class="dept-stats">
+        <div><dt>Open tasks</dt><dd>${open.length}</dd></div>
+        <div><dt>Hours this month</dt><dd>${d.hours}</dd></div>
+        <div><dt>${goalName}</dt><dd>${pct}%</dd></div>
+      </dl>
+    </header>
+    <div class="dept-grid">
+      <section class="panel" aria-labelledby="dw-h">
+        <h2 id="dw-h">Open work</h2>
+        ${open.length ? `<ul class="task-list">${open.map((t) => `<li style="--c:${d.c}"><span class="dot"></span><span><strong>${esc(t.title)}</strong><span>${t.due} · ${t.effort} · +${t.credit} h</span></span><a class="btn btn-dept" href="#/task/${t.id}">Start</a></li>`).join('')}</ul>`
+        : '<p class="hint">Nothing open right now. New work from your lead appears here first.</p>'}
+      </section>
+      <section class="panel dept-goal" aria-labelledby="dg-h">
+        <h2 id="dg-h">Team goal</h2>
+        <p><span class="display" style="font-size:2.6rem">${have.toLocaleString('en-IN')}</span> <span class="hint">of ${want.toLocaleString('en-IN')} · ${goalName.toLowerCase()}</span></p>
+        <div class="meter" role="img" aria-label="${pct} percent of the goal"><i style="width:${pct}%"></i></div>
+        <div class="faces" aria-hidden="true">${'RAKSIM'.split('').map((ch) => `<i>${ch}</i>`).join('')}</div>
+        <p class="hint">Everyone’s work counts towards the same goal. No rankings.</p>
+      </section>
+      <section class="panel" aria-labelledby="ds-h">
+        <h2 id="ds-h">Recently finished</h2>
+        <div class="shelf-row" style="height:110px">
+          ${[...done.map((c) => TASKS.find((t) => t.id === c.id).short), 'Poster set', 'Logo refresh', 'Event banner'].slice(0, 6).map((t, i) => `<span class="book" style="background:var(--c);height:${78 + ((i * 13) % 28)}px;width:${30 + ((i * 7) % 10)}px" title="${esc(t)}"><span>${esc(t)}</span></span>`).join('')}
+        </div>
+      </section>
+    </div>
+  </div>`;
+}
+
 function homeView() {
   const open = TASKS.filter((t) => !state.completed.some((c) => c.id === t.id));
   const next = open[0];
@@ -334,31 +405,31 @@ function homeView() {
       <section class="tile c-gold next span-2" aria-labelledby="next-h">
         <p class="label">Your next step</p>
         <h2 id="next-h">${esc(next.title)}</h2>
-        <p class="sub">${DEPTS[next.dept].name} · ${next.due} · ${next.effort.toLowerCase()}</p>
+        <p class="sub"><span class="dot" style="color:${DEPTS[next.dept].c};display:inline-block;margin-right:6px;box-shadow:0 0 0 2px rgba(6,26,43,.25)"></span>${DEPTS[next.dept].name} · ${next.due} · ${next.effort.toLowerCase()}</p>
         <a class="btn btn-primary" href="#/task/${next.id}">Start this task</a>
       </section>` : `
       <section class="tile c-gold next span-2"><p class="label">Your next step</p><h2>All caught up. Take a breath.</h2><p class="sub">New tasks from your departments will appear here.</p></section>`}
-      <a class="tile c-blue" href="#/tasks">
+      <a class="tile c-teal" href="#/tasks">
         <span class="arrow">${ICON.arrow}</span>
         <p class="label">Task wheel</p>
         <span class="grow"></span>
         <p class="display stat" style="font-size:clamp(3.4rem,7vw,5rem)">${open.length}</p>
         <p class="sub">tasks to choose from</p>
       </a>
-      <a class="tile c-coral" href="#/focus">
+      <a class="tile c-navy" href="#/focus">
         <span class="arrow">${ICON.arrow}</span>
         <p class="label">Focus mode</p>
         <span class="grow"></span>
         <p style="font-family:var(--serif);font-size:1.9rem;line-height:1.05">${music.MOOD_LIST.find((m) => m.id === state.mood).label}</p>
         <p class="sub">Music the portal composes for you, live</p>
       </a>
-      <section class="tile c-lime stat" aria-label="Hours this term">
+      <section class="tile c-mist stat" aria-label="Hours this term">
         <p class="label">Hours this term</p>
         <p class="display">12.5<span class="unit">h</span></p>
         <p class="sub">${pending ? `+${pending} h waiting for approval` : 'Approved by your leads'}</p>
         <div class="bars" aria-hidden="true">${weeks.map((w, i) => `<i class="${i === weeks.length - 1 ? 'on' : ''}" style="height:${Math.max(8, w * 30)}%;animation-delay:${i * 25}ms"></i>`).join('')}</div>
       </section>
-      <section class="tile c-lavender" aria-label="Kitab Passport">
+      <section class="tile c-navy" aria-label="Kitab Passport">
         <p class="label">Kitab Passport</p>
         <p class="sub">${state.stamps >= 5 ? 'Chapter one complete' : `${state.stamps} of 5 stamps`}</p>
         <div class="stamps">${STAMPS.map((s, i) => `<span class="stamp-slot${i < state.stamps ? ' done' : ''}" title="${s.label}">${i < state.stamps ? s.icon : ''}</span>`).join('')}</div>
@@ -368,22 +439,23 @@ function homeView() {
         <p class="sub">Every piece of work you finish becomes a book here.</p>
         <div class="shelf-row">${shelfBooks()}</div>
       </section>
+      ${deptTile()}
       ${head ? `
       <section class="tile c-paper approvals span-2" aria-labelledby="appr-h">
         <p class="label" id="appr-h">Waiting for your review</p>
         <p class="display" style="font-size:3rem;margin-top:6px">3</p>
         <ul>
-          <li><span class="dot" style="color:var(--lavender)"></span>Poster set · Meera · sent 2 h ago</li>
-          <li><span class="dot" style="color:var(--lavender)"></span>Bookmark template · Kabir · sent yesterday</li>
-          <li><span class="dot" style="color:var(--lavender)"></span>4.5 volunteering hours · Isha</li>
+          <li><span class="dot" style="color:var(--d-design)"></span>Poster set · Meera · sent 2 h ago</li>
+          <li><span class="dot" style="color:var(--d-design)"></span>Bookmark template · Kabir · sent yesterday</li>
+          <li><span class="dot" style="color:var(--d-design)"></span>4.5 volunteering hours · Isha</li>
         </ul>
       </section>` : ''}
-      <section class="tile c-paper goal ${head ? 'span-2' : ''}" style="${head ? '' : 'grid-column:1 / -1'}" aria-labelledby="goal-h">
+      <section class="tile c-paper goal ${head ? '' : 'span-2'}" style="${head ? 'grid-column:1 / -1' : ''}" aria-labelledby="goal-h">
         <p class="label" id="goal-h">Team goal · December Book Drive</p>
         <p style="margin-top:8px"><span class="display">1,284</span> <span class="sub">of 2,000 books collected</span></p>
         <div class="meter" role="img" aria-label="64 percent of the goal"><i style="width:64%"></i></div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-          <div class="faces" aria-hidden="true">${['var(--lavender)', 'var(--coral)', 'var(--teal)', 'var(--lime)', 'var(--rose)'].map((c, i) => `<i style="background:${c}">${'MKIRS'[i]}</i>`).join('')}</div>
+          <div class="faces" aria-hidden="true">${['var(--d-design)', 'var(--d-outreach)', 'var(--d-drives)', 'var(--d-content)', 'var(--d-research)'].map((c, i) => `<i style="background:${c}">${'MKIRS'[i]}</i>`).join('')}</div>
           <p class="sub">You and 38 others. No rankings, just the shelf filling up together.</p>
         </div>
       </section>
@@ -534,7 +606,7 @@ function taskView(id) {
   <article id="view" tabindex="-1" class="rise">
     <a class="btn btn-ghost" href="#/tasks" style="margin:-6px 0 10px -10px;border:0">${ICON.back}All tasks</a>
     <header class="task-hero" style="--c:${d.c};${d.on ? `--on:${d.on}` : ''}">
-      <p class="eyebrow" style="color:inherit;opacity:.85">${d.name} · sample department</p>
+      <p class="eyebrow" style="color:inherit;opacity:.85"><a href="#/dept/${t.dept}" style="color:inherit">${d.name} workspace</a> · sample department</p>
       <h1>${esc(t.title)}</h1>
       <div class="pills"><span class="pill">${t.due}</span><span class="pill">${t.effort}</span><span class="pill">+${t.credit} h when approved</span></div>
       <svg class="ring" viewBox="0 0 84 84" role="img" aria-label="${done} of ${t.steps.length} steps done">
