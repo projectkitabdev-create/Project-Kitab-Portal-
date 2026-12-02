@@ -36,6 +36,7 @@ export function useNavItems(): NavItem[] {
     { to: '/', label: 'Home', hint: 'Your next step', group: 'mine', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', group: 'mine', badge: profile.unreadNotifications, show: true },
     { to: '/work', label: 'My work', hint: 'Assignments and submissions', group: 'mine', show: can('work.read.self') },
+    { to: '/workspace', label: 'Workspace', hint: 'Your department’s board', group: 'mine', show: can('work.read.self') },
     { to: '/onboarding', label: 'Onboarding', hint: 'Your induction checklist', group: 'mine', show: can('onboarding.read.self') },
     { to: '/volunteering', label: 'Volunteering', hint: 'Log hours and certificates', group: 'mine', show: can('volunteer.hours.read.self') || reviewer },
     { to: '/focus', label: 'Focus', hint: 'A timer with music', group: 'mine', show: true },

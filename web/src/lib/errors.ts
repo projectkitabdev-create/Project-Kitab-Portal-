@@ -10,7 +10,18 @@ const MESSAGES: Record<string, string> = {
   GOOGLE_VERIFIED_EMAIL_REQUIRED: 'Please sign in with a verified Google account.',
   INVITATION_PROFILE_INVALID: 'Your invitation could not be linked. Ask HR to issue a new one.',
   INVITATION_DEPARTMENT_UNAVAILABLE: 'A department in your invitation is no longer active. Ask HR to update it.',
-  NOTIFICATION_NOT_FOUND: 'That notification is no longer available.'
+  NOTIFICATION_NOT_FOUND: 'That notification is no longer available.',
+  WORK_DETAIL_REQUIRED: 'Fill in every field this department’s workflow asks for.',
+  WORK_DETAIL_OPTION_INVALID: 'Choose one of the listed options.',
+  WORK_DETAIL_DATE_INVALID: 'Enter a real date.',
+  WORK_DETAIL_TOO_LONG: 'Keep each field under 200 characters.',
+  WORK_DETAIL_UNKNOWN: 'This task has a field its workflow doesn’t use. Reload and try again.',
+  WORK_DETAILS_INVALID: 'The task fields could not be read. Reload and try again.',
+  WORKFLOW_TEMPLATE_NOT_FOUND: 'That workflow no longer exists. Reload the page.',
+  WORK_STAGE_INVALID: 'That stage isn’t part of this task’s workflow. Reload the page.',
+  WORK_STAGE_NOT_MOVABLE: 'This task is with a reviewer or finished, so its stage can’t change.',
+  WORK_HAS_NO_WORKFLOW: 'This older task has no stages. Start and submit it as usual.',
+  DEPARTMENT_ACTION_NOT_AUTHORISED: 'Only this department’s leaders can do that.'
 };
 
 export function messageFor(error: unknown, fallback = 'Something went wrong. Please try again.'): string {

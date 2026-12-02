@@ -63,11 +63,29 @@ const NOTIFICATIONS = [
 const ISO = (h) => new Date(NOW - h * 3600e3).toISOString();
 const TABLES = {
   work_assignments: [
-    { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: '2026-12-15', assigned_at: ISO(48), cancel_reason: null },
-    { assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', title: 'Library stock-take', description: 'Count the books on the donated shelf.', priority: 'normal', status: 'submitted', due_date: null, assigned_at: ISO(30), cancel_reason: null },
-    { assignment_id: 'WA-3', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Write three captions for the book drive', description: 'Short captions for the book drive posts.', priority: 'normal', status: 'assigned', due_date: '2026-12-20', assigned_at: ISO(20), cancel_reason: null },
-    { assignment_id: 'WA-4', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Proofread the volunteer handbook', description: 'Check spelling and tone in chapters 1 to 3.', priority: 'normal', status: 'in_progress', due_date: '2026-12-10', assigned_at: ISO(40), cancel_reason: null },
-    { assignment_id: 'WA-5', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Thank-you note to partner school', description: 'A short thank-you note.', priority: 'normal', status: 'approved', due_date: null, assigned_at: ISO(200), cancel_reason: null }],
+    { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: '2026-12-15', assigned_at: ISO(48), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'content_piece', stage_id: 'draft', details: { format: 'Website blog', publish_date: '2026-12-20' } },
+    { assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', title: 'Library stock-take', description: 'Count the books on the donated shelf.', priority: 'normal', status: 'submitted', due_date: null, assigned_at: ISO(30), cancel_reason: null, updated_at: ISO(5), workflow_template_id: 'content_piece', stage_id: 'self_edit', details: { format: 'Caption' } },
+    { assignment_id: 'WA-3', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Write three captions for the book drive', description: 'Short captions for the book drive posts.', priority: 'normal', status: 'assigned', due_date: '2026-12-20', assigned_at: ISO(20), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'general', stage_id: 'plan', details: {} },
+    { assignment_id: 'WA-4', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Proofread the volunteer handbook', description: 'Check spelling and tone in chapters 1 to 3.', priority: 'normal', status: 'in_progress', due_date: '2026-12-10', assigned_at: ISO(40), cancel_reason: null, updated_at: ISO(10), workflow_template_id: 'content_piece', stage_id: 'research', details: { format: 'LinkedIn article' } },
+    { assignment_id: 'WA-5', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Thank-you note to partner school', description: 'A short thank-you note.', priority: 'normal', status: 'approved', due_date: null, assigned_at: ISO(200), cancel_reason: null, updated_at: ISO(100), workflow_template_id: 'general', stage_id: 'check', details: {} }],
+  workflow_templates: [
+    { template_id: 'general', name: 'General', description: 'Plan it, do it, check it, then send it for review.', submit_note: '', fields: [], sort_order: 0 },
+    { template_id: 'curriculum_module', name: 'Curriculum module', description: 'Child-centred, practical modules for one age group, usable with minimal resources.', submit_note: 'No AI-written content: AI may be used only for reference or research.',
+      fields: [{ name: 'topic', label: 'Topic', type: 'text', required: true }, { name: 'age_group', label: 'Target age group', type: 'text', required: true, hint: 'For example: 6 to 8 years' }], sort_order: 1 },
+    { template_id: 'content_piece', name: 'Content piece', description: 'Researched, original writing for one platform, in the Project Kitab voice.', submit_note: 'AI may help you outline, never write the piece. Put your sources in the note.',
+      fields: [{ name: 'format', label: 'Format', type: 'select', required: true, options: ['LinkedIn article', 'Carousel copy', 'Website blog', 'Caption', 'Other'] }, { name: 'publish_date', label: 'Target publish date', type: 'date' }], sort_order: 2 }],
+  workflow_stages: [
+    { template_id: 'general', stage_id: 'plan', label: 'Plan', hint: 'Work out what done looks like.', sort_order: 1 },
+    { template_id: 'general', stage_id: 'do', label: 'Do the work', hint: '', sort_order: 2 },
+    { template_id: 'general', stage_id: 'check', label: 'Check it', hint: 'Read it through before you send it.', sort_order: 3 },
+    { template_id: 'curriculum_module', stage_id: 'research', label: 'Research', hint: 'Understand the topic and the age group.', sort_order: 1 },
+    { template_id: 'curriculum_module', stage_id: 'create', label: 'Create the module', hint: 'Activities that work with minimal resources.', sort_order: 2 },
+    { template_id: 'curriculum_module', stage_id: 'practical_check', label: 'Practical check', hint: 'Could a volunteer run this tomorrow?', sort_order: 3 },
+    { template_id: 'content_piece', stage_id: 'brainstorm', label: 'Brainstorm', hint: 'Find the angle and the hook.', sort_order: 1 },
+    { template_id: 'content_piece', stage_id: 'research', label: 'Research', hint: 'Credible sources for every claim.', sort_order: 2 },
+    { template_id: 'content_piece', stage_id: 'draft', label: 'Draft', hint: '', sort_order: 3 },
+    { template_id: 'content_piece', stage_id: 'self_edit', label: 'Self-edit', hint: 'Accuracy, readability, voice.', sort_order: 4 }],
+  department_workflows: [{ department_id: 'content_writing', template_id: 'content_piece' }],
   work_submissions: [
     { submission_id: 'S-1', assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', revision_number: 1, note: 'First draft attached.', evidence_url: 'https://example.org/draft', submitted_at: ISO(20), review_status: 'changes_requested', review_note: 'Please add the event dates.' },
     { submission_id: 'S-2', assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', revision_number: 1, note: '240 books counted.', evidence_url: null, submitted_at: ISO(5), review_status: 'pending_review', review_note: null }],
@@ -224,6 +242,82 @@ const scenarios = [
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
   { name: 'work', path: '/work', session: true },
+  // Department workspace: lanes follow the department's own stages; a leader assigns with the
+  // workflow's fields and changes the workflow; another department shows its own stages.
+  { name: 'workspace', path: '/workspace', session: true },
+  { name: 'workspace-actions', path: '/workspace', session: true, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc, step) => {
+      try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
+      catch (e) {
+        await page.screenshot({ path: join(OUT, `workspace-failed-${page.viewportSize().width}.png`) });
+        throw new Error(`${step}: ${e.message.split('\n').filter((l) => /intercepts|Timeout/.test(l)).slice(0, 2).join(' | ')}`);
+      }
+      await page.waitForTimeout(400);
+    };
+    const lanes = () => page.locator('.lane-head h3').evaluateAll((hs) => hs.map((h) => h.firstChild.textContent.trim()));
+    const laneOf = (title) => page.locator('.lane').filter({ has: page.locator('.bcard-title', { hasText: title }) }).locator('.lane-head h3').first().evaluate((h) => h.firstChild.textContent.trim()).catch(() => 'missing');
+    const want = ['Brainstorm', 'Research', 'Draft', 'Self-edit', 'With reviewer', 'Approved'];
+    if ((await lanes()).join('|') !== want.join('|')) problems.push(`Content Writing lanes are ${(await lanes()).join(', ')}`);
+    if ((await laneOf('Proofread the volunteer handbook')) !== 'Research') problems.push('the Research task is not in the Research lane');
+    if ((await laneOf('Draft the December newsletter')) !== 'Draft') problems.push('the Draft task is not in the Draft lane');
+    if ((await laneOf('Library stock-take')) !== 'With reviewer') problems.push('the submitted task is not with the reviewer');
+    if (!(await page.locator('.bcard', { hasText: 'Library stock-take' }).textContent()).includes('Synthetic Member')) problems.push('the leader board does not say whose task it is');
+    if (!(await page.locator('.bcard', { hasText: 'Draft the December newsletter' }).textContent()).includes('Changes requested')) problems.push('changes requested is not flagged on the card');
+    if ((await page.locator('a.bcard', { hasText: 'Draft the December newsletter' }).getAttribute('href')) !== '/work?task=WA-1') problems.push('your own card does not open the task');
+    if (await page.locator('a.bcard', { hasText: 'Library stock-take' }).count()) problems.push('another member\'s card links to a task page');
+    if (!phone) {
+      const tops = await page.locator('.lane').evaluateAll((ls) => ls.map((l) => Math.round(l.getBoundingClientRect().top)));
+      if (tops[0] !== tops[1]) problems.push('lanes are not side by side on a wide screen');
+      const clipped = await page.locator('.lane').evaluateAll((ls) => ls.some((l) => l.getBoundingClientRect().right > document.querySelector('.board').getBoundingClientRect().right + 1));
+      if (clipped) problems.push('a lane is cut off at the edge of the board');
+    }
+    // Assign with the workflow's fields: Format is required, the empty publish date is left out.
+    await page.getByLabel('Title').fill('Carousel on reading habits');
+    await page.getByLabel('Description').fill('Six slides on daily reading habits for children.');
+    await page.getByLabel('Format').selectOption('Carousel copy');
+    await press(page.getByRole('button', { name: 'Assign', exact: true }), 'assign');
+    const assign = (page.rpcCalls ?? []).find((c) => c.name === 'assign_department_task');
+    if (!assign) problems.push('Assign did not call assign_department_task');
+    else if (JSON.stringify(assign.body.p_details) !== '{"format":"Carousel copy"}' || assign.body.p_department_id !== 'content_writing')
+      problems.push(`assign sent ${JSON.stringify(assign.body)}`);
+    // Choose another workflow: the preview follows the choice, then it is saved.
+    await page.locator('.card', { hasText: 'Department workflow' }).locator('select').selectOption('curriculum_module');
+    const preview = await page.locator('.wf-preview-stages').textContent();
+    if (!preview.includes('Create the module') || !preview.includes('With reviewer')) problems.push(`workflow preview shows "${preview}"`);
+    await press(page.getByRole('button', { name: 'Use this workflow' }), 'use workflow');
+    const set = (page.rpcCalls ?? []).find((c) => c.name === 'set_department_workflow');
+    if (!set || set.body.p_template_id !== 'curriculum_module' || set.body.p_department_id !== 'content_writing') problems.push('Use this workflow did not save the choice');
+    // PR has no workflow chosen: General's stages, and its own tasks only.
+    await press(page.getByRole('button', { name: 'PR and Outreach' }), 'switch department');
+    if (!(await lanes()).join('|').startsWith('Plan|Do the work|Check it')) problems.push(`PR lanes are ${(await lanes()).join(', ')}`);
+    if ((await laneOf('Write three captions for the book drive')) !== 'Plan') problems.push('the PR task is not in Plan');
+    if (await page.locator('.bcard', { hasText: 'Proofread the volunteer handbook' }).count()) problems.push('a Content Writing task shows on the PR board');
+    await page.screenshot({ path: join(OUT, `workspace-pr-${page.viewportSize().width}.png`) });
+  } },
+  // A task's stages: details, the department's rule, Next / Back moves, Start on a new task.
+  { name: 'work-stages', path: '/work?task=WA-4', session: true, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc) => { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); await page.waitForTimeout(400); };
+    const steps = await page.locator('.stage-list .stage-label').evaluateAll((ls) => ls.map((l) => l.firstChild.textContent));
+    if (steps.join('|') !== 'Brainstorm|Research|Draft|Self-edit') problems.push(`stages read ${steps.join(', ')}`);
+    if ((await page.locator('.stage[aria-current="step"] .stage-label').evaluate((l) => l.firstChild.textContent)) !== 'Research') problems.push('the current stage is not marked');
+    if ((await page.locator('.stage.is-done').count()) !== 1) problems.push('the earlier stage is not marked done');
+    if (!(await page.locator('.task-details').textContent()).includes('LinkedIn article')) problems.push('the task\'s fields are not shown');
+    if (!(await page.locator('.task-rule').textContent()).includes('never write the piece')) problems.push('the department\'s submission rule is missing');
+    if (!(await page.locator('.task-hero-meta').textContent()).includes('Research')) problems.push('the task header does not show its stage');
+    await press(page.getByRole('button', { name: /Next: Draft/ }));
+    const move = (page.rpcCalls ?? []).filter((c) => c.name === 'move_my_work_stage').pop();
+    if (!move || move.body.p_stage_id !== 'draft' || move.body.p_assignment_id !== 'WA-4') problems.push('Next did not move the task to Draft');
+    await press(page.getByRole('button', { name: /Back to Brainstorm/ }));
+    if ((page.rpcCalls ?? []).filter((c) => c.name === 'move_my_work_stage').pop()?.body.p_stage_id !== 'brainstorm') problems.push('Back did not move the task back');
+    await page.screenshot({ path: join(OUT, `work-stages-${page.viewportSize().width}.png`) });
+    await page.goto(page.url().replace('WA-4', 'WA-3'));
+    await page.waitForSelector('.stage-list');
+    await press(page.getByRole('button', { name: 'Start: Plan' }));
+    if ((page.rpcCalls ?? []).filter((c) => c.name === 'move_my_work_stage').pop()?.body.p_stage_id !== 'plan') problems.push('Start did not start the first stage');
+    if (await page.getByRole('button', { name: 'Start this task' }).count()) problems.push('the old Start button shows on a task with stages');
+  } },
   // Focus: opened from a task; mood and length choices; the timer runs, audio really starts,
   // the session ends with "Session complete"; the sounds setting is remembered.
   { name: 'focus', path: '/focus?task=WA-1', session: true,

@@ -6,8 +6,9 @@ import { formatDateTime } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
+import { useWorkflows } from '../lib/workflows';
 
-type RosterRow = { member_id: string; display_name: string; member_type: string; tier: string | null; can_receive_work: boolean };
 type Assignment = { assignment_id: string; member_id: string; title: string; priority: string; status: string; due_date: string | null };
 type Submission = { submission_id: string; assignment_id: string; member_id: string; revision_number: number; note: string | null; evidence_url: string | null; submitted_at: string };
 
@@ -48,6 +49,7 @@ function DepartmentPanel({ dept }: { dept: string }) {
   const { canInDepartment } = useSession();
   const me = profile.member.memberId;
   const canAssign = canInDepartment('work.assign.department', dept) || canInDepartment('work.assign.all', dept);
+  const workflows = useWorkflows();
   const canReview = canInDepartment('work.review.department', dept) || canInDepartment('work.review.all', dept);
   const { data, error, loading, reload } = useLoad(async () => {
     const [roster, assignments, pending] = await Promise.all([
@@ -82,7 +84,8 @@ function DepartmentPanel({ dept }: { dept: string }) {
           )}
         </section>
       )}
-      {canAssign && <AssignForm dept={dept} roster={roster.filter((r) => r.can_receive_work && r.member_id !== me)} action={action} />}
+      {canAssign && <AssignTaskForm dept={dept} roster={roster.filter((r) => r.can_receive_work && r.member_id !== me)}
+        template={workflows.templateOf(workflows.departmentTemplate(dept))} action={action} />}
       <section className="card" aria-labelledby="assignments-heading">
         <h2 id="assignments-heading">Assignments ({assignments.length})</h2>
         <DataTable caption="Department assignments" headers={['Title', 'Member', 'Status', 'Priority', 'Due', '']} empty="No assignments yet."
@@ -121,45 +124,6 @@ function ReviewSubmission({ s, title, who, isMine, action }: { s: Submission; ti
         </div>
       )}
     </li>
-  );
-}
-
-function AssignForm({ dept, roster, action }: { dept: string; roster: RosterRow[]; action: ReturnType<typeof useAction> }) {
-  const [assignee, setAssignee] = useState('');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [due, setDue] = useState('');
-  const [priority, setPriority] = useState('normal');
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const ok = await action.run(() => rpc('create_work_assignment', { p_department_id: dept, p_assignee: assignee || roster[0]?.member_id,
-      p_title: title, p_description: description, p_due_date: due || null, p_priority: priority }), 'Work assigned.');
-    if (ok) { setTitle(''); setDescription(''); setDue(''); }
-  }
-  return (
-    <section className="card" aria-labelledby="assign-heading">
-      <h2 id="assign-heading">Assign work</h2>
-      {roster.length === 0 ? <p className="muted">No one in this department can receive work yet.</p> : (
-        <form className="form" onSubmit={(e) => void submit(e)}>
-          <Field label="Member">
-            <select value={assignee || roster[0].member_id} onChange={(e) => setAssignee(e.target.value)}>
-              {roster.map((r) => <option key={r.member_id} value={r.member_id}>{r.display_name}</option>)}
-            </select>
-          </Field>
-          <Field label="Title"><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} minLength={4} maxLength={160} required /></Field>
-          <Field label="Description"><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} minLength={8} maxLength={1200} required /></Field>
-          <div className="form-row">
-            <Field label="Due date (optional)"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
-            <Field label="Priority">
-              <select value={priority} onChange={(e) => setPriority(e.target.value)}>
-                {['low', 'normal', 'high', 'urgent'].map((p) => <option key={p} value={p}>{humanize(p)}</option>)}
-              </select>
-            </Field>
-          </div>
-          <button type="submit" className="btn btn-primary" disabled={action.busy}>Assign</button>
-        </form>
-      )}
-    </section>
   );
 }
 

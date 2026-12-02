@@ -10,10 +10,12 @@ import { reducedMotion } from '../lib/motion';
 import { popFeedback, tickFeedback } from '../lib/feedback';
 import { DataTable, Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { detailPairs, useWorkflows, type WorkflowStage, type Workflows } from '../lib/workflows';
 
 type Assignment = {
   assignment_id: string; department_id: string; title: string; description: string; priority: string;
   status: string; due_date: string | null; assigned_at: string; cancel_reason: string | null;
+  workflow_template_id: string | null; stage_id: string | null; details: Record<string, string> | null;
 };
 type Submission = {
   submission_id: string; assignment_id: string; revision_number: number; note: string | null;
@@ -35,6 +37,14 @@ function byNext(a: Assignment, b: Assignment): number {
 const STATUS_LINE: Record<string, string> = {
   changes_requested: 'Changes requested', in_progress: 'In progress', assigned: 'Not started', submitted: 'With your reviewer'
 };
+/** Where the task is: its stage while it's being worked on, otherwise its status. */
+function statusLine(a: Assignment, wf: Workflows): string {
+  if (a.status === 'in_progress') {
+    const stage = wf.stagesOf(a.workflow_template_id).find((s) => s.stage_id === a.stage_id);
+    if (stage) return stage.label;
+  }
+  return STATUS_LINE[a.status] ?? humanize(a.status);
+}
 const dueText = (a: Assignment) => (a.due_date ? `Due ${formatDate(a.due_date)}` : 'No due date');
 
 /**
@@ -47,13 +57,14 @@ export function WorkPage() {
   const profile = useProfile();
   const { can } = useSession();
   const { byId } = useDepartments();
+  const workflows = useWorkflows();
   const me = profile.member.memberId;
   const [params, setParams] = useSearchParams();
   const taskId = params.get('task');
   const { data, error, loading, reload } = useLoad(async () => {
     const [assignments, submissions] = await Promise.all([
       rows<Assignment>(supabase.from('work_assignments')
-        .select('assignment_id, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason')
+        .select('assignment_id, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason, workflow_template_id, stage_id, details')
         .eq('member_id', me).order('assigned_at', { ascending: false })),
       rows<Submission>(supabase.from('work_submissions')
         .select('submission_id, assignment_id, revision_number, note, evidence_url, submitted_at, review_status, review_note')
@@ -87,7 +98,7 @@ export function WorkPage() {
       <div className="page">
         <Notice notice={action.notice} />
         {a ? (
-          <TaskPage a={a} deptName={nameOf(a)} colour={colourOf(a)} submissions={subsOf(a)}
+          <TaskPage a={a} deptName={nameOf(a)} colour={colourOf(a)} submissions={subsOf(a)} workflows={workflows}
             canStart={can('work.start.self')} canSubmit={can('work.submit.self')} action={action} />
         ) : (
           <EmptyState title="That task isn’t here">It may have been finished, cancelled or moved. <Link to="/work">Back to your tasks</Link></EmptyState>
@@ -129,7 +140,7 @@ export function WorkPage() {
           <div id="work-view" className="work-view">
             {view === 'wheel' ? (
               <Wheel key={filter} tasks={shown} index={wheelIndex} onIndex={setWheelIndex} onOpen={openTask}
-                colourOf={colourOf} nameOf={nameOf} autoFocus={focusWheel} />
+                colourOf={colourOf} nameOf={nameOf} lineOf={(a) => statusLine(a, workflows)} autoFocus={focusWheel} />
             ) : (
               <ul className="task-rows">
                 {shown.map((a) => (
@@ -138,7 +149,7 @@ export function WorkPage() {
                       <span className="task-row-spine" aria-hidden="true" />
                       <span className="task-row-text">
                         <strong>{a.title}</strong>
-                        <span>{nameOf(a)} · {STATUS_LINE[a.status] ?? humanize(a.status)} · {dueText(a)}</span>
+                        <span>{nameOf(a)} · {statusLine(a, workflows)} · {dueText(a)}</span>
                       </span>
                       <span className="task-row-go" aria-hidden="true">Open →</span>
                     </Link>
@@ -168,9 +179,9 @@ const PITCH = 130;   // card height + gap
  * fills with its department's colour. Arrow keys / Home / End turn it, Enter opens the task.
  * Built as a listbox so screen readers hear "Title, 2 of 5" as it turns.
  */
-function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, autoFocus }: {
+function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, lineOf, autoFocus }: {
   tasks: Assignment[]; index: number; onIndex: (i: number) => void; onOpen: (id: string) => void;
-  colourOf: (a: Assignment) => string; nameOf: (a: Assignment) => string; autoFocus: boolean;
+  colourOf: (a: Assignment) => string; nameOf: (a: Assignment) => string; lineOf: (a: Assignment) => string; autoFocus: boolean;
 }) {
   const wheelRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -240,7 +251,7 @@ function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, autoFocus }: {
                 <span className="wcard-dept">{nameOf(a)}</span>
                 <span className="wcard-title">{a.title}</span>
                 <span className="wcard-meta">
-                  <span>{STATUS_LINE[a.status] ?? humanize(a.status)}</span>
+                  <span>{lineOf(a)}</span>
                   <span>{dueText(a)}</span>
                   {a.priority !== 'normal' && <span className="wcard-flag">{humanize(a.priority)} priority</span>}
                 </span>
@@ -264,8 +275,8 @@ function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, autoFocus }: {
 }
 
 /** One assignment, opened from the wheel or the list: same actions as before, in its department's colour. */
-function TaskPage({ a, deptName, colour, submissions, canStart, canSubmit, action }: {
-  a: Assignment; deptName: string; colour: string; submissions: Submission[]; canStart: boolean; canSubmit: boolean;
+function TaskPage({ a, deptName, colour, submissions, workflows, canStart, canSubmit, action }: {
+  a: Assignment; deptName: string; colour: string; submissions: Submission[]; workflows: Workflows; canStart: boolean; canSubmit: boolean;
   action: ReturnType<typeof useAction>;
 }) {
   const [note, setNote] = useState('');
@@ -273,7 +284,10 @@ function TaskPage({ a, deptName, colour, submissions, canStart, canSubmit, actio
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [a.assignment_id]);
   const latest = submissions[0];
-  const startable = canStart && ['assigned', 'changes_requested'].includes(a.status);
+  const stages = workflows.stagesOf(a.workflow_template_id);
+  const template = workflows.templateOf(a.workflow_template_id);
+  const details = detailPairs(template, a.details);
+  const startable = canStart && stages.length === 0 && ['assigned', 'changes_requested'].includes(a.status);
   const submittable = canSubmit && ['assigned', 'in_progress', 'changes_requested'].includes(a.status);
 
   async function submit(e: React.FormEvent) {
@@ -290,7 +304,7 @@ function TaskPage({ a, deptName, colour, submissions, canStart, canSubmit, actio
         <p className="task-hero-dept">{deptName}</p>
         <h1 ref={headingRef} tabIndex={-1}>{a.title}</h1>
         <p className="task-hero-meta">
-          <span>{STATUS_LINE[a.status] ?? humanize(a.status)}</span>
+          <span>{statusLine(a, workflows)}</span>
           <span>{dueText(a)}</span>
           <span>Assigned {formatDate(a.assigned_at)}</span>
           {a.priority !== 'normal' && <span>{humanize(a.priority)} priority</span>}
@@ -298,6 +312,12 @@ function TaskPage({ a, deptName, colour, submissions, canStart, canSubmit, actio
       </header>
       <section className="card task-body" aria-label="Assignment details">
         {a.description && <p className="task-description">{a.description}</p>}
+        {details.length > 0 && (
+          <dl className="task-details">
+            {details.map((d) => <div key={d.label}><dt>{d.label}</dt><dd>{d.value}</dd></div>)}
+          </dl>
+        )}
+        {stages.length > 0 && <StageSteps a={a} stages={stages} canMove={canStart} action={action} />}
         {latest?.review_note && (
           <p className="quote"><strong>Reviewer note (revision {latest.revision_number}):</strong> {latest.review_note}</p>
         )}
@@ -319,6 +339,7 @@ function TaskPage({ a, deptName, colour, submissions, canStart, canSubmit, actio
         {submittable && (
           <form className="form" onSubmit={(e) => void submit(e)}>
             <h2 className="task-form-title">Send it for review</h2>
+            {template?.submit_note && <p className="task-rule">{template.submit_note}</p>}
             <Field label="What did you do?">
               <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={1500} />
             </Field>
@@ -344,5 +365,59 @@ function TaskPage({ a, deptName, colour, submissions, canStart, canSubmit, actio
         )}
       </section>
     </article>
+  );
+}
+
+/**
+ * The department's stages for this task, in order. The member moves their own task along
+ * (Next / Back, or any step); moving starts the task. Review and approval happen after the
+ * last stage, through Submit, exactly as before.
+ */
+function StageSteps({ a, stages, canMove, action }: {
+  a: Assignment; stages: WorkflowStage[]; canMove: boolean; action: ReturnType<typeof useAction>;
+}) {
+  const at = Math.max(0, stages.findIndex((s) => s.stage_id === a.stage_id));
+  const movable = canMove && ['assigned', 'in_progress', 'changes_requested'].includes(a.status);
+  const started = a.status === 'in_progress';
+  const current = stages[at];
+  const move = (s: WorkflowStage, verb: string) => void action.run(
+    () => rpc('move_my_work_stage', { p_assignment_id: a.assignment_id, p_stage_id: s.stage_id }), `${verb}: ${s.label}.`);
+  const done = (i: number) => i < at || (i === at && a.status === 'submitted');
+  return (
+    <section className="stage-steps" aria-labelledby="stages-heading">
+      <h2 id="stages-heading" className="task-form-title">Stages</h2>
+      <ol className="stage-list">
+        {stages.map((s, i) => (
+          <li key={s.stage_id} className={`stage${i === at ? ' is-current' : ''}${done(i) ? ' is-done' : ''}`} aria-current={i === at ? 'step' : undefined}>
+            <span className="stage-dot" aria-hidden="true">{done(i) ? '✓' : i + 1}</span>
+            <span className="stage-label">{s.label}{done(i) && <span className="visually-hidden"> (done)</span>}</span>
+          </li>
+        ))}
+      </ol>
+      {current?.hint && a.status !== 'submitted' && <p className="muted stage-hint">{current.label}: {current.hint}</p>}
+      {movable && (
+        <div className="actions">
+          {!started ? (
+            <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => move(current, 'Started')}>
+              {a.status === 'changes_requested' ? 'Start the changes' : 'Start'}: {current.label}
+            </button>
+          ) : (
+            <>
+              {at < stages.length - 1 && (
+                <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => move(stages[at + 1], 'Moved to')}>
+                  Next: {stages[at + 1].label} <span aria-hidden="true">→</span>
+                </button>
+              )}
+              {at > 0 && (
+                <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => move(stages[at - 1], 'Moved back to')}>
+                  <span aria-hidden="true">←</span> Back to {stages[at - 1].label}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {movable && started && at === stages.length - 1 && <p className="muted">Last stage. When it’s ready, send it for review below.</p>}
+    </section>
   );
 }

@@ -1,0 +1,201 @@
+import { useState, type CSSProperties } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { useProfile, useSession } from '../lib/session';
+import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
+import { departmentName, useDepartments } from '../lib/useDepartments';
+import { departmentColour } from '../lib/departmentColours';
+import { detailPairs, useWorkflows, type Workflows } from '../lib/workflows';
+import { Field, Notice, PageHeader } from '../components/Ui';
+import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
+import { useManagedDepartments } from './Management';
+
+type Task = {
+  assignment_id: string; member_id: string; department_id: string; title: string; priority: string; status: string;
+  due_date: string | null; updated_at: string; workflow_template_id: string | null; stage_id: string | null; details: Record<string, string> | null;
+};
+type Lane = { id: string; label: string; hint: string; tasks: Task[] };
+
+const DONE_DAYS = 30;
+
+/**
+ * A department's workspace: its tasks laid out along the department's own stages, then "With
+ * reviewer" and "Approved". Members see their own tasks; department leaders see everyone's,
+ * choose the workflow and assign tasks with the workflow's fields.
+ */
+export function WorkspacePage() {
+  const profile = useProfile();
+  const managed = useManagedDepartments();
+  const { byId } = useDepartments();
+  const [params, setParams] = useSearchParams();
+  const mine = profile.departments ?? [];
+  const depts = [...new Set([...mine, ...managed])].filter((d) => byId[d]?.status !== 'inactive')
+    .sort((x, y) => departmentName(byId, x).localeCompare(departmentName(byId, y)));
+  const wanted = params.get('dept') ?? '';
+  const dept = depts.includes(wanted) ? wanted : (mine.find((d) => depts.includes(d)) ?? depts[0] ?? '');
+
+  return (
+    <div className="page">
+      <PageHeader eyebrow="Workspace" title="Your department’s board"
+        lead="Every task moves through your department’s own stages, then to a reviewer. Open one of yours to move it along." />
+      {depts.length > 1 && (
+        <div className="chips" role="group" aria-label="Department">
+          {depts.map((d) => (
+            <button key={d} type="button" className="chip" aria-pressed={d === dept} style={{ '--c': departmentColour(byId, d) } as CSSProperties}
+              onClick={() => setParams({ dept: d }, { replace: true })}>
+              <span className="chip-dot" aria-hidden="true" />{departmentName(byId, d)}
+            </button>
+          ))}
+        </div>
+      )}
+      {dept ? <DepartmentBoard key={dept} dept={dept} />
+        : <EmptyState title="No department yet">Once HR adds you to a department, its board appears here.</EmptyState>}
+    </div>
+  );
+}
+
+function DepartmentBoard({ dept }: { dept: string }) {
+  const profile = useProfile();
+  const { can, canInDepartment } = useSession();
+  const { byId } = useDepartments();
+  const workflows = useWorkflows();
+  const me = profile.member.memberId;
+  const leads = canInDepartment('work.read.department', dept) || can('work.read.all');
+  const canAssign = canInDepartment('work.assign.department', dept) || can('work.assign.all');
+  const { data, error, loading, reload } = useLoad(async () => {
+    const [tasks, roster] = await Promise.all([
+      rows<Task>(supabase.from('work_assignments')
+        .select('assignment_id, member_id, department_id, title, priority, status, due_date, updated_at, workflow_template_id, stage_id, details')
+        .eq('department_id', dept).neq('status', 'cancelled').order('due_date', { ascending: true, nullsFirst: false }).range(0, 299)),
+      leads ? rpc<RosterRow[]>('department_roster', { p_department_id: dept }) : Promise.resolve([] as RosterRow[])
+    ]);
+    return { tasks: tasks.filter((t) => t.department_id === dept), roster: roster ?? [] };
+  }, [dept, leads]);
+  const action = useAction(async () => { workflows.reload(); await reload(); });
+
+  if (error && !data) return <ErrorState message={error} onRetry={() => void reload()} />;
+  if ((loading && !data) || workflows.loading) return <SkeletonList label="Loading the board" />;
+  const { tasks, roster } = data!;
+  const templateId = workflows.departmentTemplate(dept);
+  const template = workflows.templateOf(templateId);
+  const lanes = buildLanes(tasks, templateId, workflows);
+  const nameOf = (id: string) => (id === me ? 'You' : roster.find((r) => r.member_id === id)?.display_name ?? 'A member');
+  const colour = departmentColour(byId, dept);
+  const active = tasks.filter((t) => ['assigned', 'in_progress', 'changes_requested'].includes(t.status)).length;
+  const waiting = tasks.filter((t) => t.status === 'submitted').length;
+
+  return (
+    <div className="workspace" style={{ '--c': colour } as CSSProperties}>
+      <Notice notice={action.notice} />
+      <header className="workspace-hero">
+        <p className="workspace-hero-dept">{departmentName(byId, dept)}</p>
+        <h2>{template?.name ?? 'General'} workflow</h2>
+        {template?.description && <p>{template.description}</p>}
+        <p className="workspace-hero-count">
+          {leads ? '' : 'Your tasks: '}{active} being worked on · {waiting} with a reviewer
+        </p>
+      </header>
+
+      <section aria-labelledby="board-heading">
+        <h2 id="board-heading" className="visually-hidden">Board</h2>
+        {!leads && <p className="muted">You see your own tasks. Department leaders see the whole team’s.</p>}
+        <div className="board">
+          {lanes.map((lane) => (
+            <section key={lane.id} className={`lane lane-${lane.id}`} aria-labelledby={`lane-${lane.id}`}>
+              <header className="lane-head">
+                <h3 id={`lane-${lane.id}`}>{lane.label} <span className="lane-count">{lane.tasks.length}</span></h3>
+                {lane.hint && <p>{lane.hint}</p>}
+              </header>
+              {lane.tasks.length === 0 ? <p className="lane-empty">Nothing here</p> : (
+                <ul className="lane-cards">
+                  {lane.tasks.map((t) => <li key={t.assignment_id}><TaskCard t={t} mine={t.member_id === me} who={leads ? nameOf(t.member_id) : ''} workflows={workflows} /></li>)}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
+      </section>
+
+      {canAssign && (
+        <>
+          <AssignTaskForm dept={dept} roster={roster.filter((r) => r.can_receive_work && r.member_id !== me)} template={template} action={action} />
+          <WorkflowChooser dept={dept} current={templateId} workflows={workflows} action={action} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Lanes: the department's stages, then With reviewer, then recently approved. */
+function buildLanes(tasks: Task[], templateId: string, wf: Workflows): Lane[] {
+  const stages = wf.stagesOf(templateId);
+  const recent = Date.now() - DONE_DAYS * 86400e3;
+  const lanes: Lane[] = stages.map((s) => ({ id: s.stage_id, label: s.label, hint: s.hint, tasks: [] }));
+  const other: Lane = { id: 'other', label: 'Earlier workflow', hint: 'Assigned before the department changed its workflow.', tasks: [] };
+  const review: Lane = { id: 'review', label: 'With reviewer', hint: '', tasks: [] };
+  const done: Lane = { id: 'done', label: 'Approved', hint: `Last ${DONE_DAYS} days`, tasks: [] };
+  for (const t of tasks) {
+    if (t.status === 'submitted') review.tasks.push(t);
+    else if (t.status === 'approved') { if (new Date(t.updated_at).getTime() >= recent) done.tasks.push(t); }
+    else if (t.workflow_template_id && t.workflow_template_id !== templateId) other.tasks.push(t);
+    else (lanes.find((l) => l.id === t.stage_id) ?? lanes[0] ?? other).tasks.push(t);
+  }
+  return [...lanes, ...(other.tasks.length ? [other] : []), review, done];
+}
+
+function TaskCard({ t, mine, who, workflows }: { t: Task; mine: boolean; who: string; workflows: Workflows }) {
+  const details = detailPairs(workflows.templateOf(t.workflow_template_id), t.details).slice(0, 2);
+  const stage = workflows.stagesOf(t.workflow_template_id).find((s) => s.stage_id === t.stage_id);
+  const body = (
+    <>
+      <span className="bcard-title">{t.title}</span>
+      {details.length > 0 && <span className="bcard-tags">{details.map((d) => <span key={d.label} className="bcard-tag">{d.value}</span>)}</span>}
+      <span className="bcard-meta">
+        {who && <span>{who}</span>}
+        <span>{t.due_date ? `Due ${formatDate(t.due_date)}` : 'No due date'}</span>
+        {t.status === 'assigned' && <span>Not started</span>}
+        {t.status === 'changes_requested' && <span className="bcard-flag">Changes requested</span>}
+        {t.priority !== 'normal' && <span className="bcard-flag">{humanize(t.priority)} priority</span>}
+        {stage && t.status === 'submitted' && <span>From {stage.label}</span>}
+      </span>
+    </>
+  );
+  return mine ? (
+    <Link className="bcard bcard-mine press" to={`/work?task=${encodeURIComponent(t.assignment_id)}`}>
+      {body}<span className="visually-hidden"> (open your task)</span>
+    </Link>
+  ) : <div className="bcard">{body}</div>;
+}
+
+/** A department leader picks the workflow; new tasks follow it, assigned ones keep theirs. */
+function WorkflowChooser({ dept, current, workflows, action }: { dept: string; current: string; workflows: Workflows; action: ReturnType<typeof useAction> }) {
+  const [pick, setPick] = useState(current);
+  const chosen = workflows.templateOf(pick);
+  const stages = workflows.stagesOf(pick);
+  return (
+    <section className="card" aria-labelledby={`wf-${dept}`}>
+      <h2 id={`wf-${dept}`}>Department workflow</h2>
+      <p className="muted">New tasks follow it. Tasks already assigned keep their stages.</p>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); void action.run(() => rpc('set_department_workflow', { p_department_id: dept, p_template_id: pick }), `Workflow set to ${chosen?.name ?? pick}.`); }}>
+        <Field label="Workflow">
+          <select value={pick} onChange={(e) => setPick(e.target.value)}>
+            {workflows.templates.map((t) => <option key={t.template_id} value={t.template_id}>{t.name}{t.template_id === current ? ' (current)' : ''}</option>)}
+          </select>
+        </Field>
+        {chosen && (
+          <div className="wf-preview">
+            <p>{chosen.description}</p>
+            <ol className="wf-preview-stages" aria-label={`${chosen.name} stages`}>
+              {stages.map((s) => <li key={s.stage_id}>{s.label}</li>)}
+              <li>With reviewer</li>
+              <li>Approved</li>
+            </ol>
+            {chosen.fields.length > 0 && <p className="muted">Each task asks for: {chosen.fields.map((f) => f.label.toLowerCase()).join(', ')}.</p>}
+          </div>
+        )}
+        <button type="submit" className="btn btn-primary" disabled={action.busy || pick === current}>Use this workflow</button>
+      </form>
+    </section>
+  );
+}
