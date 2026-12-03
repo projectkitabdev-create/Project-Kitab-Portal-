@@ -408,6 +408,7 @@ a.stat:hover { text-decoration: none; background: var(--surface-raised); border-
 .stat-label { font-size: var(--fs-13); color: var(--ink-muted); }
 .stat-n { font: 600 var(--fs-30)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .stat-hint { font-size: var(--fs-13); color: var(--ink-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 899.98px) { .stat-hint { white-space: normal; } }
 .stat.is-alert { border-color: color-mix(in srgb, var(--st-late) 45%, transparent); }
 .stat.is-alert .stat-n { color: var(--st-late); }
 .desk-grid { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -1074,6 +1075,9 @@ a.bcard:hover { text-decoration: none; background: var(--surface-hover); }
 .issue-category > span { display: grid; gap: 2px; }
 .digest h3 { margin: var(--sp-5) 0 var(--sp-1); font-size: var(--fs-18); }
 .digest ul { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); }
+/* Operations: the period picker sits in the page header. */
+.period-pick { display: flex; align-items: center; gap: var(--sp-2); color: var(--ink-muted); font-size: var(--fs-14); font-weight: 700; }
+.period-pick select { width: auto; }
 /* Campaigns: a campaign's milestones and deliverables as rows under the card. */
 .campaign-part { display: grid; gap: var(--sp-1); margin-top: var(--sp-2); }
 .campaign-part h4 { margin: 0; font-size: var(--fs-16); }

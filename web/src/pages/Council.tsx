@@ -7,6 +7,7 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { SystemHealthCheck } from '../components/SystemHealth';
+import { Drawer } from '../components/Drawer';
 
 type Policy = {
   version: number; appointment_approvals_required: number; council_appointment_approvals_required: number;
@@ -57,21 +58,58 @@ export function CouncilPage() {
     return { policies, proposals, requests, approvals, decisions, votes, members, roleDefs };
   }, []);
   const action = useAction(reload);
+  const [form, setForm] = useState<'resolution' | 'appointment' | null>(null);
+  const closeForm = () => setForm(null);
 
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page"><SkeletonList label="Loading the Council centre" /></div>;
   const d = data!;
   const nameOf = (id: string | null) => (id && d.members.find((m) => m.member_id === id)?.display_name) || id || '—';
+  const openVotes = d.decisions.filter((x) => x.status === 'open_for_vote');
+  const myTurn = voter ? openVotes.filter((x) => !d.votes.some((v) => v.decision_id === x.decision_id && v.voter_member_id === me)).length : 0;
+  const pendingAppts = d.requests.filter((r) => r.status === 'pending_approval').length;
+  const signoff = d.requests.filter((r) => r.status === 'awaiting_trustee_signoff').length + d.decisions.filter((x) => x.status === 'awaiting_trustee_signoff').length;
+  const policy = d.policies[0];
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Executive Council" title="Council centre"
-        lead="Governance policy, appointments and revocations, and Council resolutions. Every decision needs a written note and is audited." />
+      <PageHeader eyebrow="The organisation" title="Council"
+        lead="Governance policy, appointments and revocations, and Council resolutions. Every decision needs a written note and is audited."
+        action={voter ? <button type="button" className="btn btn-primary" onClick={() => setForm('resolution')}>Raise a resolution</button> : undefined} />
       <Notice notice={action.notice} />
-      <PolicySection d={d} me={me} voter={voter} nameOf={nameOf} action={action} />
-      <AppointmentsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
+      <section className="stats" aria-label="Summary">
+        <div className={`stat${myTurn ? ' is-alert' : ''}`}>
+          <span className="stat-label">Open resolutions</span>
+          <span className="stat-n">{openVotes.length}</span>
+          <span className="stat-hint">{voter ? (myTurn ? `${myTurn} waiting for your vote` : 'You have voted on all') : 'Council voters decide'}</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Appointments pending</span>
+          <span className="stat-n">{pendingAppts}</span>
+          <span className="stat-hint">Appointments and revocations</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Trustee sign-off</span>
+          <span className="stat-n">{signoff}</span>
+          <span className="stat-hint">{signoff ? 'Waiting for the Managing Trustee' : 'Nothing waiting'}</span>
+        </div>
+        <div className={`stat${policy ? '' : ' is-alert'}`}>
+          <span className="stat-label">Governance policy</span>
+          <span className="stat-n">{policy ? `v${policy.version}` : 'None'}</span>
+          <span className="stat-hint">{policy ? `Approved ${formatDate(policy.approved_at)}` : 'Needed before any vote'}</span>
+        </div>
+      </section>
       <ResolutionsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
+      <AppointmentsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} onNew={() => setForm('appointment')} />
+      <PolicySection d={d} me={me} voter={voter} nameOf={nameOf} action={action} />
       <SystemHealthCheck />
+      {form && (
+        <Drawer label={form === 'resolution' ? 'Raise a resolution' : 'New appointment or revocation'} onClose={closeForm}>
+          <button type="button" className="btn btn-secondary drawer-close" onClick={closeForm}>Close<span className="visually-hidden"> the form</span></button>
+          <Notice notice={action.notice} />
+          {form === 'resolution' ? <RaiseResolution action={action} onDone={closeForm} /> : <RequestForm d={d} me={me} action={action} onDone={closeForm} />}
+        </Drawer>
+      )}
     </div>
   );
 }
@@ -169,12 +207,14 @@ function ProposePolicy({ base, action }: { base?: Policy; action: Action }) {
   );
 }
 
-function AppointmentsSection({ d, me, voter, trustee, nameOf, action }: SectionProps & { trustee: boolean }) {
+function AppointmentsSection({ d, me, voter, trustee, nameOf, action, onNew }: SectionProps & { trustee: boolean; onNew: () => void }) {
   const { byId } = useDepartments();
   return (
     <section className="card" aria-labelledby="appt-heading">
-      <h2 id="appt-heading">Appointments and revocations</h2>
-      {voter && <RequestForm d={d} me={me} action={action} />}
+      <div className="card-header">
+        <h2 id="appt-heading">Appointments and revocations</h2>
+        {voter && <button type="button" className="btn btn-secondary btn-sm" onClick={onNew}>New request</button>}
+      </div>
       {d.requests.length === 0 ? <EmptyState title="No requests yet">Appointment and revocation requests will appear here.</EmptyState> : (
         <ul className="item-list">
           {d.requests.map((r) => {
@@ -215,7 +255,7 @@ function ReviewRequest({ id, fn, approveLabel, action }: { id: string; fn: strin
   );
 }
 
-function RequestForm({ d, me, action }: { d: Data; me: string; action: Action }) {
+function RequestForm({ d, me, action, onDone }: { d: Data; me: string; action: Action; onDone: () => void }) {
   const { byId } = useDepartments();
   const targets = d.members.filter((m) => m.status === 'active' && m.member_id !== me);
   const [act, setAct] = useState('appoint');
@@ -227,12 +267,13 @@ function RequestForm({ d, me, action }: { d: Data; me: string; action: Action })
   const roleValue = role || d.roleDefs[0]?.role_code || '';
   const deptScoped = d.roleDefs.find((r) => r.role_code === roleValue)?.scope_kind === 'department';
   return (
-    <details>
-      <summary>New appointment or revocation</summary>
+    <>
+      <h2>New appointment or revocation</h2>
+      <p className="muted">Council voters other than you and the member review it, under the current policy.</p>
       {targets.length === 0 ? <p className="muted">There are no other active members yet.</p> : (
         <form className="form" onSubmit={(e) => { e.preventDefault(); void action.run(() => rpc('council_request_appointment', {
           p_action: act, p_target: target || targets[0].member_id, p_role_code: roleValue, p_department_ids: deptScoped ? depts : [],
-          p_reason: reason, p_return_tier: returnTier || null }), 'Request submitted for Council review.'); }}>
+          p_reason: reason, p_return_tier: returnTier || null }), 'Request submitted for Council review.').then((ok) => { if (ok) onDone(); }); }}>
           <div className="form-row">
             <Field label="Action"><select value={act} onChange={(e) => setAct(e.target.value)}><option value="appoint">Appoint</option><option value="revoke">Revoke</option></select></Field>
             <Field label="Member"><select value={target || targets[0].member_id} onChange={(e) => setTarget(e.target.value)}>
@@ -258,7 +299,7 @@ function RequestForm({ d, me, action }: { d: Data; me: string; action: Action })
           <button type="submit" className="btn btn-primary" disabled={action.busy}>Submit request</button>
         </form>
       )}
-    </details>
+    </>
   );
 }
 
@@ -266,7 +307,6 @@ function ResolutionsSection({ d, me, voter, trustee, nameOf, action }: SectionPr
   return (
     <section className="card" aria-labelledby="res-heading">
       <h2 id="res-heading">Resolutions</h2>
-      {voter && <RaiseResolution action={action} />}
       {d.decisions.length === 0 ? <EmptyState title="No resolutions yet">Resolutions raised by Council members appear here for voting.</EmptyState> : (
         <ul className="item-list">
           {d.decisions.map((x) => <Resolution key={x.decision_id} x={x} votes={d.votes.filter((v) => v.decision_id === x.decision_id)} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />)}
@@ -276,23 +316,24 @@ function ResolutionsSection({ d, me, voter, trustee, nameOf, action }: SectionPr
   );
 }
 
-function RaiseResolution({ action }: { action: Action }) {
+function RaiseResolution({ action, onDone }: { action: Action; onDone: () => void }) {
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
   const [category, setCategory] = useState('organisational');
   const [major, setMajor] = useState(false);
   return (
-    <details>
-      <summary>Raise a resolution</summary>
+    <>
+      <h2>Raise a resolution</h2>
+      <p className="muted">It opens for voting at once, under the quorum and approval rules of the current policy.</p>
       <form className="form" onSubmit={(e) => { e.preventDefault(); void action.run(() => rpc('council_create_decision',
-        { p_title: title, p_summary: summary, p_category: category, p_is_major: major }), 'Resolution opened for voting.'); }}>
+        { p_title: title, p_summary: summary, p_category: category, p_is_major: major }), 'Resolution opened for voting.').then((ok) => { if (ok) onDone(); }); }}>
         <Field label="Title"><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} minLength={5} maxLength={180} required /></Field>
         <Field label="Summary" hint="20+ characters."><textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} minLength={20} maxLength={3000} required /></Field>
         <Field label="Category"><select value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map((c) => <option key={c} value={c}>{humanize(c)}</option>)}</select></Field>
         <label className="check-row"><input type="checkbox" checked={major} onChange={(e) => setMajor(e.target.checked)} /><span>Major decision</span></label>
         <button type="submit" className="btn btn-primary" disabled={action.busy}>Open for voting</button>
       </form>
-    </details>
+    </>
   );
 }
 

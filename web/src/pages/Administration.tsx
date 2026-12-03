@@ -44,9 +44,23 @@ export function AdministrationPage() {
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Administration" title="Organisation set-up"
-        lead="Divisions, departments and onboarding templates. Records are archived, never deleted, and every change needs a reason." />
+      <PageHeader eyebrow="The organisation" title="Administration"
+        lead="Divisions, departments, onboarding templates and role templates. Records are archived, never deleted, and every change needs a reason." />
       <Notice notice={action.notice} />
+      <section className="stats" aria-label="Summary">
+        <Tile label="Divisions" n={d.divisions.filter((x) => x.status === 'active').length} archived={d.divisions.filter((x) => x.status !== 'active').length} />
+        <Tile label="Departments" n={d.departments.filter((x) => x.status === 'active').length} archived={d.departments.filter((x) => x.status !== 'active').length} />
+        <div className="stat">
+          <span className="stat-label">Onboarding templates</span>
+          <span className="stat-n">{d.templates.filter((x) => x.status === 'published').length}</span>
+          <span className="stat-hint">{d.templates.some((x) => x.status === 'draft') ? `published · ${d.templates.filter((x) => x.status === 'draft').length} draft` : 'published'}</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Induction steps</span>
+          <span className="stat-n">{d.items.length}</span>
+          <span className="stat-hint">{d.items.filter((i) => i.required).length} required</span>
+        </div>
+      </section>
 
       <section className="card" aria-labelledby="divisions-heading">
         <h2 id="divisions-heading">Divisions ({d.divisions.length})</h2>
@@ -91,6 +105,16 @@ export function AdministrationPage() {
       </section>
 
       <RoleTemplates />
+    </div>
+  );
+}
+
+function Tile({ label, n, archived }: { label: string; n: number; archived: number }) {
+  return (
+    <div className="stat">
+      <span className="stat-label">{label}</span>
+      <span className="stat-n">{n}</span>
+      <span className="stat-hint">{archived ? `active · ${archived} archived` : 'active'}</span>
     </div>
   );
 }

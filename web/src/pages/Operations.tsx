@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useProfile, useSession } from '../lib/session';
 import { rpc, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
-import { DataTable, Field, PageHeader } from '../components/Ui';
+import { DataTable, PageHeader } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
 import { ActivityFlags } from '../components/ActivityFlags';
 
@@ -39,24 +39,39 @@ export function OperationsPage() {
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Integrated Operations" title="Operations centre"
-        lead="A read-only view of work across every department: what is open, waiting for review, overdue and delivered. The work snapshot shows no member names or task details; the follow-up lists below name volunteers so someone can reach them." />
-      <div className="card">
-        <Field label="Period for completed work">
-          <select value={windowDays} onChange={(e) => setWindowDays(Number(e.target.value))}>
-            {WINDOWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </Field>
-      </div>
+      <PageHeader eyebrow="The organisation" title="Operations"
+        lead="Work across every department: what is open, waiting for review, overdue and delivered. The snapshot names no members; the follow-up lists below do, so someone can reach them."
+        action={(
+          <label className="period-pick">
+            <span>Delivered in</span>
+            <select value={windowDays} onChange={(e) => setWindowDays(Number(e.target.value))}>
+              {WINDOWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
+        )} />
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : loading && !data ? <SkeletonList label="Loading the operations snapshot" /> : data && s && (
         <>
-          <section aria-label="Summary" className="grid grid-3">
-            <div className="card stat"><div className="value">{s.activeItems}</div><div className="label">Open work items · {s.highPriority} high priority</div></div>
-            <div className="card stat"><div className="value">{s.awaitingReview}</div><div className="label">Waiting for review</div></div>
-            <div className="card stat"><div className="value">{s.overdue}</div><div className="label">Past their deadline</div></div>
-            <div className="card stat"><div className="value">{s.completedInWindow}</div><div className="label">Delivered in the period · {s.onTimeCompleted} on time</div></div>
-            <div className="card stat"><div className="value">{s.deliveryRate}%</div><div className="label">Delivery rate (delivered ÷ tracked)</div></div>
-            <div className="card stat"><div className="value">{s.departmentsWithWork}</div><div className="label">Departments with work{s.unassignedDepartment ? ` · ${s.unassignedDepartment} item(s) in archived departments` : ''}</div></div>
+          <section className="stats" aria-label="Summary">
+            <div className="stat">
+              <span className="stat-label">Open work</span>
+              <span className="stat-n">{s.activeItems}</span>
+              <span className="stat-hint">{s.highPriority} high priority · {s.departmentsWithWork} departments</span>
+            </div>
+            <div className="stat">
+              <span className="stat-label">Waiting for review</span>
+              <span className="stat-n">{s.awaitingReview}</span>
+              <span className="stat-hint">Submitted, not yet reviewed</span>
+            </div>
+            <div className={`stat${s.overdue ? ' is-alert' : ''}`}>
+              <span className="stat-label">Overdue</span>
+              <span className="stat-n">{s.overdue}</span>
+              <span className="stat-hint">{s.overdue ? 'Past their deadline' : 'Nothing past its deadline'}</span>
+            </div>
+            <div className="stat">
+              <span className="stat-label">Delivered</span>
+              <span className="stat-n">{s.completedInWindow}</span>
+              <span className="stat-hint">{s.onTimeCompleted} on time · {s.deliveryRate}% of tracked</span>
+            </div>
           </section>
 
           <section className="card" aria-labelledby="signals-heading">
@@ -72,13 +87,19 @@ export function OperationsPage() {
           </section>
 
           <section className="card" aria-labelledby="departments-heading">
-            <h2 id="departments-heading">By department</h2>
+            <div className="card-header">
+              <h2 id="departments-heading">By department</h2>
+              <span className="subtle">{WINDOWS.find(([v]) => v === windowDays)?.[1]}</span>
+            </div>
             <DataTable caption="Work by department" headers={['Department', 'Division', 'Open', 'Review', 'Changes', 'Overdue', 'High', 'Delivered', 'On time', 'Rate']}
               empty="No active departments."
-              rows={data.departments.map((d) => [d.name, d.divisionName, d.activeItems, d.awaitingReview, d.changesRequested, d.overdue, d.highPriority,
-                d.completedInWindow, d.onTimeCompleted, `${d.deliveryRate}%`])} />
+              rows={data.departments.map((d) => [d.name, d.divisionName, <span className="num">{d.activeItems}</span>, <span className="num">{d.awaitingReview}</span>,
+                <span className="num">{d.changesRequested}</span>, <span className={`num${d.overdue ? ' flag-overdue' : ''}`}>{d.overdue}</span>,
+                <span className="num">{d.highPriority}</span>, <span className="num">{d.completedInWindow}</span>, <span className="num">{d.onTimeCompleted}</span>,
+                <span className="num">{d.deliveryRate}%</span>])} />
+            {s.unassignedDepartment > 0 && <p className="subtle">{s.unassignedDepartment} item(s) sit in archived departments and are counted in the totals only.</p>}
           </section>
-          <p className="muted">{data.dataNote} Generated {formatDateTime(data.serverTime)}.</p>
+          <p className="subtle">{data.dataNote} Generated {formatDateTime(data.serverTime)}.</p>
         </>
       )}
       {can('operations.read.all') && <ActivityFlags />}

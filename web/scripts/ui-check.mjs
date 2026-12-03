@@ -840,9 +840,29 @@ const scenarios = [
     if (rem?.body.p_member_id !== 'PK-MBR-SYNTH08') problems.push(`removing sent ${JSON.stringify(rem?.body)}`);
   } },
 
-  { name: 'council', path: '/council', session: true },
-  { name: 'administration', path: '/administration', session: true },
-  { name: 'operations', path: '/operations', session: true },
+  // Council: the summary tiles, and Raise a resolution and New request open in a drawer.
+  { name: 'council', path: '/council', session: true, wait: 1200, act: async (page, problems) => {
+    const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
+    if (!/Open resolutionss*1/.test(stats) || !/Appointments pendings*1/.test(stats) || !/Governance policys*None/.test(stats)) problems.push(`summary wrong: ${stats}`);
+    await page.getByRole('button', { name: 'Raise a resolution' }).click();
+    if (!(await page.getByRole('dialog').getByLabel('Title').count())) problems.push('Raise a resolution did not open the form');
+    await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
+    await page.getByRole('button', { name: 'New request' }).click();
+    if (!(await page.getByRole('dialog').getByLabel('Member').count())) problems.push('New request did not open the form');
+    await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
+  } },
+  { name: 'administration', path: '/administration', session: true, wait: 1200, act: async (page, problems) => {
+    const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
+    if (!stats.includes('Departments') || !stats.includes('Onboarding templates')) problems.push(`summary wrong: ${stats}`);
+  } },
+  // Operations: the period picker in the header asks for the new window.
+  { name: 'operations', path: '/operations', session: true, wait: 1200, act: async (page, problems) => {
+    const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
+    if (!stats.includes('Open work') || !stats.includes('Delivered')) problems.push(`summary wrong: ${stats}`);
+    await page.getByLabel('Delivered in').selectOption('90'); await page.waitForTimeout(400);
+    const call = (page.rpcCalls ?? []).filter((c) => c.name === 'integrated_operations_snapshot').pop();
+    if (call?.body.p_window_days !== 90) problems.push(`the period sent ${JSON.stringify(call?.body)}`);
+  } },
   // Campaigns: stat tiles, an overdue milestone, the reference opens the history, New campaign opens a drawer.
   { name: 'campaigns', path: '/campaigns', session: true, wait: 1200, act: async (page, problems) => {
     const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
