@@ -91,11 +91,10 @@ function DriveList() {
   return (
     <div className="page">
       <PageHeader eyebrow="Drives" title="Drives and events"
+        action={planIn.length > 0 && !planning ? <button type="button" className="btn btn-primary" onClick={() => setPlanning(true)}>Plan a drive</button> : undefined}
         lead="Say you’re going, confirm in the last two days, and mark your arrival with the POC. Your hours are added from the attendance register." />
       <Notice notice={action.notice} />
-      {planIn.length > 0 && (planning
-        ? <PlanDriveForm depts={planIn} action={action} onDone={() => setPlanning(false)} />
-        : <div className="actions"><button type="button" className="btn btn-primary" onClick={() => setPlanning(true)}>Plan a drive</button></div>)}
+      {planIn.length > 0 && planning && <PlanDriveForm depts={planIn} action={action} onDone={() => setPlanning(false)} />}
       {loading && !data ? <SkeletonList label="Loading drives" /> : (
         <>
           <section aria-labelledby="upcoming-heading">

@@ -11,8 +11,8 @@ export function ProfilePage() {
   return (
     <div className="page">
       <header className="page-header">
-        <p className="eyebrow">My profile</p>
         <h1>{m.displayName}</h1>
+        <p className="page-context">My profile</p>
         <p className="lead">This is how Project Kitab currently records your membership. Only HR can change these details.</p>
       </header>
 

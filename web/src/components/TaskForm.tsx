@@ -9,8 +9,9 @@ export type RosterRow = { member_id: string; display_name: string; member_type: 
  * Assign a task in the department's workflow: the usual title, description, due date and
  * priority, plus the fields that workflow asks for (topic and age group, format, platform...).
  */
-export function AssignTaskForm({ dept, roster, template, action }: {
-  dept: string; roster: RosterRow[]; template: WorkflowTemplate | undefined; action: ReturnType<typeof useAction>;
+/** quiet: draw Assign as a secondary button when the page's one gold action is elsewhere. */
+export function AssignTaskForm({ dept, roster, template, action, quiet = false }: {
+  dept: string; roster: RosterRow[]; template: WorkflowTemplate | undefined; action: ReturnType<typeof useAction>; quiet?: boolean;
 }) {
   const [assignee, setAssignee] = useState('');
   const [title, setTitle] = useState('');
@@ -72,7 +73,7 @@ export function AssignTaskForm({ dept, roster, template, action }: {
               </select>
             </Field>
           </div>
-          <button type="submit" className="btn btn-primary" disabled={action.busy}>Assign</button>
+          <button type="submit" className={`btn ${quiet ? 'btn-secondary' : 'btn-primary'}`} disabled={action.busy}>Assign</button>
         </form>
       )}
     </section>

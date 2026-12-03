@@ -248,8 +248,8 @@ function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, lineOf, autoFo
                 aria-posinset={i + 1} aria-setsize={tasks.length}
                 className={`wcard${i === current ? ' is-centered' : ''}`} style={{ '--c': colourOf(a) } as CSSProperties}
                 onClick={() => (i === current ? onOpen(a.assignment_id) : turnTo(i))}>
-                <span className="wcard-dept">{nameOf(a)}</span>
                 <span className="wcard-title">{a.title}</span>
+                <span className="wcard-dept">{nameOf(a)}</span>
                 <span className="wcard-meta">
                   <span>{lineOf(a)}</span>
                   <span>{dueText(a)}</span>

@@ -90,7 +90,7 @@ const TABLES = {
     { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: '2026-12-15', assigned_at: ISO(48), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'content_piece', stage_id: 'draft', details: { format: 'Website blog', publish_date: '2026-12-20' } },
     { assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', title: 'Library stock-take', description: 'Count the books on the donated shelf.', priority: 'normal', status: 'submitted', due_date: null, assigned_at: ISO(30), cancel_reason: null, updated_at: ISO(5), workflow_template_id: 'content_piece', stage_id: 'self_edit', details: { format: 'Caption' } },
     { assignment_id: 'WA-3', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Write three captions for the book drive', description: 'Short captions for the book drive posts.', priority: 'normal', status: 'assigned', due_date: '2026-12-20', assigned_at: ISO(20), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'general', stage_id: 'plan', details: {} },
-    { assignment_id: 'WA-4', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Proofread the volunteer handbook', description: 'Check spelling and tone in chapters 1 to 3.', priority: 'normal', status: 'in_progress', due_date: '2026-12-10', assigned_at: ISO(40), cancel_reason: null, updated_at: ISO(10), workflow_template_id: 'content_piece', stage_id: 'research', details: { format: 'LinkedIn article' } },
+    { assignment_id: 'WA-4', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Proofread the volunteer handbook', description: 'Check spelling and tone in chapters 1 to 3.', priority: 'normal', status: 'in_progress', due_date: '2026-11-28', assigned_at: ISO(40), cancel_reason: null, updated_at: ISO(10), workflow_template_id: 'content_piece', stage_id: 'research', details: { format: 'LinkedIn article' } },
     { assignment_id: 'WA-5', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Thank-you note to partner school', description: 'A short thank-you note.', priority: 'normal', status: 'approved', due_date: null, assigned_at: ISO(200), cancel_reason: null, updated_at: ISO(100), workflow_template_id: 'general', stage_id: 'check', details: {} }],
   workflow_templates: [
     { template_id: 'general', name: 'General', description: 'Plan it, do it, check it, then send it for review.', submit_note: '', fields: [], sort_order: 0 },
@@ -181,6 +181,21 @@ const TABLES = {
     status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'Separate assigning from reviewing.', review_note: null, created_at: ISO(3) }]
 };
 const RPCS = {
+  workflow_proposals: { canApproveHr: true, canApproveIo: false, proposeFor: [{ id: 'content_writing', name: 'Content Writing' }],
+    proposals: [
+      { proposal_id: 'WFP-1', department_id: 'pr', departmentName: 'PR and Outreach', name: 'School outreach', description: 'Contacting a school from the first call to a confirmed visit.', submit_note: 'Attach the principal’s written yes.',
+        stages: [{ label: 'Research', hint: 'Find the right contact' }, { label: 'First call', hint: '' }, { label: 'Visit booked', hint: '' }],
+        fields: [{ name: 'f1', label: 'School', type: 'text', required: true }, { name: 'f2', label: 'Age group', type: 'select', required: false, options: ['6 to 8', '9 to 12'] }],
+        use_when_approved: true, status: 'pending', proposerName: 'Synthetic Outreach Lead', proposed_at: ISO(20), mine: false, canEdit: false,
+        hr_approved_by: null, hrApproverName: null, hr_approved_at: null, hr_note: null, io_approved_by: 'PK-MBR-SYNTH05', ioApproverName: 'Synthetic IO', io_approved_at: ISO(4), io_note: null,
+        return_reason: null, returned_by_side: null, template_id: null, decided_at: null,
+        events: [{ kind: 'proposed', at: ISO(20), note: null, by: 'Synthetic Outreach Lead' }, { kind: 'io_approved', at: ISO(4), note: null, by: 'Synthetic IO' }] },
+      { proposal_id: 'WFP-2', department_id: 'content_writing', departmentName: 'Content Writing', name: 'Newsletter issue', description: 'One monthly newsletter from outline to final proof.', submit_note: '',
+        stages: [{ label: 'Outline', hint: '' }, { label: 'Draft', hint: '' }],
+        fields: [], use_when_approved: false, status: 'returned', proposerName: 'Synthetic Council Member', proposed_at: ISO(48), mine: true, canEdit: true,
+        hr_approved_by: null, hrApproverName: null, hr_approved_at: null, hr_note: null, io_approved_by: null, ioApproverName: null, io_approved_at: null, io_note: null,
+        return_reason: 'Add a proofreading stage before it goes out.', returned_by_side: 'io', template_id: null, decided_at: null,
+        events: [{ kind: 'proposed', at: ISO(48), note: null, by: 'Synthetic Council Member' }, { kind: 'returned', at: ISO(30), note: 'Add a proofreading stage before it goes out.', by: 'Synthetic IO' }] }] },
   my_department_requests: [
     { request_id: 'REQ-1', from_department_id: 'pr', to_department_id: 'content_writing', kind: 'copy', title: 'Press release for the library launch', brief: 'Edit and fact-check the draft in the folder. 400 words, two quotes.', needed_by: ISO(-24 * 6).slice(0, 10), link_url: 'https://example.org/folder', status: 'sent', requested_by_member_id: 'PK-MBR-SYNTH03', requester_name: 'Synthetic Outreach Lead', sent_at: ISO(3), reply_due_at: ISO(-20), replied_at: null, owner_member_id: null, owner_name: null, return_reason: null, delivered_at: null, delivery_note: null, delivery_url: null },
     { request_id: 'REQ-2', from_department_id: 'content_writing', to_department_id: 'pr', kind: 'partner_intro', title: 'Introduction to a school librarian', brief: 'We want to interview a school librarian for the blog series.', needed_by: ISO(-24 * 12).slice(0, 10), link_url: null, status: 'returned', requested_by_member_id: 'PK-MBR-SYNTH01', requester_name: 'Synthetic Council Member', sent_at: ISO(50), reply_due_at: ISO(30), replied_at: ISO(40), owner_member_id: null, owner_name: null, return_reason: 'Say which city and which age group the school should serve.', delivered_at: null, delivery_note: null, delivery_url: null },
@@ -215,7 +230,8 @@ const RPCS = {
   my_volunteering_departments: [{ department_id: 'content_writing', name: 'Content Writing', rule_group: 'content_writing' }, { department_id: 'pr', name: 'PR and Outreach', rule_group: null }],
   department_roster: [
     { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true },
-    { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', member_type: 'appointed_role', tier: null, can_receive_work: true }]
+    { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', member_type: 'appointed_role', tier: null, can_receive_work: true },
+    { member_id: 'PK-MBR-SYNTH05', display_name: 'Volunteer A', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true }]
 };
 
 function fakeJwt() {
@@ -229,12 +245,12 @@ const SESSION = {
 };
 
 // roles: extra role rows for one scenario (e.g. a department head), on top of the Council member's.
-async function mockBackend(page, { member = true, empty = [], roles = [] } = {}) {
+async function mockBackend(page, { member = true, empty = [], roles = [], departments = [] } = {}) {
   await page.route('https://uicheckmock.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
     const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
     if (url.pathname.endsWith('/rpc/claim_invitation')) return json({ ok: true, linked: false });
-    if (url.pathname.endsWith('/rpc/my_profile')) return json(member ? { ...PROFILE, roles: [...PROFILE.roles, ...roles] } : { ok: false, code: 'NOT_PROVISIONED' });
+    if (url.pathname.endsWith('/rpc/my_profile')) return json(member ? { ...PROFILE, roles: [...PROFILE.roles, ...roles], departments: [...PROFILE.departments, ...departments] } : { ok: false, code: 'NOT_PROVISIONED' });
     if (url.pathname.endsWith('/rpc/mark_notification_read')) return json({ ok: true, updated: 1 });
     if (url.pathname.endsWith('/rpc/mark_all_notifications_read')) return json({ ok: true, updated: 2 });
     if (url.pathname.endsWith('/rest/v1/departments')) return json(DEPARTMENTS);
@@ -476,6 +492,39 @@ const scenarios = [
     const resend = (page.rpcCalls ?? []).find((c) => c.name === 'resend_department_request');
     if (resend?.body.p_request_id !== 'REQ-2' || !String(resend?.body.p_brief).includes('Delhi')) problems.push(`resending sent ${JSON.stringify(resend?.body)}`);
   } },
+  // Getting started: the tour follows the pages this person can open, with practice tips.
+  { name: 'guide', path: '/guide', session: true, wait: 1200, departments: ['practice_writing', 'practice_design'], act: async (page, problems) => {
+    const text = (await page.locator('main').textContent().catch(() => '')) ?? '';
+    if (!text.includes('Try it in the practice area')) problems.push('the practice note is missing');
+    if (!text.includes('Executive Council and Managing Trustees') || !text.includes('Tag “a sponsor offered')) problems.push('the board part is missing');
+    if (text.includes('Workflow approvals')) problems.push('approval steps shown to someone who is not HR or IO');
+  } },
+  // Workflow builder: as HR, approve a proposal; as the board, design a new workflow.
+  { name: 'workflows', path: '/workflows', session: true, wait: 1500, roles: [{ roleCode: 'hr_admin', departmentId: null }], act: async (page, problems) => {
+    const pending = (await page.getByRole('region', { name: /Waiting for approval/ }).textContent().catch(() => '')) ?? '';
+    if (!pending.includes('School outreach') || !pending.includes('approved by Synthetic IO') || !pending.includes('Human Resources: waiting')) problems.push('the pending proposal is wrong');
+    const back = (await page.getByRole('region', { name: /Sent back/ }).textContent().catch(() => '')) ?? '';
+    if (!back.includes('Add a proofreading stage')) problems.push('the returned proposal does not say why');
+    await page.getByRole('button', { name: 'Approve' }).click();
+    await page.getByLabel('Policy note (optional)').fill('Outreach policy section 2 updated.');
+    await page.getByRole('button', { name: 'Approve' }).click();
+    await page.getByText('Approved for Human Resources.').first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => problems.push('no confirmation after approving'));
+    const approve = (page.rpcCalls ?? []).find((c) => c.name === 'approve_workflow');
+    if (approve?.body.p_proposal_id !== 'WFP-1' || approve?.body.p_side !== 'hr') problems.push(`approving sent ${JSON.stringify(approve?.body)}`);
+    await page.getByRole('button', { name: 'Design a workflow' }).click();
+    await page.getByLabel(/^Name/).fill('Blog post');
+    await page.getByLabel('What it’s for').fill('Researched articles for the website blog.');
+    await page.getByLabel('Stage 1', { exact: true }).fill('Research');
+    await page.getByLabel('Stage 2', { exact: true }).fill('Draft');
+    await page.getByRole('button', { name: 'Add a detail' }).click();
+    await page.getByLabel('Detail 1', { exact: true }).fill('Audience');
+    await page.getByLabel('Kind').selectOption('select');
+    await page.getByLabel('Choices').fill('Children\nParents');
+    await page.getByRole('button', { name: 'Send for approval' }).click();
+    const propose = (page.rpcCalls ?? []).find((c) => c.name === 'propose_workflow');
+    const b = propose?.body ?? {};
+    if (b.p_department_id !== 'content_writing' || b.p_stages?.[1]?.label !== 'Draft' || b.p_fields?.[0]?.options?.[1] !== 'Parents') problems.push(`proposing sent ${JSON.stringify(b)}`);
+  } },
   // Feature E: the ladder, a board issue to tag, an overdue issue elsewhere, a settled one and the digest.
   { name: 'issues', path: '/issues', session: true, wait: 1500, act: async (page, problems) => {
     const ladder = (await page.getByRole('list', { name: 'Open issues at each level of the ladder' }).textContent()) ?? '';
@@ -677,7 +726,7 @@ for (const vp of viewports) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [] });
+    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [] });
     if (s.session) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
       if (s.init) await page.addInitScript(s.init);

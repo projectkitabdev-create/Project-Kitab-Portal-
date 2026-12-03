@@ -57,7 +57,12 @@ tagging of allowed/unauthorised escalations with unauthorised ones sent back, HR
 the Friday digest on the Issues page and by email) and B (requests between departments, migration 2500: copy,
 design, volunteers or a partner introduction, with a brief, needed-by date and link; the receiving heads accept
 with an owner or send back within 1 working day; the requester fixes and resends; the owner marks it delivered;
-Graphic Design's 5-working-day notice is shown as guidance, not enforced). A gives every department its workspace. C fixes
+Graphic Design's 5-working-day notice is shown as guidance, not enforced). Also built, outside the lettered list: the
+**workflow builder** (migration 2600). Department managers, directors and acting managers (their own department) and the
+board (any department) design a workflow of 2 to 8 stages and up to 8 task details. It takes effect only after both Human
+Resources (so HR can update its policies) and Integrated Operations approve it: two different people, never the proposer.
+Either can send it back; editing clears both approvals. An approved workflow is never edited in place; a change is a new
+proposal. A gives every department its workspace. C fixes
 the volunteer crisis tooling. E is the reason the Integrated Operations plan exists. Each is a
 migration, `api.*` functions, tests, then the frontend, as usual.
 

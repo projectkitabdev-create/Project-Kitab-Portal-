@@ -41,8 +41,10 @@ export function useNavItems(): NavItem[] {
     { to: '/requests', label: 'Requests', hint: 'Ask another department', group: 'mine', show: profile.departments.length > 0 },
     { to: '/drives', label: 'Drives', hint: 'Sign up, attendance and hours', group: 'mine', show: can('volunteer.hours.submit.self') || can('work.assign.all') || profile.capabilities.some((c) => c.code === 'work.assign.department') },
     { to: '/volunteering', label: 'Volunteering', hint: 'Log hours and certificates', group: 'mine', show: can('volunteer.hours.read.self') || reviewer },
+    { to: '/guide', label: 'Getting started', hint: 'A tour of the portal', group: 'mine', show: true },
     { to: '/focus', label: 'Focus', hint: 'A timer with music', group: 'mine', show: true },
     { to: '/profile', label: 'My profile', hint: 'Roles and departments', group: 'mine', show: true },
+    { to: '/workflows', label: 'Workflows', hint: 'Design and approve workflows', group: 'organisation', show: profile.roles.some((r) => ['department_director', 'department_manager', 'acting_manager', 'integrated_operations', 'executive_council', 'managing_trustee', 'hr_admin'].includes(r.roleCode)) },
     { to: '/issues', label: 'Issues', hint: 'The escalation ladder', group: 'organisation', show: profile.roles.some((r) => ['department_director', 'department_manager', 'acting_manager', 'integrated_operations', 'integrated_operations_director', 'executive_council', 'managing_trustee', 'hr_admin'].includes(r.roleCode)) },
     { to: '/management', label: 'Department management', hint: 'Assign and review work', group: 'organisation', show: can('work.read.all') || can('work.assign.all') || managed.length > 0 },
     { to: '/members', label: 'Members', hint: 'Invite and review members', group: 'organisation', show: members },
@@ -226,7 +228,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="main" ref={mainRef} className="main" tabIndex={-1}>
           <div ref={contentRef}>{children}</div>
         </main>
-        <footer className="site-footer">Project Kitab · Har Haath Mein Kitab</footer>
+        <footer className="site-footer"><span>Project Kitab ·</span><span className="tagline" lang="hi-Latn">har haath mein kitab</span></footer>
       </div>
     </div>
   );

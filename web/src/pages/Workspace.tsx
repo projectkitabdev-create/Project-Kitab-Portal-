@@ -89,37 +89,46 @@ function DepartmentBoard({ dept }: { dept: string }) {
     <div className="workspace" style={{ '--c': colour } as CSSProperties}>
       <Notice notice={action.notice} />
       <header className="workspace-hero">
-        <p className="workspace-hero-dept">{departmentName(byId, dept)}</p>
-        <h2>{template?.name ?? 'General'} workflow</h2>
-        {template?.description && <p>{template.description}</p>}
-        <p className="workspace-hero-count">
-          {leads ? '' : 'Your tasks: '}{active} being worked on · {waiting} with a reviewer
+        <div>
+          <h2>{template?.name ?? 'General'} workflow</h2>
+          <p className="workspace-hero-dept">{departmentName(byId, dept)}</p>
+          {template?.description && <p>{template.description}</p>}
+        </div>
+        <p className="workspace-hero-count" aria-label={`${leads ? '' : 'Your tasks: '}${active} being worked on, ${waiting} with a reviewer`}>
+          <span aria-hidden="true"><b>{active}</b>{leads ? 'Being worked on' : 'Yours in progress'}</span>
+          <span aria-hidden="true"><b>{waiting}</b>With a reviewer</span>
         </p>
+        {leads && waiting > 0
+          ? <Link className="btn btn-primary" to="/management">Review {waiting} {waiting === 1 ? 'submission' : 'submissions'}</Link>
+          : canAssign ? <a className="btn btn-secondary" href={`#assign-${dept}`}>Assign a task</a> : null}
       </header>
 
-      <section aria-labelledby="board-heading">
-        <h2 id="board-heading" className="visually-hidden">Board</h2>
-        {!leads && <p className="muted">You see your own tasks. Department leaders see the whole team’s.</p>}
-        <div className="board">
-          {lanes.map((lane) => (
-            <section key={lane.id} className={`lane lane-${lane.id}`} aria-labelledby={`lane-${lane.id}`}>
-              <header className="lane-head">
-                <h3 id={`lane-${lane.id}`}>{lane.label} <span className="lane-count">{lane.tasks.length}</span></h3>
-                {lane.hint && <p>{lane.hint}</p>}
-              </header>
-              {lane.tasks.length === 0 ? <p className="lane-empty">Nothing here</p> : (
-                <ul className="lane-cards">
-                  {lane.tasks.map((t) => <li key={t.assignment_id}><TaskCard t={t} mine={t.member_id === me} who={leads ? nameOf(t.member_id) : ''} workflows={workflows} /></li>)}
-                </ul>
-              )}
-            </section>
-          ))}
-        </div>
-      </section>
+      <div className={`workspace-body${leads && roster.length ? ' has-roster' : ''}`}>
+        <section aria-labelledby="board-heading">
+          <h2 id="board-heading" className="visually-hidden">Board</h2>
+          {!leads && <p className="muted">You see your own tasks. Department leaders see the whole team’s.</p>}
+          <div className="board">
+            {lanes.map((lane) => (
+              <section key={lane.id} className={`lane lane-${lane.id}`} aria-labelledby={`lane-${lane.id}`}>
+                <header className="lane-head">
+                  <h3 id={`lane-${lane.id}`}>{lane.label} <span className="lane-count">{lane.tasks.length}</span></h3>
+                  {lane.hint && <p>{lane.hint}</p>}
+                </header>
+                {lane.tasks.length === 0 ? <p className="lane-empty">Nothing here</p> : (
+                  <ul className="lane-cards">
+                    {lane.tasks.map((t) => <li key={t.assignment_id}><TaskCard t={t} mine={t.member_id === me} who={leads ? nameOf(t.member_id) : ''} workflows={workflows} /></li>)}
+                  </ul>
+                )}
+              </section>
+            ))}
+          </div>
+        </section>
+        {leads && roster.length > 0 && <TeamLoad tasks={tasks} roster={roster} me={me} />}
+      </div>
 
       {canAssign && (
         <>
-          <AssignTaskForm dept={dept} roster={roster.filter((r) => r.can_receive_work && r.member_id !== me)} template={template} action={action} />
+          <AssignTaskForm dept={dept} roster={roster.filter((r) => r.can_receive_work && r.member_id !== me)} template={template} action={action} quiet={leads && waiting > 0} />
           <WorkflowChooser dept={dept} current={templateId} workflows={workflows} action={action} />
         </>
       )}
@@ -144,9 +153,52 @@ function buildLanes(tasks: Task[], templateId: string, wf: Workflows): Lane[] {
   return [...lanes, ...(other.tasks.length ? [other] : []), review, done];
 }
 
+const OPEN = ['assigned', 'in_progress', 'changes_requested', 'submitted'];
+const BAR_DAYS = 14;
+
+/** Whole days from today to the due date (negative when late); null without a due date. */
+function daysLeft(due: string | null): number | null {
+  if (!due) return null;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return Math.round((new Date(`${due}T00:00:00`).getTime() - today.getTime()) / 86400e3);
+}
+
+/** The team's open work per person, drawn as hatch density (denser = more on their plate). */
+function TeamLoad({ tasks, roster, me }: { tasks: Task[]; roster: RosterRow[]; me: string }) {
+  const counts = new Map<string, number>();
+  for (const t of tasks) if (OPEN.includes(t.status)) counts.set(t.member_id, (counts.get(t.member_id) ?? 0) + 1);
+  const people = roster.map((r) => ({ id: r.member_id, name: r.member_id === me ? 'You' : r.display_name, n: counts.get(r.member_id) ?? 0 }))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  const level = (n: number) => (n === 0 ? '' : n === 1 ? ' load-1' : n <= 3 ? ' load-2' : n <= 5 ? ' load-3' : ' load-4');
+  const late = tasks.filter((t) => OPEN.includes(t.status) && t.status !== 'submitted' && (daysLeft(t.due_date) ?? 0) < 0).length;
+  const idle = people.filter((p) => p.n === 0).length;
+  return (
+    <aside className="team-load" aria-labelledby="team-load-heading">
+      <h2 id="team-load-heading">Team load · open tasks</h2>
+      <ul className="team-rows">
+        {people.map((p) => (
+          <li key={p.id} className="team-row">
+            <span>{p.name}</span>
+            <span className={`load${level(p.n)}`} aria-hidden="true" />
+            <span className="num">{p.n}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="team-attention"><span className="cap">Needs attention</span>
+        {late} late · {idle} {idle === 1 ? 'person' : 'people'} with nothing open
+      </p>
+    </aside>
+  );
+}
+
 function TaskCard({ t, mine, who, workflows }: { t: Task; mine: boolean; who: string; workflows: Workflows }) {
   const details = detailPairs(workflows.templateOf(t.workflow_template_id), t.details).slice(0, 2);
   const stage = workflows.stagesOf(t.workflow_template_id).find((s) => s.stage_id === t.stage_id);
+  const working = ['assigned', 'in_progress', 'changes_requested'].includes(t.status);
+  const left = working ? daysLeft(t.due_date) : null;
+  const late = left !== null && left < 0;
+  const leftText = left === null ? '' : left === 0 ? 'today' : late ? `${-left} d late` : `${left} d`;
+  const cls = `bcard${mine ? ' bcard-mine press' : ''}${late ? ' is-late' : ''}`;
   const body = (
     <>
       <span className="bcard-title">{t.title}</span>
@@ -159,13 +211,20 @@ function TaskCard({ t, mine, who, workflows }: { t: Task; mine: boolean; who: st
         {t.priority !== 'normal' && <span className="bcard-flag">{humanize(t.priority)} priority</span>}
         {stage && t.status === 'submitted' && <span>From {stage.label}</span>}
       </span>
+      {left !== null && (
+        <span className="bcard-foot">
+          {/* The bar is the time left, out of two weeks; a late task has none and is cross-hatched. */}
+          <span className="bcard-bar" aria-hidden="true"><i style={{ width: `${late ? 0 : Math.max(4, Math.min(100, (left / BAR_DAYS) * 100))}%` }} /></span>
+          <span className="bcard-left">{leftText}</span>
+        </span>
+      )}
     </>
   );
   return mine ? (
-    <Link className="bcard bcard-mine press" to={`/work?task=${encodeURIComponent(t.assignment_id)}`}>
+    <Link className={cls} to={`/work?task=${encodeURIComponent(t.assignment_id)}`}>
       {body}<span className="visually-hidden"> (open your task)</span>
     </Link>
-  ) : <div className="bcard">{body}</div>;
+  ) : <div className={cls}>{body}</div>;
 }
 
 /** A department leader picks the workflow; new tasks follow it, assigned ones keep theirs. */
@@ -176,7 +235,7 @@ function WorkflowChooser({ dept, current, workflows, action }: { dept: string; c
   return (
     <section className="card" aria-labelledby={`wf-${dept}`}>
       <h2 id={`wf-${dept}`}>Department workflow</h2>
-      <p className="muted">New tasks follow it. Tasks already assigned keep their stages.</p>
+      <p className="muted">New tasks follow it. Tasks already assigned keep their stages. None fits? <Link to="/workflows">Design a new workflow</Link>; HR and Integrated Operations approve it.</p>
       <form className="form" onSubmit={(e) => { e.preventDefault(); void action.run(() => rpc('set_department_workflow', { p_department_id: dept, p_template_id: pick }), `Workflow set to ${chosen?.name ?? pick}.`); }}>
         <Field label="Workflow">
           <select value={pick} onChange={(e) => setPick(e.target.value)}>
@@ -194,7 +253,7 @@ function WorkflowChooser({ dept, current, workflows, action }: { dept: string; c
             {chosen.fields.length > 0 && <p className="muted">Each task asks for: {chosen.fields.map((f) => f.label.toLowerCase()).join(', ')}.</p>}
           </div>
         )}
-        <button type="submit" className="btn btn-primary" disabled={action.busy || pick === current}>Use this workflow</button>
+        <button type="submit" className="btn btn-secondary" disabled={action.busy || pick === current}>Use this workflow</button>
       </form>
     </section>
   );

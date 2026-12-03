@@ -1,0 +1,576 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T00:00:00Z",
+  "title": "Design System: Project Kitab · Member Portal",
+  "extensions": {
+    "colorMeta": {
+      "gold": {
+        "role": "primary",
+        "displayName": "Kitab Filtration Gold",
+        "canonical": "#f5b800",
+        "tonalRamp": [
+          "#3a2c00",
+          "#5c4600",
+          "#8a6900",
+          "#b88a00",
+          "#f5b800",
+          "#ffcd3a",
+          "#ffe08a",
+          "#fff3cc"
+        ]
+      },
+      "gold-hi": {
+        "role": "primary",
+        "displayName": "Struck Gold",
+        "canonical": "#ffcd3a"
+      },
+      "gold-ink": {
+        "role": "primary",
+        "displayName": "Darkroom Ink",
+        "canonical": "#06101f"
+      },
+      "gold-edge": {
+        "role": "primary",
+        "displayName": "Gold Edge",
+        "canonical": "#b88a00"
+      },
+      "z0": {
+        "role": "neutral",
+        "displayName": "Zone 0: Blackout",
+        "canonical": "#040b16",
+        "tonalRamp": [
+          "#040b16",
+          "#0a1830",
+          "#122746",
+          "#1e3b68",
+          "#2a4a78",
+          "#5f7aa0",
+          "#a9b9cf",
+          "#e9edf3"
+        ]
+      },
+      "z1": {
+        "role": "neutral",
+        "displayName": "Zone 1: Canvas Navy",
+        "canonical": "#06101f",
+        "tonalRamp": [
+          "#040b16",
+          "#0a1830",
+          "#122746",
+          "#1e3b68",
+          "#2a4a78",
+          "#5f7aa0",
+          "#a9b9cf",
+          "#e9edf3"
+        ]
+      },
+      "z2": {
+        "role": "neutral",
+        "displayName": "Zone 2: Sunken Navy",
+        "canonical": "#0a1830",
+        "tonalRamp": [
+          "#040b16",
+          "#0a1830",
+          "#122746",
+          "#1e3b68",
+          "#2a4a78",
+          "#5f7aa0",
+          "#a9b9cf",
+          "#e9edf3"
+        ]
+      },
+      "z3": {
+        "role": "neutral",
+        "displayName": "Zone 3: Surface Navy",
+        "canonical": "#0d1d36",
+        "tonalRamp": [
+          "#040b16",
+          "#0a1830",
+          "#122746",
+          "#1e3b68",
+          "#2a4a78",
+          "#5f7aa0",
+          "#a9b9cf",
+          "#e9edf3"
+        ]
+      },
+      "z4": {
+        "role": "neutral",
+        "displayName": "Zone 4: Raised Navy",
+        "canonical": "#122746",
+        "tonalRamp": [
+          "#040b16",
+          "#0a1830",
+          "#122746",
+          "#1e3b68",
+          "#2a4a78",
+          "#5f7aa0",
+          "#a9b9cf",
+          "#e9edf3"
+        ]
+      },
+      "z5": {
+        "role": "neutral",
+        "displayName": "Zone 5: Hover Navy",
+        "canonical": "#16305a",
+        "tonalRamp": [
+          "#040b16",
+          "#0a1830",
+          "#122746",
+          "#1e3b68",
+          "#2a4a78",
+          "#5f7aa0",
+          "#a9b9cf",
+          "#e9edf3"
+        ]
+      },
+      "z6": {
+        "role": "neutral",
+        "displayName": "Zone 6: Strong Line Navy",
+        "canonical": "#1e3b68",
+        "tonalRamp": [
+          "#040b16",
+          "#0a1830",
+          "#122746",
+          "#1e3b68",
+          "#2a4a78",
+          "#5f7aa0",
+          "#a9b9cf",
+          "#e9edf3"
+        ]
+      },
+      "z7": {
+        "role": "neutral",
+        "displayName": "Zone 7: Mid Zone",
+        "canonical": "#2a4a78",
+        "tonalRamp": [
+          "#040b16",
+          "#0a1830",
+          "#122746",
+          "#1e3b68",
+          "#2a4a78",
+          "#5f7aa0",
+          "#a9b9cf",
+          "#e9edf3"
+        ]
+      },
+      "z8": {
+        "role": "neutral",
+        "displayName": "Zone 8: Hatch Slate",
+        "canonical": "#5f7aa0",
+        "tonalRamp": [
+          "#040b16",
+          "#0a1830",
+          "#122746",
+          "#1e3b68",
+          "#2a4a78",
+          "#5f7aa0",
+          "#a9b9cf",
+          "#e9edf3"
+        ]
+      },
+      "z9": {
+        "role": "neutral",
+        "displayName": "Zone 9: Muted Mist",
+        "canonical": "#a9b9cf",
+        "tonalRamp": [
+          "#040b16",
+          "#0a1830",
+          "#122746",
+          "#1e3b68",
+          "#2a4a78",
+          "#5f7aa0",
+          "#a9b9cf",
+          "#e9edf3"
+        ]
+      },
+      "z10": {
+        "role": "neutral",
+        "displayName": "Zone 10: Paper Mist",
+        "canonical": "#e9edf3",
+        "tonalRamp": [
+          "#040b16",
+          "#0a1830",
+          "#122746",
+          "#1e3b68",
+          "#2a4a78",
+          "#5f7aa0",
+          "#a9b9cf",
+          "#e9edf3"
+        ]
+      },
+      "ink-subtle": {
+        "role": "neutral",
+        "displayName": "Ink Subtle"
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Film Sheet"
+      },
+      "sheet-2": {
+        "role": "neutral",
+        "displayName": "Dense Film"
+      },
+      "sheet-3": {
+        "role": "neutral",
+        "displayName": "Densest Film"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Light Rule"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Light Rule"
+      },
+      "hatch-ink": {
+        "role": "neutral",
+        "displayName": "Hatch Ink"
+      },
+      "link": {
+        "role": "neutral",
+        "displayName": "Link Blue"
+      },
+      "success": {
+        "role": "status",
+        "displayName": "Signal Green"
+      },
+      "success-surface": {
+        "role": "status",
+        "displayName": "Green Well"
+      },
+      "warning": {
+        "role": "status",
+        "displayName": "Signal Amber"
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Signal Coral"
+      },
+      "danger-surface": {
+        "role": "status",
+        "displayName": "Coral Well"
+      },
+      "danger-line": {
+        "role": "status",
+        "displayName": "Coral Rule"
+      },
+      "dept-1": {
+        "role": "department-swatch",
+        "displayName": "Department Lavender"
+      },
+      "dept-2": {
+        "role": "department-swatch",
+        "displayName": "Department Coral"
+      },
+      "dept-3": {
+        "role": "department-swatch",
+        "displayName": "Department Leaf"
+      },
+      "dept-4": {
+        "role": "department-swatch",
+        "displayName": "Department Sky"
+      },
+      "dept-5": {
+        "role": "department-swatch",
+        "displayName": "Department Rose"
+      },
+      "dept-6": {
+        "role": "department-swatch",
+        "displayName": "Department Lime"
+      },
+      "dept-7": {
+        "role": "department-swatch",
+        "displayName": "Department Apricot"
+      },
+      "dept-8": {
+        "role": "department-swatch",
+        "displayName": "Department Orchid"
+      },
+      "dept-ink": {
+        "role": "department-swatch",
+        "displayName": "Swatch Ink"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The Home greeting only."
+      },
+      "headline": {
+        "displayName": "Page Title",
+        "purpose": "Every page title (h1), tall condensed caps."
+      },
+      "title": {
+        "displayName": "Sheet Title",
+        "purpose": "Card and sheet headings (h2) on a one-pixel rule."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "h3/h4 and inbox item titles, sentence case."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All reading text; leads at 18px."
+      },
+      "label": {
+        "displayName": "Legend",
+        "purpose": "Tracked caps for page-context legends, nav groups, lane heads, tile labels."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Tabular mono for every small quantity."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-1",
+        "value": "0 1px 0 rgba(233,237,243,0.05) inset, 0 2px 10px rgba(2,6,14,0.35)",
+        "purpose": "Sheet at rest: cards, drive and issue cards."
+      },
+      {
+        "name": "shadow-2",
+        "value": "0 1px 0 rgba(233,237,243,0.05) inset, 0 10px 30px rgba(2,6,14,0.45)",
+        "purpose": "Raised sheets such as the task hero."
+      },
+      {
+        "name": "shadow-3",
+        "value": "0 1px 0 rgba(233,237,243,0.05) inset, 0 24px 64px rgba(2,6,14,0.6)",
+        "purpose": "Floating: sign-in panel, drawer, toasts."
+      },
+      {
+        "name": "stack-edge-tile",
+        "value": "-10px 0 20px -8px rgba(2,6,14,0.55)",
+        "purpose": "Home desk tile casting onto the sheet beneath."
+      },
+      {
+        "name": "stack-edge-lane",
+        "value": "10px 0 20px -8px rgba(2,6,14,0.6)",
+        "purpose": "Board lane sheet casting onto the next lane."
+      },
+      {
+        "name": "gold-lift",
+        "value": "0 4px 14px rgba(2,6,14,0.45)",
+        "purpose": "Primary button only; 0 6px 18px on hover; none on press."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 2px var(--canvas), 0 0 0 4px var(--z10)",
+        "purpose": "Keyboard focus everywhere; paper white, never gold."
+      }
+    ],
+    "motion": [
+      {
+        "name": "t-tap",
+        "value": "90ms",
+        "purpose": "Press feedback and nav hover."
+      },
+      {
+        "name": "t-quick",
+        "value": "160ms",
+        "purpose": "Small colour and border changes."
+      },
+      {
+        "name": "t-base",
+        "value": "240ms",
+        "purpose": "Sheet entrances and spring returns."
+      },
+      {
+        "name": "t-max",
+        "value": "300ms",
+        "purpose": "Ceiling; drawer slide."
+      },
+      {
+        "name": "stagger",
+        "value": "20ms",
+        "purpose": "Delay between sheets rising in a group."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Default easing."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Symmetric sweeps."
+      },
+      {
+        "name": "ease-spring",
+        "value": "var(--ease-spring) (linear() spring, ~16% overshoot)",
+        "purpose": "Press release and transform returns only."
+      },
+      {
+        "name": "rise",
+        "value": "from opacity 0, translateY(8px) over t-base ease-out",
+        "purpose": "Sheets sliding onto the light table; removed under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "600px"
+      },
+      {
+        "name": "grid",
+        "value": "700px"
+      },
+      {
+        "name": "rail",
+        "value": "900px"
+      },
+      {
+        "name": "desk-overlap",
+        "value": "1100px"
+      },
+      {
+        "name": "roster",
+        "value": "1280px"
+      }
+    ],
+    "layout": {
+      "sidebarWidth": "236px",
+      "contentMax": "1240px",
+      "measure": "68ch",
+      "target": "44px",
+      "targetPrimary": "48px"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one gold action per page, at the right of the page title.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Review 1 submission</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 24px;border-radius:var(--radius-md,3px);font:700 1rem/1 var(--font-sans,'Atkinson Hyperlegible Next Variable',system-ui,sans-serif);border:1px solid transparent;cursor:pointer;transition:transform 240ms cubic-bezier(0.22,1,0.36,1),background-color 160ms,box-shadow 160ms,border-color 160ms}.ds-btn-primary{min-height:48px;background:var(--gold,#f5b800);color:var(--gold-ink,#06101f);box-shadow:0 4px 14px rgba(2,6,14,0.45)}.ds-btn-primary:hover{background:var(--gold-hi,#ffcd3a);box-shadow:0 6px 18px rgba(2,6,14,0.55)}.ds-btn-primary:active{transform:scale(0.97);box-shadow:none}.ds-btn:focus-visible{outline:none;box-shadow:0 0 0 2px #06101f,0 0 0 4px #e9edf3}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Film-sheet button for every action that is not the page's one primary.",
+      "html": "<button class=\"ds-btn2\">Use this workflow</button>",
+      "css": ".ds-btn2{display:inline-flex;align-items:center;min-height:44px;padding:0 24px;border-radius:var(--radius-md,3px);background:var(--sheet,rgba(30,59,104,0.55));color:var(--ink,#e9edf3);border:1px solid var(--rule-strong,rgba(169,185,207,0.42));font:700 1rem/1 var(--font-sans,system-ui,sans-serif);cursor:pointer;transition:background-color 160ms,border-color 160ms,transform 240ms}.ds-btn2:hover{background:var(--z6,#1e3b68);border-color:var(--z9,#a9b9cf)}.ds-btn2:active{transform:scale(0.97)}.ds-btn2:focus-visible{outline:none;box-shadow:0 0 0 2px #06101f,0 0 0 4px #e9edf3}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Sunken navy well with a bold label above.",
+      "html": "<label class=\"ds-field\"><span>Title</span><input class=\"ds-input\" placeholder=\"Draft the newsletter\"></label>",
+      "css": ".ds-field{display:grid;gap:6px;color:#e9edf3;font:700 0.875rem var(--font-sans,system-ui,sans-serif)}.ds-input{font:400 1rem var(--font-sans,system-ui,sans-serif);color:#e9edf3;background:var(--z2,#0a1830);border:1px solid var(--z6,#1e3b68);border-radius:3px;padding:8px 12px;min-height:44px;box-shadow:inset 0 2px 4px rgba(0,0,0,0.28);transition:border-color 160ms,background-color 160ms}.ds-input:hover{border-color:#5f7aa0}.ds-input:focus-visible{outline:none;background:var(--z3,#0d1d36);box-shadow:inset 0 2px 4px rgba(0,0,0,0.2),0 0 0 2px #06101f,0 0 0 4px #e9edf3}.ds-input::placeholder{color:#8ea2bd}"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Grouped rail links; the current page is a filled z5 segment.",
+      "html": "<nav class=\"ds-nav\"><p class=\"ds-nav-label\">Your space</p><a class=\"ds-nav-link\" href=\"#\">Home</a><a class=\"ds-nav-link\" href=\"#\">Inbox <span class=\"ds-badge\">2</span></a><a class=\"ds-nav-link\" aria-current=\"page\" href=\"#\">Workspace</a></nav>",
+      "css": ".ds-nav{display:grid;gap:1px;width:236px;padding:16px 12px;background:var(--z0,#040b16)}.ds-nav-label{margin:0 12px 4px;font:600 0.75rem var(--font-display,'Oranienbaum',Georgia,serif);letter-spacing:0.14em;text-transform:uppercase;color:#8ea2bd}.ds-nav-link{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border-radius:2px;color:#a9b9cf;text-decoration:none;font:600 1rem var(--font-sans,system-ui,sans-serif);transition:background-color 90ms,color 90ms}.ds-nav-link:hover{background:#0d1d36;color:#e9edf3}.ds-nav-link[aria-current=page]{background:#16305a;color:#fff}.ds-nav-link:focus-visible{outline:none;box-shadow:0 0 0 2px #06101f,0 0 0 4px #e9edf3}.ds-badge{min-width:24px;height:22px;padding:0 6px;border-radius:2px;display:inline-grid;place-items:center;background:#f5b800;color:#06101f;font:700 0.75rem 'Courier Prime',ui-monospace,monospace;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pill-good",
+      "description": "Status as text, tone and a square dot.",
+      "html": "<span class=\"ds-status ds-good\">Approved</span> <span class=\"ds-status ds-warn\">Pending review</span> <span class=\"ds-status ds-bad\">Rejected</span>",
+      "css": ".ds-status{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:2px;font:700 0.75rem var(--font-sans,system-ui,sans-serif);border:1px solid #1e3b68;color:#a9b9cf;background:#0a1830}.ds-status::before{content:'';width:6px;height:6px;background:currentColor}.ds-good{color:#7fd6ae;border-color:rgba(111,208,168,0.5);background:#0e2a2a}.ds-warn{color:#f2cf6a;border-color:rgba(242,207,106,0.5);background:#2d2510}.ds-bad{color:#ffb4a6;border-color:#6e3a44;background:#2c1620}"
+    },
+    {
+      "name": "Department Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Filter chip with a square department swatch; selection is a gold rule.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\"><i style=\"background:#cde86a\"></i>Content Writing</button> <button class=\"ds-chip\" aria-pressed=\"false\"><i style=\"background:#e0a3f2\"></i>PR and Outreach</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:2px;background:#0d1d36;border:1px solid #1e3b68;color:#e9edf3;font:600 0.875rem/1 var(--font-sans,system-ui,sans-serif);cursor:pointer;transition:border-color 160ms,background-color 160ms}.ds-chip i{width:10px;height:10px;display:block}.ds-chip:hover{border-color:#a9b9cf}.ds-chip[aria-pressed=true]{background:#16305a;border-color:#f5b800;color:#fff;box-shadow:inset 0 0 0 1px #f5b800}.ds-chip:focus-visible{outline:none;box-shadow:0 0 0 2px #06101f,0 0 0 4px #e9edf3}"
+    },
+    {
+      "name": "Film Sheet Card",
+      "kind": "card",
+      "refersTo": "sheet-card",
+      "description": "Translucent sheet with a one-pixel rule and a caps title on a rule.",
+      "html": "<section class=\"ds-sheet\"><h2>Assign a task</h2><p>New tasks follow the Content piece workflow.</p></section>",
+      "css": ".ds-sheet{background:rgba(30,59,104,0.55);border:1px solid rgba(169,185,207,0.25);border-radius:4px;padding:24px 32px 32px;color:#e9edf3;box-shadow:0 1px 0 rgba(233,237,243,0.05) inset,0 2px 10px rgba(2,6,14,0.35);font:400 1rem/1.55 var(--font-sans,system-ui,sans-serif)}.ds-sheet h2{margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid rgba(169,185,207,0.25);font:700 1.5rem/1.05 var(--font-display,'Oranienbaum',Georgia,serif);letter-spacing:0.03em;text-transform:uppercase}.ds-sheet p{margin:0;color:#a9b9cf}"
+    },
+    {
+      "name": "Board Lanes",
+      "kind": "custom",
+      "refersTo": "board-card",
+      "description": "Stage lanes as stepped, overlapping film sheets; own task in gold, late task cross-hatched.",
+      "html": "<div class=\"ds-board\"><div class=\"ds-lane\" style=\"--step:0px\"><h3>Research <b>1</b></h3><a class=\"ds-bcard ds-late\" href=\"#\"><strong>Proofread the handbook</strong><span class=\"ds-foot\"><i></i><em>5 d late</em></span></a></div><div class=\"ds-lane\" style=\"--step:8px;z-index:1\"><h3>Draft <b>1</b></h3><a class=\"ds-bcard ds-mine\" href=\"#\"><strong>Draft the December newsletter</strong><span class=\"ds-foot\"><i style=\"--w:70%\"></i><em>12 d</em></span></a></div><div class=\"ds-lane\" style=\"--step:16px;z-index:2\"><h3>Self-edit <b>0</b></h3><p class=\"ds-empty\">Nothing here</p></div></div>",
+      "css": ".ds-board{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));padding:0 12px 40px 0;color:#e9edf3;font:400 0.875rem/1.4 var(--font-sans,system-ui,sans-serif)}.ds-lane{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:8px;min-height:220px;padding:calc(12px + var(--step)) 8px 16px}.ds-lane::before{content:'';position:absolute;z-index:-1;inset:var(--step) -12px calc(-1 * var(--step)) 0;background:rgba(30,59,104,0.66);border:1px solid rgba(169,185,207,0.25);border-radius:2px;box-shadow:10px 0 20px -8px rgba(2,6,14,0.6)}.ds-lane h3{display:flex;justify-content:space-between;margin:0;padding-bottom:8px;border-bottom:1px solid rgba(169,185,207,0.42);font:600 0.875rem var(--font-display,'Oranienbaum',Georgia,serif);letter-spacing:0.14em;text-transform:uppercase;color:#a9b9cf}.ds-lane h3 b{font:600 0.875rem 'Courier Prime',ui-monospace,monospace;color:#e9edf3}.ds-bcard{display:grid;gap:4px;padding:8px 12px 12px;border-radius:2px;background:#0d1d36;border:1px solid #16305a;color:#e9edf3;text-decoration:none;transition:background-color 90ms,transform 90ms}.ds-mine{outline:2px solid #f5b800;outline-offset:-1px}.ds-mine strong{color:#ffcd3a}.ds-mine:hover{background:#122746;transform:translateY(-1px)}.ds-bcard:focus-visible{outline:none;box-shadow:0 0 0 2px #06101f,0 0 0 4px #e9edf3}.ds-late{background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgba(233,237,243,0.16) 6px 7px),repeating-linear-gradient(-45deg,transparent 0 6px,rgba(233,237,243,0.16) 6px 7px)}.ds-foot{display:flex;align-items:center;gap:8px}.ds-foot i{flex:1;height:5px;background:linear-gradient(90deg,#a9b9cf var(--w,0%),#1e3b68 0)}.ds-foot em{font:600 0.75rem 'Courier Prime',ui-monospace,monospace;font-style:normal;color:#a9b9cf}.ds-late em{color:#ffb4a6}.ds-empty{margin:0;padding:12px;border:1px dashed rgba(169,185,207,0.42);color:#8ea2bd;text-align:center}"
+    },
+    {
+      "name": "Team Load Roster",
+      "kind": "custom",
+      "description": "Who carries what: hatch density plus the count.",
+      "html": "<aside class=\"ds-load\"><h2>Team load · open tasks</h2><ul><li><span>Member A</span><i class=\"l2\"></i><b>2</b></li><li><span>Member B</span><i class=\"l1\"></i><b>1</b></li><li><span>Member C</span><i class=\"l4\"></i><b>7</b></li></ul></aside>",
+      "css": ".ds-load{width:240px;padding:16px;background:#040b16;border:1px solid #122746;border-radius:2px;color:#e9edf3;font:400 0.875rem var(--font-sans,system-ui,sans-serif)}.ds-load h2{margin:0 0 8px;font:600 0.875rem var(--font-display,'Oranienbaum',Georgia,serif);letter-spacing:0.14em;text-transform:uppercase;color:#8ea2bd}.ds-load ul{list-style:none;margin:0;padding:0}.ds-load li{display:grid;grid-template-columns:minmax(0,1fr) 72px 28px;gap:8px;align-items:center;min-height:40px;border-bottom:1px solid #122746}.ds-load i{display:block;height:18px;border:1px solid #1e3b68;background-color:#06101f}.ds-load .l1{background-image:repeating-linear-gradient(90deg,#5f7aa0 0 1px,transparent 1px 9px)}.ds-load .l2{background-image:repeating-linear-gradient(90deg,#5f7aa0 0 1px,transparent 1px 5px)}.ds-load .l4{background-image:repeating-linear-gradient(90deg,#e9edf3 0 2px,transparent 2px 3px)}.ds-load b{text-align:right;font:600 0.875rem 'Courier Prime',ui-monospace,monospace;font-variant-numeric:tabular-nums}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Darkroom Exposure Record",
+    "overview": "The portal is a working room read like a darkroom printer's exposure record. Work sits on translucent sheets of film laid over a backlit navy tone ramp; titles are tall condensed caps, legends are tracked caps, and every quantity is set in tabular mono. Load and conflict are drawn rather than only counted: line density shows how much a person carries, and a ninety-degree cross-hatch marks a task that is late or in conflict. Kitab gold is the one \"filtration\" colour. It marks the next action and the current selection, and nothing else.\n\nDensity is that of a workspace, not a dashboard of flat grey cards. Sheets overlap and step down the light table (the Home desk and the Workspace board both do this), so a page reads as a stack of film with depth and order. Motion is short and physical: sheets rise 8px into place with a 20ms stagger, presses give a 0.97 to 0.98 squeeze, and nothing runs longer than 300ms. The interface is dark only; the emblem, wordmark, navy and gold are fixed brand commitments.\n\nThe confirmed anti-references are generic corporate SaaS, anything childish or cartoonish, and screens too dense to scan.",
+    "keyCharacteristics": [
+      "An eleven-step navy zone ramp (z0 to z10) is the only tonal scale; surfaces climb it one zone per tier.",
+      "Translucent sheets with a one-pixel light rule and near-square corners (2 to 4px).",
+      "The organisation's post typography: Oranienbaum serif caps for titles, Courier Prime typewriter caps for legends and numbers, one gold Playfair italic word, and the Homemade Apple tagline; Atkinson Hyperlegible Next for reading.",
+      "One gold action per page, at the right of the page title.",
+      "Hatch density for load, cross-hatch for a clash or a late task.",
+      "Department colours appear only as small square swatches."
+    ],
+    "rules": [
+      {
+        "name": "The One Filter Rule",
+        "body": "Gold marks only the next action and the current selection. If gold appears on something that is neither, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Swatch Rule",
+        "body": "A department colour never fills a large area. It is a small square (8 to 10px) or a thin spine beside the department's own work, never a background, header band or button fill.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Signals Rule",
+        "body": "Colour is never the only signal. Every status pill carries its text and a square dot as well as its tone; a late task is cross-hatched and labelled \"late\"; load is a count beside the hatch.",
+        "section": "colors"
+      },
+      {
+        "name": "The Legend-Below Rule",
+        "body": "The page-context legend sits under the page title, never above it. There is no kicker or eyebrow line over a heading.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every quantity is set with tabular figures, so columns of numbers align and counts do not jitter when they change.",
+        "section": "typography"
+      },
+      {
+        "name": "The Down-The-Ramp Rule",
+        "body": "Shadows are dark navy (rgba(2,6,14,...)) and soft. A raised thing gets a larger, softer shadow, never a harder or offset one.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do take every colour, size, radius and duration from `tokens.css`; components never hard-code a colour.",
+      "Do give each page exactly one gold primary button, placed at the right of the page title.",
+      "Do put the page-context legend under the title, then the lead.",
+      "Do lay work out as translucent sheets with a one-pixel light rule and 2 to 4px corners.",
+      "Do draw load as hatch density with the count beside it, and mark a late or clashing item with the 90° cross-hatch plus a text label.",
+      "Do set every quantity in tabular figures (Courier Prime for small counts, Oranienbaum for large ones).",
+      "Do show status as text plus tone plus a square dot.",
+      "Do keep touch targets at least 44px (48px for the primary action) and stack lanes into one column below 600px.",
+      "Do keep motion under 300ms and remove it under prefers-reduced-motion."
+    ],
+    "donts": [
+      "Don't use a light theme or light page backgrounds; the interface is dark only.",
+      "Don't use gold for anything except the next action and the current selection, and don't use gold as the focus ring.",
+      "Don't fill a large area with a department colour; it stays a small square swatch.",
+      "Don't let colour be the only signal for status, lateness or load.",
+      "Don't place a kicker or eyebrow line above a heading.",
+      "Don't use hard offset shadows, pill-rounded shapes or flat grey cards with coloured pills.",
+      "Don't add a second gold button to a page; secondary actions are film-sheet buttons."
+    ]
+  }
+}

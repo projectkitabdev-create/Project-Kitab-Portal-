@@ -21,7 +21,7 @@ const PAGE_SIZE = 20;
 /** Only link to screens that exist in this build. */
 const VIEW_ROUTES: Record<string, string> = {
   home: '/', profile: '/profile', work: '/work', onboarding: '/onboarding', volunteering: '/volunteering',
-  management: '/management', hr: '/members', administration: '/administration', executive: '/council', operations: '/operations', campaigns: '/campaigns', drives: '/drives', issues: '/issues', requests: '/requests'
+  management: '/management', hr: '/members', administration: '/administration', executive: '/council', operations: '/operations', campaigns: '/campaigns', drives: '/drives', issues: '/issues', requests: '/requests', workflows: '/workflows'
 };
 
 export function InboxPage() {
@@ -81,8 +81,8 @@ export function InboxPage() {
   return (
     <div className="page">
       <header className="page-header">
-        <p className="eyebrow">Inbox</p>
         <h1>Your updates</h1>
+        <p className="page-context">Inbox</p>
         <p className="lead">Assignments, review outcomes, volunteering updates and governance messages addressed to you.</p>
       </header>
 
@@ -108,7 +108,7 @@ export function InboxPage() {
               return (
                 <li key={n.notification_id} className={`inbox-item${n.is_read ? '' : ' is-unread'}`}>
                   <div className="meta">
-                    {!n.is_read && <span className="unread-dot">● Unread</span>}
+                    {!n.is_read && <span className="unread-dot">Unread</span>}
                     <span>{n.module.replace(/_/g, ' ')}</span>
                     <time dateTime={n.created_at}>{formatDateTime(n.created_at)}</time>
                     {n.priority === 'high' && <span>High priority</span>}

@@ -93,11 +93,10 @@ export function IssuesPage() {
   return (
     <div className="page">
       <PageHeader eyebrow="Issues" title="Issues and the escalation ladder"
+        action={rights.raiseIn.length > 0 && !raising ? <button type="button" className="btn btn-primary" onClick={() => setRaising(true)}>Raise an issue</button> : undefined}
         lead="Settle issues at the lowest level that can. Reply within 24 hours; settle, or send up with a recommendation, within 48. Only money, legal and safety issues go straight to the board." />
       <Notice notice={action.notice} />
-      {rights.raiseIn.length > 0 && (raising
-        ? <RaiseForm depts={rights.raiseIn} board={rights.board} action={action} onDone={() => setRaising(false)} />
-        : <div className="actions"><button type="button" className="btn btn-primary" onClick={() => setRaising(true)}>Raise an issue</button></div>)}
+      {rights.raiseIn.length > 0 && raising && <RaiseForm depts={rights.raiseIn} board={rights.board} action={action} onDone={() => setRaising(false)} />}
 
       <ol className="ladder" aria-label="Open issues at each level of the ladder">
         {LEVELS.map((l) => (

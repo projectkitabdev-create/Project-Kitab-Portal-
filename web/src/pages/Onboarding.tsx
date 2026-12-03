@@ -143,8 +143,8 @@ function UnwrittenBook({ canPublish }: { canPublish: boolean }) {
       <div className="book-page">
         <div className="book-cover">
           <img className="book-emblem" src="/brand/emblem.png" alt="" width="88" height="88" />
-          <p className="book-kicker">Project Kitab · Har Haath Mein Kitab</p>
           <h2 id="book-page-heading" className="book-title">Your First Chapter is still being written</h2>
+          <p className="book-kicker tagline" lang="hi-Latn">har haath mein kitab</p>
           {canPublish ? (
             <>
               <p className="book-lead">No induction pages have been published yet. Publish an onboarding template and every member it applies to gets these pages, one per step.</p>
@@ -249,8 +249,8 @@ function Book(props: BookProps) {
           {current.kind === 'cover' && (
             <div className="book-cover">
               <img className="book-emblem" src="/brand/emblem.png" alt="" width="88" height="88" />
-              <p className="book-kicker">Project Kitab · Har Haath Mein Kitab</p>
               <h2 id="book-page-heading" className="book-title">{name}’s First Chapter</h2>
+              <p className="book-kicker tagline" lang="hi-Latn">har haath mein kitab</p>
               <p className="book-lead">Your induction, one page at a time. {required.length} {required.length === 1 ? 'stamp' : 'stamps'} to collect.</p>
               <h3 className="book-toc-title">Contents</h3>
               <ol className="book-toc">
@@ -365,8 +365,8 @@ function EndPage({ required, isDone, completed, run, onOpen }: {
   }
   return (
     <div className="book-end">
-      <p className="book-kicker">The last page</p>
       <h2 id="book-page-heading" className="book-title">{title}</h2>
+      <p className="book-kicker">The last page</p>
       <p className="book-lead">{text}</p>
       {missing.length > 0 && (
         <ul className="end-missing">

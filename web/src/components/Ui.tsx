@@ -2,15 +2,22 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { humanize } from '../lib/data';
 import { celebrate, shake } from '../lib/motion';
 
-/** Page heading block shared by every workspace screen. */
-export function PageHeader({ eyebrow, title, lead }: { eyebrow: string; title: string; lead?: string }) {
-  return (
-    <header className="page-header">
-      <p className="eyebrow">{eyebrow}</p>
+/**
+ * Page heading block shared by every workspace screen: the title in tall caps, then a legend
+ * saying where you are (never above the title), then the lead. An optional action sits at the
+ * right of the title; it is the page's one gold button.
+ */
+export function PageHeader({ eyebrow, title, lead, action }: { eyebrow: string; title: string; lead?: string; action?: ReactNode }) {
+  const text = (
+    <>
       <h1>{title}</h1>
+      <p className="page-context">{eyebrow}</p>
       {lead && <p className="lead">{lead}</p>}
-    </header>
+    </>
   );
+  return action
+    ? <header className="page-header page-header-action"><div>{text}</div>{action}</header>
+    : <header className="page-header">{text}</header>;
 }
 
 const TONES: Record<string, 'good' | 'warn' | 'bad'> = {
