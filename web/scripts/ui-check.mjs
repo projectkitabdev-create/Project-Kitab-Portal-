@@ -124,7 +124,7 @@ const TABLES = {
   onboarding_item_completions: [{ template_id: 'org_core', item_id: 'code_of_conduct', completed_at: ISO(30) }],
   onboarding_runs: [{ member_id: 'PK-MBR-SYNTH01', status: 'in_progress', review_status: 'not_requested', member_completed_at: null, review_note: null, reopen_reason: null },
     { member_id: 'PK-MBR-SYNTH02', status: 'member_completed_pending_review', review_status: 'pending_hr_or_department_review', member_completed_at: ISO(20), review_note: null, reopen_reason: null }],
-  volunteering_ledgers: [{ member_id: 'PK-MBR-SYNTH01', total_approved_hours: 12.5, live_approved_hours: 12.5, legacy_credited_hours: 0, submitted_entries: 3, approved_entries: 2, highest_milestone_level: 1, programme_status: 'active' }],
+  volunteering_ledgers: [{ member_id: 'PK-MBR-SYNTH01', member_name: 'Synthetic Council Member', total_approved_hours: 12.5, live_approved_hours: 12.5, legacy_credited_hours: 0, submitted_entries: 3, approved_entries: 2, highest_milestone_level: 1, programme_status: 'active' }],
   volunteering_entries: [
     { entry_id: 'VH-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', activity_label: 'Reading session', activity_date: '2026-11-20', calculated_hours: 2, max_awarded_hours: 2, approved_hours: 2, status: 'approved', review_route: 'department_manager', late_band: 'on_time', review_due_at: ISO(1), output_description: 'Ran a reading session.', evidence_url: null, requires_output: false, review_note: null },
     { entry_id: 'VH-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', activity_label: 'Book drive', activity_date: '2026-11-28', calculated_hours: 3, max_awarded_hours: 3, approved_hours: 0, status: 'pending_review', review_route: 'integrated_operations', late_band: 'on_time', review_due_at: ISO(-48), output_description: 'Collected 80 donated books.', evidence_url: 'https://example.org/photos', requires_output: true, review_note: null }],
@@ -818,6 +818,11 @@ const scenarios = [
   { name: 'volunteering', path: '/volunteering', session: true, wait: 1200, act: async (page, problems) => {
     const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
     if (!stats.includes('Verified hours') || !stats.includes('Milestone')) problems.push(`summary wrong: ${stats}`);
+    const ledger = page.getByRole('table', { name: 'Volunteer ledgers' });
+    if (await ledger.count()) {
+      const who = ((await ledger.locator('tbody tr').first().locator('td').first().textContent()) ?? '').trim();
+      if (who !== 'Synthetic Council Member') problems.push(`the ledger Member column shows "${who}"`);
+    }
     const log = page.getByRole('button', { name: 'Log volunteering' });
     if (await log.count()) {
       await log.click();

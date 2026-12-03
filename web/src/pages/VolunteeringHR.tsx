@@ -31,7 +31,7 @@ export function VolunteeringHRPanel({ config, entries, reloadPage }: { config: C
   const action = useAction(async () => { await reload(); await reloadPage(); });
   if (loading && !data) return <SkeletonList label="Loading HR volunteering" />;
   if (!data) return null;
-  const name = (id: string) => data.ledgers.find((l) => l.member_id === id)?.member_name ?? id;
+  const name = (id: string) => data.ledgers.find((l) => l.member_id === id)?.member_name || id;
   const nowIso = new Date().toISOString();
   const pendingEntries = entries.filter((e) => e.status === 'pending_review');
   const openCerts = data.certs.filter((c) => ['requested', 'preparing'].includes(c.status));
@@ -62,7 +62,7 @@ export function VolunteeringHRPanel({ config, entries, reloadPage }: { config: C
 
       <h3>Volunteer ledgers</h3>
       <DataTable caption="Volunteer ledgers" headers={['Member', 'Verified hours', 'Milestone', 'Programme']} empty="No volunteers yet."
-        rows={data.ledgers.map((l) => [l.member_name, Number(l.total_approved_hours).toFixed(2), l.highest_milestone_level ? `Level ${l.highest_milestone_level}` : '—', <Status value={l.programme_status} />])} />
+        rows={data.ledgers.map((l) => [l.member_name || l.member_id, Number(l.total_approved_hours).toFixed(2), l.highest_milestone_level ? `Level ${l.highest_milestone_level}` : '—', <Status value={l.programme_status} />])} />
 
       {manage && <RuleGroups depts={data.depts} groups={data.groups} action={action} />}
       {manage && <RemoveVolunteer ledgers={data.ledgers} action={action} />}
