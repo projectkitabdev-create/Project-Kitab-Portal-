@@ -719,7 +719,7 @@ const scenarios = [
     if (!fb || fb.body.p_rating !== 4 || fb.body.p_drive_id !== 'DRV-4') problems.push(`feedback sent ${JSON.stringify(fb?.body)}`);
     // Plan a drive.
     await press(page.getByRole('button', { name: 'Plan a drive' }), 'plan');
-    const form = page.locator('section', { has: page.getByRole('heading', { name: 'Plan a drive' }) });
+    const form = page.getByRole('dialog', { name: 'Plan a drive' });
     await form.getByLabel('Title').fill('Book drive at the market');
     await form.getByLabel('Location', { exact: false }).first().fill('Sunday market, Ghaziabad');
     await form.getByLabel('Date').fill('2027-01-10');
@@ -728,6 +728,10 @@ const scenarios = [
     const made = lastCall('create_drive');
     if (!made || made.body.p_title !== 'Book drive at the market' || made.body.p_capacity !== 10 || made.body.p_kind !== 'drive' || !made.body.p_department_id)
       problems.push(`plan sent ${JSON.stringify(made?.body)}`);
+    await page.waitForTimeout(300);
+    if (await page.getByRole('dialog', { name: 'Plan a drive' }).count()) problems.push('the plan drawer stayed open after planning');
+    const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
+    if (!stats.includes('Coming up') || !stats.includes('Your hours')) problems.push(`summary wrong: ${stats}`);
     await page.screenshot({ path: join(OUT, `drives-actions-${page.viewportSize().width}.png`), fullPage: true });
   } },
   // The POC's desk: the steps, the register, leaving times, photo link.
@@ -810,9 +814,33 @@ const scenarios = [
     const keyed = stamps()[1]?.body;
     if (!keyed || keyed.p_item_id !== 'meet_team') problems.push(`Enter on the seal did not stamp meet_team (${JSON.stringify(keyed)})`);
   } },
-  { name: 'volunteering', path: '/volunteering', session: true },
+  // Volunteering: the summary tiles, and Log volunteering opens in a drawer.
+  { name: 'volunteering', path: '/volunteering', session: true, wait: 1200, act: async (page, problems) => {
+    const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
+    if (!stats.includes('Verified hours') || !stats.includes('Milestone')) problems.push(`summary wrong: ${stats}`);
+    const log = page.getByRole('button', { name: 'Log volunteering' });
+    if (await log.count()) {
+      await log.click();
+      if (!(await page.getByRole('dialog', { name: 'Log volunteering' }).getByRole('heading', { name: 'Log volunteering' }).count())) problems.push('Log volunteering did not open the form');
+      await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
+    }
+  } },
   { name: 'management', path: '/management', session: true },
-  { name: 'members', path: '/members', session: true },
+  // Members: the summary tiles, and Invite a member opens in a drawer.
+  { name: 'members', path: '/members', session: true, wait: 1200, act: async (page, problems) => {
+    const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
+    if (!stats.includes('Active members') || !stats.includes('Open invitations')) problems.push(`summary wrong: ${stats}`);
+    await page.getByRole('button', { name: 'Invite a member' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Invite a member' });
+    if (!(await dlg.getByLabel('Google email').count())) problems.push('Invite a member did not open the form');
+    await dlg.getByRole('button', { name: /Close/ }).click();
+    const edit = page.getByRole('button', { name: /^Edit/ }).first();
+    if (await edit.count()) {
+      await edit.click();
+      if (!(await page.getByRole('dialog').getByLabel('Reason for the change').count())) problems.push('Edit did not open the member drawer');
+      await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
+    }
+  } },
   // The two separate follow-up lists: inactive (6+ weeks, leaders too) and the manual no-show list.
   { name: 'activity-flags', path: '/members', session: true, wait: 1500, act: async (page, problems) => {
     const inactive = await page.getByRole('region', { name: 'Inactive members' }).textContent().catch(() => '');

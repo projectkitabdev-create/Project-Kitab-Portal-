@@ -75,6 +75,9 @@ export function OnboardingPage() {
   const run = data!.run;
   const locked = run?.review_status === 'approved' || run?.status === 'completed';
   const editable = can('onboarding.complete.self') && !locked;
+  const minutesLeft = required.filter(({ t, i }) => !doneAt.has(key(t.template_id, i.item_id))).reduce((sum, { i }) => sum + i.estimated_minutes, 0);
+  const reviewText = !run ? 'Not started' : run.review_status === 'approved' ? 'Approved'
+    : run.review_status === 'pending_hr_or_department_review' ? 'With HR' : run.reopen_reason ? 'Reopened' : run.review_status === 'changes_requested' ? 'Changes asked' : 'In progress';
 
   const colourOf = (t: Template) => (t.scope_type === 'department' ? departmentColour(byId, t.scope_id) : null);
   const scopeText = (t: Template) => t.scope_type === 'department' ? `Department · ${departmentName(byId, t.scope_id)}`
@@ -101,11 +104,24 @@ export function OnboardingPage() {
           colourOf={colourOf} scopeText={scopeText} setItem={setItem} />
       ) : (
         <>
-          <section className="card" aria-labelledby="progress-heading">
-            <h2 id="progress-heading">{completed} of {required.length} required steps done</h2>
-            <progress className="progress" max={Math.max(required.length, 1)} value={completed} aria-labelledby="progress-heading" />
-            <RunStatus run={run} />
+          <section className="stats stats-3" aria-label="Your progress">
+            <div className="stat">
+              <span className="stat-label">Required steps done</span>
+              <span className="stat-n">{completed} of {required.length}</span>
+              <progress className="progress" max={Math.max(required.length, 1)} value={completed} aria-label="Required steps done" />
+            </div>
+            <div className="stat">
+              <span className="stat-label">Time left</span>
+              <span className="stat-n">{minutesLeft ? `${minutesLeft} min` : 'None'}</span>
+              <span className="stat-hint">{minutesLeft ? 'Roughly, for the required steps' : 'Every required step is done'}</span>
+            </div>
+            <div className={`stat${run?.review_status === 'changes_requested' || run?.reopen_reason ? ' is-alert' : ''}`}>
+              <span className="stat-label">Review</span>
+              <span className="stat-n">{reviewText}</span>
+              <span className="stat-hint">{run?.member_completed_at ? `Finished ${formatDate(run.member_completed_at)}` : 'HR reviews once every stamp is in'}</span>
+            </div>
           </section>
+          {run && (run.reopen_reason || run.review_note) && <section className="card"><RunStatus run={run} /></section>}
           {mine.map((t) => (
             <section key={t.template_id} className="card" aria-labelledby={`tpl-${t.template_id}`}>
               <h2 id={`tpl-${t.template_id}`}>{t.title}</h2>

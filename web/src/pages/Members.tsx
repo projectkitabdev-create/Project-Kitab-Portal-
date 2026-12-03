@@ -7,6 +7,7 @@ import { departmentName, useDepartments, type Department } from '../lib/useDepar
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
 import { ActivityFlags } from '../components/ActivityFlags';
+import { Drawer } from '../components/Drawer';
 
 type Member = { member_id: string; display_name: string; email_lower: string; member_type: string; status: string; tier: string | null; primary_department_id: string | null };
 type Invite = { invitation_id: string; member_id: string; email_lower: string; display_name: string; tier: string | null; department_ids: string[]; status: string; expires_at: string; is_founding: boolean };
@@ -40,6 +41,7 @@ export function MembersPage() {
   }, [canAudit]);
   const action = useAction(reload);
   const [editing, setEditing] = useState('');
+  const [inviting, setInviting] = useState(false);
 
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page"><SkeletonList label="Loading members" /></div>;
@@ -50,20 +52,53 @@ export function MembersPage() {
   const canManage = can('hr.members.manage');
   const canTier = can('hr.tiers.manage');
   const editMember = d.members.find((m) => m.member_id === editing);
+  const closeDrawer = () => { setEditing(''); setInviting(false); };
+  const active = d.members.filter((m) => m.status === 'active').length;
+  const away = d.members.filter((m) => m.status === 'inactive' || m.status === 'suspended').length;
+  const openInvites = d.invites.filter((i) => i.status === 'invited');
+  const pendingReviews = d.runs.filter((r) => r.review_status === 'pending_hr_or_department_review');
+  const canReview = can('hr.onboarding.review');
+  const soon = Date.now() + 7 * 86400000;
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Members" title="Member registry" lead="Invite members and keep their departments, status and tier up to date. Every change needs a reason and is audited." />
-      <Notice notice={action.notice} />
-      {can('hr.onboarding.review') && (
-        <OnboardingReviews pending={d.runs.filter((r) => r.review_status === 'pending_hr_or_department_review')}
-          nameOf={nameOf} me={profile.member.memberId} action={action} />
+      <PageHeader eyebrow="The organisation" title="Members"
+        lead="Invite members and keep their departments, status and tier up to date. Every change needs a reason and is audited."
+        action={canManage ? <button type="button" className="btn btn-primary" onClick={() => setInviting(true)}>Invite a member</button> : undefined} />
+      {!editing && !inviting && <Notice notice={action.notice} />}
+      <section className="stats" aria-label="Summary">
+        <div className="stat">
+          <span className="stat-label">Active members</span>
+          <span className="stat-n">{active}</span>
+          <span className="stat-hint">{d.members.length} on the registry</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Inactive or suspended</span>
+          <span className="stat-n">{away}</span>
+          <span className="stat-hint">{away ? 'Not taking part right now' : 'Everyone is active'}</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Open invitations</span>
+          <span className="stat-n">{openInvites.length}</span>
+          <span className="stat-hint">{openInvites.filter((i) => new Date(i.expires_at).getTime() < soon).length} expire within a week</span>
+        </div>
+        <div className={`stat${canReview && pendingReviews.length ? ' is-alert' : ''}`}>
+          <span className="stat-label">Inductions to review</span>
+          <span className="stat-n">{pendingReviews.length}</span>
+          <span className="stat-hint">{pendingReviews.length ? 'Finished, waiting for HR' : 'Nothing waiting'}</span>
+        </div>
+      </section>
+      {canReview && <OnboardingReviews pending={pendingReviews} nameOf={nameOf} me={profile.member.memberId} action={action} />}
+      {(editMember || inviting) && (
+        <Drawer label={editMember ? `Edit ${editMember.display_name}` : 'Invite a member'} onClose={closeDrawer}>
+          <button type="button" className="btn btn-secondary drawer-close" onClick={closeDrawer}>Close<span className="visually-hidden"> the form</span></button>
+          <Notice notice={action.notice} />
+          {editMember
+            ? <EditMember key={editMember.member_id} m={editMember} depts={deptsOf(editMember.member_id)} activeDepts={activeDepts}
+                canManage={canManage} canTier={canTier} action={action} />
+            : <InviteForm activeDepts={activeDepts} action={action} onDone={closeDrawer} />}
+        </Drawer>
       )}
-      {editMember && (
-        <EditMember key={editMember.member_id} m={editMember} depts={deptsOf(editMember.member_id)} activeDepts={activeDepts}
-          canManage={canManage} canTier={canTier} action={action} onClose={() => setEditing('')} />
-      )}
-      {canManage && <InviteForm activeDepts={activeDepts} action={action} />}
 
       <section className="card" aria-labelledby="registry-heading">
         <h2 id="registry-heading">Members ({d.members.length})</h2>
@@ -84,7 +119,7 @@ export function MembersPage() {
 
       <section className="card" aria-labelledby="invites-heading">
         <h2 id="invites-heading">Invitations</h2>
-        <p className="muted">Unclaimed invitations expire after 30 days. Cancelled or expired invitations can be reissued from “Invite a member”.</p>
+        <p className="subtle">Unclaimed invitations expire after 30 days. Cancelled or expired invitations can be reissued from “Invite a member”.</p>
         <DataTable caption="Invitations" headers={['Name', 'Email', 'Tier', 'Departments', 'Status', 'Expires', '']} empty="No invitations."
           rows={d.invites.map((i) => [i.display_name + (i.is_founding ? ' (founding Council)' : ''), i.email_lower, i.tier ? TIER_LABELS[i.tier] ?? i.tier : '—',
             i.department_ids.map((x) => departmentName(byId, x)).join(', ') || '—', <Status value={i.status} />, formatDate(i.expires_at),
@@ -117,7 +152,7 @@ function DeptPicker({ activeDepts, value, onChange }: { activeDepts: Department[
   );
 }
 
-function InviteForm({ activeDepts, action }: { activeDepts: Department[]; action: ReturnType<typeof useAction> }) {
+function InviteForm({ activeDepts, action, onDone }: { activeDepts: Department[]; action: ReturnType<typeof useAction>; onDone: () => void }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [tier, setTier] = useState('tier_1');
@@ -130,12 +165,11 @@ function InviteForm({ activeDepts, action }: { activeDepts: Department[]; action
     const ok = await action.run(() => rpc('admin_create_invitation', { p_display_name: name, p_email: email, p_tier: tier,
       p_department_ids: depts, p_primary_department_id: primaryValue, p_reason: reason }),
       'Invitation created. They can now sign in with that Google account.');
-    if (ok) { setName(''); setEmail(''); setDepts([]); setReason(''); }
+    if (ok) onDone();
   }
   return (
-    <section className="card" aria-labelledby="invite-heading">
-      <details>
-        <summary id="invite-heading">Invite a member</summary>
+    <>
+      <h2>Invite a member</h2>
         {activeDepts.length === 0 ? <p className="muted">Create a department first.</p> : (
           <form className="form" onSubmit={(e) => void submit(e)}>
             <div className="form-row">
@@ -159,14 +193,13 @@ function InviteForm({ activeDepts, action }: { activeDepts: Department[]; action
             <button type="submit" className="btn btn-primary" disabled={action.busy || depts.length === 0}>Create invitation</button>
           </form>
         )}
-      </details>
-    </section>
+    </>
   );
 }
 
-function EditMember({ m, depts, activeDepts, canManage, canTier, action, onClose }: {
+function EditMember({ m, depts, activeDepts, canManage, canTier, action }: {
   m: Member; depts: string[]; activeDepts: Department[]; canManage: boolean; canTier: boolean;
-  action: ReturnType<typeof useAction>; onClose: () => void;
+  action: ReturnType<typeof useAction>;
 }) {
   const [nextDepts, setNextDepts] = useState(depts);
   const [primary, setPrimary] = useState(m.primary_department_id ?? '');
@@ -179,9 +212,9 @@ function EditMember({ m, depts, activeDepts, canManage, canTier, action, onClose
     void action.run(() => rpc(fn, { p_member_id: m.member_id, p_reason: reason, ...params }), text);
 
   return (
-    <section className="card highlight" aria-labelledby="edit-heading">
-      <div className="item-head"><h2 id="edit-heading">Edit {m.display_name}</h2>
-        <button type="button" className="btn btn-text" onClick={onClose}>Close</button></div>
+    <>
+      <h2>Edit {m.display_name}</h2>
+      <p className="subtle">{m.email_lower}</p>
       <Field label="Reason for the change" hint="10+ characters. Needed for every change below.">
         <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} minLength={10} maxLength={1000} />
       </Field>
@@ -222,7 +255,7 @@ function EditMember({ m, depts, activeDepts, canManage, canTier, action, onClose
         </div>
       )}
       {!regular && <p className="muted">Appointed members' roles and status change through the Executive Council.</p>}
-    </section>
+    </>
   );
 }
 

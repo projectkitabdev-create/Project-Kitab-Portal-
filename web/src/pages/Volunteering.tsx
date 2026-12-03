@@ -7,6 +7,7 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { VolunteeringHRPanel } from './VolunteeringHR';
+import { Drawer } from '../components/Drawer';
 
 export type Config = {
   programme_launch_at: string; rule_version: string; legacy_window_open: boolean; legacy_window_start: string | null;
@@ -68,6 +69,7 @@ export function VolunteeringPage() {
     return { config: config[0] ?? null, ledger: ledger[0] ?? null, entries, milestones, events, activities, myDepts: myDepts ?? [], claim: claims[0] ?? null, certs };
   }, [me, self]);
   const action = useAction(reload);
+  const [logging, setLogging] = useState(false);
 
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page"><SkeletonList label="Loading volunteering" /></div>;
@@ -80,26 +82,60 @@ export function VolunteeringPage() {
   const reached = new Set(myEvents.map((e) => e.level));
   const highest = Math.max(0, ...myEvents.map((e) => e.level));
   const today = new Date().toISOString().slice(0, 10);
+  const myPending = mine.filter((e) => e.status === 'pending_review').length;
+  const canLog = canSubmit && !!d.config && !removed;
+  const next = d.milestones.find((m) => !reached.has(m.level));
   const windowOpen = !!d.config?.legacy_window_open && !!d.config.legacy_window_start && !!d.config.legacy_window_end
     && today >= d.config.legacy_window_start && today <= d.config.legacy_window_end;
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Volunteering" title="Volunteering Hours Programme"
-        lead="Log your volunteering, see your verified hours and milestones, and request your certificates." />
-      <Notice notice={action.notice} />
+      <PageHeader eyebrow="Your contribution" title="Volunteering"
+        lead="Log your volunteering, see your verified hours and milestones, and request your certificates."
+        action={canLog ? <button type="button" className="btn btn-primary" onClick={() => setLogging(true)}>Log volunteering</button> : undefined} />
+      {!logging && <Notice notice={action.notice} />}
+      {logging && canLog && (
+        <Drawer label="Log volunteering" onClose={() => setLogging(false)}>
+          <button type="button" className="btn btn-secondary drawer-close" onClick={() => setLogging(false)}>Close<span className="visually-hidden"> the form</span></button>
+          <Notice notice={action.notice} />
+          <SubmitForm d={d} action={action} onDone={() => setLogging(false)} />
+        </Drawer>
+      )}
       {!d.config && <p className="notice notice-info">The programme hasn’t been launched yet. HR launches it from the panel below; submissions open after that.</p>}
       {removed && <p className="notice notice-error">You are no longer part of the Volunteering Hours Programme. Your portal membership is unchanged. Contact HR with any questions.</p>}
 
       {self && (
-        <section aria-label="Summary" className="grid grid-3">
-          <div className="card stat"><div className="value">{hours(L?.total_approved_hours)}</div><div className="label">Verified hours · live {hours(L?.live_approved_hours)}, legacy {hours(L?.legacy_credited_hours)}</div></div>
-          <div className="card stat"><div className="value">{highest ? `Level ${highest}` : '—'}</div><div className="label">Milestone reached</div></div>
-          <div className="card stat"><div className="value">{L?.approved_entries ?? 0}/{L?.submitted_entries ?? 0}</div><div className="label">Entries approved</div></div>
+        <section className="stats" aria-label="Summary">
+          <div className="stat">
+            <span className="stat-label">Verified hours</span>
+            <span className="stat-n">{hours(L?.total_approved_hours)}</span>
+            <span className="stat-hint">Live {hours(L?.live_approved_hours)} · legacy {hours(L?.legacy_credited_hours)}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-label">Milestone</span>
+            <span className="stat-n">{highest ? `Level ${highest}` : 'None yet'}</span>
+            <span className="stat-hint">{next ? `Next: ${next.title} at ${next.hours} h` : 'Every level reached'}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-label">Entries approved</span>
+            <span className="stat-n">{L?.approved_entries ?? 0}</span>
+            <span className="stat-hint">of {L?.submitted_entries ?? 0} submitted</span>
+          </div>
+          {reviewer ? (
+            <div className={`stat${queue.length ? ' is-alert' : ''}`}>
+              <span className="stat-label">To review</span>
+              <span className="stat-n">{queue.length}</span>
+              <span className="stat-hint">{queue.length ? 'Entries waiting for you' : 'Nothing waiting'}</span>
+            </div>
+          ) : (
+            <div className="stat">
+              <span className="stat-label">Waiting for review</span>
+              <span className="stat-n">{myPending}</span>
+              <span className="stat-hint">Reviewers have 5 working days</span>
+            </div>
+          )}
         </section>
       )}
-
-      {canSubmit && d.config && !removed && <SubmitForm d={d} action={action} />}
 
       {self && (
         <section className="card" aria-labelledby="mine-heading">
@@ -166,7 +202,7 @@ export function VolunteeringPage() {
 
 type PageData = { config: Config | null; activities: Activity[]; myDepts: MyDept[] };
 
-function SubmitForm({ d, action }: { d: PageData; action: Action }) {
+function SubmitForm({ d, action, onDone }: { d: PageData; action: Action; onDone: () => void }) {
   const usable = d.myDepts.filter((x) => x.rule_group);
   const [deptId, setDeptId] = useState(usable[0]?.department_id ?? '');
   const dept = usable.find((x) => x.department_id === deptId) ?? usable[0];
@@ -197,19 +233,19 @@ function SubmitForm({ d, action }: { d: PageData; action: Action }) {
         p_output_description: output, p_evidence_url: url || null, p_pre_approval_reference: pre || null });
       return r;
     }, 'Submitted for review. Your reviewer has 5 working days.');
-    if (ok) { setValues({}); setOutput(''); setUrl(''); setPre(''); }
+    if (ok) onDone();
   }
 
   if (usable.length === 0) {
     return (
-      <section className="card" aria-labelledby="log-heading">
+      <>
         <h2 id="log-heading">Log volunteering</h2>
         <p className="muted">None of your departments has a published credit schedule yet. Contact HR before logging hours.</p>
-      </section>
+      </>
     );
   }
   return (
-    <section className="card" aria-labelledby="log-heading">
+    <>
       <h2 id="log-heading">Log volunteering</h2>
       <p className="muted">Log within 48 hours of finishing. Entries more than 7 days late can earn at most 80% of the credit.</p>
       <form className="form" onSubmit={(e) => void submit(e)}>
@@ -242,7 +278,7 @@ function SubmitForm({ d, action }: { d: PageData; action: Action }) {
         <button type="submit" className="btn btn-primary" disabled={action.busy || !activity}>Submit for review</button>
       </form>
       {blocked.length > 0 && <p className="muted">No credit schedule yet for: {blocked.map((x) => x.name).join(', ')}.</p>}
-    </section>
+    </>
   );
 }
 

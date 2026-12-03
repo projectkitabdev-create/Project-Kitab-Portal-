@@ -8,6 +8,7 @@ import { departmentColour } from '../lib/departmentColours';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import type { RosterRow } from '../components/TaskForm';
+import { Drawer } from '../components/Drawer';
 
 export type Drive = {
   drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; starts_at: string; ends_at: string;
@@ -80,6 +81,12 @@ function DriveList() {
   const all = [...(data?.drives ?? [])].sort((x, y) => x.starts_at.localeCompare(y.starts_at));
   const upcoming = all.filter((d) => d.status !== 'completed' && new Date(d.ends_at).getTime() > now && !(d.status === 'cancelled' && !data?.rsvps.some((r) => r.drive_id === d.drive_id)));
   const earlier = all.filter((d) => !upcoming.includes(d) && d.status !== 'cancelled').reverse();   // newest first
+  const myRsvp = (d: Drive) => data?.rsvps.find((r) => r.drive_id === d.drive_id);
+  const myAtt = (d: Drive) => data?.attendance.find((a) => a.drive_id === d.drive_id);
+  const goingSoon = upcoming.filter((d) => d.status === 'open' && myRsvp(d)?.status === 'going');
+  const toConfirm = goingSoon.filter((d) => !myRsvp(d)?.confirmed_at && new Date(d.starts_at).getTime() - now <= 48 * HOUR);
+  const hours = (data?.attendance ?? []).filter((a) => a.outcome === 'counted').reduce((sum, a) => sum + Number(a.hours ?? 0), 0);
+  const feedbackDue = all.filter((d) => myAtt(d) && !data?.feedback.some((f) => f.drive_id === d.drive_id) && (d.status === 'completed' || new Date(d.ends_at).getTime() <= now));
   const card = (d: Drive) => (
     <li key={d.drive_id}>
       <DriveCard d={d} now={now} manage={manages(d)} action={action}
@@ -90,13 +97,41 @@ function DriveList() {
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Drives" title="Drives and events"
-        action={planIn.length > 0 && !planning ? <button type="button" className="btn btn-primary" onClick={() => setPlanning(true)}>Plan a drive</button> : undefined}
+      <PageHeader eyebrow="On the ground" title="Drives and events"
+        action={planIn.length > 0 ? <button type="button" className="btn btn-primary" onClick={() => setPlanning(true)}>Plan a drive</button> : undefined}
         lead="Say you’re going, confirm in the last two days, and mark your arrival with the POC. Your hours are added from the attendance register." />
-      <Notice notice={action.notice} />
-      {planIn.length > 0 && planning && <PlanDriveForm depts={planIn} action={action} onDone={() => setPlanning(false)} />}
+      {!planning && <Notice notice={action.notice} />}
+      {planIn.length > 0 && planning && (
+        <Drawer label="Plan a drive" onClose={() => setPlanning(false)}>
+          <button type="button" className="btn btn-secondary drawer-close" onClick={() => setPlanning(false)}>Close<span className="visually-hidden"> the form</span></button>
+          <Notice notice={action.notice} />
+          <PlanDriveForm depts={planIn} action={action} onDone={() => setPlanning(false)} />
+        </Drawer>
+      )}
       {loading && !data ? <SkeletonList label="Loading drives" /> : (
         <>
+          <section className="stats" aria-label="Summary">
+            <div className="stat">
+              <span className="stat-label">Coming up</span>
+              <span className="stat-n">{upcoming.filter((d) => d.status === 'open').length}</span>
+              <span className="stat-hint">Drives and events open to everyone</span>
+            </div>
+            <div className={`stat${toConfirm.length ? ' is-alert' : ''}`}>
+              <span className="stat-label">You’re going</span>
+              <span className="stat-n">{goingSoon.length}</span>
+              <span className="stat-hint">{toConfirm.length ? `${toConfirm.length} to confirm now` : goingSoon.length ? 'Nothing to confirm yet' : 'Pick one below'}</span>
+            </div>
+            <div className="stat">
+              <span className="stat-label">Your hours</span>
+              <span className="stat-n">{hours}</span>
+              <span className="stat-hint">From drives in the last 45 days</span>
+            </div>
+            <div className={`stat${feedbackDue.length ? ' is-alert' : ''}`}>
+              <span className="stat-label">Feedback to give</span>
+              <span className="stat-n">{feedbackDue.length}</span>
+              <span className="stat-hint">{feedbackDue.length ? 'Tell the POC how it went' : 'All sent'}</span>
+            </div>
+          </section>
           <section aria-labelledby="upcoming-heading">
             <h2 id="upcoming-heading">Coming up</h2>
             {upcoming.length === 0
@@ -243,7 +278,7 @@ function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Act
     if (ok) onDone();
   };
   return (
-    <section className="card" aria-labelledby="plan-heading">
+    <>
       <h2 id="plan-heading">Plan a drive</h2>
       <p className="muted">Post it at least 7 days ahead. Everyone who says they’re going is this drive’s list.</p>
       <form className="form" onSubmit={(e) => void submit(e)}>
@@ -281,7 +316,7 @@ function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Act
           <button type="button" className="btn btn-text" onClick={onDone}>Cancel</button>
         </div>
       </form>
-    </section>
+    </>
   );
 }
 
@@ -325,6 +360,28 @@ function DriveDesk({ driveId }: { driveId: string }) {
         lead={`${weekday(d.starts_at)}, ${clock(d.starts_at)} to ${clock(d.ends_at)} · ${d.location}`} />
       <Notice notice={action.notice} />
       {d.status !== 'open' && <p className="drive-state"><Status value={d.status} /> {d.status === 'cancelled' ? d.cancel_reason : 'Hours have been added from the register.'}</p>}
+      <section className="stats" aria-label="This drive">
+        <div className="stat">
+          <span className="stat-label">Going</span>
+          <span className="stat-n">{going.length}</span>
+          <span className="stat-hint">{d.capacity != null ? `of ${d.capacity} places` : 'No limit on places'}{pulled.length ? ` · ${pulled.length} pulled out` : ''}</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Confirmed</span>
+          <span className="stat-n">{confirmed}</span>
+          <span className="stat-hint">{going.length - confirmed} not yet</span>
+        </div>
+        <div className={`stat${stillOut ? ' is-alert' : ''}`}>
+          <span className="stat-label">Arrived</span>
+          <span className="stat-n">{going.filter((r) => r.arrived_at).length}</span>
+          <span className="stat-hint">{stillOut ? `${stillOut} still need a leaving time` : 'Register up to date'}</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">Feedback</span>
+          <span className="stat-n">{data!.feedback.length ? (data!.feedback.reduce((sum, f) => sum + f.rating, 0) / data!.feedback.length).toFixed(1) : '—'}</span>
+          <span className="stat-hint">{data!.feedback.length ? `out of 5, from ${data!.feedback.length}` : 'None yet'}</span>
+        </div>
+      </section>
 
       <ol className="drive-steps">
         <Step done={going.length > 0} title="Spread the word">
