@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phase 0 comps · The Kitab Desk</title>
+<link rel="stylesheet" href="base.css">
+<style>
+main { max-width: 1280px; margin: 0 auto; padding: 40px 32px 64px; }
+main > p { max-width: 760px; margin-top: 10px; }
+.shared { margin: 24px 0 36px; padding: 18px 20px; }
+.shared ul { margin: 8px 0 0; padding-left: 20px; color: var(--ink-2); }
+.comp { display: grid; grid-template-columns: 340px 1fr; gap: 28px; padding: 28px 0; border-top: 1px solid var(--line); }
+.comp h2 { font-size: 24px; }
+.comp .k { color: var(--gold); font-weight: 800; font-size: 13px; }
+.comp dl { margin: 14px 0 0; display: grid; gap: 10px; font-size: 14px; }
+.comp dt { color: var(--ink-3); font-weight: 700; font-size: 12.5px; }
+.comp dd { margin: 2px 0 0; color: var(--ink-2); }
+.comp .links { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.shots { display: grid; grid-template-columns: 1fr 1fr 140px; gap: 12px; align-items: start; }
+.shots img { width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm); display: block; }
+</style></head>
+<body>
+<main>
+  <p class="eyebrow">Project Kitab portal rework · Phase 0</p>
+  <h1>Three ways to lay out the Kitab Desk</h1>
+  <p class="muted">All three share one look: navy, gold for the next action and for credit, a calm serif for titles, one readable sans for text, aligned cards and a reference number on every record. They differ in how the screens are organised. Pick one, or name the parts to combine. All data is synthetic.</p>
+
+  <section class="card shared"><h2>Shared by all three</h2>
+    <ul>
+      <li>Home shows your own work first: what is overdue, what is due, the reviewer's note, and one button per task.</li>
+      <li>The due-date slip, a stamped library date, marks every task. Red when late, gold when it is your next one.</li>
+      <li>Every task carries a reference (TSK-0142) and a status in words plus colour.</li>
+      <li>Credit for approved work is shown back to you, with the reviewer's note.</li>
+      <li>On phones, a bottom bar with Home, My work, Inbox or Board, and More. No 20-tile grid.</li>
+    </ul></section>
+
+  <section class="comp">
+    <div><span class="k">A · THE DESK</span><h2>Sidebar and two-column desk</h2>
+      <dl><dt>Navigation</dt><dd>Grouped sidebar with the wordmark (as today, cleaned up) and a top bar with search and the inbox bell.</dd>
+        <dt>Home leads with</dt><dd>Four counters, then Up next on the left; this month, credit and onboarding on the right; department activity below.</dd>
+        <dt>Board</dt><dd>Six equal stage columns, team load and recently finished underneath.</dd>
+        <dt>Best for</dt><dd>Closest to the old build's feel. Familiar to everyone on day one.</dd>
+        <dt>Risk</dt><dd>The most conventional of the three.</dd></dl>
+      <div class="links"><a class="btn sm" href="a-home.html">Open Home</a><a class="btn sm" href="a-board.html">Open Board</a></div></div>
+    <div class="shots"><img src="shots/a-home-1440.png" alt="Comp A Home"><img src="shots/a-board-1440.png" alt="Comp A Board"><img src="shots/a-home-390.png" alt="Comp A Home on a phone"></div>
+  </section>
+
+  <section class="comp">
+    <div><span class="k">B · THE AGENDA</span><h2>Top navigation and a dated agenda</h2>
+      <dl><dt>Navigation</dt><dd>One row across the top; no sidebar, so pages get the full width.</dd>
+        <dt>Home leads with</dt><dd>Your agenda grouped into Overdue, This week and next, and Waiting on others. Drives sit in the same list. A month calendar shows the days you worked and got approvals, with a week streak.</dd>
+        <dt>Board</dt><dd>A stage strip on top (counts per stage, click to filter) and a sortable table grouped by what needs attention, with CSV export for the audit file.</dd>
+        <dt>Best for</dt><dd>Tracking and audit. Heads scan and export quickly.</dd>
+        <dt>Risk</dt><dd>Top navigation holds fewer items; organisation pages go under one menu.</dd></dl>
+      <div class="links"><a class="btn sm" href="b-home.html">Open Home</a><a class="btn sm" href="b-board.html">Open Board</a></div></div>
+    <div class="shots"><img src="shots/b-home-1440.png" alt="Comp B Home"><img src="shots/b-board-1440.png" alt="Comp B Board"><img src="shots/b-home-390.png" alt="Comp B Home on a phone"></div>
+  </section>
+
+  <section class="comp">
+    <div><span class="k">C · THE RECORD</span><h2>List and open record side by side</h2>
+      <dl><dt>Navigation</dt><dd>A slim icon rail with labels, like a mail app.</dd>
+        <dt>Home leads with</dt><dd>Your task list on the left; the selected task opens on the right with its stages, the reviewer's note, actions and its full history.</dd>
+        <dt>Board</dt><dd>Stage columns; clicking a card opens a side panel with the submission, Approve or Request changes, and the history.</dd>
+        <dt>Best for</dt><dd>Doing the work without leaving the list; every record's history always in view.</dd>
+        <dt>Risk</dt><dd>Densest on a laptop; the counters and credit get less room on Home.</dd></dl>
+      <div class="links"><a class="btn sm" href="c-home.html">Open Home</a><a class="btn sm" href="c-board.html">Open Board</a></div></div>
+    <div class="shots"><img src="shots/c-home-1440.png" alt="Comp C Home"><img src="shots/c-board-1440.png" alt="Comp C Board"><img src="shots/c-home-390.png" alt="Comp C Home on a phone"></div>
+  </section>
+</main>
+</body></html>

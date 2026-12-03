@@ -1,6 +1,6 @@
 # Portal rework: plan of action
 
-Status: PROPOSED, waiting for the owner's decisions in section 9. No code has been written for it.
+Status: Phase 0 in progress. Baseline committed (4977a95); three comps in `plans/comps/` (open `index.html`) wait for the owner's pick.
 Written: 3 Dec 2026, against commit 20d04e0 plus the uncommitted sidebar and motion work.
 
 ## 1. What the portal is for

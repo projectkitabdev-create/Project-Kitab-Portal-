@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comp B · The Agenda · Home</title>
+<link rel="stylesheet" href="base.css">
+<style>
+/* Comp B, "The Agenda": top navigation, no side rail; Home is a dated agenda with a month ribbon. */
+.top { background: var(--rail); border-bottom: 1px solid var(--line); }
+.top .in { max-width: 1280px; margin: 0 auto; padding: 0 32px; height: 64px; display: flex; align-items: center; gap: 28px; }
+.top .brand img.wordmark { height: 34px; }
+.topnav { display: flex; gap: 4px; height: 100%; }
+.topnav a { display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--ink-2); font-weight: 700; font-size: 14px; border-bottom: 2px solid transparent; }
+.topnav a.on { color: var(--ink); border-color: var(--gold); }
+.topnav a .count { font-size: 11px; font-weight: 800; background: var(--gold); color: var(--gold-ink); border-radius: 8px; padding: 0 6px; }
+.top .tools { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+.top .search { width: 260px; }
+.band { border-bottom: 1px solid var(--line); background: linear-gradient(180deg, var(--rail), var(--ground)); }
+.band .in { max-width: 1280px; margin: 0 auto; padding: 28px 32px 24px; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; }
+.band p { margin-top: 6px; }
+.kpis { display: flex; gap: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.kpis a { padding: 12px 20px; border-left: 1px solid var(--line); color: inherit; min-width: 120px; }
+.kpis a:first-child { border-left: 0; }
+.kpis b { display: block; font: 600 26px/1 var(--font-head); margin-bottom: 4px; }
+.kpis span { font-size: 12.5px; color: var(--ink-2); }
+.kpis a.alert b { color: var(--st-late); }
+main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 48px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+.agenda h2 { margin-bottom: 4px; }
+.group { margin-top: 20px; }
+.group > h3 { font-size: 13px; color: var(--ink-3); padding: 0 0 8px; display: flex; gap: 8px; align-items: center; }
+.group > h3 .n { background: var(--surface-2); border-radius: 8px; padding: 0 7px; font-size: 11.5px; }
+.group.late > h3 { color: var(--st-late); }
+.item { display: grid; grid-template-columns: 52px minmax(0, 1fr) 170px 120px; gap: 16px; align-items: center; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); margin-bottom: 8px; }
+.item .t h3 { margin-bottom: 4px; }
+.item .meta { display: flex; gap: 12px; align-items: center; }
+.item .act { justify-self: end; }
+.item.hl { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); }
+.item .note { font-size: 13.5px; color: var(--st-changes); margin-top: 6px; }
+.side { display: grid; gap: 20px; }
+.ribbon { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 6px 0 10px; }
+.ribbon i { aspect-ratio: 1; border-radius: 4px; background: var(--surface-2); }
+.ribbon i.a { background: color-mix(in srgb, var(--teal) 45%, var(--surface-2)); }
+.ribbon i.b { background: var(--teal); }
+.ribbon i.g { background: var(--gold); }
+.ribbon i.f { background: transparent; border: 1px dashed var(--line); }
+.ribbon i.today { outline: 2px solid var(--ink); outline-offset: 1px; }
+.dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; font-size: 11px; color: var(--ink-3); text-align: center; font-weight: 700; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-3); }
+.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; background: var(--c); vertical-align: -1px; }
+.totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; text-align: center; }
+.totals b { display: block; font: 600 22px/1 var(--font-head); }
+.totals span { font-size: 12px; color: var(--ink-2); }
+.cred { display: flex; gap: 12px; }
+.cred .seal { width: 36px; height: 36px; border-radius: 50%; background: var(--gold-soft); border: 1.5px solid var(--gold); color: var(--gold); display: grid; place-items: center; flex: none; }
+.cred q { quotes: "“" "”"; display: block; color: var(--ink-2); font-size: 13.5px; margin-top: 4px; }
+.tabbar { display: none; }
+@media (max-width: 760px) {
+  .top .in { padding: 0 16px; height: 56px; }
+  .topnav, .top .search, .top .avatar { display: none; }
+  .band .in { grid-template-columns: 1fr; padding: 20px 16px; }
+  h1 { font-size: 25px; }
+  .kpis { overflow-x: auto; }
+  .kpis a { min-width: 0; flex: 1; padding: 10px 12px; }
+  .kpis b { font-size: 22px; }
+  main { grid-template-columns: 1fr; padding: 16px 16px 96px; }
+  .item { grid-template-columns: 52px minmax(0, 1fr); }
+  .item .st { grid-column: 2; }
+  .item .act { grid-column: 1 / -1; justify-self: stretch; }
+  .item .act .btn { width: 100%; justify-content: center; }
+  .item .meta { flex-wrap: wrap; gap: 6px 12px; }
+  .tabbar { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset: auto 0 0 0; height: 64px; background: var(--rail); border-top: 1px solid var(--line); }
+  .tabbar a { display: grid; justify-items: center; align-content: center; gap: 4px; color: var(--ink-3); font-size: 11.5px; font-weight: 700; }
+  .tabbar a.on { color: var(--gold); }
+  .synthetic { bottom: 72px; }
+}
+</style></head>
+<body>
+<script src="icons.js"></script>
+<header class="top"><div class="in">
+  <div class="brand"><img class="wordmark" src="../../web/public/brand/wordmark.png" alt="Project Kitab"></div>
+  <nav class="topnav" aria-label="Main">
+    <a class="on" href="#">Home</a><a href="#">My work</a><a href="b-board.html">Content Writing</a><a href="#">Requests</a><a href="#">Drives</a><a href="#">Organisation ▾</a><a href="#">Records</a>
+  </nav>
+  <div class="tools">
+    <div class="search"><svg class="ico"><use href="#i-search"/></svg>Search… <kbd>Ctrl K</kbd></div>
+    <a class="icon-btn" href="#" aria-label="Inbox, 2 unread"><svg class="ico"><use href="#i-bell"/></svg><span class="dot">2</span></a>
+    <span class="avatar">SC</span>
+  </div>
+</div></header>
+
+<section class="band"><div class="in">
+  <div><p class="eyebrow">Thursday 3 December 2026</p><h1>Good afternoon, Synthetic</h1><p class="muted">You have one overdue task and one change request. Everything else is on time.</p></div>
+  <div class="kpis">
+    <a class="alert" href="#"><b>1</b><span>Overdue</span></a>
+    <a href="#"><b>2</b><span>Due this week</span></a>
+    <a href="#"><b>1</b><span>With reviewer</span></a>
+    <a href="#"><b>2</b><span>Unread</span></a>
+  </div>
+</div></section>
+
+<main>
+  <section class="agenda">
+    <h2>Your agenda</h2><p class="subtle">Everything assigned to you, in date order. Drives you signed up for are included.</p>
+    <div class="group late"><h3>Overdue <span class="n">1</span></h3>
+      <div class="item"><div class="due late"><b>28</b><span>Nov</span></div>
+        <div class="t"><h3>Proofread the volunteer handbook</h3><div class="meta"><span class="ref">TSK-0137</span><span class="dept cw">Content Writing</span></div></div>
+        <div class="st"><span class="chip late">5 days late</span></div><div class="act"><a class="btn sm" href="#">Open</a></div></div>
+    </div>
+    <div class="group"><h3>This week and next <span class="n">3</span></h3>
+      <div class="item"><div class="due"><b>7</b><span>Dec</span></div>
+        <div class="t"><h3>Saturday reading circle, Sector 14 library</h3><div class="meta"><span class="ref">DRV-0012</span><span class="subtle">Drive · 10:00 to 12:30 · you are signed up</span></div></div>
+        <div class="st"><span class="chip doing">Going</span></div><div class="act"><a class="btn sm ghost" href="#">Details</a></div></div>
+      <div class="item hl"><div class="due soon"><b>15</b><span>Dec</span></div>
+        <div class="t"><h3>Draft the December newsletter</h3><div class="meta"><span class="ref">TSK-0142</span><span class="dept cw">Content Writing</span><span class="flag" style="color:var(--gold);font-size:12px;font-weight:800">High priority</span></div>
+          <p class="note">Reviewer: “Tighten the intro and add the drive dates.”</p></div>
+        <div class="st"><span class="chip changes">Changes requested</span></div><div class="act"><a class="btn sm primary" href="#">Resume</a></div></div>
+      <div class="item"><div class="due"><b>18</b><span>Dec</span></div>
+        <div class="t"><h3>Instagram carousel for the winter book drive</h3><div class="meta"><span class="ref">TSK-0145</span><span class="dept pr">PR and Outreach</span></div></div>
+        <div class="st"><span class="chip todo">Not started</span></div><div class="act"><a class="btn sm" href="#">Start</a></div></div>
+    </div>
+    <div class="group"><h3>Waiting on others <span class="n">1</span></h3>
+      <div class="item"><div class="due"><b>—</b><span>None</span></div>
+        <div class="t"><h3>Library stock-take captions</h3><div class="meta"><span class="ref">TSK-0139</span><span class="dept cw">Content Writing</span></div></div>
+        <div class="st"><span class="chip review">With reviewer</span></div><div class="act"><a class="btn sm ghost" href="#">View</a></div></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card"><div class="card-head"><h2>Your December</h2><a href="#">Contribution</a></div>
+      <div class="card-body">
+        <div class="dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+        <div class="ribbon">
+          <i class="f"></i><i class="g" title="Approved: thank-you note"></i><i class="a"></i><i class="today"></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i class="f"></i><i class="f"></i>
+        </div>
+        <div class="legend"><span style="--c:var(--teal)">Worked</span><span style="--c:var(--gold)">Approved</span></div>
+        <div class="totals"><div><b>3</b><span>approved</span></div><div><b>11.5</b><span>hours</span></div><div><b>6</b><span>week streak</span></div></div>
+      </div></section>
+    <section class="card"><div class="card-head"><h2>Credited to you</h2></div>
+      <div class="card-body"><div class="cred"><span class="seal"><svg class="ico"><use href="#i-check"/></svg></span>
+        <p><b>Thank-you note to partner school</b><br><span class="subtle">Approved by Head of PR · Tue 1 Dec</span><q>Warm and on time. Sending it as written.</q></p></div></div></section>
+    <section class="card"><div class="card-head"><h2>Onboarding</h2><span class="subtle">8 of 10</span></div>
+      <div class="card-body"><div class="bar gold"><i style="width:80%"></i></div><p class="subtle" style="margin-top:10px">Next: read the safeguarding policy.</p></div></section>
+  </aside>
+</main>
+<nav class="tabbar" aria-label="Main">
+  <a class="on" href="#"><svg class="ico"><use href="#i-home"/></svg>Home</a>
+  <a href="#"><svg class="ico"><use href="#i-work"/></svg>My work</a>
+  <a href="#"><svg class="ico"><use href="#i-board"/></svg>Board</a>
+  <a href="#"><svg class="ico"><use href="#i-menu"/></svg>More</a>
+</nav>
+<div class="synthetic">Comp B · synthetic data</div>
+</body></html>

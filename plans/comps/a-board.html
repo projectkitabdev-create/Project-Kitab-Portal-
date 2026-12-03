@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comp A · The Desk · Board</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.app { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+.side { background: var(--rail); border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; }
+.side .brand { padding: 0 8px 14px; border-bottom: 1px solid var(--line); }
+.side .foot { margin-top: auto; padding: 12px; font-size: 12.5px; color: var(--ink-3); display: flex; gap: 8px; align-items: center; }
+.side .foot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--st-done); }
+.top { height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 32px; border-bottom: 1px solid var(--line); }
+.top .crumb { font-size: 13.5px; color: var(--ink-3); }
+.top .crumb b { color: var(--ink); font-weight: 700; }
+.top .search { width: 340px; margin-left: auto; }
+.me { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.me b { display: block; font-size: 13.5px; }
+main { padding: 28px 32px 48px; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.head p { margin-top: 6px; }
+.head .actions { display: flex; gap: 10px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 20px 0 16px; }
+.tabs a { padding: 10px 14px; color: var(--ink-2); font-weight: 700; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a.on { color: var(--ink); border-color: var(--teal); }
+.tabs .figs { margin-left: auto; display: flex; gap: 20px; align-items: center; font-size: 13.5px; color: var(--ink-2); }
+.tabs .figs b { font: 600 18px var(--font-head); color: var(--ink); margin-right: 4px; }
+.filters { display: flex; gap: 10px; margin-bottom: 16px; }
+.select { height: 34px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-sm); font-size: 13.5px; color: var(--ink-2); }
+.select::after { content: "▾"; font-size: 11px; color: var(--ink-3); }
+.cols { display: grid; grid-template-columns: repeat(6, minmax(176px, 1fr)); gap: 12px; align-items: start; }
+.colm { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px; min-height: 360px; }
+.colm header { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 10px; }
+.colm header h3 { font-size: 14px; }
+.colm header .n { font-size: 12px; font-weight: 800; color: var(--ink-3); background: var(--surface-2); border-radius: 9px; padding: 1px 8px; }
+.colm header + p { font-size: 12.5px; color: var(--ink-3); padding: 0 4px 10px; }
+.colm.done { background: color-mix(in srgb, var(--surface) 70%, var(--ground)); }
+.tcard { background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 10px; padding: 12px; display: grid; gap: 8px; margin-bottom: 8px; }
+.tcard h4 { margin: 0; font-size: 14px; line-height: 1.35; font-weight: 700; }
+.tcard .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.tcard .when { font-size: 12.5px; color: var(--ink-2); display: inline-flex; gap: 5px; align-items: center; }
+.tcard .when.late { color: var(--st-late); font-weight: 700; }
+.tcard.mine { border-color: color-mix(in srgb, var(--gold) 55%, var(--line-strong)); }
+.tcard .chip { justify-self: start; max-width: 100%; overflow: hidden; font-size: 12px; }
+.fin li time { white-space: nowrap; }
+.flag { font-size: 11.5px; font-weight: 800; color: var(--gold); }
+.empty { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 16px 8px; text-align: center; font-size: 12.5px; color: var(--ink-3); }
+.lower { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+.load li { display: grid; grid-template-columns: 28px 1fr 140px 32px; gap: 12px; align-items: center; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 14px; }
+.load, .fin { list-style: none; margin: 0; padding: 0; }
+.load .bar > i { background: var(--st-doing); }
+.load .bar.hot > i { background: var(--st-late); }
+.fin li { display: flex; gap: 12px; align-items: center; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 14px; }
+.fin li time { margin-left: auto; color: var(--ink-3); font-size: 12.5px; }
+</style></head>
+<body>
+<script src="icons.js"></script>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div><img class="wordmark" src="../../web/public/brand/wordmark.png" alt="Project Kitab"><small style="margin-top:8px">IT AM PORTAL</small></div></div>
+    <nav class="nav" aria-label="Main">
+      <div class="nav-label">Me</div>
+      <a href="a-home.html"><svg class="ico"><use href="#i-home"/></svg>Home</a>
+      <a href="#"><svg class="ico"><use href="#i-inbox"/></svg>Inbox<span class="count">2</span></a>
+      <a href="#"><svg class="ico"><use href="#i-work"/></svg>My work</a>
+      <a href="#"><svg class="ico"><use href="#i-award"/></svg>My contribution</a>
+      <div class="nav-label">Content Writing</div>
+      <a class="on" href="a-board.html"><svg class="ico"><use href="#i-board"/></svg>Board</a>
+      <a href="#"><svg class="ico"><use href="#i-requests"/></svg>Requests</a>
+      <a href="#"><svg class="ico"><use href="#i-drives"/></svg>Drives</a>
+      <div class="nav-label">Organisation</div>
+      <a href="#"><svg class="ico"><use href="#i-campaigns"/></svg>Campaigns</a>
+      <a href="#"><svg class="ico"><use href="#i-issues"/></svg>Issues and complaints</a>
+      <a href="#"><svg class="ico"><use href="#i-records"/></svg>Records</a>
+      <a href="#"><svg class="ico"><use href="#i-council"/></svg>Council</a>
+    </nav>
+    <div class="foot">Secure member workspace</div>
+  </aside>
+  <div>
+    <header class="top">
+      <div class="crumb">Content Writing / <b>Board</b></div>
+      <div class="search"><svg class="ico"><use href="#i-search"/></svg>Search tasks, requests, people… <kbd>Ctrl K</kbd></div>
+      <a class="icon-btn" href="#" aria-label="Inbox, 2 unread"><svg class="ico"><use href="#i-bell"/></svg><span class="dot">2</span></a>
+      <div class="me"><span class="avatar">SC</span><div><b>Synthetic Member</b><span class="subtle">Executive Council</span></div></div>
+    </header>
+    <main>
+      <section class="head">
+        <div><h1>Content Writing board</h1><p class="muted">Content piece workflow · 6 stages · Head: Synthetic Member</p></div>
+        <div class="actions"><a class="btn" href="#"><svg class="ico"><use href="#i-plus"/></svg>Assign a task</a><a class="btn primary" href="#">Review 1 submission</a></div>
+      </section>
+      <nav class="tabs">
+        <a class="on" href="#">Board</a><a href="#">List</a><a href="#">People</a><a href="#">Workflow settings</a>
+        <div class="figs"><span><b>4</b>open</span><span><b style="color:var(--st-late)">1</b>late</span><span><b>2</b>finished this month</span></div>
+      </nav>
+      <div class="filters">
+        <div class="search" style="width:260px;height:34px"><svg class="ico"><use href="#i-search"/></svg>Filter tasks</div>
+        <span class="select">Anyone</span><span class="select">Any priority</span><span class="select">Any due date</span>
+      </div>
+
+      <div class="cols">
+        <section class="colm"><header><h3>Brainstorm</h3><span class="n">0</span></header><p>Find the angle and the hook.</p><div class="empty">No tasks here</div></section>
+        <section class="colm"><header><h3>Research</h3><span class="n">1</span></header><p>Credible sources for every claim.</p>
+          <article class="tcard mine"><div class="row"><span class="ref">TSK-0137</span></div><h4>Proofread the volunteer handbook</h4>
+            <div class="row"><span class="when late"><svg class="ico" style="width:14px;height:14px"><use href="#i-clock"/></svg>5 days late</span><span class="avatar sm">SC</span></div></article>
+        </section>
+        <section class="colm"><header><h3>Draft</h3><span class="n">1</span></header><p>First full version.</p>
+          <article class="tcard mine"><div class="row"><span class="ref">TSK-0142</span><span class="flag">High</span></div><h4>Draft the December newsletter</h4>
+            <span class="chip changes">Changes requested</span>
+            <div class="row"><span class="when">Due 15 Dec</span><span class="avatar sm">SC</span></div></article>
+        </section>
+        <section class="colm"><header><h3>Self-edit</h3><span class="n">1</span></header><p>Accuracy, readability, voice.</p>
+          <article class="tcard"><div class="row"><span class="ref">TSK-0141</span></div><h4>School visit write-up</h4>
+            <div class="row"><span class="when">Due 10 Dec</span><span class="avatar sm">VA</span></div></article>
+        </section>
+        <section class="colm"><header><h3>With reviewer</h3><span class="n">1</span></header><p>Waiting for the head.</p>
+          <article class="tcard"><div class="row"><span class="ref">TSK-0139</span></div><h4>Library stock-take captions</h4>
+            <span class="chip review">Submitted 30 Nov</span>
+            <div class="row"><span class="when">No due date</span><span class="avatar sm">SC</span></div></article>
+        </section>
+        <section class="colm done"><header><h3>Approved</h3><span class="n">2</span></header><p>Last 30 days.</p>
+          <article class="tcard"><div class="row"><span class="ref">TSK-0133</span></div><h4>Thank-you note to partner school</h4><span class="chip done">Approved</span><div class="row"><span class="when">1 Dec</span><span class="avatar sm">SC</span></div></article>
+          <article class="tcard"><div class="row"><span class="ref">TSK-0128</span></div><h4>Reading circle recap</h4><span class="chip done">Approved</span><div class="row"><span class="when">24 Nov</span><span class="avatar sm">VA</span></div></article>
+        </section>
+      </div>
+
+      <div class="lower">
+        <section class="card"><div class="card-head"><h2>Team load</h2><a href="#">People</a></div>
+          <ul class="load">
+            <li><span class="avatar sm">SC</span><span>Synthetic Member</span><div class="bar hot"><i style="width:80%"></i></div><b>3</b></li>
+            <li><span class="avatar sm">VA</span><span>Volunteer A</span><div class="bar"><i style="width:30%"></i></div><b>1</b></li>
+            <li><span class="avatar sm">VB</span><span>Volunteer B <span class="subtle">· nothing open</span></span><div class="bar"><i style="width:0"></i></div><b>0</b></li>
+          </ul></section>
+        <section class="card"><div class="card-head"><h2>Recently finished</h2><a href="#">All records</a></div>
+          <ul class="fin">
+            <li><span class="chip done">Approved</span><span><span class="ref">TSK-0133</span> Thank-you note to partner school · Synthetic Member</span><time>1 Dec</time></li>
+            <li><span class="chip done">Approved</span><span><span class="ref">TSK-0128</span> Reading circle recap · Volunteer A</span><time>24 Nov</time></li>
+          </ul></section>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="synthetic">Comp A · synthetic data</div>
+</body></html>

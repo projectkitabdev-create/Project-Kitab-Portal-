@@ -289,8 +289,10 @@ const measure = () => {
     const large = size >= 24 || (size >= 18.66 && parseInt(cs.fontWeight, 10) >= 700);
     if (ratio < (large ? 3 : 4.5)) problems.push(`contrast ${ratio.toFixed(2)}: "${label}"`);
   });
-  document.querySelectorAll('.btn, .nav-link').forEach((e) => {
-    const r = e.getBoundingClientRect(); if (r.width > 0 && r.height < 43.5) problems.push(`target ${Math.round(r.height)}px: "${e.textContent.trim().slice(0, 30)}"`);
+  // Targets: 40px controls on a laptop (mouse), 44px on touch widths (DESIGN.md).
+  const minTarget = window.innerWidth >= 900 ? 39.5 : 43.5;
+  document.querySelectorAll('.btn, .nav-link, .tab').forEach((e) => {
+    const r = e.getBoundingClientRect(); if (r.width > 0 && r.height < minTarget) problems.push(`target ${Math.round(r.height)}px: "${e.textContent.trim().slice(0, 30)}"`);
   });
   if (document.documentElement.scrollWidth > window.innerWidth + 1) problems.push('horizontal overflow');
   return { problems, textCount: textEls.length, minFont };
@@ -301,13 +303,27 @@ const scenarios = [
   { name: 'sign-in', path: '/', session: false },
   { name: 'not-member', path: '/', session: true, member: false },
   { name: 'home', path: '/', session: true },
-  // Sidebar: grouped by purpose with an Up next anchor; Organisation folds away; on a wide
-  // screen Hide menu folds the sidebar to a rail of icons whose links keep their names.
+  // Sidebar: grouped by purpose (Me, the department, Organisation, Help and profile);
+  // Organisation folds away; Ctrl K opens the page finder; on a wide screen Hide menu folds the
+  // sidebar to a rail of icons whose links keep their names. Phones get the bottom bar instead.
   { name: 'nav', path: '/', session: true, act: async (page, problems) => {
-    if (page.viewportSize().width < 900) return;
+    if (page.viewportSize().width < 900) {
+      const tabs = await page.locator('.tabbar .tab').allTextContents();
+      if (tabs.length !== 4) problems.push(`the phone bar has ${tabs.length} tabs`);
+      await page.locator('.tabbar button.tab').tap(); await page.waitForTimeout(300);
+      if (!(await page.locator('.sidebar.is-open').count())) problems.push('More did not open the menu');
+      return;
+    }
     const groups = await page.locator('.nav-group-label').allTextContents();
-    if (groups.join('|') !== 'Today|Your department|You') problems.push(`nav groups are ${groups.join(', ')}`);
-    if (!(await page.locator('.nav-next', { hasText: 'Up next' }).count())) problems.push('no Up next card in the sidebar');
+    if (groups.join('|') !== 'Me|Your department|Help and profile') problems.push(`nav groups are ${groups.join(', ')}`);
+    await page.keyboard.press('Control+k'); await page.waitForTimeout(150);
+    const finder = page.getByRole('dialog', { name: 'Go to a page' });
+    if (!(await finder.isVisible())) problems.push('Ctrl K did not open the page finder');
+    else {
+      await page.keyboard.type('inbox'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+      if (!page.url().endsWith('/inbox')) problems.push(`the finder went to ${page.url()}`);
+      await page.goto(page.url().replace(/\/inbox$/, '/')); await page.waitForTimeout(400);
+    }
     const toggle = page.locator('.nav-group-toggle');
     if ((await toggle.getAttribute('aria-expanded')) !== 'false') problems.push('Organisation is not folded at first');
     await toggle.click(); await page.waitForTimeout(200);

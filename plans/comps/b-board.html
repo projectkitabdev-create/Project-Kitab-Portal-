@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comp B · The Agenda · Board</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.top { background: var(--rail); border-bottom: 1px solid var(--line); }
+.top .in { max-width: 1280px; margin: 0 auto; padding: 0 32px; height: 64px; display: flex; align-items: center; gap: 28px; }
+.top .brand img.wordmark { height: 34px; }
+.topnav { display: flex; gap: 4px; height: 100%; }
+.topnav a { display: flex; align-items: center; padding: 0 12px; color: var(--ink-2); font-weight: 700; font-size: 14px; border-bottom: 2px solid transparent; }
+.topnav a.on { color: var(--ink); border-color: var(--gold); }
+.top .tools { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+.top .search { width: 260px; }
+main { max-width: 1280px; margin: 0 auto; padding: 28px 32px 48px; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.head p { margin-top: 6px; }
+.head .actions { display: flex; gap: 10px; }
+/* Signature for the board: the pipeline strip, one segment per stage, sized by count */
+.pipe { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 24px 0 8px; }
+.pipe a { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; color: inherit; position: relative; overflow: hidden; }
+.pipe a b { font: 600 22px/1 var(--font-head); display: block; }
+.pipe a span { font-size: 12.5px; color: var(--ink-2); }
+.pipe a::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--w, 0); background: var(--teal); }
+.pipe a.on { border-color: var(--teal); background: var(--teal-soft); }
+.pipe a.alert b { color: var(--st-late); }
+.toolbar { display: flex; gap: 10px; align-items: center; margin: 16px 0; }
+.select { height: 34px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-sm); font-size: 13.5px; color: var(--ink-2); }
+.select::after { content: "▾"; font-size: 11px; color: var(--ink-3); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; margin-left: auto; }
+.seg a { padding: 7px 12px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.seg a.on { background: var(--surface-2); color: var(--ink); }
+.tbl { padding: 0; overflow: hidden; }
+.tbl th.sort::after { content: " ↓"; color: var(--teal); }
+.tbl tr.grp td { background: var(--surface-2); font-weight: 700; font-size: 13px; color: var(--ink-2); padding: 8px 12px; }
+.tbl td .t { font-weight: 700; }
+.steps { display: flex; gap: 3px; }
+.steps i { width: 14px; height: 6px; border-radius: 2px; background: var(--line-strong); }
+.steps i.d { background: var(--teal); }
+.steps i.c { background: var(--gold); }
+.late { color: var(--st-late); font-weight: 700; }
+.who { display: flex; gap: 8px; align-items: center; }
+.lower { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+.load { list-style: none; margin: 0; padding: 0; }
+.load li { display: grid; grid-template-columns: 28px 1fr 140px 32px; gap: 12px; align-items: center; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 14px; }
+.load .bar > i { background: var(--st-doing); }
+.load .bar.hot > i { background: var(--st-late); }
+</style></head>
+<body>
+<script src="icons.js"></script>
+<header class="top"><div class="in">
+  <div class="brand"><img class="wordmark" src="../../web/public/brand/wordmark.png" alt="Project Kitab"></div>
+  <nav class="topnav" aria-label="Main">
+    <a href="b-home.html">Home</a><a href="#">My work</a><a class="on" href="#">Content Writing</a><a href="#">Requests</a><a href="#">Drives</a><a href="#">Organisation ▾</a><a href="#">Records</a>
+  </nav>
+  <div class="tools">
+    <div class="search"><svg class="ico"><use href="#i-search"/></svg>Search… <kbd>Ctrl K</kbd></div>
+    <a class="icon-btn" href="#" aria-label="Inbox, 2 unread"><svg class="ico"><use href="#i-bell"/></svg><span class="dot">2</span></a>
+    <span class="avatar">SC</span>
+  </div>
+</div></header>
+<main>
+  <section class="head">
+    <div><p class="eyebrow">Content Writing · Content piece workflow</p><h1>Department work</h1><p class="muted">4 open · 1 late · 2 approved this month</p></div>
+    <div class="actions"><a class="btn" href="#"><svg class="ico"><use href="#i-plus"/></svg>Assign a task</a><a class="btn primary" href="#">Review 1 submission</a></div>
+  </section>
+
+  <nav class="pipe" aria-label="Stages">
+    <a href="#" style="--w:0%"><b>0</b><span>1 · Brainstorm</span></a>
+    <a class="alert" href="#" style="--w:25%"><b>1</b><span>2 · Research</span></a>
+    <a href="#" style="--w:25%"><b>1</b><span>3 · Draft</span></a>
+    <a href="#" style="--w:25%"><b>1</b><span>4 · Self-edit</span></a>
+    <a class="on" href="#" style="--w:25%"><b>1</b><span>5 · With reviewer</span></a>
+    <a href="#" style="--w:50%"><b>2</b><span>6 · Approved, 30 days</span></a>
+  </nav>
+
+  <div class="toolbar">
+    <div class="search" style="width:260px;height:34px"><svg class="ico"><use href="#i-search"/></svg>Filter tasks</div>
+    <span class="select">Anyone</span><span class="select">Any priority</span><span class="select">Open only</span>
+    <div class="seg"><a class="on" href="#">List</a><a href="#">Columns</a><a href="#">People</a></div>
+  </div>
+
+  <section class="card tbl">
+    <table>
+      <thead><tr><th>Ref</th><th>Task</th><th>Stage</th><th>Assignee</th><th class="sort">Due</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="7">Needs attention · 2</td></tr>
+        <tr><td><span class="ref">TSK-0137</span></td><td><span class="t">Proofread the volunteer handbook</span></td><td><div class="steps"><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i></div><span class="subtle">Research</span></td><td><span class="who"><span class="avatar sm">SC</span>Synthetic Member</span></td><td class="late">28 Nov</td><td><span class="chip late">5 days late</span></td><td><a class="btn sm ghost" href="#">Open</a></td></tr>
+        <tr><td><span class="ref">TSK-0139</span></td><td><span class="t">Library stock-take captions</span></td><td><div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i></div><span class="subtle">With reviewer</span></td><td><span class="who"><span class="avatar sm">SC</span>Synthetic Member</span></td><td>—</td><td><span class="chip review">Waiting 3 days</span></td><td><a class="btn sm primary" href="#">Review</a></td></tr>
+        <tr class="grp"><td colspan="7">In progress · 2</td></tr>
+        <tr><td><span class="ref">TSK-0141</span></td><td><span class="t">School visit write-up</span></td><td><div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i></div><span class="subtle">Self-edit</span></td><td><span class="who"><span class="avatar sm">VA</span>Volunteer A</span></td><td>10 Dec</td><td><span class="chip doing">In progress</span></td><td><a class="btn sm ghost" href="#">Open</a></td></tr>
+        <tr><td><span class="ref">TSK-0142</span></td><td><span class="t">Draft the December newsletter</span> <span style="color:var(--gold);font-size:12px;font-weight:800">High</span></td><td><div class="steps"><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i></div><span class="subtle">Draft</span></td><td><span class="who"><span class="avatar sm">SC</span>Synthetic Member</span></td><td>15 Dec</td><td><span class="chip changes">Changes requested</span></td><td><a class="btn sm ghost" href="#">Open</a></td></tr>
+        <tr class="grp"><td colspan="7">Approved in the last 30 days · 2</td></tr>
+        <tr><td><span class="ref">TSK-0133</span></td><td><span class="t">Thank-you note to partner school</span></td><td><div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></div><span class="subtle">Approved</span></td><td><span class="who"><span class="avatar sm">SC</span>Synthetic Member</span></td><td>1 Dec</td><td><span class="chip done">Approved</span></td><td><a class="btn sm ghost" href="#">History</a></td></tr>
+        <tr><td><span class="ref">TSK-0128</span></td><td><span class="t">Reading circle recap</span></td><td><div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></div><span class="subtle">Approved</span></td><td><span class="who"><span class="avatar sm">VA</span>Volunteer A</span></td><td>24 Nov</td><td><span class="chip done">Approved</span></td><td><a class="btn sm ghost" href="#">History</a></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="lower">
+    <section class="card"><div class="card-head"><h2>Team load</h2><a href="#">People</a></div>
+      <ul class="load">
+        <li><span class="avatar sm">SC</span><span>Synthetic Member</span><div class="bar hot"><i style="width:80%"></i></div><b>3</b></li>
+        <li><span class="avatar sm">VA</span><span>Volunteer A</span><div class="bar"><i style="width:30%"></i></div><b>1</b></li>
+        <li><span class="avatar sm">VB</span><span>Volunteer B <span class="subtle">· nothing open</span></span><div class="bar"><i style="width:0"></i></div><b>0</b></li>
+      </ul></section>
+    <section class="card"><div class="card-head"><h2>Export</h2></div>
+      <div class="card-body"><p class="muted">Download this department's tasks with their full history for the audit file.</p>
+        <div style="display:flex;gap:10px;margin-top:14px"><a class="btn sm" href="#">Export CSV</a><span class="subtle" style="align-self:center">Includes 6 tasks, 41 history entries</span></div></div></section>
+  </div>
+</main>
+<div class="synthetic">Comp B · synthetic data</div>
+</body></html>

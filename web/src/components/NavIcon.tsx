@@ -1,6 +1,6 @@
 /**
  * Small line icons for the navigation, so each space can be found by shape as well as by
- * name. Drawn on a 24px grid with square caps, in the current text colour.
+ * name. Drawn on a 24px grid with round caps, in the current text colour.
  */
 const PATHS: Record<string, string> = {
   home: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z',
@@ -24,7 +24,11 @@ const PATHS: Record<string, string> = {
   council: 'M3 9l9-5 9 5 M5 9v9 M10 9v9 M14 9v9 M19 9v9 M3 20h18',
   next: 'M5 12h13 M13 6l6 6-6 6',
   rail: 'M4 4h16v16H4z M9 4v16 M15 10l-2 2 2 2',
-  expand: 'M4 4h16v16H4z M9 4v16 M13 10l2 2-2 2'
+  expand: 'M4 4h16v16H4z M9 4v16 M13 10l2 2-2 2',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20h4',
+  search: 'M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12z M15.5 15.5L20 20',
+  more: 'M4 7h16 M4 12h16 M4 17h16',
+  signout: 'M10 4H5v16h5 M14 8l4 4-4 4 M18 12H9'
 };
 
 export function NavIcon({ name }: { name: string }) {
@@ -32,7 +36,7 @@ export function NavIcon({ name }: { name: string }) {
   if (!d) return null;
   return (
     <svg className="nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-      strokeWidth="1.8" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true" focusable="false">
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <path d={d} />
     </svg>
   );

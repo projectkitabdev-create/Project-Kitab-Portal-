@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comp C · The Record · Home</title>
+<link rel="stylesheet" href="base.css">
+<style>
+/* Comp C, "The Record": icon rail + work list + the open record with its history, side by side. */
+.app { display: grid; grid-template-columns: 76px 400px minmax(0, 1fr); height: 100vh; }
+.rail { background: var(--rail); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 4px; }
+.rail img { width: 40px; height: 40px; margin-bottom: 14px; }
+.rail a { width: 64px; display: grid; justify-items: center; gap: 4px; padding: 8px 0; border-radius: var(--r-sm); color: var(--ink-3); font-size: 11px; font-weight: 700; position: relative; }
+.rail a.on { color: var(--ink); background: var(--teal-soft); }
+.rail a .count { position: absolute; top: 3px; right: 10px; background: var(--gold); color: var(--gold-ink); font-size: 10px; font-weight: 800; border-radius: 8px; padding: 0 5px; }
+.rail .sp { flex: 1; }
+.list { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.list header { padding: 20px 20px 12px; }
+.list header p { margin-top: 4px; }
+.mini { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.mini a { padding: 10px 12px; color: inherit; border-left: 1px solid var(--line); }
+.mini a:first-child { border-left: 0; }
+.mini b { display: block; font: 600 20px/1 var(--font-head); }
+.mini span { font-size: 11.5px; color: var(--ink-2); }
+.mini a.alert b { color: var(--st-late); }
+.filt { display: flex; gap: 6px; padding: 12px 20px; }
+.filt a { font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
+.filt a.on { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+.rows { overflow: auto; flex: 1; }
+.rows a { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line); color: inherit; }
+.rows a.sel { background: var(--surface); box-shadow: inset 3px 0 0 var(--gold); }
+.rows h3 { font-size: 14.5px; }
+.rows .meta { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.rows .sec { font-size: 12px; color: var(--ink-3); font-weight: 700; padding: 14px 20px 6px; border-top: 1px solid var(--line); }
+.detail { overflow: auto; }
+.dtop { height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 32px; border-bottom: 1px solid var(--line); }
+.dtop .search { width: 320px; margin-left: auto; }
+.rec { padding: 28px 32px 48px; max-width: 920px; }
+.rec .idline { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.rec h1 { font-size: 28px; }
+.facts { display: grid; grid-template-columns: repeat(4, auto) 1fr; gap: 28px; margin: 18px 0 22px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.facts dt { font-size: 12px; color: var(--ink-3); font-weight: 700; }
+.facts dd { margin: 4px 0 0; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.stages { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 22px; }
+.stages div { font-size: 12px; color: var(--ink-3); border-top: 3px solid var(--line-strong); padding-top: 6px; font-weight: 700; }
+.stages div.d { border-color: var(--teal); color: var(--ink-2); }
+.stages div.c { border-color: var(--gold); color: var(--ink); }
+.callout { border: 1px solid color-mix(in srgb, var(--st-changes) 45%, var(--line)); background: color-mix(in srgb, var(--st-changes) 8%, var(--surface)); border-radius: var(--r-md); padding: 14px 16px; margin-bottom: 20px; }
+.callout b { color: var(--st-changes); }
+.callout p { margin-top: 4px; }
+.acts { display: flex; gap: 10px; margin-bottom: 28px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; }
+.desc p + p { margin-top: 10px; }
+.hist { list-style: none; margin: 12px 0 0; padding: 0; position: relative; }
+.hist::before { content: ""; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 1px; background: var(--line-strong); }
+.hist li { position: relative; padding: 0 0 16px 26px; font-size: 13.5px; }
+.hist li::before { content: ""; position: absolute; left: 3px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--ground); border: 2px solid var(--line-strong); }
+.hist li.k::before { border-color: var(--st-changes); }
+.hist li.g::before { border-color: var(--teal); }
+.hist time { display: block; color: var(--ink-3); font-size: 12px; }
+.tabbar { display: none; }
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; height: auto; }
+  .rail, .detail { display: none; }
+  .list header { padding: 18px 16px 12px; }
+  .filt { padding: 12px 16px; overflow-x: auto; }
+  .rows a { padding: 12px 16px; }
+  .tabbar { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset: auto 0 0 0; height: 64px; background: var(--rail); border-top: 1px solid var(--line); }
+  .tabbar a { display: grid; justify-items: center; align-content: center; gap: 4px; color: var(--ink-3); font-size: 11.5px; font-weight: 700; }
+  .tabbar a.on { color: var(--ink); }
+  .list { padding-bottom: 72px; }
+  .mob { display: flex !important; }
+  .synthetic { bottom: 72px; }
+}
+</style></head>
+<body>
+<script src="icons.js"></script>
+<div class="app">
+  <nav class="rail" aria-label="Main">
+    <img src="../../web/public/brand/emblem.png" alt="Project Kitab">
+    <a class="on" href="#"><svg class="ico"><use href="#i-home"/></svg>Desk</a>
+    <a href="#"><svg class="ico"><use href="#i-inbox"/></svg>Inbox<span class="count">2</span></a>
+    <a href="c-board.html"><svg class="ico"><use href="#i-board"/></svg>Board</a>
+    <a href="#"><svg class="ico"><use href="#i-requests"/></svg>Requests</a>
+    <a href="#"><svg class="ico"><use href="#i-drives"/></svg>Drives</a>
+    <a href="#"><svg class="ico"><use href="#i-campaigns"/></svg>Campaigns</a>
+    <a href="#"><svg class="ico"><use href="#i-records"/></svg>Records</a>
+    <span class="sp"></span>
+    <a href="#"><svg class="ico"><use href="#i-award"/></svg>Me</a>
+  </nav>
+
+  <section class="list">
+    <div class="mob" style="display:none;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)"><img src="../../web/public/brand/wordmark.png" alt="Project Kitab" style="height:30px"><a class="icon-btn" href="#"><svg class="ico"><use href="#i-bell"/></svg><span class="dot">2</span></a></div>
+    <header><h1 style="font-size:24px">Good afternoon, Synthetic</h1><p class="muted">Thursday 3 December · your desk</p></header>
+    <div class="mini">
+      <a class="alert" href="#"><b>1</b><span>Overdue</span></a><a href="#"><b>2</b><span>This week</span></a><a href="#"><b>1</b><span>In review</span></a><a href="#"><b>3</b><span>Done, Dec</span></a>
+    </div>
+    <div class="filt"><a class="on" href="#">Open · 4</a><a href="#">Drives · 1</a><a href="#">Finished</a></div>
+    <div class="rows">
+      <a href="#"><div class="due late"><b>28</b><span>Nov</span></div><div><h3>Proofread the volunteer handbook</h3><div class="meta"><span class="chip late">5 days late</span><span class="ref">TSK-0137</span></div></div></a>
+      <a class="sel" href="#"><div class="due soon"><b>15</b><span>Dec</span></div><div><h3>Draft the December newsletter</h3><div class="meta"><span class="chip changes">Changes requested</span><span class="ref">TSK-0142</span></div></div></a>
+      <a href="#"><div class="due"><b>18</b><span>Dec</span></div><div><h3>Instagram carousel for the winter book drive</h3><div class="meta"><span class="chip todo">Not started</span><span class="ref">TSK-0145</span></div></div></a>
+      <a href="#"><div class="due"><b>—</b><span>None</span></div><div><h3>Library stock-take captions</h3><div class="meta"><span class="chip review">With reviewer</span><span class="ref">TSK-0139</span></div></div></a>
+      <div class="sec">Credited to you</div>
+      <a href="#"><div class="due" style="border-color:var(--gold);color:var(--gold)"><b>1</b><span style="color:var(--gold)">Dec</span></div><div><h3>Thank-you note to partner school</h3><div class="meta"><span class="chip done">Approved by Head of PR</span></div></div></a>
+    </div>
+  </section>
+
+  <section class="detail">
+    <div class="dtop"><span class="subtle">My work / </span><span class="ref" style="font-size:13px">TSK-0142</span>
+      <div class="search"><svg class="ico"><use href="#i-search"/></svg>Search any record… <kbd>Ctrl K</kbd></div>
+      <a class="icon-btn" href="#" aria-label="Inbox, 2 unread"><svg class="ico"><use href="#i-bell"/></svg><span class="dot">2</span></a><span class="avatar">SC</span></div>
+    <article class="rec">
+      <div class="idline"><span class="ref" style="font-size:13px">TSK-0142</span><span class="chip changes">Changes requested</span><span style="color:var(--gold);font-size:12.5px;font-weight:800">High priority</span></div>
+      <h1>Draft the December newsletter</h1>
+      <dl class="facts">
+        <div><dt>Assigned to</dt><dd><span class="avatar sm">SC</span>Synthetic Member</dd></div>
+        <div><dt>Department</dt><dd><span class="dept cw">Content Writing</span></dd></div>
+        <div><dt>Due</dt><dd>Tue 15 Dec 2026 · 12 days left</dd></div>
+        <div><dt>Format</dt><dd>Website blog</dd></div>
+      </dl>
+      <div class="stages"><div class="d">Brainstorm</div><div class="d">Research</div><div class="c">Draft</div><div>Self-edit</div><div>With reviewer</div><div>Approved</div></div>
+      <div class="callout"><b>Changes requested by Head of Content Writing, Wed 2 Dec</b><p>Tighten the intro and add the drive dates for 7 and 19 December.</p></div>
+      <div class="acts"><a class="btn primary" href="#">Submit the revised draft</a><a class="btn" href="#">Move to Self-edit</a><a class="btn ghost" href="#"><svg class="ico"><use href="#i-more"/></svg></a></div>
+      <div class="two">
+        <div class="desc"><h2>Brief</h2><p class="muted" style="margin-top:8px">A 600-word round-up of the month for members and partners: the two drives, the partner school visit, and a call for winter volunteers.</p><p class="muted">Link your draft as a shared document. Keep names of children out of the text.</p></div>
+        <div><h2>History</h2>
+          <ol class="hist">
+            <li class="k"><b>Changes requested</b> by Head of Content Writing<time>Wed 2 Dec, 18:40</time></li>
+            <li class="g"><b>Submitted for review</b> by Synthetic Member, with a link<time>Tue 1 Dec, 21:12</time></li>
+            <li class="g"><b>Moved to Draft</b> by Synthetic Member<time>Sat 28 Nov, 11:05</time></li>
+            <li><b>Assigned</b> by Head of Content Writing, due 15 Dec<time>Thu 26 Nov, 09:30</time></li>
+          </ol>
+          <a href="#">Full audit trail</a></div>
+      </div>
+    </article>
+  </section>
+</div>
+<nav class="tabbar" aria-label="Main">
+  <a class="on" href="#"><svg class="ico"><use href="#i-home"/></svg>Desk</a>
+  <a href="#"><svg class="ico"><use href="#i-inbox"/></svg>Inbox</a>
+  <a href="#"><svg class="ico"><use href="#i-board"/></svg>Board</a>
+  <a href="#"><svg class="ico"><use href="#i-menu"/></svg>More</a>
+</nav>
+<div class="synthetic">Comp C · synthetic data</div>
+</body></html>

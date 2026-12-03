@@ -2,54 +2,69 @@
    Project Kitab design tokens: the ONLY place colours, type, depth and motion are defined.
    Components use these variables; never hard-code a colour in a component.
 
-   World: DARKROOM SHEETS (chosen 2026-12-03). A working room read like an exposure record:
-   translucent sheets laid over a backlit navy tone ramp. Eleven navy zones (--z0 darkest,
-   --z10 lightest) do all the work; Kitab gold is the ONLY filtration colour and marks the
-   next action and the current selection. Load is drawn as hatch density, a clash as a
-   cross-hatch. Department colours (--dept-*) appear only as a small swatch on a department's
-   own work; see lib/departmentColours.ts.
+   World: THE KITAB DESK (Comp A, chosen 2026-12-03; see DESIGN.md). A calm dark organisation
+   workspace. A navy ramp for ground, rail and cards; Kitab gold only for "do this" and "you
+   did this"; teal for links and the active item; a fixed status set shown as dot plus word.
+   Department colours (--dept-*) appear only as a small swatch; see lib/departmentColours.ts.
 
-   Standard: body 16px; type scale 12/14/16/18/21/24/36/48; display type is tall condensed
-   caps (Antonio); quantities are tabular mono. 4/8px spacing; 44px minimum targets (48px for
-   primary actions); near-square corners; WCAG AA contrast (checked by `npm run check:ui`);
-   every animation under 300ms.
+   Standard: body 15px; Atkinson Hyperlegible Next for text, Newsreader for titles and big
+   figures, sentence case. 4/8px spacing; 40px controls, 44px targets on touch; radius 8 for
+   controls and 12 for cards; flat (lines, not shadows); WCAG AA contrast (checked by
+   `npm run check:ui`); hover and press change colour only.
    ========================================================================== */
 :root {
   color-scheme: dark;
 
-  /* The zone ramp: navy from black to paper. Surfaces climb it; text sits at the top. */
-  --z0: #040b16;
-  --z1: #06101f;
-  --z2: #0a1830;
-  --z3: #0d1d36;
-  --z4: #122746;
-  --z5: #16305a;
-  --z6: #1e3b68;
-  --z7: #2a4a78;
-  --z8: #5f7aa0;
-  --z9: #a9b9cf;
-  --z10: #e9edf3;
+  /* Navy ramp. Old zone names kept so older rules follow the new palette. */
+  --z0: #05121b;
+  --z1: #071721;   /* ground */
+  --z2: #0b2234;   /* rail */
+  --z3: #0f2635;   /* surface */
+  --z4: #143246;   /* surface-2 */
+  --z5: #1a3d54;   /* surface-3 */
+  --z6: #2f5670;   /* line-strong */
+  --z7: #3d6a85;
+  --z8: #87a0ad;   /* ink-3 */
+  --z9: #b9cad3;   /* ink-2 */
+  --z10: #eaf2f6;  /* ink */
 
-  /* Kitab gold: the one filtration colour */
+  --rail: var(--z2);
+  --ground: var(--z1);
+
+  /* Kitab gold: do this / you did this */
   --gold: #f5b800;
   --gold-hi: #ffcd3a;
-  --gold-ink: #06101f;
+  --gold-ink: #10202c;
+  --gold-soft: rgba(245, 184, 0, 0.12);
+  --gold-line: rgba(245, 184, 0, 0.55);
 
-  /* Sheets: translucent film laid over the ramp, with a 1px light rule */
-  --sheet: rgba(30, 59, 104, 0.55);
-  --sheet-2: rgba(30, 59, 104, 0.66);
-  --sheet-3: rgba(42, 74, 120, 0.6);
-  --rule: rgba(169, 185, 207, 0.25);
-  --rule-strong: rgba(169, 185, 207, 0.42);
-  --hatch-ink: rgba(233, 237, 243, 0.16);
+  /* Teal: links, the active item, neutral progress */
+  --teal: #5fc0d4;
+  --teal-soft: rgba(95, 192, 212, 0.12);
 
-  /* Organisation palette (kept names, Darkroom values) */
+  /* Status set: colour plus a word, never colour alone */
+  --st-todo: #9fb3bf;
+  --st-doing: #7cc4f2;
+  --st-review: #b7a6f5;
+  --st-changes: #f7b267;
+  --st-done: #8fd18a;
+  --st-late: #ff9c8a;
+
+  /* Old sheet names, now solid surfaces and plain lines */
+  --sheet: var(--z3);
+  --sheet-2: var(--z3);
+  --sheet-3: var(--z4);
+  --rule: #234055;
+  --rule-strong: var(--z6);
+  --hatch-ink: transparent;
+
+  /* Organisation palette (kept names) */
   --kitab-navy: var(--z1);
   --kitab-teal-900: var(--z3);
   --kitab-teal-800: var(--z4);
   --kitab-teal-700: var(--z6);
   --kitab-teal-500: var(--z7);
-  --kitab-teal-300: var(--z9);
+  --kitab-teal-300: var(--teal);
   --kitab-mist: var(--z10);
   --kitab-gold: var(--gold);
   --kitab-gold-hi: var(--gold-hi);
@@ -57,14 +72,14 @@
   /* Legacy names, kept so existing components follow the palette */
   --brand-navy: var(--z4);
   --brand-navy-deep: var(--z2);
-  --brand-teal: var(--z8);
+  --brand-teal: var(--teal);
   --brand-teal-deep: var(--z4);
   --brand-gold: var(--gold);
   --brand-gold-soft: var(--gold-hi);
   --badge-ink: var(--gold-ink);
-  --avatar-ink: var(--z1);
+  --avatar-ink: var(--z10);
 
-  /* Department colours: a small swatch on a department's own work. All take navy text. */
+  /* Department colours: a small swatch beside a department's name. All take navy text. */
   --dept-1: #b7a6f5;
   --dept-2: #ff8a6b;
   --dept-3: #8fd18a;
@@ -75,63 +90,65 @@
   --dept-8: #e0a3f2;   /* orchid */
   --dept-ink: #061a2b;
 
-  /* Surfaces: each tier one zone up the ramp */
+  /* Surfaces */
   --canvas: var(--z1);
-  --surface-sunken: var(--z2);
+  --surface-sunken: var(--z1);
   --surface: var(--z3);
   --surface-raised: var(--z4);
   --surface-hover: var(--z5);
-  --line: var(--z4);
+  --line: #234055;
   --line-strong: var(--z6);
-  --highlight: rgba(233, 237, 243, 0.05);
+  --highlight: transparent;
 
   /* Text */
   --ink: var(--z10);
   --ink-muted: var(--z9);
-  --ink-subtle: #8ea2bd;
+  --ink-subtle: var(--z8);
 
-  /* Actions: gold = THE primary action (one per view); quiet sheets for everything else */
+  /* Actions: gold = THE primary action (one per view); quiet surfaces for everything else */
   --action: var(--gold);
   --action-hover: var(--gold-hi);
-  --action-edge: #b88a00;
+  --action-edge: var(--gold);
   --action-ink: var(--gold-ink);
-  --secondary: var(--z6);
-  --link: #9fc3ec;
+  --secondary: var(--z4);
+  --link: var(--teal);
 
-  /* Status (tuned for text on dark surfaces) */
-  --success: #7fd6ae;
-  --success-surface: #0e2a2a;
-  --warning: #f2cf6a;
-  --warning-surface: #2d2510;
-  --slip: var(--z10);          /* the paper date slip */
-  --danger: #ffb4a6;
-  --danger-surface: #2c1620;
-  --danger-line: #6e3a44;
+  /* Status, tuned for text on dark surfaces */
+  --success: var(--st-done);
+  --success-surface: rgba(143, 209, 138, 0.1);
+  --warning: var(--st-changes);
+  --warning-surface: rgba(247, 178, 103, 0.1);
+  --slip: var(--z10);
+  --danger: var(--st-late);
+  --danger-surface: rgba(255, 156, 138, 0.1);
+  --danger-line: rgba(255, 156, 138, 0.45);
   --info-surface: var(--z4);
 
-  /* Focus: a paper-white ring, always visible on keyboard focus (gold is for actions) */
-  --focus-ring: 0 0 0 2px var(--canvas), 0 0 0 4px var(--z10);
+  /* Focus: a teal ring, always visible on keyboard focus */
+  --focus-ring: 0 0 0 2px var(--canvas), 0 0 0 4px var(--teal);
 
   /* Type */
   --font-sans: "Atkinson Hyperlegible Next Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
-  /* Taken from the organisation's Instagram posts (Catalysts of Change, Kitab Cup and NSIDS excluded). */
-  --font-display: "Oranienbaum", "Bodoni 72", Didot, Georgia, serif;   /* headlines: one weight, 400 */
-  --font-serif: var(--font-display);   /* old name; headings now use the display face */
-  --font-label: "Courier Prime", "Courier New", ui-monospace, monospace; /* typewriter legends */
-  --font-mono: "Courier Prime", ui-monospace, "Cascadia Mono", Consolas, monospace;
-  --font-accent: "Playfair Display", Georgia, serif;   /* italic only: the one gold word */
+  --font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;   /* titles and big figures */
+  --font-serif: var(--font-display);
+  --font-label: var(--font-sans);   /* old typewriter legends now use the text face */
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;   /* references only */
+  --font-accent: var(--font-display);
   --font-script: "Homemade Apple", "Segoe Script", cursive;   /* the tagline only */
   --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
   --fs-14: 0.875rem;
+  --fs-15: 0.9375rem;
   --fs-16: 1rem;
   --fs-18: 1.125rem;
-  --fs-20: 1.3125rem;   /* 21px */
+  --fs-20: 1.25rem;
   --fs-28: 1.5rem;      /* 24px */
-  --fs-36: 2.25rem;
-  --fs-48: 3rem;
-  --lh-body: 1.55;
-  --lh-tight: 1.05;
-  --track-caps: 0.08em;   /* typewriter caps are already wide */
+  --fs-30: 1.875rem;
+  --fs-36: 1.875rem;    /* old name; page titles are 30px now */
+  --fs-48: 2.25rem;
+  --lh-body: 1.5;
+  --lh-tight: 1.15;
+  --track-caps: 0;
 
   /* Spacing (4/8 rhythm) */
   --sp-1: 4px;
@@ -143,37 +160,38 @@
   --sp-7: 48px;
   --sp-8: 64px;
 
-  /* Shape: near-square film corners */
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
-  --radius-pill: 2px;
+  /* Shape: 8 for controls, 12 for cards */
+  --radius-sm: 8px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
 
-  /* Depth: sheets cast a soft shadow down the ramp; no hard offset edges */
-  --shadow-1: 0 1px 0 var(--highlight) inset, 0 2px 10px rgba(2, 6, 14, 0.35);
-  --shadow-2: 0 1px 0 var(--highlight) inset, 0 10px 30px rgba(2, 6, 14, 0.45);
-  --shadow-3: 0 1px 0 var(--highlight) inset, 0 24px 64px rgba(2, 6, 14, 0.6);
-  --shadow: var(--shadow-2);
+  /* Depth: flat. Only floating things (drawer, menus, toast) cast a shadow. */
+  --shadow-1: none;
+  --shadow-2: none;
+  --shadow-3: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow: none;
+  --shadow-float: var(--shadow-3);
 
   /* Interaction */
   --target: 44px;
-  --target-primary: 48px;
+  --target-primary: 44px;
+  --control: 40px;
 
-  /* Motion. Frequent things move least: taps 90ms, small changes 160ms, entrances 240ms,
-     nothing over 300ms. Slow in, slow out; springs only for impact and release. */
+  /* Motion. Hover and press change colour only; the drawer slides; nothing over 240ms. */
   --t-tap: 90ms;
-  --t-quick: 160ms;
-  --t-base: 240ms;
-  --t-max: 300ms;
+  --t-quick: 120ms;
+  --t-base: 200ms;
+  --t-max: 240ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%,
-    1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%,
-    0.997 69.8%, 1.003 76.9%, 1);
+  --ease-spring: var(--ease-out);
   --motion: var(--t-quick) var(--ease-out);
 
   /* Layout */
-  --sidebar-width: 236px;
+  --sidebar-width: 248px;
+  --topbar-height: 64px;
+  --tabbar-height: 64px;
   --content-max: 1240px;
   --measure: 68ch;
 }

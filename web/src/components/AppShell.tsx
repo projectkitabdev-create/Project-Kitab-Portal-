@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
-import { reducedMotion, rubber, springBack } from '../lib/motion';
+import { rubber, springBack } from '../lib/motion';
+import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useIsVolunteeringReviewer } from '../pages/Volunteering';
 import { useManagedDepartments } from '../pages/Management';
 import { useCanSeeMembers } from '../pages/Members';
@@ -10,7 +11,6 @@ import { useCanSeeCouncil } from '../pages/Council';
 import { useCanSeeAdministration } from '../pages/Administration';
 import { useCanSeeOperations } from '../pages/Operations';
 import { useCanSeeCampaigns } from '../pages/Campaigns';
-import { useNextStep } from '../lib/nextStep';
 import { NavIcon } from './NavIcon';
 
 export type NavGroup = 'today' | 'department' | 'you' | 'organisation';
@@ -25,7 +25,7 @@ const writeFlag = (key: string, on: boolean) => { try { localStorage.setItem(key
 
 /**
  * Navigation lists ONLY screens that exist and that the member may use, grouped by purpose
- * (today, your department, you, then running the organisation) so each group is short.
+ * (me, my department, the organisation, then help and profile) so each group is short.
  * Visibility is a convenience; the database enforces every permission.
  */
 export function useNavItems(): NavItem[] {
@@ -42,7 +42,7 @@ export function useNavItems(): NavItem[] {
     { to: '/', label: 'Home', hint: 'Your next step', icon: 'home', group: 'today', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', icon: 'inbox', group: 'today', badge: profile.unreadNotifications, show: true },
     { to: '/work', label: 'My work', hint: 'Assignments and submissions', icon: 'work', group: 'today', show: can('work.read.self') },
-    { to: '/workspace', label: 'Workspace', hint: 'Your department’s board', icon: 'workspace', group: 'department', show: can('work.read.self') },
+    { to: '/workspace', label: 'Board', hint: 'Your department’s board', icon: 'workspace', group: 'department', show: can('work.read.self') },
     { to: '/onboarding', label: 'Onboarding', hint: 'Your induction checklist', icon: 'onboarding', group: 'you', show: can('onboarding.read.self') },
     { to: '/requests', label: 'Requests', hint: 'Ask another department', icon: 'requests', group: 'department', show: profile.departments.length > 0 },
     { to: '/drives', label: 'Drives', hint: 'Sign up, attendance and hours', icon: 'drives', group: 'department', show: can('volunteer.hours.submit.self') || can('work.assign.all') || profile.capabilities.some((c) => c.code === 'work.assign.department') },
@@ -61,36 +61,88 @@ export function useNavItems(): NavItem[] {
   ];
 }
 
-const GROUP_ORDER: NavGroup[] = ['today', 'department', 'you', 'organisation'];
-const GROUP_LABELS: Record<NavGroup, string> = { today: 'Today', department: 'Your department', you: 'You', organisation: 'Organisation' };
+const GROUP_ORDER: NavGroup[] = ['today', 'department', 'organisation', 'you'];
+const GROUP_LABELS: Record<NavGroup, string> = { today: 'Me', department: 'Your department', you: 'Help and profile', organisation: 'Organisation' };
+
+/** Ctrl K (or the search field) opens a plain list of the pages you can use; type to narrow it. */
+function PageFinder({ items, open, onClose }: { items: NavItem[]; open: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const q = query.trim().toLowerCase();
+  const found = items.filter((i) => !q || i.label.toLowerCase().includes(q) || i.hint.toLowerCase().includes(q));
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) { setQuery(''); setActive(0); d.showModal(); }
+    if (!open && d.open) d.close();
+  }, [open]);
+
+  const go = (to: string) => { onClose(); navigate(to); };
+  return (
+    <dialog ref={ref} className="finder" aria-label="Go to a page" onClose={onClose}
+      onClick={(e) => { if (e.target === ref.current) onClose(); }}>
+      <div className="finder-field">
+        <NavIcon name="search" />
+        <input type="text" autoFocus value={query} placeholder="Go to a page…" aria-label="Go to a page" aria-controls="finder-list"
+          onChange={(e) => { setQuery(e.target.value); setActive(0); }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, found.length - 1)); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+            if (e.key === 'Enter' && found[active]) { e.preventDefault(); go(found[active].to); }
+          }} />
+        <kbd>Esc</kbd>
+      </div>
+      {found.length ? (
+        <ul className="finder-list" id="finder-list">
+          {found.map((i, n) => (
+            <li key={i.to}>
+              <Link className={`finder-item${n === active ? ' is-active' : ''}`} to={i.to} onClick={onClose} onMouseEnter={() => setActive(n)}>
+                <NavIcon name={i.icon} /><span>{i.label}</span><small>{i.hint}</small>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="finder-empty">No page matches “{query}”.</p>}
+    </dialog>
+  );
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const profile = useProfile();
   const { signOut } = useSession();
+  const { byId } = useDepartments();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [finderOpen, setFinderOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const items = useNavItems().filter((i) => i.show);
   const roleLabel = primaryRoleLabel(profile.roles.map((r) => r.roleCode));
+  const primaryDept = profile.member.primaryDepartmentId;
+  const groupLabel = (g: NavGroup) => (g === 'department' && primaryDept && profile.departments.length === 1 ? departmentName(byId, primaryDept) : GROUP_LABELS[g]);
   const groups = GROUP_ORDER.map((g) => ({ g, items: items.filter((i) => i.group === g) })).filter((x) => x.items.length);
-  const next = useNextStep();
+  const current = [...items].sort((a, b) => b.to.length - a.to.length)
+    .find((i) => (i.to === '/' ? location.pathname === '/' : location.pathname.startsWith(i.to)));
+  const unread = profile.unreadNotifications;
+  const workTab = items.find((i) => i.to === '/work') ?? items.find((i) => i.to === '/profile');
 
-  // Hide menu: on a wide screen the sidebar can fold to a rail of icons, so the page has the
-  // room and nothing beside it competes for attention. The choice is remembered.
+  // Hide menu: on a wide screen the sidebar can fold to a rail of icons. The choice is remembered.
   const [rail, setRail] = useState(() => readFlag(RAIL_KEY));
   const toggleRail = () => setRail((v) => { writeFlag(RAIL_KEY, !v); return !v; });
 
-  // "Run the organisation" stays folded until opened (remembered), and always opens while
-  // you are on one of its pages, so the current page is never hidden.
+  // Organisation stays folded until opened (remembered), and always opens while you are on one
+  // of its pages, so the current page is never hidden.
   const [orgOpen, setOrgOpen] = useState(() => readFlag(ORG_KEY));
   const inOrg = items.some((i) => i.group === 'organisation' && location.pathname.startsWith(i.to));
   const toggleOrg = () => setOrgOpen((v) => { writeFlag(ORG_KEY, !v); return !v; });
 
-  // On every route change (not the first page load): close the mobile menu and move
-  // focus to the new page so keyboard and screen-reader users land on the content.
-  // On first load focus stays at the top, so the first Tab reaches the skip link.
+  // On every route change (not the first page load): close the phone menu and move focus to
+  // the new page so keyboard and screen-reader users land on the content. On first load focus
+  // stays at the top, so the first Tab reaches the skip link.
   const firstRender = useRef(true);
   useEffect(() => {
     setMenuOpen(false);
@@ -99,11 +151,20 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.scrollTo({ top: 0 });
   }, [location.pathname]);
 
-  // Escape closes the mobile menu and returns focus to its button.
+  // Ctrl K or Cmd K opens the page finder from anywhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFinderOpen(true); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Escape closes the phone menu and returns focus to the More button.
   useEffect(() => {
     if (!menuOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setMenuOpen(false); menuButtonRef.current?.focus(); }
+      if (e.key === 'Escape') { setMenuOpen(false); moreButtonRef.current?.focus(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -146,20 +207,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [menuOpen]);
 
-  // The unread badge gives a small bump when the count changes (not on first paint).
-  const unread = profile.unreadNotifications;
-  const prevUnread = useRef(unread);
-  const [bump, setBump] = useState(0);
-  useEffect(() => {
-    if (prevUnread.current !== unread && !reducedMotion()) setBump((n) => n + 1);
-    prevUnread.current = unread;
-  }, [unread]);
-
   function handleSignOut() {
     try { sessionStorage.setItem(SIGNED_OUT_FLAG, profile.member.displayName); } catch { /* private mode */ }
     void signOut();
   }
 
+  const unreadText = unread > 99 ? '99+' : String(unread);
   return (
     <div className={`shell${rail ? ' is-rail' : ''}`}>
       <a className="skip-link" href="#main">Skip to main content</a>
@@ -167,18 +220,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       {menuOpen && <button type="button" className="scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
       <aside ref={sidebarRef} id="site-nav" className={`sidebar${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
         <div className="sidebar-brand">
-          <img className="wordmark" src="/brand/wordmark.png" alt="Project Kitab" width={160} height={45} />
+          <img className="wordmark" src="/brand/wordmark.png" alt="Project Kitab" width={142} height={40} />
           <img className="rail-emblem" src="/brand/emblem.png" alt="Project Kitab" width={36} height={36} />
+          <small>IT AM portal</small>
         </div>
-
-        {/* One anchor at the top: the next thing to do, so it is never lost among the links. */}
-        {location.pathname !== next.to && (
-          <Link className="nav-next" to={next.to} aria-label={`Up next: ${next.short}. ${next.action}`}>
-            <span className="nav-next-label">Up next</span>
-            <span className="nav-next-title">{next.short}</span>
-            <span className="nav-next-action">{next.action}<NavIcon name="next" /></span>
-          </Link>
-        )}
 
         <nav aria-label="Primary">
           {groups.map(({ g, items: list }) => {
@@ -189,28 +234,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {foldable ? (
                   <button type="button" className="nav-group-toggle" aria-expanded={open} aria-controls="nav-list-organisation"
                     onClick={toggleOrg}>
-                    <span id={`nav-${g}`}>{GROUP_LABELS[g]}</span>
+                    <span id={`nav-${g}`}>{groupLabel(g)}</span>
                     <span className="nav-group-count">{list.length}</span>
-                    <svg className="nav-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 10l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" /></svg>
+                    <svg className="nav-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 10l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   </button>
-                ) : <p className="nav-group-label" id={`nav-${g}`}>{GROUP_LABELS[g]}</p>}
+                ) : <p className="nav-group-label" id={`nav-${g}`}>{groupLabel(g)}</p>}
                 {open && (
                   <ul className="nav-list" id={`nav-list-${g}`} aria-labelledby={`nav-${g}`}>
                     {list.map((item) => (
                       <li key={item.to}>
-                        <NavLink to={item.to} end={item.to === '/'} className="nav-link" aria-label={rail ? item.label : undefined} title={rail ? item.label : undefined}>
-                          {({ isActive }) => (
-                            <>
-                              <NavIcon name={item.icon} />
-                              <span className="nav-text">
-                                <span className="nav-label">{item.label}</span>
-                                {isActive && <small className="nav-hint">{item.hint}</small>}
-                              </span>
-                              {item.badge ? (
-                                <span key={bump} className={`badge${bump ? ' is-bumped' : ''}`} aria-label={`${item.badge} unread`}>{item.badge > 99 ? '99+' : item.badge}</span>
-                              ) : null}
-                            </>
-                          )}
+                        <NavLink to={item.to} end={item.to === '/'} className="nav-link" aria-label={rail ? item.label : undefined} title={rail ? item.label : item.hint}>
+                          <NavIcon name={item.icon} />
+                          <span className="nav-text"><span className="nav-label">{item.label}</span></span>
+                          {item.badge ? <span className="badge" aria-label={`${item.badge} unread`}>{item.badge > 99 ? '99+' : item.badge}</span> : null}
                         </NavLink>
                       </li>
                     ))}
@@ -221,42 +257,58 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="sidebar-footer">
-          <button type="button" className="nav-rail-toggle" aria-pressed={rail} onClick={toggleRail}
+          <button type="button" className="sidebar-action nav-rail-toggle" aria-pressed={rail} onClick={toggleRail}
             aria-label={rail ? 'Show the full menu' : 'Hide the menu (icons only)'} title={rail ? 'Show the full menu' : 'Hide the menu'}>
             <NavIcon name={rail ? 'expand' : 'rail'} />
             <span className="nav-text">{rail ? 'Show menu' : 'Hide menu'}</span>
           </button>
-          <button type="button" className="btn btn-secondary btn-block sign-out" onClick={handleSignOut}>Sign out</button>
+          <button type="button" className="sidebar-action sign-out" onClick={handleSignOut} aria-label="Sign out" title={rail ? 'Sign out' : undefined}>
+            <NavIcon name="signout" />
+            <span className="nav-text">Sign out</span>
+          </button>
+          <p className="sidebar-secure">Secure member workspace</p>
         </div>
       </aside>
 
-      <div>
+      <div className="shell-body">
         <header className="topbar">
-          <button
-            ref={menuButtonRef}
-            type="button"
-            className="btn btn-secondary menu-button"
-            aria-expanded={menuOpen}
-            aria-controls="site-nav"
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            <span className="bars" aria-hidden="true"><span /></span>
-            Menu
+          <Link className="topbar-brand" to="/" aria-label="Project Kitab, home">
+            <img src="/brand/wordmark.png" alt="" width={107} height={30} />
+          </Link>
+          <p className="crumb">
+            {current && current.to !== '/' ? <>{groupLabel(current.group)} / <b>{current.label}</b></> : <>Me / <b>Home</b></>}
+          </p>
+          <button type="button" className="find-button" onClick={() => setFinderOpen(true)} aria-keyshortcuts="Control+K">
+            <NavIcon name="search" /><span>Go to a page…</span><kbd>Ctrl K</kbd>
           </button>
-          <img className="brand-compact" src="/brand/emblem.png" alt="" width={36} height={36} />
-          <div className="user-chip">
-            <div className="who">
-              <strong>{profile.member.displayName}</strong>
-              <span>{roleLabel}</span>
-            </div>
-            <div className="avatar" aria-hidden="true">{initials(profile.member.displayName)}</div>
-          </div>
+          <Link className="icon-button" to="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox">
+            <NavIcon name="bell" />
+            {unread > 0 && <span className="badge" aria-hidden="true">{unreadText}</span>}
+          </Link>
+          <Link className="user-chip" to="/profile" aria-label={`My profile: ${profile.member.displayName}, ${roleLabel}`}>
+            <span className="avatar" aria-hidden="true">{initials(profile.member.displayName)}</span>
+            <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span>
+          </Link>
         </header>
         <main id="main" ref={mainRef} className="main" tabIndex={-1}>
           <div>{children}</div>
         </main>
         <footer className="site-footer"><span>Project Kitab ·</span><span className="tagline" lang="hi-Latn">har haath mein kitab</span></footer>
       </div>
+
+      {/* Phone: the four places people go most; More opens the full menu. */}
+      <nav className="tabbar" aria-label="Quick">
+        <NavLink className="tab" to="/" end><NavIcon name="home" />Home</NavLink>
+        {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{workTab.label}</NavLink>}
+        <NavLink className="tab" to="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : undefined}>
+          <NavIcon name="inbox" />Inbox{unread > 0 && <span className="badge" aria-hidden="true">{unreadText}</span>}
+        </NavLink>
+        <button ref={moreButtonRef} type="button" className="tab" aria-expanded={menuOpen} aria-controls="site-nav" onClick={() => setMenuOpen((v) => !v)}>
+          <NavIcon name="more" />More
+        </button>
+      </nav>
+
+      <PageFinder items={items} open={finderOpen} onClose={() => setFinderOpen(false)} />
     </div>
   );
 }

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comp C · The Record · Board</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.app { display: grid; grid-template-columns: 76px minmax(0, 1fr) 440px; height: 100vh; }
+.rail { background: var(--rail); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 4px; }
+.rail img { width: 40px; height: 40px; margin-bottom: 14px; }
+.rail a { width: 64px; display: grid; justify-items: center; gap: 4px; padding: 8px 0; border-radius: var(--r-sm); color: var(--ink-3); font-size: 11px; font-weight: 700; position: relative; }
+.rail a.on { color: var(--ink); background: var(--teal-soft); }
+.rail a .count { position: absolute; top: 3px; right: 10px; background: var(--gold); color: var(--gold-ink); font-size: 10px; font-weight: 800; border-radius: 8px; padding: 0 5px; }
+.rail .sp { flex: 1; }
+.mainp { min-width: 0; display: flex; flex-direction: column; }
+.dtop { height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 28px; border-bottom: 1px solid var(--line); flex: none; }
+.dtop .search { width: 300px; margin-left: auto; }
+.head { padding: 22px 28px 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.head p { margin-top: 4px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 16px 28px 0; }
+.tabs a { padding: 10px 14px; color: var(--ink-2); font-weight: 700; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a.on { color: var(--ink); border-color: var(--teal); }
+.cols { display: grid; grid-auto-flow: column; grid-auto-columns: 210px; gap: 12px; padding: 18px 28px 28px; overflow-x: auto; align-items: start; }
+.colm { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px; min-height: 420px; }
+.colm header { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 10px; }
+.colm header h3 { font-size: 14px; }
+.colm header .n { font-size: 12px; font-weight: 800; color: var(--ink-3); background: var(--surface-2); border-radius: 9px; padding: 1px 8px; }
+.tcard { background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 10px; padding: 12px; display: grid; gap: 8px; margin-bottom: 8px; }
+.tcard h4 { margin: 0; font-size: 14px; line-height: 1.35; }
+.tcard .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tcard .when { font-size: 12.5px; color: var(--ink-2); }
+.tcard .when.late { color: var(--st-late); font-weight: 700; }
+.tcard.sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.tcard .chip { justify-self: start; font-size: 12px; }
+.empty { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 16px 8px; text-align: center; font-size: 12.5px; color: var(--ink-3); }
+.drawer { border-left: 1px solid var(--line); background: var(--surface); overflow: auto; box-shadow: -12px 0 32px rgba(0,0,0,.25); }
+.drawer header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+.drawer .body { padding: 20px 24px 32px; }
+.drawer h2 { font-size: 22px; margin: 8px 0 14px; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.facts dt { font-size: 12px; color: var(--ink-3); font-weight: 700; }
+.facts dd { margin: 4px 0 0; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.sub { background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: 14px; margin-bottom: 18px; }
+.sub p { font-size: 14px; margin-top: 6px; }
+.acts { display: flex; gap: 8px; margin-bottom: 24px; }
+.hist { list-style: none; margin: 10px 0 0; padding: 0; position: relative; }
+.hist::before { content: ""; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 1px; background: var(--line-strong); }
+.hist li { position: relative; padding: 0 0 14px 26px; font-size: 13.5px; }
+.hist li::before { content: ""; position: absolute; left: 3px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); border: 2px solid var(--teal); }
+.hist time { display: block; color: var(--ink-3); font-size: 12px; }
+</style></head>
+<body>
+<script src="icons.js"></script>
+<div class="app">
+  <nav class="rail" aria-label="Main">
+    <img src="../../web/public/brand/emblem.png" alt="Project Kitab">
+    <a href="c-home.html"><svg class="ico"><use href="#i-home"/></svg>Desk</a>
+    <a href="#"><svg class="ico"><use href="#i-inbox"/></svg>Inbox<span class="count">2</span></a>
+    <a class="on" href="#"><svg class="ico"><use href="#i-board"/></svg>Board</a>
+    <a href="#"><svg class="ico"><use href="#i-requests"/></svg>Requests</a>
+    <a href="#"><svg class="ico"><use href="#i-drives"/></svg>Drives</a>
+    <a href="#"><svg class="ico"><use href="#i-campaigns"/></svg>Campaigns</a>
+    <a href="#"><svg class="ico"><use href="#i-records"/></svg>Records</a>
+    <span class="sp"></span>
+    <a href="#"><svg class="ico"><use href="#i-award"/></svg>Me</a>
+  </nav>
+  <section class="mainp">
+    <div class="dtop"><span class="subtle">Content Writing / </span><b style="font-size:13.5px">Board</b>
+      <div class="search"><svg class="ico"><use href="#i-search"/></svg>Search any record… <kbd>Ctrl K</kbd></div>
+      <a class="icon-btn" href="#" aria-label="Inbox, 2 unread"><svg class="ico"><use href="#i-bell"/></svg><span class="dot">2</span></a><span class="avatar">SC</span></div>
+    <div class="head"><div><h1>Content Writing</h1><p class="muted">4 open · 1 late · 2 approved this month</p></div>
+      <a class="btn" href="#"><svg class="ico"><use href="#i-plus"/></svg>Assign a task</a></div>
+    <nav class="tabs"><a class="on" href="#">Board</a><a href="#">List</a><a href="#">People</a><a href="#">Workflow settings</a></nav>
+    <div class="cols">
+      <section class="colm"><header><h3>Brainstorm</h3><span class="n">0</span></header><div class="empty">No tasks here</div></section>
+      <section class="colm"><header><h3>Research</h3><span class="n">1</span></header>
+        <article class="tcard"><span class="ref">TSK-0137</span><h4>Proofread the volunteer handbook</h4><div class="row"><span class="when late">5 days late</span><span class="avatar sm">SC</span></div></article></section>
+      <section class="colm"><header><h3>Draft</h3><span class="n">1</span></header>
+        <article class="tcard"><span class="ref">TSK-0142</span><h4>Draft the December newsletter</h4><span class="chip changes">Changes requested</span><div class="row"><span class="when">Due 15 Dec</span><span class="avatar sm">SC</span></div></article></section>
+      <section class="colm"><header><h3>Self-edit</h3><span class="n">1</span></header>
+        <article class="tcard"><span class="ref">TSK-0141</span><h4>School visit write-up</h4><div class="row"><span class="when">Due 10 Dec</span><span class="avatar sm">VA</span></div></article></section>
+      <section class="colm"><header><h3>With reviewer</h3><span class="n">1</span></header>
+        <article class="tcard sel"><span class="ref">TSK-0139</span><h4>Library stock-take captions</h4><span class="chip review">Waiting 3 days</span><div class="row"><span class="when">No due date</span><span class="avatar sm">SC</span></div></article></section>
+      <section class="colm"><header><h3>Approved</h3><span class="n">2</span></header>
+        <article class="tcard"><span class="ref">TSK-0133</span><h4>Thank-you note to partner school</h4><span class="chip done">Approved 1 Dec</span></article>
+        <article class="tcard"><span class="ref">TSK-0128</span><h4>Reading circle recap</h4><span class="chip done">Approved 24 Nov</span></article></section>
+    </div>
+  </section>
+
+  <aside class="drawer" aria-label="TSK-0139">
+    <header><span class="ref" style="font-size:13px">TSK-0139</span><a class="btn sm ghost" href="#">Close</a></header>
+    <div class="body">
+      <span class="chip review">With reviewer · waiting 3 days</span>
+      <h2>Library stock-take captions</h2>
+      <dl class="facts">
+        <div><dt>Assigned to</dt><dd><span class="avatar sm">SC</span>Synthetic Member</dd></div>
+        <div><dt>Reviewer</dt><dd>You (department head)</dd></div>
+        <div><dt>Due</dt><dd>No due date</dd></div>
+        <div><dt>Format</dt><dd>Caption</dd></div>
+      </dl>
+      <div class="sub"><b>Submission, Mon 30 Nov</b><p class="muted">Twelve captions for the stock-take photos, one per shelf. Link to the shared document attached.</p><a href="#" style="font-size:14px">Open the linked document</a></div>
+      <div class="acts"><a class="btn primary" href="#">Approve</a><a class="btn" href="#">Request changes</a></div>
+      <h2 style="font-size:18px;margin:0">History</h2>
+      <ol class="hist">
+        <li><b>Submitted for review</b> by Synthetic Member<time>Mon 30 Nov, 20:15</time></li>
+        <li><b>Moved to Self-edit</b> by Synthetic Member<time>Sun 29 Nov, 17:40</time></li>
+        <li><b>Moved to Draft</b> by Synthetic Member<time>Fri 27 Nov, 10:02</time></li>
+        <li><b>Assigned</b> by Head of Content Writing<time>Tue 24 Nov, 09:00</time></li>
+      </ol>
+      <a href="#" style="font-size:14px">Full audit trail · export</a>
+    </div>
+  </aside>
+</div>
+<div class="synthetic">Comp C · synthetic data</div>
+</body></html>

@@ -8,15 +8,15 @@ related_targets: []
 # Surface brief: the member portal (all pages)
 
 Scope: every page of the Project Kitab Member Portal (web/src). Mode: Operate.
-Audience: department heads, HR, Integrated Operations and the board on laptops (management trial on 4 Dec 2026), volunteers on low-end Android phones.
-Job: see what needs me, act on it, see how my department's work and people are loaded.
-Pinned by the owner: the emblem and wordmark, navy and gold, a dark interface; it must feel energetic and like a workspace; never generic SaaS, cartoonish or too dense to scan.
-Unresolved: none for the redesign. Real photos and member data do not exist; all demo content is synthetic.
+Audience: department heads, HR, Integrated Operations and the board on laptops; volunteers on low-end Android phones.
+Job: see what is mine to do, do it, see it counted; for heads, see what my department owes and who is loaded, and keep an auditable record.
+Pinned by the owner: the emblem and wordmark, navy and gold, a dark interface; it must feel like an organisation's portal, polished and quick; never generic SaaS, cartoonish, cluttered or slow. The old Apps Script build is the reference for feel.
+Unresolved: leaves and complaints wait for the old build's description (R6). All demo content is synthetic.
 
 ## Direction contract
-THESIS: The portal is a working room, a darkroom printer's exposure record: work sits on translucent sheets over a backlit navy tone ramp, and load and conflict are drawn, not just counted. It refuses the category default of flat grey cards with coloured pills.
-OWN-WORLD: An eleven-step navy zone ramp (#040b16 to #e9edf3) is the only tonal scale; Kitab gold is the one "filtration" colour and marks only the next action and selection. Translucent sheets with one-pixel light rules and near-square corners; tall condensed display caps (Antonio) for titles and tracked caps legends; tabular mono for every quantity; hatch density shows load, cross-hatching at ninety degrees shows a clash.
-STORY: A manager opens a page, reads the title and the one gold action, sees which stage and which person is overloaded or in conflict from the hatching, opens the item, acts. A volunteer sees their next step and hours the same way.
-FIRST VIEWPORT: Left rail (emblem, wordmark, grouped navigation). Main: tracked-caps context line, tall condensed page title, the one gold action at the right of the title. Workspace: stage columns as overlapping translucent sheets stepped down 8px each, tasks with day-bars sized to time left, a clash cross-hatched; right column the team roster with hatch-density load and the count beside each name. Home: next step on a sheet with the gold action, then due work and hours.
-FORM: Darkroom Sheets (operate-b-exposure-record-zone-sheets), lead of the bolder re-roll, round 2; seed:5182d2fee8e576c9. Raises kept: one-pixel ruled lines; a fixed team roster with load; bars sized to real time; every number opens what it counts.
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+THESIS: The Kitab Desk. The portal is the organisation's office: a calm dark workspace where every record has a reference, a status in words and a history, and where the person's own work and the credit they earned come first.
+OWN-WORLD: A navy ramp (rail #0b2234, ground #071721, surface #0f2635, surface-2 #143246); gold #f5b800 only for "do this" and "you did this"; teal #5fc0d4 for links and the active item; a fixed six-colour status set shown as dot plus word. Atkinson Hyperlegible Next for text, Newsreader for titles and big figures, sentence case. Radius 8 for controls, 12 for cards. Flat: lines, not shadows.
+STORY: A volunteer opens Home, sees the overdue and due tasks with their due slips and the reviewer's note, presses the one gold button and continues the work; later they see it approved and credited. A head opens the board, sees each stage's cards aligned, who is loaded and what waits on review, and reviews it.
+FIRST VIEWPORT: Sidebar (wordmark, "IT AM portal", grouped navigation, secure-workspace footer); top bar (where you are, search Ctrl K, inbox bell with count, avatar with name and role). Home: greeting with date and departments, the one gold "continue" action, four counter cards, then Up next (due slip, title, status chip, reference, department, note, one button) beside This month, Recently credited and Onboarding. Phone: wordmark top bar, counters two by two, a fixed bottom bar (Home, My work, Inbox, More).
+FORM: Comp A, "The Desk" (plans/comps/a-home.html, a-board.html), chosen by the owner on 3 December 2026. Signature: the due slip, a stamped library due date beside every task.
+FINISH: unreviewed and undocumented is unfinished; each phase ends with the UI checks, screenshots at 1440 and 390, the detector, and DESIGN.md kept in step with what shipped.

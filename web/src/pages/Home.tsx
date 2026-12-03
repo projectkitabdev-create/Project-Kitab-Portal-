@@ -4,7 +4,6 @@ import { useProfile, useSession } from '../lib/session';
 import { firstName, primaryRoleLabel, TIER_LABELS } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
-import { useNavItems } from '../components/AppShell';
 import { useNextStep } from '../lib/nextStep';
 
 /** The hour in India, re-read every five minutes so the greeting follows the day. */
@@ -29,16 +28,15 @@ function Arrow() {
 }
 
 /**
- * Home: the desk. Your name in tall caps with the one next step at its right (the only gold
- * button), then the counts laid out as overlapping sheets that step down the light table, then
- * your departments as a ruled register. Department colours appear only as small swatches.
+ * Home: the desk. A greeting with the one next step at its right (the only gold button), then
+ * the counts as aligned cards that each open what they count, then your departments.
+ * Phase 2 of the rework rebuilds this page around Up next, credit and this month.
  */
 export function HomePage() {
   const profile = useProfile();
   const { can } = useSession();
   const { byId } = useDepartments();
   const hour = useIndiaHour();
-  const spaces = useNavItems().filter((i) => i.show && i.to !== '/');
   const roleLabel = primaryRoleLabel(profile.roles.map((r) => r.roleCode));
   const unread = profile.unreadNotifications;
   const tier = profile.member.tier ? TIER_LABELS[profile.member.tier] : null;
@@ -59,7 +57,7 @@ export function HomePage() {
     <div className="page page-wide">
       <header className="page-header page-header-action">
         <div>
-          <h1 className="home-title" id="welcome-heading">{greeting(hour)}, <span className="accent-word">{firstName(profile.member.displayName)}</span></h1>
+          <h1 className="home-title" id="welcome-heading">{greeting(hour)}, {firstName(profile.member.displayName)}</h1>
           <p className="page-context">{context}</p>
         </div>
         <Link className="btn btn-primary" to={next.to}>{next.action}</Link>
@@ -116,19 +114,6 @@ export function HomePage() {
         ) : <p className="muted">You haven’t been placed in a department yet. HR will add you.</p>}
       </section>
 
-      <section className="home-spaces-section" aria-labelledby="spaces-heading">
-        <h2 id="spaces-heading" className="section-title">Your spaces</h2>
-        <ul className="home-spaces">
-          {spaces.map((s) => (
-            <li key={s.to}>
-              <Link className="space-link press" to={s.to}>
-                <strong>{s.label}</strong>
-                <span>{s.to === '/inbox' && unread > 0 ? <span className="count">{unread} unread</span> : s.hint}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }

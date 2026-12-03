@@ -1,0 +1,136 @@
+/* Phase 0 comps, "The Kitab Desk". Static sketches only; not part of the web build.
+   Shared tokens and standard components. Each comp's own <style> sets the layout. */
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap');
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("../../web/node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+}
+
+:root {
+  /* Navy ramp: the shell is the deepest, work surfaces lift one step at a time */
+  --rail: #0b2234;
+  --ground: #071721;
+  --surface: #0f2635;
+  --surface-2: #143246;
+  --line: #234055;
+  --line-strong: #2f5670;
+  --ink: #eaf2f6;
+  --ink-2: #b9cad3;
+  --ink-3: #87a0ad;
+
+  /* Gold = do this / you did this. Teal = links, focus, selection. */
+  --gold: #f5b800;
+  --gold-hi: #ffcd3a;
+  --gold-ink: #10202c;
+  --gold-soft: rgba(245, 184, 0, .12);
+  --teal: #5fc0d4;
+  --teal-soft: rgba(95, 192, 212, .12);
+
+  /* Status set: colour plus a word, never colour alone */
+  --st-todo: #9fb3bf;
+  --st-doing: #7cc4f2;
+  --st-review: #b7a6f5;
+  --st-changes: #f7b267;
+  --st-done: #8fd18a;
+  --st-late: #ff9c8a;
+
+  --dept-cw: #cde86a;
+  --dept-pr: #e0a3f2;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+
+  --font-text: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-head: "Newsreader", Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--ground); color: var(--ink);
+  font: 400 15px/1.5 var(--font-text);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--teal); text-decoration: none; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 500; margin: 0; letter-spacing: -.005em; }
+h1 { font-size: 30px; line-height: 1.15; }
+h2 { font-size: 20px; line-height: 1.25; }
+h3 { font-size: 16px; line-height: 1.3; font-family: var(--font-text); font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--ink-2); }
+.subtle { color: var(--ink-3); font-size: 13px; }
+.eyebrow { color: var(--ink-3); font-size: 13px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: var(--r-sm);
+  font: 700 14px/1 var(--font-text); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.btn.primary { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+.btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
+.icon-btn { width: 38px; height: 38px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  display: inline-grid; place-items: center; position: relative; }
+.icon-btn .dot { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--gold); color: var(--gold-ink);
+  font-size: 11px; font-weight: 800; display: grid; place-items: center; padding: 0 5px; }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 18px 20px 12px; }
+.card-body { padding: 0 20px 20px; }
+
+/* Status chips */
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+  background: rgba(255,255,255,.05); color: var(--c, var(--ink-2)); border: 1px solid color-mix(in srgb, var(--c, var(--ink-3)) 35%, transparent); white-space: nowrap; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--ink-3)); }
+.chip.todo { --c: var(--st-todo); } .chip.doing { --c: var(--st-doing); } .chip.review { --c: var(--st-review); }
+.chip.changes { --c: var(--st-changes); } .chip.done { --c: var(--st-done); } .chip.late { --c: var(--st-late); }
+
+.ref { white-space: nowrap; font: 700 12px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink-3); letter-spacing: .02em; }
+.dept { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.dept::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--d); }
+.dept.cw { --d: var(--dept-cw); } .dept.pr { --d: var(--dept-pr); }
+
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: #1f4a63; color: var(--ink); display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; flex: none; }
+.avatar.sm { width: 24px; height: 24px; font-size: 10px; }
+
+/* Signature: the date-due slip. A library due date, set as a stamped block. */
+.due { width: 52px; flex: none; border: 1px solid var(--line-strong); border-radius: var(--r-sm); text-align: center; padding: 5px 0 6px; line-height: 1; }
+.due b { display: block; font: 600 20px/1 var(--font-head); }
+.due span { display: block; font-size: 11px; font-weight: 700; color: var(--ink-3); margin-top: 3px; text-transform: uppercase; letter-spacing: .06em; }
+.due.late { border-color: color-mix(in srgb, var(--st-late) 60%, transparent); color: var(--st-late); }
+.due.late span { color: var(--st-late); }
+.due.soon { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+
+/* Stat */
+.stat { padding: 16px 18px; }
+.stat .n { font: 600 30px/1 var(--font-head); display: block; margin-top: 8px; }
+.stat .l { font-size: 13px; color: var(--ink-2); }
+.stat .h { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; display: block; }
+
+/* Progress bar */
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--teal); border-radius: 3px; }
+.bar.gold > i { background: var(--gold); }
+
+/* Standard table */
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 700; color: var(--ink-3); font-size: 12.5px; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+
+/* Shared shell bits */
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand img.emblem { width: 34px; height: 34px; }
+.brand img.wordmark { height: 40px; display: block; }
+a.card { color: inherit; }
+.brand small { display: block; font-size: 11px; color: var(--ink-3); font-weight: 700; letter-spacing: .08em; }
+.nav-label { font-size: 12px; color: var(--ink-3); font-weight: 700; padding: 0 12px; margin: 18px 0 6px; }
+.nav a { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 12px; border-radius: var(--r-sm); color: var(--ink-2); font-weight: 600; font-size: 14.5px; }
+.nav a.on { background: var(--teal-soft); color: var(--ink); box-shadow: inset 3px 0 0 var(--teal); }
+.nav a .count { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--gold-ink); background: var(--gold); border-radius: 9px; padding: 1px 7px; }
+.nav svg, .ico { width: 18px; height: 18px; flex: none; }
+.search { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 12px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-sm); color: var(--ink-3); font-size: 14px; }
+.search kbd { margin-left: auto; font: 700 11px var(--font-text); border: 1px solid var(--line-strong); border-radius: 4px; padding: 2px 6px; color: var(--ink-3); }
+.synthetic { position: fixed; right: 12px; bottom: 10px; font-size: 11px; color: var(--ink-3); background: var(--surface); border: 1px solid var(--line); padding: 3px 8px; border-radius: 6px; }

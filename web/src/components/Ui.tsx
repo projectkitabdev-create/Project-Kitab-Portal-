@@ -3,9 +3,9 @@ import { humanize } from '../lib/data';
 import { celebrate, shake } from '../lib/motion';
 
 /**
- * Page heading block shared by every workspace screen: the title in tall caps, then a legend
- * saying where you are (never above the title), then the lead. An optional action sits at the
- * right of the title; it is the page's one gold button.
+ * Page heading block shared by every workspace screen: the title, then one plain line saying
+ * where you are, then the lead. An optional action sits at the right of the title; it is the
+ * page's one gold button.
  */
 export function PageHeader({ eyebrow, title, lead, action }: { eyebrow: string; title: string; lead?: string; action?: ReactNode }) {
   const text = (
@@ -20,17 +20,23 @@ export function PageHeader({ eyebrow, title, lead, action }: { eyebrow: string; 
     : <header className="page-header">{text}</header>;
 }
 
-const TONES: Record<string, 'good' | 'warn' | 'bad'> = {
-  approved: 'good', applied: 'good', active: 'good', linked: 'good', adjusted: 'good', completed: 'good',
-  pending_review: 'warn', submitted: 'warn', pending_approval: 'warn', awaiting_trustee_signoff: 'warn', open_for_vote: 'warn',
-  invited: 'warn', changes_requested: 'warn', in_progress: 'warn', member_completed_pending_review: 'warn', high: 'warn', urgent: 'bad',
-  rejected: 'bad', cancelled: 'bad', not_approved: 'bad', suspended: 'bad', inactive: 'bad'
+/** The six-status set (DESIGN.md): every status maps to one, shown as a dot plus its word. */
+type StatusKey = 'todo' | 'doing' | 'review' | 'changes' | 'done' | 'late';
+const STATUS_SET: Record<string, StatusKey> = {
+  draft: 'todo', invited: 'todo', assigned: 'todo', not_started: 'todo', requested: 'todo', planned: 'todo',
+  in_progress: 'doing', open: 'doing', sent: 'doing', accepted: 'doing', scheduled: 'doing',
+  pending_review: 'review', submitted: 'review', pending_approval: 'review', awaiting_trustee_signoff: 'review', open_for_vote: 'review',
+  member_completed_pending_review: 'review',
+  changes_requested: 'changes', returned: 'changes', high: 'changes', escalated: 'changes',
+  approved: 'done', applied: 'done', active: 'done', linked: 'done', adjusted: 'done', completed: 'done', delivered: 'done',
+  resolved: 'done', closed: 'done', dispatched: 'done',
+  urgent: 'late', rejected: 'late', cancelled: 'late', not_approved: 'late', suspended: 'late', inactive: 'late', overdue: 'late'
 };
 
-/** Status shown as text plus a tone (colour is never the only signal). */
+/** Status shown as a word plus a dot in its colour (colour is never the only signal). */
 export function Status({ value }: { value: string | null | undefined }) {
-  const tone = value ? TONES[value] : undefined;
-  return <span className={`status-pill${tone ? ` tone-${tone}` : ''}`}>{humanize(value)}</span>;
+  const key = value ? STATUS_SET[value] : undefined;
+  return <span className={`status-pill${key ? ` st-${key}` : ''}`}>{humanize(value)}</span>;
 }
 
 /** Labelled form control; the label wraps the control so the whole row is clickable. */
