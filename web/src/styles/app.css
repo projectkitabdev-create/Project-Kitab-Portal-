@@ -425,6 +425,7 @@ a.stat:hover { text-decoration: none; background: var(--surface-raised); border-
 .milestone-seal { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--gold); border: 1px solid var(--gold-line); background: var(--surface); }
 .milestone-actions { display: flex; gap: var(--sp-2); align-items: center; }
 /* My contribution. */
+.stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .stats-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .month-bar { width: 96px; }
 .next-milestone { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-4); }
@@ -433,7 +434,7 @@ a.stat:hover { text-decoration: none; background: var(--surface-raised); border-
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .milestone-moment { grid-template-columns: auto minmax(0, 1fr); }
   .milestone-actions { grid-column: 2; }
-  .stats-5 > :last-child { grid-column: 1 / -1; }
+  .stats-5 > :last-child, .stats-3 > :last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 599.98px) {
   .month-bar { display: none; }
@@ -1033,11 +1034,7 @@ a.bcard:hover { text-decoration: none; background: var(--surface-hover); }
 .flag-overdue { color: var(--danger); font-weight: 700; }
 .activity-flags h3 { margin: var(--sp-6) 0 var(--sp-1); font-size: var(--fs-18); }
 .activity-flags h3 + p { margin: 0 0 var(--sp-3); }
-/* Issues (feature E): the ladder strip and issue cards. */
-.ladder { list-style: none; margin: var(--sp-4) 0 var(--sp-2); padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
-.ladder-step { display: grid; gap: 2px; padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); }
-.ladder-count { font-size: var(--fs-28); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.ladder-name { color: var(--ink-muted); font-size: var(--fs-14); font-weight: 600; }
+/* Issues (feature E), Requests and Campaigns: the shared card for an item that moves through steps. */
 .issue-list { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; gap: var(--sp-3); }
 .issue { display: grid; gap: var(--sp-2); padding: var(--sp-4); border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
 .issue.is-settled { background: var(--surface-sunken); box-shadow: none; }
@@ -1055,7 +1052,15 @@ a.bcard:hover { text-decoration: none; background: var(--surface-hover); }
 .issue-category > span { display: grid; gap: 2px; }
 .digest h3 { margin: var(--sp-5) 0 var(--sp-1); font-size: var(--fs-18); }
 .digest ul { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); }
-@media (max-width: 600px) { .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ladder-step { padding: var(--sp-2) var(--sp-3); } .ladder-count { font-size: var(--fs-20); } }
+/* Campaigns: a campaign's milestones and deliverables as rows under the card. */
+.campaign-part { display: grid; gap: var(--sp-1); margin-top: var(--sp-2); }
+.campaign-part h4 { margin: 0; font-size: var(--fs-16); }
+.campaign-items { list-style: none; margin: 0; padding: 0; }
+.campaign-items li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.campaign-items li > strong { margin-right: auto; overflow-wrap: anywhere; }
+.campaign-items .issue-meta { flex-basis: 100%; }
+.campaign-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-2) var(--sp-4); }
+.campaign-actions details[open] { flex-basis: 100%; }
 .flag-change { margin-top: var(--sp-6); padding-top: var(--sp-2); border-top: 1px solid var(--line); }
 
 /* Workflow builder (migration 2600) */

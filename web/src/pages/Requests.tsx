@@ -5,6 +5,7 @@ import { formatDate, rows, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { RefButton, useRecordDrawer } from '../components/RecordHistory';
 
 type Kind = 'copy' | 'design' | 'volunteers' | 'partner_intro' | 'other';
 type Status = 'sent' | 'accepted' | 'returned' | 'delivered' | 'withdrawn';
@@ -14,7 +15,6 @@ export type DeptRequest = {
   sent_at: string; reply_due_at: string; replied_at: string | null; owner_member_id: string | null; owner_name: string | null;
   return_reason: string | null; delivered_at: string | null; delivery_note: string | null; delivery_url: string | null;
 };
-type RequestEvent = { request_id: string; kind: string; note: string | null; created_at: string };
 
 const HOUR = 3_600_000;
 const HEAD_ROLES = ['department_director', 'department_manager', 'acting_manager'];
@@ -26,7 +26,6 @@ const KIND: Record<Kind, { label: string; hint: string }> = {
   other: { label: 'Something else', hint: 'Anything another department can help with' }
 };
 const STATUS: Record<Status, string> = { sent: 'Waiting for a reply', accepted: 'Accepted', returned: 'Sent back', delivered: 'Delivered', withdrawn: 'Withdrawn' };
-const EVENT: Record<string, string> = { sent: 'Sent', returned: 'Sent back', resent: 'Sent again', accepted: 'Accepted', delivered: 'Delivered', withdrawn: 'Withdrawn' };
 
 function useRequestRights() {
   const profile = useProfile();
@@ -50,12 +49,14 @@ function dueText(at: string, now: number): { text: string; late: boolean } {
 export function RequestsPage() {
   const rights = useRequestRights();
   const [sending, setSending] = useState(false);
+  const record = useRecordDrawer();
   const { data, error, loading, reload } = useLoad(async () => {
     const list = await rpc<DeptRequest[]>('my_department_requests');
     const ids = (list ?? []).map((r) => r.request_id);
-    const events = ids.length ? await rows<RequestEvent>(supabase.from('department_request_events')
-      .select('request_id, kind, note, created_at').in('request_id', ids).order('created_at').range(0, 999)) : [];
-    return { list: list ?? [], events };
+    // References (REQ-0031) for the history drawer; the full history is api.record_history.
+    const refs = ids.length ? await rows<{ request_id: string; ref: string }>(supabase.from('department_requests')
+      .select('request_id, ref').in('request_id', ids)).catch(() => []) : [];
+    return { list: list ?? [], refs: new Map(refs.map((x) => [x.request_id, x.ref])) };
   }, []);
   const action = useAction(reload);
 
@@ -70,7 +71,7 @@ export function RequestsPage() {
   const closed = all.filter((r) => !open(r));
   const card = (r: DeptRequest) => (
     <li key={r.request_id}>
-      <RequestCard r={r} now={now} rights={rights} action={action} events={(data?.events ?? []).filter((e) => e.request_id === r.request_id)} />
+      <RequestCard r={r} now={now} rights={rights} action={action} recordRef={data?.refs.get(r.request_id) ?? null} onOpenRecord={record.open} />
     </li>
   );
   const list = (id: string, title: string, items: DeptRequest[], empty?: string) => (
@@ -82,12 +83,11 @@ export function RequestsPage() {
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Requests" title="Requests between departments"
+      <PageHeader eyebrow="Your department" title="Requests between departments"
+        action={rights.mine.length > 0 && !sending ? <button type="button" className="btn btn-primary" onClick={() => setSending(true)}>New request</button> : undefined}
         lead="Ask another department for copy, design, volunteers or a partner introduction here, not in a private message, so every request has an owner, a date and a record. The receiving department replies within 1 working day." />
       <Notice notice={action.notice} />
-      {rights.mine.length > 0 && (sending
-        ? <SendForm from={rights.mine} action={action} onDone={() => setSending(false)} />
-        : <div className="actions"><button type="button" className="btn btn-primary" onClick={() => setSending(true)}>New request</button></div>)}
+      {rights.mine.length > 0 && sending && <SendForm from={rights.mine} action={action} onDone={() => setSending(false)} />}
       {loading && !data ? <SkeletonList label="Loading requests" /> : (
         <>
           {list('incoming-heading', 'For your department', incoming, 'Requests other departments send to yours appear here.')}
@@ -96,14 +96,16 @@ export function RequestsPage() {
           {closed.length > 0 && list('closed-heading', 'Delivered or withdrawn in the last 30 days', closed)}
         </>
       )}
+      {record.drawer}
     </div>
   );
 }
 
 type Mode = 'accept' | 'return' | 'resend' | 'deliver' | 'withdraw';
 
-function RequestCard({ r, now, rights, action, events }: {
-  r: DeptRequest; now: number; rights: ReturnType<typeof useRequestRights>; action: ReturnType<typeof useAction>; events: RequestEvent[];
+function RequestCard({ r, now, rights, action, recordRef, onOpenRecord }: {
+  r: DeptRequest; now: number; rights: ReturnType<typeof useRequestRights>; action: ReturnType<typeof useAction>;
+  recordRef: string | null; onOpenRecord: (ref: string) => void;
 }) {
   const { byId } = useDepartments();
   const [mode, setMode] = useState<Mode | null>(null);
@@ -160,6 +162,7 @@ function RequestCard({ r, now, rights, action, events }: {
         <span className="issue-level">{STATUS[r.status]}</span>
       </div>
       <p className="issue-meta">
+        {recordRef && <><RefButton value={recordRef} onOpen={onOpenRecord} />{' · '}</>}
         {KIND[r.kind].label} · {departmentName(byId, r.from_department_id)} to {departmentName(byId, r.to_department_id)} · from {r.requester_name}
         {r.owner_name ? ` · owner ${r.owner_name}` : ''}
       </p>
@@ -173,12 +176,6 @@ function RequestCard({ r, now, rights, action, events }: {
       {r.status === 'delivered' && (
         <p className="issue-outcome"><strong>Delivered:</strong> {r.delivery_note}
           {r.delivery_url && <> · <a href={r.delivery_url} target="_blank" rel="noreferrer">Open the files</a></>}</p>
-      )}
-      {events.length > 1 && (
-        <details className="issue-history">
-          <summary>History ({events.length})</summary>
-          <ol>{events.map((e, n) => <li key={n}><span className="issue-when">{formatDate(e.created_at)}</span> {EVENT[e.kind] ?? e.kind}{e.note ? `: ${e.note}` : ''}</li>)}</ol>
-        </details>
       )}
 
       {!mode && (

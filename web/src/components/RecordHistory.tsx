@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { rpc, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
 import { eventWords, KIND_LABEL, KIND_PLURAL, recordHome, type History } from '../lib/records';
 import { Status } from './Ui';
+import { Drawer } from './Drawer';
 
 const useHistory = (recordRef: string) => useLoad(() => rpc<History>('record_history', { p_ref: recordRef }), [recordRef]);
 
@@ -59,4 +61,23 @@ export function RecordSheet({ recordRef, onClose }: { recordRef: string; onClose
       <Timeline history={data} error={error} loading={loading} />
     </article>
   );
+}
+
+/** A record's reference (TSK-0142, REQ-0031…) as a button that opens its full history. */
+export function RefButton({ value, onOpen }: { value: string; onOpen: (ref: string) => void }) {
+  return (
+    <button type="button" className="ref-button" onClick={() => onOpen(value)}>
+      <span className="ref">{value}</span><span className="visually-hidden">: open the history</span>
+    </button>
+  );
+}
+
+/** One history drawer per page: open(ref) shows that record; put drawer at the end of the page. */
+export function useRecordDrawer() {
+  const [ref, setRef] = useState<string | null>(null);
+  const close = () => setRef(null);
+  const drawer = ref
+    ? <Drawer label={`Record ${ref}`} onClose={close}><RecordSheet recordRef={ref} onClose={close} /></Drawer>
+    : null;
+  return { open: setRef, drawer };
 }

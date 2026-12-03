@@ -642,13 +642,20 @@ const scenarios = [
   } },
   // Feature E: the ladder, a board issue to tag, an overdue issue elsewhere, a settled one and the digest.
   { name: 'issues', path: '/issues', session: true, wait: 1500, act: async (page, problems) => {
-    const ladder = (await page.getByRole('list', { name: 'Open issues at each level of the ladder' }).textContent()) ?? '';
-    if (!/1\s*Department head/.test(ladder) || !/0\s*IO Manager/.test(ladder) || !/0\s*IO Director/.test(ladder) || !/1\s*The board/.test(ladder)) problems.push(`ladder counts wrong: ${ladder}`);
+    const ladder = (await page.getByRole('region', { name: 'Open issues at each level of the ladder' }).textContent()) ?? '';
+    if (!/Department head\s*1/.test(ladder) || !/IO Manager\s*0/.test(ladder) || !/IO Director\s*0/.test(ladder) || !/The board\s*1/.test(ladder)) problems.push(`ladder counts wrong: ${ladder}`);
+    if (!(await page.locator('.stat.is-alert').count())) problems.push('the level with an issue past 48 hours is not flagged');
     const mine = (await page.getByRole('region', { name: /With you/ }).textContent().catch(() => '')) ?? '';
     if (!mine.includes('Printing invoice above the limit') || mine.includes('Sector B')) problems.push('"With you" should hold only the board issue');
     const elsewhere = (await page.getByRole('region', { name: /Elsewhere on the ladder/ }).textContent().catch(() => '')) ?? '';
     if (!elsewhere.includes('Sector B drive keeps slipping') || !elsewhere.includes('overdue')) problems.push('the overdue issue elsewhere is wrong');
-    if (await page.getByRole('region', { name: 'Sector B drive keeps slipping' }).getByRole('button').count()) problems.push('buttons on an issue at another level');
+    const sectorB = page.getByRole('article', { name: 'Sector B drive keeps slipping' });
+    if (await sectorB.getByRole('button').filter({ hasNotText: 'open the history' }).count()) problems.push('buttons on an issue at another level');
+    // Its reference opens the full history in a drawer.
+    await sectorB.locator('.ref-button').click();
+    await page.getByRole('dialog').waitFor({ timeout: 3000 }).catch(() => problems.push('the reference did not open the history'));
+    if (!(page.rpcCalls ?? []).some((c) => c.name === 'record_history' && /^ISS-/.test(c.body.p_ref))) problems.push('the history was not asked for by reference');
+    await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
     const digest = (await page.getByRole('region', { name: 'Friday digest' }).textContent().catch(() => '')) ?? '';
     if (!digest.includes('1 unauthorised escalation') || !digest.includes('Decisions needed (1)')) problems.push('the digest is wrong');
     // The board tags the money issue as not board business, with a cause.
@@ -824,7 +831,22 @@ const scenarios = [
   { name: 'council', path: '/council', session: true },
   { name: 'administration', path: '/administration', session: true },
   { name: 'operations', path: '/operations', session: true },
-  { name: 'campaigns', path: '/campaigns', session: true },
+  // Campaigns: stat tiles, an overdue milestone, the reference opens the history, New campaign opens a drawer.
+  { name: 'campaigns', path: '/campaigns', session: true, wait: 1200, act: async (page, problems) => {
+    const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
+    if (!/Active campaignss*1/.test(stats) || !/Milestones overdues*1/.test(stats) || !stats.includes('1 blocked')) problems.push(`summary wrong: ${stats}`);
+    const parts = (await page.locator('.campaign-part').allTextContents()).join('|');
+    if (!parts.includes('overdue, was due') || !parts.includes('0 of 2 done')) problems.push('the overdue milestone or the count is missing');
+    await page.locator('.ref-button', { hasText: 'CMP-0004' }).click();
+    await page.getByRole('dialog').waitFor({ timeout: 3000 }).catch(() => problems.push('the reference did not open the history'));
+    await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
+    await page.getByRole('button', { name: 'New campaign' }).click();
+    if (!(await page.getByRole('dialog').getByLabel('Target date').count())) problems.push('New campaign did not open the form');
+    await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
+    await page.getByRole('button', { name: /^Edit campaign/ }).click();
+    if ((await page.getByRole('dialog').getByLabel('Title').inputValue().catch(() => '')) !== 'Reading Month 2027') problems.push('Edit did not open the campaign');
+    await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
+  } },
   // Records: one list per kind, filters, CSV export, and a row opens the item's history.
   { name: 'records', path: '/records', session: true, wait: 1200 },
   { name: 'records-actions', path: '/records', session: true, wait: 1200, act: async (page, problems) => {

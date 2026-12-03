@@ -5,6 +5,7 @@ import { formatDate, rows, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { RefButton, useRecordDrawer } from '../components/RecordHistory';
 
 type Level = 'department' | 'operations' | 'io_director' | 'board';
 type Category = 'operations' | 'people' | 'money' | 'legal' | 'reputation_safety';
@@ -12,9 +13,8 @@ export type Issue = {
   issue_id: string; department_id: string; category: Category; title: string; details: string; level: Level;
   status: 'open' | 'settled'; raised_by_member_id: string; raised_at: string; went_direct_to_board: boolean;
   level_entered_at: string; first_response_at: string | null; board_tag: 'allowed' | 'unauthorised' | null;
-  settled_at: string | null; outcome: string | null;
+  settled_at: string | null; outcome: string | null; ref?: string;
 };
-type IssueEvent = { issue_id: string; kind: string; actor_member_id: string; from_level: string | null; to_level: string | null; note: string; created_at: string };
 type DigestItem = { issueId: string; title: string; departmentId: string; level?: Level; outcome?: string; overdue?: boolean };
 type Digest = { decisionsNeeded: DigestItem[]; settled: DigestItem[]; open: DigestItem[]; unauthorised: number; raised: number; respondedIn24h: number };
 
@@ -31,7 +31,7 @@ const CATEGORY: Record<Category, { label: string; hint: string }> = {
 };
 const BOARD_CATEGORIES: Category[] = ['money', 'legal', 'reputation_safety'];
 const HEAD_ROLES = ['department_director', 'department_manager', 'acting_manager'];
-const ISSUE_COLUMNS = 'issue_id, department_id, category, title, details, level, status, raised_by_member_id, raised_at, went_direct_to_board, level_entered_at, first_response_at, board_tag, settled_at, outcome';
+const ISSUE_COLUMNS = 'ref, issue_id, department_id, category, title, details, level, status, raised_by_member_id, raised_at, went_direct_to_board, level_entered_at, first_response_at, board_tag, settled_at, outcome';
 
 function useIssueRights() {
   const profile = useProfile();
@@ -65,16 +65,14 @@ function due(at: number, now: number): { text: string; late: boolean } {
 export function IssuesPage() {
   const rights = useIssueRights();
   const [raising, setRaising] = useState(false);
+  const record = useRecordDrawer();
   const { data, error, loading, reload } = useLoad(async () => {
     const since = new Date(Date.now() - 30 * 24 * HOUR).toISOString();
     const [open, settled] = await Promise.all([
       rows<Issue>(supabase.from('issues').select(ISSUE_COLUMNS).eq('status', 'open').order('raised_at').range(0, 199)),
       rows<Issue>(supabase.from('issues').select(ISSUE_COLUMNS).eq('status', 'settled').gte('settled_at', since).order('settled_at', { ascending: false }).range(0, 99))
     ]);
-    const ids = [...open, ...settled].map((i) => i.issue_id);
-    const events = ids.length ? await rows<IssueEvent>(supabase.from('issue_events')
-      .select('issue_id, kind, actor_member_id, from_level, to_level, note, created_at').in('issue_id', ids).order('created_at').range(0, 999)) : [];
-    return { open: open.filter((i) => i.status === 'open'), settled: settled.filter((i) => i.status === 'settled'), events };
+    return { open: open.filter((i) => i.status === 'open'), settled: settled.filter((i) => i.status === 'settled') };
   }, []);
   const action = useAction(reload);
 
@@ -85,27 +83,31 @@ export function IssuesPage() {
   const others = open.filter((i) => !rights.handles(i));
   const card = (i: Issue) => (
     <li key={i.issue_id}>
-      <IssueCard issue={i} now={now} handles={rights.handles(i)} action={action}
-        events={(data?.events ?? []).filter((e) => e.issue_id === i.issue_id)} />
+      <IssueCard issue={i} now={now} handles={rights.handles(i)} action={action} onOpenRecord={record.open} />
     </li>
   );
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Issues" title="Issues and the escalation ladder"
+      <PageHeader eyebrow="The organisation" title="Issues and the escalation ladder"
         action={rights.raiseIn.length > 0 && !raising ? <button type="button" className="btn btn-primary" onClick={() => setRaising(true)}>Raise an issue</button> : undefined}
         lead="Settle issues at the lowest level that can. Reply within 24 hours; settle, or send up with a recommendation, within 48. Only money, legal and safety issues go straight to the board." />
       <Notice notice={action.notice} />
       {rights.raiseIn.length > 0 && raising && <RaiseForm depts={rights.raiseIn} board={rights.board} action={action} onDone={() => setRaising(false)} />}
 
-      <ol className="ladder" aria-label="Open issues at each level of the ladder">
-        {LEVELS.map((l) => (
-          <li key={l} className="ladder-step">
-            <span className="ladder-count">{open.filter((i) => i.level === l).length}</span>
-            <span className="ladder-name">{LEVEL_NAME[l]}</span>
-          </li>
-        ))}
-      </ol>
+      <section className="stats" aria-label="Open issues at each level of the ladder">
+        {LEVELS.map((l) => {
+          const here = open.filter((i) => i.level === l);
+          const late = here.filter((i) => Date.parse(i.level_entered_at) + 48 * HOUR < now).length;
+          return (
+            <div key={l} className={`stat${late ? ' is-alert' : ''}`}>
+              <span className="stat-label">{LEVEL_NAME[l]}</span>
+              <span className="stat-n">{data ? here.length : '–'}</span>
+              <span className="stat-hint">{!data ? ' ' : late ? `${late} past 48 h` : here.length ? 'All within time' : 'Nothing open'}</span>
+            </div>
+          );
+        })}
+      </section>
 
       {loading && !data ? <SkeletonList label="Loading issues" /> : (
         <>
@@ -130,12 +132,13 @@ export function IssuesPage() {
           {rights.digest && <FridayDigest />}
         </>
       )}
+      {record.drawer}
     </div>
   );
 }
 
-function IssueCard({ issue: i, now, handles, action, events }: {
-  issue: Issue; now: number; handles: boolean; action: ReturnType<typeof useAction>; events: IssueEvent[];
+function IssueCard({ issue: i, now, handles, action, onOpenRecord }: {
+  issue: Issue; now: number; handles: boolean; action: ReturnType<typeof useAction>; onOpenRecord: (ref: string) => void;
 }) {
   const { byId } = useDepartments();
   const [mode, setMode] = useState<null | 'reply' | 'up' | 'settle' | 'allowed' | 'unauthorised'>(null);
@@ -168,6 +171,7 @@ function IssueCard({ issue: i, now, handles, action, events }: {
         <span className="issue-level">{i.status === 'settled' ? 'Settled' : LEVEL_NAME[i.level]}</span>
       </div>
       <p className="issue-meta">
+        {i.ref && <><RefButton value={i.ref} onOpen={onOpenRecord} />{' · '}</>}
         {departmentName(byId, i.department_id)} · {CATEGORY[i.category].label} · raised {formatDate(i.raised_at)}
         {i.went_direct_to_board ? ' · went straight to the board' : ''}
         {i.board_tag ? ` · board: ${i.board_tag}` : ''}
@@ -181,16 +185,6 @@ function IssueCard({ issue: i, now, handles, action, events }: {
         </p>
       ) : <p className="issue-outcome"><strong>Outcome:</strong> {i.outcome}</p>}
 
-      {events.length > 1 && (
-        <details className="issue-history">
-          <summary>History ({events.length})</summary>
-          <ol>
-            {events.map((e, n) => (
-              <li key={n}><span className="issue-when">{formatDate(e.created_at)}</span> {eventText(e)}</li>
-            ))}
-          </ol>
-        </details>
-      )}
 
       {handles && !mode && (
         <div className="actions">
@@ -217,18 +211,6 @@ function IssueCard({ issue: i, now, handles, action, events }: {
       )}
     </article>
   );
-}
-
-function eventText(e: IssueEvent): string {
-  const to = e.to_level ? LEVEL_NAME[e.to_level as Level] : '';
-  switch (e.kind) {
-    case 'raised': return `Raised with ${to.toLowerCase()}.`;
-    case 'escalated': return `Sent up to ${to === 'The board' ? 'the board' : `the ${to}`}. Recommendation: ${e.note}`;
-    case 'tagged_allowed': return `The board took it as its business. ${e.note}`;
-    case 'sent_back': return `The board sent it back to the IO Manager. Cause: ${e.note}`;
-    case 'settled': return `Settled: ${e.note}`;
-    default: return `Reply: ${e.note}`;
-  }
 }
 
 function RaiseForm({ depts, board, action, onDone }: { depts: string[]; board: boolean; action: ReturnType<typeof useAction>; onDone: () => void }) {

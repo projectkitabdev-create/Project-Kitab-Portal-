@@ -6,8 +6,10 @@ import { formatDateTime } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { Drawer } from '../components/Drawer';
+import { RefButton, useRecordDrawer } from '../components/RecordHistory';
 
-type Campaign = { campaign_id: string; title: string; summary: string; status: string; stage: string; start_date: string | null; target_date: string; updated_at: string };
+type Campaign = { campaign_id: string; ref?: string; title: string; summary: string; status: string; stage: string; start_date: string | null; target_date: string; updated_at: string };
 type Milestone = { milestone_id: string; campaign_id: string; department_id: string | null; title: string; description: string; status: string; due_date: string | null };
 type Workstream = { workstream_id: string; campaign_id: string; department_id: string; title: string; description: string; status: string; due_date: string | null };
 type Activity = { campaign_id: string; event_type: string; summary: string; actor_member_id: string; created_at: string };
@@ -38,7 +40,7 @@ export function CampaignsPage() {
   const { byId } = useDepartments();
   const { data, error, loading, reload } = useLoad<Data>(async () => {
     const [campaigns, depts, milestones, workstreams, activity, transitions] = await Promise.all([
-      rows<Campaign>(supabase.from('campaigns').select('campaign_id, title, summary, status, stage, start_date, target_date, updated_at').order('updated_at', { ascending: false }).range(0, 99)),
+      rows<Campaign>(supabase.from('campaigns').select('campaign_id, ref, title, summary, status, stage, start_date, target_date, updated_at').order('updated_at', { ascending: false }).range(0, 99)),
       rows<{ campaign_id: string; department_id: string }>(supabase.from('campaign_departments').select('campaign_id, department_id')),
       rows<Milestone>(supabase.from('campaign_milestones').select('milestone_id, campaign_id, department_id, title, description, status, due_date')),
       rows<Workstream>(supabase.from('campaign_workstreams').select('workstream_id, campaign_id, department_id, title, description, status, due_date')),
@@ -48,6 +50,9 @@ export function CampaignsPage() {
     return { campaigns, depts, milestones, workstreams, activity, transitions };
   }, []);
   const action = useAction(reload);
+  const record = useRecordDrawer();
+  const [form, setForm] = useState<{ kind: 'new' } | { kind: 'edit'; id: string } | null>(null);
+  const closeForm = () => setForm(null);
 
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page"><SkeletonList label="Loading campaigns" /></div>;
@@ -55,25 +60,42 @@ export function CampaignsPage() {
   const today = new Date().toISOString().slice(0, 10);
   const count = (s: string) => d.campaigns.filter((c) => c.status === s).length;
   const titleOf = (id: string) => d.campaigns.find((c) => c.campaign_id === id)?.title ?? id;
+  const deptsOf = (id: string) => d.depts.filter((x) => x.campaign_id === id).map((x) => x.department_id);
+  const overdue = d.milestones.filter((m) => m.status !== 'completed' && m.due_date && m.due_date < today).length;
+  const openWork = d.workstreams.filter((w) => w.status !== 'completed').length;
+  const blocked = d.workstreams.filter((w) => w.status === 'blocked').length;
+  const editing = form?.kind === 'edit' ? d.campaigns.find((c) => c.campaign_id === form.id) : undefined;
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Campaigns Division" title="Campaign portfolio"
-        lead="Plan campaigns, track milestones and departmental deliverables. Personal tasks stay in My Work." />
+      <PageHeader eyebrow="The organisation" title="Campaigns"
+        lead="Each campaign with its milestones and the deliverables departments owe it. Personal tasks stay in My work."
+        action={manage ? <button type="button" className="btn btn-primary" onClick={() => setForm({ kind: 'new' })}>New campaign</button> : undefined} />
       <Notice notice={action.notice} />
-      <section aria-label="Summary" className="grid grid-3">
-        <div className="card stat"><div className="value">{count('active')}</div><div className="label">Active · {count('planning')} planning · {count('on_hold')} on hold</div></div>
-        <div className="card stat"><div className="value">{d.milestones.filter((m) => m.status !== 'completed' && m.due_date && m.due_date < today).length}</div><div className="label">Overdue milestones of {d.milestones.length}</div></div>
-        <div className="card stat"><div className="value">{d.workstreams.filter((w) => w.status !== 'completed').length}</div><div className="label">Open deliverables · {d.workstreams.filter((w) => w.status === 'blocked').length} blocked</div></div>
+      <section className="stats stats-3" aria-label="Summary">
+        <div className="stat">
+          <span className="stat-label">Active campaigns</span>
+          <span className="stat-n">{count('active')}</span>
+          <span className="stat-hint">{count('planning')} planning · {count('on_hold')} on hold</span>
+        </div>
+        <div className={`stat${overdue ? ' is-alert' : ''}`}>
+          <span className="stat-label">Milestones overdue</span>
+          <span className="stat-n">{overdue}</span>
+          <span className="stat-hint">of {d.milestones.length} milestones</span>
+        </div>
+        <div className={`stat${blocked ? ' is-alert' : ''}`}>
+          <span className="stat-label">Open deliverables</span>
+          <span className="stat-n">{openWork}</span>
+          <span className="stat-hint">{blocked ? `${blocked} blocked` : 'None blocked'}</span>
+        </div>
       </section>
 
-      {manage && <CreateCampaign action={action} />}
-
       {d.campaigns.length === 0 ? <EmptyState title="No campaigns yet">Campaigns you create appear here with their milestones and deliverables.</EmptyState> : (
-        <ul className="item-list">
+        <ul className="issue-list">
           {d.campaigns.map((c) => (
-            <CampaignCard key={c.campaign_id} c={c} data={d} manage={manage} action={action}
-              deptIds={d.depts.filter((x) => x.campaign_id === c.campaign_id).map((x) => x.department_id)} deptName={(id) => departmentName(byId, id)} />
+            <CampaignCard key={c.campaign_id} c={c} data={d} manage={manage} action={action} today={today}
+              deptIds={deptsOf(c.campaign_id)} deptName={(id) => departmentName(byId, id)}
+              onOpenRecord={record.open} onEdit={() => setForm({ kind: 'edit', id: c.campaign_id })} />
           ))}
         </ul>
       )}
@@ -84,6 +106,18 @@ export function CampaignsPage() {
           <ul className="plain-list">{d.activity.map((a, i) => <li key={i}><strong>{titleOf(a.campaign_id)}</strong>: {a.summary} <span className="muted">· {formatDateTime(a.created_at)}</span></li>)}</ul>
         </section>
       )}
+
+      {form && (form.kind === 'new' || editing) && (
+        <Drawer label={editing ? `Edit ${editing.title}` : 'New campaign'} onClose={closeForm}>
+          <button type="button" className="btn btn-secondary drawer-close" onClick={closeForm}>Close<span className="visually-hidden"> the form</span></button>
+          <Notice notice={action.notice} />
+          {editing
+            ? <EditCampaign c={editing} deptIds={deptsOf(editing.campaign_id)} action={action} onDone={closeForm}
+                nextStatuses={d.transitions.filter((t) => t.from_status === editing.status).map((t) => t.to_status)} />
+            : <CreateCampaign action={action} onDone={closeForm} />}
+        </Drawer>
+      )}
+      {record.drawer}
     </div>
   );
 }
@@ -102,7 +136,7 @@ function DeptPicker({ value, onChange }: { value: string[]; onChange: (v: string
   );
 }
 
-function CreateCampaign({ action }: { action: Action }) {
+function CreateCampaign({ action, onDone }: { action: Action; onDone: () => void }) {
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
   const [start, setStart] = useState('');
@@ -112,11 +146,12 @@ function CreateCampaign({ action }: { action: Action }) {
     e.preventDefault();
     const ok = await action.run(() => rpc('create_campaign', { p_title: title, p_summary: summary, p_start_date: start || null, p_target_date: target || null, p_department_ids: depts }),
       'Campaign created in the planning stage.');
-    if (ok) { setTitle(''); setSummary(''); setStart(''); setTarget(''); setDepts([]); }
+    if (ok) onDone();
   }
   return (
-    <section className="card"><details>
-      <summary>Create a campaign</summary>
+    <>
+      <h2>New campaign</h2>
+      <p className="muted">It starts in the planning stage. Add milestones and deliverables once it exists.</p>
       <form className="form" onSubmit={(e) => void submit(e)}>
         <Field label="Title"><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} minLength={3} maxLength={120} required /></Field>
         <Field label="Summary (optional)"><textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} maxLength={1500} /></Field>
@@ -127,42 +162,71 @@ function CreateCampaign({ action }: { action: Action }) {
         <DeptPicker value={depts} onChange={setDepts} />
         <button type="submit" className="btn btn-primary" disabled={action.busy || depts.length === 0}>Create campaign</button>
       </form>
-    </details></section>
+    </>
   );
 }
 
-function CampaignCard({ c, data, deptIds, deptName, manage, action }: {
+function CampaignCard({ c, data, deptIds, deptName, manage, action, today, onOpenRecord, onEdit }: {
   c: Campaign; data: Data; deptIds: string[]; deptName: (id: string) => string; manage: boolean; action: Action;
+  today: string; onOpenRecord: (ref: string) => void; onEdit: () => void;
 }) {
   const milestones = data.milestones.filter((m) => m.campaign_id === c.campaign_id).sort(byDue);
   const workstreams = data.workstreams.filter((w) => w.campaign_id === c.campaign_id).sort(byDue);
-  const nextStatuses = data.transitions.filter((t) => t.from_status === c.status).map((t) => t.to_status);
+  const late = (x: { status: string; due_date: string | null }) => x.status !== 'completed' && !!x.due_date && x.due_date < today;
+  const due = (x: { status: string; due_date: string | null }) => x.due_date
+    ? <span className={late(x) ? 'flag-overdue' : undefined}>{late(x) ? 'overdue, was due' : 'due'} {formatDate(x.due_date)}</span>
+    : 'no due date';
+  const done = (list: { status: string }[]) => list.filter((x) => x.status === 'completed').length;
   return (
-    <li className="card item">
-      <div className="item-head"><h2>{c.title}</h2><Status value={c.status} /><span className="status-pill">{humanize(c.stage)}</span></div>
-      {c.summary && <p>{c.summary}</p>}
-      <p className="muted">{c.start_date ? `${formatDate(c.start_date)} → ` : 'Target '}{formatDate(c.target_date)} · {deptIds.map(deptName).join(', ')}</p>
-      {manage && <EditCampaign c={c} deptIds={deptIds} nextStatuses={nextStatuses} action={action} />}
+    <li className="issue">
+      <div className="issue-head">
+        <h3>{c.title}</h3>
+        <span className="issue-level">{humanize(c.stage)}</span>
+        <Status value={c.status} />
+      </div>
+      <p className="issue-meta">
+        {c.ref && <><RefButton value={c.ref} onOpen={onOpenRecord} />{' · '}</>}
+        {c.start_date ? `${formatDate(c.start_date)} to ` : 'Target '}{formatDate(c.target_date)} · {deptIds.map(deptName).join(', ')}
+      </p>
+      {c.summary && <p className="issue-details">{c.summary}</p>}
 
-      <h3>Milestones ({milestones.length})</h3>
-      {milestones.length === 0 ? <p className="muted">No milestones yet.</p> : (
-        <ul className="plain-list">{milestones.map((m) => (
-          <li key={m.milestone_id}><strong>{m.title}</strong> <Status value={m.status} /> <span className="muted">· {m.department_id ? deptName(m.department_id) : 'Campaign-wide'} · due {formatDate(m.due_date)}</span>
-            {manage && <StatusSelect label={`Status for ${m.title}`} value={m.status} options={MILESTONE_STATUSES}
-              onChange={(s) => void action.run(() => rpc('update_campaign_milestone', { p_campaign_id: c.campaign_id, p_milestone_id: m.milestone_id, p_status: s }), 'Milestone updated.')} />}
-          </li>))}</ul>
-      )}
-      {manage && <AddItem kind="milestone" campaignId={c.campaign_id} deptIds={deptIds} deptName={deptName} action={action} />}
+      <section className="campaign-part" aria-label={`Milestones of ${c.title}`}>
+        <h4>Milestones <span className="subtle">{done(milestones)} of {milestones.length} done</span></h4>
+        {milestones.length === 0 ? <p className="muted">No milestones yet.</p> : (
+          <ul className="campaign-items">{milestones.map((m) => (
+            <li key={m.milestone_id}>
+              <strong>{m.title}</strong>
+              {manage
+                ? <StatusSelect label={`Status for ${m.title}`} value={m.status} options={MILESTONE_STATUSES}
+                    onChange={(s) => void action.run(() => rpc('update_campaign_milestone', { p_campaign_id: c.campaign_id, p_milestone_id: m.milestone_id, p_status: s }), 'Milestone updated.')} />
+                : <Status value={m.status} />}
+              <span className="issue-meta">{m.department_id ? deptName(m.department_id) : 'Campaign-wide'} · {due(m)}</span>
+            </li>))}</ul>
+        )}
+      </section>
 
-      <h3>Department deliverables ({workstreams.length})</h3>
-      {workstreams.length === 0 ? <p className="muted">No deliverables yet.</p> : (
-        <ul className="plain-list">{workstreams.map((w) => (
-          <li key={w.workstream_id}><strong>{w.title}</strong> <Status value={w.status} /> <span className="muted">· {deptName(w.department_id)} · due {formatDate(w.due_date)}</span>
-            {manage && <StatusSelect label={`Status for ${w.title}`} value={w.status} options={WORKSTREAM_STATUSES}
-              onChange={(s) => void action.run(() => rpc('update_campaign_workstream', { p_campaign_id: c.campaign_id, p_workstream_id: w.workstream_id, p_status: s }), 'Deliverable updated.')} />}
-          </li>))}</ul>
+      <section className="campaign-part" aria-label={`Department deliverables of ${c.title}`}>
+        <h4>Department deliverables <span className="subtle">{done(workstreams)} of {workstreams.length} done</span></h4>
+        {workstreams.length === 0 ? <p className="muted">No deliverables yet.</p> : (
+          <ul className="campaign-items">{workstreams.map((w) => (
+            <li key={w.workstream_id}>
+              <strong>{w.title}</strong>
+              {manage
+                ? <StatusSelect label={`Status for ${w.title}`} value={w.status} options={WORKSTREAM_STATUSES}
+                    onChange={(s) => void action.run(() => rpc('update_campaign_workstream', { p_campaign_id: c.campaign_id, p_workstream_id: w.workstream_id, p_status: s }), 'Deliverable updated.')} />
+                : <Status value={w.status} />}
+              <span className="issue-meta">{deptName(w.department_id)} · {due(w)}</span>
+            </li>))}</ul>
+        )}
+      </section>
+
+      {manage && (
+        <div className="campaign-actions">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onEdit}>Edit campaign<span className="visually-hidden">: {c.title}</span></button>
+          <AddItem kind="milestone" campaignId={c.campaign_id} deptIds={deptIds} deptName={deptName} action={action} />
+          <AddItem kind="workstream" campaignId={c.campaign_id} deptIds={deptIds} deptName={deptName} action={action} />
+        </div>
       )}
-      {manage && <AddItem kind="workstream" campaignId={c.campaign_id} deptIds={deptIds} deptName={deptName} action={action} />}
     </li>
   );
 }
@@ -175,7 +239,7 @@ function StatusSelect({ label, value, options, onChange }: { label: string; valu
   );
 }
 
-function EditCampaign({ c, deptIds, nextStatuses, action }: { c: Campaign; deptIds: string[]; nextStatuses: string[]; action: Action }) {
+function EditCampaign({ c, deptIds, nextStatuses, action, onDone }: { c: Campaign; deptIds: string[]; nextStatuses: string[]; action: Action; onDone: () => void }) {
   const [title, setTitle] = useState(c.title);
   const [summary, setSummary] = useState(c.summary);
   const [status, setStatus] = useState(c.status);
@@ -184,9 +248,11 @@ function EditCampaign({ c, deptIds, nextStatuses, action }: { c: Campaign; deptI
   const [target, setTarget] = useState(c.target_date);
   const [depts, setDepts] = useState(deptIds);
   return (
-    <details><summary>Edit campaign<span className="visually-hidden">: {c.title}</span></summary>
+    <>
+      <h2>Edit campaign</h2>
+      {c.ref && <p className="muted"><span className="ref">{c.ref}</span> · every change is kept in its history.</p>}
       <form className="form" onSubmit={(e) => { e.preventDefault(); void action.run(() => rpc('update_campaign', { p_campaign_id: c.campaign_id, p_changes: {
-        title, summary, status, stage, startDate: start || null, targetDate: target, participatingDepartmentIds: depts } }), 'Campaign updated.'); }}>
+        title, summary, status, stage, startDate: start || null, targetDate: target, participatingDepartmentIds: depts } }), 'Campaign updated.').then((ok) => { if (ok) onDone(); }); }}>
         <Field label="Title"><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} minLength={3} maxLength={120} required /></Field>
         <Field label="Summary"><textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={2} maxLength={1500} /></Field>
         <div className="form-row">
@@ -204,7 +270,7 @@ function EditCampaign({ c, deptIds, nextStatuses, action }: { c: Campaign; deptI
         <DeptPicker value={depts} onChange={setDepts} />
         <button type="submit" className="btn btn-primary" disabled={action.busy}>Save changes</button>
       </form>
-    </details>
+    </>
   );
 }
 
