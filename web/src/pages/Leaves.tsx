@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useProfile } from '../lib/session';
+import { useCanSeeAllLeaves } from '../lib/access';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader, Status } from '../components/Ui';
@@ -16,19 +16,10 @@ export type Leave = {
 };
 
 const KIND: Record<Kind, string> = { personal: 'Personal', medical: 'Medical', exams: 'Exams', family: 'Family', other: 'Other' };
-/** Department managers and everyone above see every member's leave (decision R6, 3 Dec 2026). */
-export const LEAVE_VIEWERS = ['department_manager', 'department_director', 'acting_manager', 'integrated_operations',
-  'integrated_operations_director', 'hr_admin', 'executive_council', 'managing_trustee'];
-
 /** Today as YYYY-MM-DD in the member's own time zone. */
 const today = () => new Date().toLocaleDateString('en-CA');
 const days = (l: Leave) => Math.round((Date.parse(l.ends_on) - Date.parse(l.starts_on)) / 86_400_000) + 1;
 const span = (l: Leave) => l.starts_on === l.ends_on ? formatDate(l.starts_on) : `${formatDate(l.starts_on)} to ${formatDate(l.ends_on)}`;
-
-export function useCanSeeAllLeaves() {
-  const profile = useProfile();
-  return profile.roles.some((r) => LEAVE_VIEWERS.includes(r.roleCode));
-}
 
 /**
  * Leave: any member asks for it; HR approves or declines (never their own); department

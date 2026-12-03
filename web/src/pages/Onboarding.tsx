@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { useProfile, useSession, type Profile } from '../lib/session';
+import { useProfile, useSession } from '../lib/session';
+import { applies } from '../lib/access';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
@@ -18,17 +19,6 @@ type View = 'book' | 'list';
 
 const VIEW_KEY = 'pk-onboarding-view';
 const HOLD_MS = 700;
-
-/** Same rule as app.member_onboarding_templates: which templates apply to this member. */
-export function applies(t: Pick<Template, 'scope_type' | 'scope_id'>, p: Profile): boolean {
-  switch (t.scope_type) {
-    case 'organisation': return true;
-    case 'department': return p.departments.includes(t.scope_id);
-    case 'tier': return p.member.memberType === 'regular_member' && p.member.tier === t.scope_id;
-    case 'role': return t.scope_id !== 'regular_member' && p.roles.some((r) => r.roleCode === t.scope_id);
-    default: return false;
-  }
-}
 
 const key = (templateId: string, itemId: string) => `${templateId}/${itemId}`;
 
@@ -353,7 +343,7 @@ function Passport({ required, isDone, colourOf, completed, run, onOpen }: {
             <li key={key(t.template_id, i.item_id)}>
               <button type="button" className={`stamp-slot${done ? ' is-done' : ''}`} onClick={() => onOpen(t, i)}
                 style={c ? ({ '--c': c } as CSSProperties) : undefined}
-                aria-label={`${i.title}: ${done ? 'stamped' : 'not stamped yet'}. Go to this page.`} title={i.title}>
+                aria-label={`${done ? '' : `${n + 1}. `}${i.title}: ${done ? 'stamped' : 'not stamped yet'}. Go to this page.`} title={i.title}>
                 {done ? <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   : <span aria-hidden="true">{n + 1}</span>}
               </button>

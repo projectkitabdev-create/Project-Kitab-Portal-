@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
+import { useIsVolunteeringReviewer } from '../lib/access';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
@@ -37,14 +38,6 @@ type Action = ReturnType<typeof useAction>;
 
 const ENTRY_COLUMNS = 'entry_id, member_id, department_id, activity_label, activity_date, calculated_hours, max_awarded_hours, approved_hours, status, review_route, late_band, review_due_at, output_description, evidence_url, requires_output, review_note, submitted_at, pre_approval_reference';
 const hours = (n: number | null | undefined) => `${Number(n ?? 0).toFixed(2).replace(/\.?0+$/, '')} h`;
-
-/** True for anyone who may see volunteering entries beyond their own. */
-export function useIsVolunteeringReviewer(): boolean {
-  const { can } = useSession();
-  const profile = useProfile();
-  return can('volunteer.hours.review.managers') || can('volunteer.hours.review.executive') || can('hr.volunteering.read')
-    || profile.capabilities.some((c) => c.code === 'volunteer.hours.review.department');
-}
 
 export function VolunteeringPage() {
   const profile = useProfile();

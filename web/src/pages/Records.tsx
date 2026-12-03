@@ -7,8 +7,7 @@ import { PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { RecordSheet } from '../components/RecordHistory';
-import { useCanSeeCampaigns } from './Campaigns';
-import { useCanSeeAllLeaves } from './Leaves';
+import { useCanSeeAllLeaves, useCanSeeCampaigns } from '../lib/access';
 
 /**
  * The audit layer: one list per kind of record, with its reference, status, department and dates.

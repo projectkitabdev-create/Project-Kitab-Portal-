@@ -15,12 +15,6 @@ type Audit = { created_at: string; module: string; event_type: string; actor_mem
 
 const TIERS = ['tier_1', 'tier_2', 'tier_3'];
 
-/** HR and Administration share this screen; the Council also covers HR during development. */
-export function useCanSeeMembers(): boolean {
-  const { can } = useSession();
-  return can('hr.members.read') || can('admin.members.read');
-}
-
 export function MembersPage() {
   const profile = useProfile();
   const { can } = useSession();

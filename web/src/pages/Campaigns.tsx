@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { useProfile, useSession } from '../lib/session';
+import { useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
@@ -24,15 +24,6 @@ const MILESTONE_STATUSES = ['pending', 'in_progress', 'blocked', 'completed'];
 const WORKSTREAM_STATUSES = ['planned', 'in_progress', 'blocked', 'completed'];
 const byDue = <T extends { due_date: string | null; title: string }>(a: T, b: T) =>
   (a.due_date ?? '9999-12-31').localeCompare(b.due_date ?? '9999-12-31') || a.title.localeCompare(b.title);
-
-/** hasCampaignsRead_: appointed Campaigns Leadership or Executive Council with campaigns.read.all. */
-export function useCanSeeCampaigns(): boolean {
-  const profile = useProfile();
-  const { can } = useSession();
-  return profile.member.memberType === 'appointed_role'
-    && profile.roles.some((r) => r.roleCode === 'campaigns_leadership' || r.roleCode === 'executive_council')
-    && can('campaigns.read.all');
-}
 
 export function CampaignsPage() {
   const { can } = useSession();

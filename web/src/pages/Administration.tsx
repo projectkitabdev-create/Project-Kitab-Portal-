@@ -17,12 +17,6 @@ type Data = { divisions: Division[]; departments: Department[]; templates: Templ
 const GROUPINGS = ['division', 'separate_division', 'administrative_grouping'];
 const ROLE_SCOPES = ['department_manager', 'department_director', 'acting_manager', 'integrated_operations', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'];
 
-/** Same audience as the old Administration Centre: HR or administration readers. */
-export function useCanSeeAdministration(): boolean {
-  const { can } = useSession();
-  return can('hr.members.read') || can('admin.members.read');
-}
-
 export function AdministrationPage() {
   const { can } = useSession();
   const canManage = can('hr.members.manage');

@@ -41,7 +41,7 @@ export function ActivityFlags({ department }: { department?: string }) {
   const open = (flag: Flag, mode: Change['mode']) => { setChange({ flag, mode }); setReason(''); };
   const changeButton = (f: Flag, mode: Change['mode']) => (!f.can_change_list ? '' :
     <button type="button" className="btn btn-secondary" onClick={() => open(f, mode)}
-      aria-label={`${mode === 'add' ? 'Add to the no-show list' : 'Take off the no-show list'}: ${f.display_name}`}>
+      aria-label={`${mode === 'add' ? 'Add to list' : 'Take off'}: ${f.display_name}, no-show list`}>
       {mode === 'add' ? 'Add to list' : 'Take off'}
     </button>
   );

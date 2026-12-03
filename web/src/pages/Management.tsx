@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
+import { useManagedDepartments } from '../lib/access';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
@@ -12,15 +13,6 @@ import { ActivityFlags } from '../components/ActivityFlags';
 
 type Assignment = { assignment_id: string; member_id: string; title: string; priority: string; status: string; due_date: string | null };
 type Submission = { submission_id: string; assignment_id: string; member_id: string; revision_number: number; note: string | null; evidence_url: string | null; submitted_at: string };
-
-/** Departments this member leads (department-scoped roles), or all of them with organisation-wide work authority. */
-export function useManagedDepartments(): string[] {
-  const profile = useProfile();
-  const { can } = useSession();
-  const { byId } = useDepartments();
-  if (can('work.read.all') || can('work.assign.all')) return Object.keys(byId);
-  return [...new Set(profile.capabilities.filter((c) => c.code === 'work.read.department' && c.departmentId).map((c) => c.departmentId!))];
-}
 
 export function ManagementPage() {
   const depts = useManagedDepartments();

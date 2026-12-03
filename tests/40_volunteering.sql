@@ -100,10 +100,11 @@ select test.ok((select (r ->> 'maxAwardedHours')::numeric = 2.4 and r ->> 'lateB
                'over seven days late: award capped at 80% (3 h → 2.4 h)');
 select test.ok((select review_due_at > now() + interval '4 days' from public.volunteering_entries where member_id = 'PK-M1' limit 1), 'review is due in five working days');
 
--- Daily cap on outreach calls: 3 per day across submissions.
+-- Daily cap on outreach calls: 3 per day across submissions. All three calls use the same moment,
+-- so they fall on the same India day even when the tests run just after midnight there.
 select test.ok((api.submit_volunteering_entry('pr', 'pr_calls', now() - interval '1 hour', '{"callCount": 2}', 'Called two partner schools.', null) ->> 'calculatedHours') = '1', 'two calls earn 1 h');
-select test.expect_error($q$select api.submit_volunteering_entry('pr', 'pr_calls', now() - interval '30 minutes', '{"callCount": 2}', 'Called two more schools.', null)$q$, 'VOLUNTEERING_DAILY_ACTIVITY_LIMIT');
-select test.expect_error($q$select api.submit_volunteering_entry('pr', 'pr_calls', now() - interval '30 minutes', '{"callCount": 1.5}', 'Called one and a half schools.', null)$q$, 'VOLUNTEERING_DAILY_ACTIVITY_LIMIT');
+select test.expect_error($q$select api.submit_volunteering_entry('pr', 'pr_calls', now() - interval '1 hour', '{"callCount": 2}', 'Called two more schools.', null)$q$, 'VOLUNTEERING_DAILY_ACTIVITY_LIMIT');
+select test.expect_error($q$select api.submit_volunteering_entry('pr', 'pr_calls', now() - interval '1 hour', '{"callCount": 1.5}', 'Called one and a half schools.', null)$q$, 'VOLUNTEERING_DAILY_ACTIVITY_LIMIT');
 select test.ok((api.submit_volunteering_entry('pr', 'pr_calls', now() - interval '20 minutes', '{"callCount": 1}', 'Called one more school.', null) ->> 'ok')::boolean, 'a third call the same day is allowed');
 
 -- One-time module bonus per reference.

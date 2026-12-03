@@ -1,6 +1,6 @@
 ---
 name: Project Kitab · Member Portal
-description: The Kitab Desk. A calm, dark organisation workspace: grouped sidebar, a top bar with search and the inbox, aligned cards, a reference and a status in words on every record, and Kitab gold only for "do this" and "you did this".
+description: The Kitab Desk. A calm, dark organisation workspace: a top bar with the main links, search and the inbox (a bottom bar on phones), aligned cards, a reference and a status in words on every record, and Kitab gold only for "do this" and "you did this".
 colors:
   rail: "#0b2234"
   ground: "#071721"
@@ -159,12 +159,12 @@ Two jobs shape every screen:
 
 Mode: Operate. Restraint is the ambition: one sans for text, one serif for titles, aligned cards, no decoration that does not carry meaning. The one signature move is the **due slip**, a stamped library due date beside every task.
 
-The approved comp lives in `plans/comps/a-home.html` and `plans/comps/a-board.html` (Comp A, "The Desk", chosen on 3 December 2026).
+The approved comp lives in `plans/comps/a-home.html` and `plans/comps/a-board.html` (Comp A, "The Desk", chosen on 3 December 2026). Two parts of Comp B ("The Agenda") were adopted on the owner's request the same day: the top navigation on wide screens, and Home as an agenda. This file describes the build as finished in rework Phase 8 (4 December 2026).
 
 ## Colors
 
 ### Ground and surfaces
-A navy ramp. The sidebar (`rail #0b2234`) and page ground (`ground #071721`) are the deepest; cards (`surface #0f2635`) lift one step; raised controls and hover (`surface-2 #143246`, `surface-3 #1a3d54`) lift again. Lines are `line #234055` and `line-strong #2f5670`. Nothing is translucent.
+A navy ramp. The top bar (`rail #0b2234`) and page ground (`ground #071721`) are the deepest; cards (`surface #0f2635`) lift one step; raised controls and hover (`surface-2 #143246`, `surface-3 #1a3d54`) lift again. Lines are `line #234055` and `line-strong #2f5670`. Nothing is translucent.
 
 ### Ink
 `ink #eaf2f6` for text, `ink-2 #b9cad3` for secondary text, `ink-3 #87a0ad` for metadata and labels. All meet WCAG AA on every surface.
@@ -212,11 +212,12 @@ Every status is shown as a dot plus a word, never colour alone:
 
 ## Layout
 
-- **Shell (laptop):** a 248px sidebar in the rail colour, then a 64px top bar and the page. The sidebar holds the wordmark with "IT AM portal" beneath, then grouped navigation (Me; Your department, or its name when the person has one; Organisation, folded; Help and profile), then the footer. The top bar holds where you are, the search field (Ctrl K), the inbox bell with its unread count, and the person's avatar with name and role.
-- **Shell (phone, under 900px):** the sidebar becomes a drawer. A fixed bottom bar holds Home, My work, Inbox (with its count) and More (which opens the drawer).
-- **Page:** content max 1240px, 32px side padding (16px on phones). The page header is the title, its subline, and the page's actions at the right.
-- **Home:** greeting and the next action; four counter cards; then a two-column desk (`1fr 360px`): Up next and department activity on the left, this month, credit and onboarding on the right.
-- **Board:** a stage per column, equal widths, cards aligned to a single grid; team load and recently finished underneath.
+- **Shell (wide, 1200px and up):** one 64px top bar in the rail colour, its ends lined up with the page content (max 1240px). Left to right: the wordmark; the main links (Home, My work, the department board named for the department, Requests, Drives, an Organisation menu, Records); the search field (Ctrl K); the inbox bell with its unread count; and the person's name and role, which open a menu with their own pages and Sign out. The links never shrink: the search field gives up width first, and below 1440px it becomes an icon button.
+- **Shell (under 1200px):** a 56px top bar with the wordmark, bell and avatar, and a fixed bottom bar with Home, My work, Inbox (with its count) and More. More opens the grouped menu as a drawer.
+- **Page:** content max 1240px, 32px side padding (16px on phones). The page header is an eyebrow, the title, a one-line lead, and the page's actions at the right.
+- **Home:** a band with the date and departments, the greeting, a one-line summary ("You have 1 overdue task and 1 change request.") and four counters at the right. Then a two-column desk (`1fr 360px`): "Your agenda" on the left; This month, Recently credited and Onboarding on the right. The columns stack below 900px.
+- **Organisation pages:** summary tiles head each page; lists and tables follow; creating or editing opens a drawer instead of an inline form.
+- **Board:** a stage per column, each at least 216px wide, scrolling sideways when needed; team load and recently finished underneath.
 - Spacing follows a 4/8 rhythm. Gaps between cards are 16px (grids) or 24px (sections).
 
 ## Elevation & Depth
@@ -248,17 +249,30 @@ A 52px box with a 1px border: the day in Newsreader 20px, the month below in sma
 44px, `ground` background, `line-strong` border, 8px radius. The label sits above in sans 14px bold; hints below in `ink-3`. Focus shows the standard focus ring.
 
 ### Navigation
-Sidebar items are 40px, icon plus label, `ink-2`. The current page has a `teal-soft` background, `ink` text and a teal icon; no side bar. Unread counts are gold badges at the right. Group labels are sans 12px bold `ink-3`, sentence case.
+Top-bar links are sans 14px bold in `ink-2`, the full bar height tall; the current page turns `ink` with a 2px gold underline. Menus (Organisation, your own pages) drop from the bar as a `surface` panel with `shadow-float`; each entry has an icon, a bold label and a one-line hint. Escape or a click elsewhere closes a menu and returns focus to its button. On phones, the bottom bar's tabs are icon over label, and the Inbox tab carries a gold count badge.
 
 ### Counters
-A card with the label (13px `ink-2`), the figure (Newsreader 30px) and a hint (12.5px `ink-3`). The whole card links to what it counts. An overdue counter takes the late colour on its figure and border.
+Two forms. **Summary tiles** head the organisation pages: a card with the label (13px `ink-2`), the figure (Newsreader 30px) and a hint (13px `ink-3`). **The Home strip** joins four counters in one bordered row (two by two on phones): the figure above a short label. Either way the whole counter links to what it counts, and an overdue counter takes the late colour on its figure (and border, on a tile).
+
+### Agenda
+Home's list of everything assigned to the person, plus the drives they said they are going to, in date order. Groups: Overdue, Next two weeks (including change requests), Later, and Waiting on others. Each line holds the due slip, the title with its reference, department and priority, any reviewer note, a status chip ("5 days late", "Confirm you're coming") and one button. Only the first thing to do gets the gold button and a gold border; on phones the chip drops under the text and the button runs full width.
+
+### Drawer
+Creating, editing and reading a record's history happen in a right-hand drawer (`min(680px, 92vw)`, full height) over a dimmed page. It opens with a Close button and the form's heading, keeps focus inside, and returns focus to what opened it. A form in a drawer closes it when it succeeds and the page shows the result.
 
 ### References
-Every record shows its reference beside its status. References are typed with their prefix: `TSK` tasks, `REQ` requests, `CMP` campaigns, `DRV` drives, `ISS` issues and complaints, `LV` leaves.
+Every record shows its reference beside its status, as a four-digit sequence per type: `TSK` tasks, `REQ` requests, `CMP` campaigns, `ISS` issues, `LVE` leaves and `CPL` complaints. Drives have no reference; they are named by title and date. A reference is a button where it can open the record's history. Complaints stay out of Records, search and the audit log.
 
 ## Motion
 
 Snappy and quiet. Hover and press change colour only, in 120ms. The phone drawer slides in 200ms with `cubic-bezier(0.22, 1, 0.36, 1)`. Nothing animates on page load, on keyboard actions, or on data. Reduced motion removes the slide and keeps a short fade.
+
+## Performance & Accessibility
+
+- **Pages load on demand.** Only the shell and Home ship on the first visit; every other page is a separate file, fetched as soon as the pointer or keyboard focus reaches a link to it, and My work and Inbox are fetched when the browser is idle. React and Supabase sit in their own files, which change rarely.
+- **Caching.** Files under `/assets` carry a content hash and are cached for a year (`web/public/_headers`).
+- **Budget.** On a low-end Android profile (360px, CPU slowed 4x, Slow 4G) every screen must show its title within 4 seconds of a cold load; `UI_PHONE=1` in the UI check enforces it.
+- **Accessibility.** WCAG 2.2 AA. The UI check runs axe-core on every screen at 1440px and 390px, with drawers and menus open, and fails on any serious or critical finding. Accessible names start from the visible words (Label in Name); extra context goes in visually hidden text, not in an `aria-label` that replaces them. Links inside running text are underlined. Text is never under 12px, touch targets are at least 44px on phones, and the first Tab stop is "Skip to main content".
 
 ## Do's and Don'ts
 

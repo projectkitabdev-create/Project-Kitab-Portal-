@@ -3,11 +3,13 @@
 // Requires Playwright with Chromium. One-time on a laptop:
 //   npm i -D playwright  and then  npx playwright install chromium
 // Fails (exit 1) on: text < 12px, WCAG AA contrast failures, buttons/nav targets < 44px,
-// horizontal overflow, missing skip link, or JavaScript errors.
+// horizontal overflow, missing skip link, JavaScript errors, or a serious or critical axe-core
+// (WCAG 2.2 A/AA) violation. UI_AXE=all also lists moderate and minor ones without failing.
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
+import { gzipSync } from 'node:zlib';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -15,6 +17,9 @@ try { ({ chromium } = require('playwright')); } catch {
   console.error('Playwright is not installed. Run: npm i -D playwright && npx playwright install chromium');
   process.exit(2);
 }
+
+// axe-core runs inside each page after its interaction, so drawers and menus are audited open.
+const AXE = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 const DIST = resolve('dist-uicheck');
 const OUT = resolve('ui-check-output');
@@ -26,7 +31,11 @@ const server = createServer(async (req, res) => {
   const file = join(DIST, path);
   try {
     const body = await readFile(extname(file) ? file : join(DIST, 'index.html'));
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'text/html' }).end(body);
+    const type = TYPES[extname(file)] ?? 'text/html';
+    // Compressed like the live site (Cloudflare sends brotli), so the slow-phone timings are fair.
+    if (/gzip/.test(req.headers['accept-encoding'] ?? '') && /javascript|css|html|json|svg/.test(type)) {
+      res.writeHead(200, { 'content-type': type, 'content-encoding': 'gzip' }).end(gzipSync(body));
+    } else res.writeHead(200, { 'content-type': type }).end(body);
   } catch { res.writeHead(200, { 'content-type': 'text/html' }).end(await readFile(join(DIST, 'index.html'))); }
 });
 await new Promise((r) => server.listen(4319, '127.0.0.1', r));
@@ -418,7 +427,7 @@ const scenarios = [
     if (!page.url().endsWith('/campaigns')) problems.push(`the menu link went to ${page.url()}`);
     if (!(await page.locator('.menu-button.is-current').count())) problems.push('Organisation is not marked while on Campaigns');
     // Under your name: your own pages and Sign out.
-    await page.getByRole('button', { name: /^You: / }).click(); await page.waitForTimeout(200);
+    await page.getByRole('button', { name: /^Your menu: / }).click(); await page.waitForTimeout(200);
     const you = (await page.locator('#menu-you').textContent()) ?? '';
     for (const want of ['My profile', 'Leave', 'Focus', 'Sign out']) if (!you.includes(want)) problems.push(`your menu has no ${want}`);
     await page.mouse.click(700, 600); await page.waitForTimeout(150);
@@ -872,16 +881,16 @@ const scenarios = [
     if (!inactive.includes('(overdue)')) problems.push('an overdue check-in is not marked');
     if (!noShows.includes('Synthetic Absent Volunteer') || !noShows.includes('Missed four drives') || noShows.includes('Synthetic Unsure')) problems.push('the no-show list is wrong');
     if (!suggested.includes('Synthetic Unsure Volunteer') || suggested.includes('Synthetic Absent')) problems.push('the suggested list is wrong');
-    if (await page.getByRole('button', { name: 'Add to the no-show list: Synthetic Council Absentee' }).count()) problems.push('a button shows on a row the viewer may not change');
+    if (await page.getByRole('button', { name: 'Add to list: Synthetic Council Absentee, no-show list' }).count()) problems.push('a button shows on a row the viewer may not change');
     // Add someone with a reason.
-    await page.getByRole('button', { name: 'Add to the no-show list: Synthetic Unsure Volunteer' }).click();
+    await page.getByRole('button', { name: 'Add to list: Synthetic Unsure Volunteer, no-show list' }).click();
     await page.getByLabel('Reason (10+ characters)').fill('Missed three drives in a row.');
     await page.getByRole('button', { name: 'Add to list', exact: true }).click();
     await page.getByText('Synthetic Unsure Volunteer is on the no-show list.').first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => problems.push('no confirmation after adding'));
     const add = (page.rpcCalls ?? []).find((c) => c.name === 'add_to_no_show_list');
     if (add?.body.p_member_id !== 'PK-MBR-SYNTH10' || add?.body.p_reason !== 'Missed three drives in a row.') problems.push(`adding sent ${JSON.stringify(add?.body)}`);
     // Take someone off, with a reason.
-    await page.getByRole('button', { name: 'Take off the no-show list: Synthetic Absent Volunteer' }).click();
+    await page.getByRole('button', { name: 'Take off: Synthetic Absent Volunteer, no-show list' }).click();
     await page.getByLabel('Reason (10+ characters)').fill('Talked it through with them.');
     await page.getByRole('button', { name: 'Take off list' }).click();
     await page.getByText('Synthetic Absent Volunteer is off the no-show list.').first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => problems.push('no confirmation after removing'));
@@ -956,6 +965,17 @@ const scenarios = [
     await page.getByRole('button', { name: 'Issues', exact: true }).click(); await page.waitForTimeout(400);
     if ((await rowsNow()) !== 3) problems.push(`Records lists ${await rowsNow()} issues, expected 3`);
     if (!page.url().includes('kind=issue')) problems.push('the Issues choice is not kept in the address');
+  } },
+  // Pages load on demand: Home does not ship the Drives code, and pointing at the Drives link fetches it before the click.
+  { name: 'prefetch', path: '/', session: true, act: async (page, problems) => {
+    if (page.viewportSize().width < 1200) return;
+    const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.endsWith('.js')));
+    if (scripts.some((n) => /\/Drives-[\w-]+\.js$/.test(n))) problems.push('Home already loaded the Drives page code');
+    const fetched = page.waitForRequest((r) => /\/Drives-[\w-]+\.js$/.test(r.url()), { timeout: 3000 }).then(() => true).catch(() => false);
+    await page.locator('.topnav a', { hasText: 'Drives' }).first().hover();
+    if (!(await fetched)) problems.push('pointing at Drives did not fetch its code');
+    await page.locator('.topnav a', { hasText: 'Drives' }).first().click();
+    await page.getByRole('heading', { level: 1, name: 'Drives' }).waitFor({ timeout: 3000 }).catch(() => problems.push('Drives did not open'));
   } },
   // Ctrl K finds a record by its reference and opens its history from any page.
   { name: 'record-search', path: '/', session: true, act: async (page, problems) => {
@@ -1049,7 +1069,11 @@ const scenarios = [
   } },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];
-const viewports = process.env.UI_WIDTHS ? process.env.UI_WIDTHS.split(',').map((w) => ({ w: Number(w), h: 900 })) : [{ w: 1440, h: 900 }, { w: 390, h: 844 }];
+// UI_PHONE=1: a low-end Android phone (360px, CPU slowed 4x, Slow 4G). Each screen reports how long
+// it took to show its title; over PHONE_BUDGET_MS fails the screen.
+const PHONE = process.env.UI_PHONE === '1';
+const PHONE_BUDGET_MS = 4000;
+const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_WIDTHS ? process.env.UI_WIDTHS.split(',').map((w) => ({ w: Number(w), h: 900 })) : [{ w: 1440, h: 900 }, { w: 390, h: 844 }];
 
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
@@ -1068,7 +1092,19 @@ for (const vp of viewports) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
       if (s.init) await page.addInitScript(s.init);
     }
+    let readyMs = null;
+    if (PHONE) {
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+    }
+    const t0 = Date.now();
     await page.goto(BASE + s.path);
+    if (PHONE) {
+      await page.locator('main h1, .center-panel h1').first().waitFor({ timeout: 15000 }).catch(() => {});
+      readyMs = Date.now() - t0;
+    }
     await page.waitForTimeout(s.wait ?? 700);   // screens that load several tables at once need longer to settle
     // Measure once entrance animations have finished (a rising card is briefly scaled to 98.5%).
     await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
@@ -1078,16 +1114,25 @@ for (const vp of viewports) {
     if (s.act) await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
     const result = await page.evaluate(measure);
     result.problems.push(...acted);
+    await page.evaluate(AXE);
+    const axe = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] })
+      .then((r) => r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }))));
+    for (const v of axe) {
+      const line = `axe ${v.impact}: ${v.id} (${v.help}) at ${v.nodes.join(' | ')}`;
+      if (v.impact === 'serious' || v.impact === 'critical') result.problems.push(line);
+      else if (process.env.UI_AXE === 'all') console.log(`     ~ ${line}`);
+    }
     if (s.session && s.member !== false && !s.act) {   // interaction scenarios leave focus inside the page on purpose
       await page.keyboard.press('Tab');
       const first = await page.evaluate(() => document.activeElement?.textContent?.trim());
       if (first !== 'Skip to main content') result.problems.push(`first Tab focus is "${first}", expected the skip link`);
     }
     result.problems.push(...errors.map((e) => `JS error: ${e}`));
+    if (PHONE && readyMs > PHONE_BUDGET_MS) result.problems.push(`took ${readyMs} ms to show its title on a slow phone (budget ${PHONE_BUDGET_MS} ms)`);
     await page.screenshot({ path: join(OUT, `${s.name}-${vp.w}.png`), fullPage: true });
     const ok = result.problems.length === 0;
     if (!ok) failures += 1;
-    console.log(`${ok ? 'PASS' : 'FAIL'} ${s.name} @${vp.w}px  (${result.textCount} text elements, smallest ${result.minFont}px)`);
+    console.log(`${ok ? 'PASS' : 'FAIL'} ${s.name} @${vp.w}px  (${result.textCount} text elements, smallest ${result.minFont}px${PHONE ? `, ready in ${readyMs} ms` : ''})`);
     result.problems.slice(0, 8).forEach((p) => console.log(`     - ${p}`));
     await context.close();
   }

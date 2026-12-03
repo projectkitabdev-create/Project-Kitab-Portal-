@@ -32,12 +32,6 @@ type Action = ReturnType<typeof useAction>;
 
 const CATEGORIES = ['strategic', 'organisational', 'policy', 'financial', 'partnership', 'major_campaign', 'other'];
 
-export function useCanSeeCouncil(): boolean {
-  const profile = useProfile();
-  const { can } = useSession();
-  return profile.roles.some((r) => r.roleCode === 'executive_council' || r.roleCode === 'managing_trustee') && can('admin.members.read');
-}
-
 export function CouncilPage() {
   const profile = useProfile();
   const { can } = useSession();

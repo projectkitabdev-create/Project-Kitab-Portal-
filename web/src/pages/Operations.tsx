@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useProfile, useSession } from '../lib/session';
+import { useSession } from '../lib/session';
 import { rpc, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
 import { DataTable, PageHeader } from '../components/Ui';
@@ -21,15 +21,6 @@ type Snapshot = {
 
 const WINDOWS: [number, string][] = [[30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [0, 'All time']];
 const TONE: Record<string, string> = { high: 'tone-bad', attention: 'tone-warn', info: '', good: 'tone-good' };
-
-/** hasIntegratedOperationsAccess_: appointed Integrated Operations or Council, with both analytics capabilities. */
-export function useCanSeeOperations(): boolean {
-  const profile = useProfile();
-  const { can } = useSession();
-  return profile.member.memberType === 'appointed_role'
-    && profile.roles.some((r) => r.roleCode === 'integrated_operations' || r.roleCode === 'executive_council')
-    && can('operations.read.all') && can('operations.analytics.read');
-}
 
 export function OperationsPage() {
   const { can } = useSession();

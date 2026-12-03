@@ -10,7 +10,7 @@ import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { Drawer } from '../components/Drawer';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
-import { useManagedDepartments } from './Management';
+import { useManagedDepartments } from '../lib/access';
 
 type Task = {
   assignment_id: string; member_id: string; department_id: string; title: string; priority: string; status: string;
@@ -108,9 +108,9 @@ function DepartmentBoard({ dept }: { dept: string }) {
           <p className="workspace-hero-dept">{departmentName(byId, dept)}</p>
           {template?.description && <p>{template.description}</p>}
         </div>
-        <p className="workspace-hero-count" aria-label={`${leads ? '' : 'Your tasks: '}${active} being worked on, ${waiting} with a reviewer`}>
-          <span aria-hidden="true"><b>{active}</b>{leads ? 'Being worked on' : 'Yours in progress'}</span>
-          <span aria-hidden="true"><b>{waiting}</b>With a reviewer</span>
+        <p className="workspace-hero-count">
+          <span><b>{active}</b> {leads ? 'Being worked on' : 'Yours in progress'}</span>
+          <span><b>{waiting}</b> With a reviewer</span>
         </p>
         {(leads && waiting > 0) || canAssign ? (
           <div className="actions workspace-hero-actions">

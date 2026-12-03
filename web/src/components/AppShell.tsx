@@ -7,14 +7,7 @@ import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { rubber, springBack } from '../lib/motion';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useIsVolunteeringReviewer } from '../pages/Volunteering';
-import { useManagedDepartments } from '../pages/Management';
-import { useCanSeeMembers } from '../pages/Members';
-import { useCanSeeCouncil } from '../pages/Council';
-import { useCanSeeAdministration } from '../pages/Administration';
-import { useCanSeeOperations } from '../pages/Operations';
-import { useCanSeeCampaigns } from '../pages/Campaigns';
-import { useCanSeeAllLeaves } from '../pages/Leaves';
+import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments } from '../lib/access';
 import { NavIcon } from './NavIcon';
 
 export type NavGroup = 'today' | 'department' | 'you' | 'organisation';
@@ -78,7 +71,7 @@ const TOP_LINKS = ['/', '/work', '/workspace', '/requests', '/drives'];
  * following a link closes it.
  */
 function NavMenu({ id, current, align, label, button, children }: {
-  id: string; current?: boolean; align?: 'end'; label: string; button: ReactNode; children: ReactNode;
+  id: string; current?: boolean; align?: 'end'; label?: string; button: ReactNode; children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -373,21 +366,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
             {records && <NavLink to={records.to} className="topnav-link" title={records.hint}>{records.label}</NavLink>}
           </nav>
-          <button type="button" className="find-button" onClick={() => setFinderOpen(true)} aria-keyshortcuts="Control+K" aria-label="Find a page or record" title="Find a page or record (Ctrl K)">
+          <button type="button" className="find-button" onClick={() => setFinderOpen(true)} aria-keyshortcuts="Control+K" title="Find a page or record (Ctrl K)">
             <NavIcon name="search" /><span>Find a page or record…</span><kbd>Ctrl K</kbd>
           </button>
           <Link className="icon-button" to="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox">
             <NavIcon name="bell" />
             {unread > 0 && <span className="badge" aria-hidden="true">{unreadText}</span>}
           </Link>
-          <Link className="user-chip compact-only" to="/profile" aria-label={`My profile: ${profile.member.displayName}, ${roleLabel}`}>
+          <Link className="user-chip compact-only" to="/profile">
+            <span className="visually-hidden">My profile: </span>
             <span className="avatar" aria-hidden="true">{initials(profile.member.displayName)}</span>
             <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span>
           </Link>
           <div className="wide-only">
             <NavMenu id="menu-you" align="end" current={yourItems.some((i) => location.pathname.startsWith(i.to))}
-              label={`You: ${profile.member.displayName}, ${roleLabel}`}
-              button={<span className="user-chip"><span className="avatar" aria-hidden="true">{initials(profile.member.displayName)}</span>
+              button={<span className="user-chip"><span className="visually-hidden">Your menu: </span><span className="avatar" aria-hidden="true">{initials(profile.member.displayName)}</span>
                 <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span></span>}>
               <MenuLinks items={yourItems} />
               <div className="menu-foot">
@@ -406,8 +399,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav className="tabbar" aria-label="Quick">
         <NavLink className="tab" to="/" end><NavIcon name="home" />Home</NavLink>
         {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{workTab.label}</NavLink>}
-        <NavLink className="tab" to="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : undefined}>
-          <NavIcon name="inbox" />Inbox{unread > 0 && <span className="badge" aria-hidden="true">{unreadText}</span>}
+        <NavLink className="tab" to="/inbox">
+          <NavIcon name="inbox" />Inbox{unread > 0 && <><span className="visually-hidden">, </span><span className="badge">{unreadText}</span><span className="visually-hidden"> unread</span></>}
         </NavLink>
         <button ref={moreButtonRef} type="button" className="tab" aria-expanded={menuOpen} aria-controls="site-nav" onClick={() => setMenuOpen((v) => !v)}>
           <NavIcon name="more" />More
