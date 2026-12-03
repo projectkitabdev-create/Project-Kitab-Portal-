@@ -363,7 +363,23 @@ const measure = () => {
 const scenarios = [
   { name: 'sign-in', path: '/', session: false },
   { name: 'not-member', path: '/', session: true, member: false },
-  { name: 'home', path: '/', session: true },
+  // Home, "Your agenda": the band's sentence and counts, the date groups, drives included, and one gold button.
+  { name: 'home', path: '/', session: true, wait: 1200, act: async (page, problems) => {
+    const summary = ((await page.locator('.home-summary').textContent()) ?? '').trim();
+    if (summary !== 'You have 1 overdue task and 1 change request.') problems.push(`the summary reads "${summary}"`);
+    const kpis = ((await page.getByRole('navigation', { name: 'Your numbers' }).textContent()) ?? '').replace(/\s+/g, ' ');
+    if (!/1\s*Overdue/.test(kpis) || !/Unread/.test(kpis)) problems.push(`the counts read "${kpis}"`);
+    const groups = await page.locator('.agenda-group > h3').allTextContents();
+    const want = ['Overdue 1', 'Next two weeks 2', 'Later 1'];
+    if (groups.map((g) => g.replace(/\s+/g, ' ').trim()).join('|') !== want.join('|')) problems.push(`groups are ${JSON.stringify(groups)}`);
+    const late = page.locator('.agenda-group.is-late .agenda-item').first();
+    if (!((await late.textContent()) ?? '').includes('TSK-0143')) problems.push('the overdue task does not show its reference');
+    if (!(await late.locator('.btn-primary').count())) problems.push('the first thing to do is not the gold button');
+    if ((await page.locator('.home .btn-primary').count()) !== 1) problems.push('Home has more than one gold button');
+    const soon = (await page.getByRole('region', { name: /Next two weeks/ }).textContent()) ?? '';
+    if (!soon.includes('Reading circle at the community library') || !soon.includes('Confirm you’re coming')) problems.push('the drive is missing from the agenda');
+    if (!soon.includes('Tighten') && !soon.includes('Reviewer:')) problems.push('the reviewer note is missing on the sent-back task');
+  } },
   // Navigation. Wide screens: one row across the top (Home, My work, the department, Requests,
   // Drives, an Organisation menu, Records), the rest under your name; no sidebar. Ctrl K opens the
   // page finder. Phones: the bottom bar, and More opens the grouped menu as a drawer.
