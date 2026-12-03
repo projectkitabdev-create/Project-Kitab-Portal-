@@ -1,6 +1,7 @@
 -- =============================================================================
 -- Migrations 1800 and 1900: certificate levels (10 h / 20 h), the two activity flags,
--- the manual no-show list and appointed leaders in the inactive flag.
+-- the manual no-show list, appointed leaders in the inactive flag, and (2000, 2100) who may
+-- change the list and the notices the person gets when added and taken off.
 -- SYNTHETIC identities only. Runs in its own fresh database (tests/run_local.sh).
 -- =============================================================================
 \set ON_ERROR_STOP 1
@@ -188,8 +189,12 @@ select test.ok((select count(*) = 2 and count(*) filter (where removed_at is not
                 from public.no_show_list where member_id = 'PK-V5'), 'every listing and removal is kept as history');
 select test.ok((select count(*) = 1 from public.audit_log where event_type = 'drive.no_show_list_removed' and actor_member_id = 'PK-IO'),
                'the removal is audited');
-select test.ok((select count(*) = 2 and bool_and(event_type = 'drive.no_show_listed') from public.notifications where recipient_member_id = 'PK-V5'),
-               'V5 was told at each listing and not at the removal');
+select test.ok((select count(*) filter (where event_type = 'drive.no_show_listed') = 2
+                   and count(*) filter (where event_type = 'drive.no_show_unlisted') = 1 and count(*) = 3
+                from public.notifications where recipient_member_id = 'PK-V5'),
+               'V5 was told at each listing and at the removal (2026-12-03)');
+select test.ok((select count(*) = 1 from public.notifications where recipient_member_id = 'PK-V5' and event_type = 'drive.no_show_unlisted'
+                and body like '%Talked it through; they had exams that month.%'), 'the removal notice carries the reason');
 
 -- Campaigns Leadership: same reach as Integrated Operations.
 select set_config('request.jwt.claims', '{"sub":"99999999-0000-0000-0000-000000000011"}', false);

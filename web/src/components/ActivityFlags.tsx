@@ -17,7 +17,7 @@ type Change = { flag: Flag; mode: 'add' | 'remove' };
  * No-show list: manual (2026-12-03). 3+ drive no-shows only suggests someone. The Executive Council
  * (anyone), Integrated Operations and Campaigns Leadership (anyone but IO, Campaigns and Council
  * members) and department heads (their own department) add or remove them, always with a reason;
- * the server says per row whether this viewer may. The person is told when they are added.
+ * the server says per row whether this viewer may. The person is told, with the reason, both ways.
  * Neither changes anyone's status. Pass a department to show only that department.
  */
 export function ActivityFlags({ department }: { department?: string }) {
@@ -90,7 +90,7 @@ export function ActivityFlags({ department }: { department?: string }) {
           <h3 id={`flag-change${suffix}`}>
             {change.mode === 'add' ? `Add ${change.flag.display_name} to the no-show list` : `Take ${change.flag.display_name} off the no-show list`}
           </h3>
-          <p className="muted">The reason is kept with the listing and in the audit log. {change.mode === 'add' ? `${change.flag.display_name} gets a notification with this reason.` : ''}</p>
+          <p className="muted">The reason is kept with the listing and in the audit log. {change.flag.display_name} gets a notification with this reason.</p>
           <Field label="Reason (10+ characters)">
             <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} minLength={10} maxLength={500} required autoFocus />
           </Field>

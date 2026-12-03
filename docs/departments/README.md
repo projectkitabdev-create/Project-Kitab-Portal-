@@ -67,9 +67,9 @@ migration, `api.*` functions, tests, then the frontend, as usual.
    member); **Integrated Operations and Campaigns Leadership** (any member except Integrated Operations,
    Campaigns and Executive Council members); **department heads** (Director, Manager or Acting Manager,
    only members of their own department). HR sees the lists but doesn't change them. The person **gets
-   a notification with the reason** when added (not when taken off). Every listing and removal is kept
+   a notification with the reason** when added and when taken off. Every listing and removal is kept
    and audited, and drive POCs see the listing on their register. Neither flag changes anyone's status;
-   both show on Members, Operations and Department management (migrations 1800, 1900 and 2000).
+   both show on Members, Operations and Department management (migrations 1800, 1900, 2000 and 2100).
 3. **"The board". Decided 2026-12-02:** the board is the **Executive Council, the trustees and the
    founders** together. Escalations (feature E) go to all three; the level-5 recognition names them.
 4. **AI rule wording differs.** Curriculum: AI for reference and research only. Content Writing: AI as
