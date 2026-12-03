@@ -58,6 +58,7 @@ const MESSAGES: Record<string, string> = {
   DRIVE_PHOTO_URL_INVALID: 'Use a full link that starts with https://.',
   ACTIVITY_FLAGS_NOT_AUTHORISED: 'Only HR, Integrated Operations and the person’s department leaders can do that.',
   MEMBER_NOT_FOUND: 'That member isn’t active any more. Reload the page.',
+  NO_SHOW_LIST_NOT_AUTHORISED: 'You can’t change the no-show list for this person.',
   NO_SHOW_REASON_REQUIRED: 'Give a reason of at least 10 characters.',
   NO_SHOW_ALREADY_LISTED: 'They’re already on the no-show list. Reload the page.',
   NO_SHOW_NOT_LISTED: 'They’re not on the no-show list any more. Reload the page.',

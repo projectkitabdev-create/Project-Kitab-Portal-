@@ -11,7 +11,7 @@ insert into public.departments (division_id, department_id, name, status) values
   ('operations', 'vm', 'Volunteer Management', 'active'), ('multimedia', 'gd', 'Graphic Design', 'active');
 insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
 select ('99999999-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'u' || n || '@example.org', now(), '{"provider":"google"}'
-from generate_series(1, 10) n;
+from generate_series(1, 12) n;
 insert into public.members (member_id, auth_user_id, display_name, email_lower, member_type, status, tier, primary_department_id, linked_at) values
   ('PK-HR',  '99999999-0000-0000-0000-000000000001', 'Synthetic HR',         'u1@example.org',  'appointed_role', 'active', null,     'vm', now() - interval '1 year'),
   ('PK-IO',  '99999999-0000-0000-0000-000000000002', 'Synthetic IO',         'u2@example.org',  'appointed_role', 'active', null,     'vm', now() - interval '1 year'),
@@ -21,13 +21,16 @@ insert into public.members (member_id, auth_user_id, display_name, email_lower, 
   ('PK-V3',  '99999999-0000-0000-0000-000000000006', 'Synthetic Newcomer',   'u6@example.org',  'regular_member', 'active', 'tier_1', 'vm', now() - interval '1 week'),
   ('PK-V4',  '99999999-0000-0000-0000-000000000007', 'Synthetic Absent',     'u7@example.org',  'regular_member', 'active', 'tier_1', 'vm', now() - interval '10 weeks'),
   ('PK-V5',  '99999999-0000-0000-0000-000000000008', 'Synthetic Twice',      'u8@example.org',  'regular_member', 'active', 'tier_1', 'vm', now() - interval '10 weeks'),
-  ('PK-V6',  '99999999-0000-0000-0000-000000000009', 'Synthetic Designer',   'u9@example.org',  'regular_member', 'active', 'tier_1', 'gd', now() - interval '10 weeks');
+  ('PK-V6',  '99999999-0000-0000-0000-000000000009', 'Synthetic Designer',   'u9@example.org',  'regular_member', 'active', 'tier_1', 'gd', now() - interval '10 weeks'),
+  ('PK-EC',  '99999999-0000-0000-0000-000000000010', 'Synthetic Councillor', 'u10@example.org', 'appointed_role', 'active', null,     'gd', now()),
+  ('PK-CMP', '99999999-0000-0000-0000-000000000011', 'Synthetic Campaigns',  'u11@example.org', 'appointed_role', 'active', null,     'gd', now());
 insert into public.member_departments (member_id, department_id)
-select m, 'vm' from unnest(array['PK-HR', 'PK-IO', 'PK-MGR', 'PK-V1', 'PK-V2', 'PK-V3', 'PK-V4', 'PK-V5']) m union all select 'PK-V6', 'gd';
+select m, 'vm' from unnest(array['PK-HR', 'PK-IO', 'PK-MGR', 'PK-V1', 'PK-V2', 'PK-V3', 'PK-V4', 'PK-V5']) m union all select m, 'gd' from unnest(array['PK-V6', 'PK-EC', 'PK-CMP']) m;
 insert into public.role_assignments (member_id, role_code)
-select m, 'regular_member' from unnest(array['PK-HR', 'PK-IO', 'PK-MGR', 'PK-V1', 'PK-V2', 'PK-V3', 'PK-V4', 'PK-V5', 'PK-V6']) m;
+select m, 'regular_member' from unnest(array['PK-HR', 'PK-IO', 'PK-MGR', 'PK-V1', 'PK-V2', 'PK-V3', 'PK-V4', 'PK-V5', 'PK-V6', 'PK-EC', 'PK-CMP']) m;
 insert into public.role_assignments (member_id, role_code, department_id) values
-  ('PK-HR', 'hr_admin', null), ('PK-IO', 'integrated_operations', null), ('PK-MGR', 'department_manager', 'vm');
+  ('PK-HR', 'hr_admin', null), ('PK-IO', 'integrated_operations', null), ('PK-MGR', 'department_manager', 'vm'),
+  ('PK-EC', 'executive_council', null), ('PK-CMP', 'campaigns_leadership', null);
 insert into public.volunteering_config (programme_launch_at, rule_version, launched_by_member_id)
 values (now() - interval '1 year', 'PK-VOLUNTEERING-2025-v1', 'PK-HR');
 
@@ -118,11 +121,11 @@ reset role;
 -- A volunteer cannot list anyone; a leader cannot list someone outside their department.
 select set_config('request.jwt.claims', '{"sub":"99999999-0000-0000-0000-000000000004"}', false);
 set role authenticated;
-select test.expect_error($q$select api.add_to_no_show_list('PK-V4', 'Missed three drives without telling anyone.')$q$, 'ACTIVITY_FLAGS_NOT_AUTHORISED');
+select test.expect_error($q$select api.add_to_no_show_list('PK-V4', 'Missed three drives without telling anyone.')$q$, 'NO_SHOW_LIST_NOT_AUTHORISED');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"99999999-0000-0000-0000-000000000003"}', false);
 set role authenticated;
-select test.expect_error($q$select api.add_to_no_show_list('PK-V6', 'Missed three drives without telling anyone.')$q$, 'ACTIVITY_FLAGS_NOT_AUTHORISED');
+select test.expect_error($q$select api.add_to_no_show_list('PK-V6', 'Missed three drives without telling anyone.')$q$, 'NO_SHOW_LIST_NOT_AUTHORISED');
 select test.expect_error($q$select api.add_to_no_show_list('PK-NOBODY', 'Missed three drives without telling anyone.')$q$, 'MEMBER_NOT_FOUND');
 select test.expect_error($q$select api.add_to_no_show_list('PK-V4', 'short')$q$, 'NO_SHOW_REASON_REQUIRED');
 select test.expect_error($q$select api.remove_from_no_show_list('PK-V4', 'Not on the list at all yet.')$q$, 'NO_SHOW_NOT_LISTED');
@@ -146,24 +149,76 @@ select test.ok((select on_no_show_list and past_no_shows = 3 from api.drive_regi
                'the drive register tells the POC that V4 is on the no-show list');
 reset role;
 
--- HR takes V5 off again, with a reason; the history stays.
+-- The listed member is told, with the reason.
+select test.ok((select count(*) = 1 from public.notifications where recipient_member_id = 'PK-V4' and event_type = 'drive.no_show_listed'
+                and body like '%Missed three drives without telling anyone.%'), 'V4 is told they were added, with the reason');
+
+-- HR still sees the lists but no longer adds or removes (2026-12-03).
 select set_config('request.jwt.claims', '{"sub":"99999999-0000-0000-0000-000000000001"}', false);
+set role authenticated;
+select test.ok((select count(*) > 0 from api.member_activity_flags()), 'HR still sees the lists');
+select test.ok(not exists (select 1 from api.member_activity_flags() where can_change_list), 'HR''s rows offer no add or remove');
+select test.expect_error($q$select api.remove_from_no_show_list('PK-V5', 'HR trying to take them off.')$q$, 'NO_SHOW_LIST_NOT_AUTHORISED');
+select test.expect_error($q$select api.add_to_no_show_list('PK-V1', 'HR trying to list a volunteer.')$q$, 'NO_SHOW_LIST_NOT_AUTHORISED');
+reset role;
+
+-- Integrated Operations takes V5 off again, with a reason; the history stays.
+select set_config('request.jwt.claims', '{"sub":"99999999-0000-0000-0000-000000000002"}', false);
 set role authenticated;
 select test.expect_error($q$select api.remove_from_no_show_list('PK-V5', 'ok')$q$, 'NO_SHOW_REASON_REQUIRED');
 select test.ok((api.remove_from_no_show_list('PK-V5', 'Talked it through; they had exams that month.') ->> 'ok')::boolean,
-               'HR takes V5 off the list with a reason');
+               'Integrated Operations takes V5 off the list with a reason');
 select test.ok(not exists (select 1 from api.member_activity_flags() where member_id = 'PK-V5'), 'V5 is off the follow-up lists again');
 select test.expect_error($q$select api.remove_from_no_show_list('PK-V5', 'Removing them a second time.')$q$, 'NO_SHOW_NOT_LISTED');
 select test.ok((api.add_to_no_show_list('PK-V5', 'Missed another drive after the talk.') ->> 'ok')::boolean,
                'someone taken off can be listed again later');
+select test.ok((select can_change_list from api.member_activity_flags() where member_id = 'PK-V1'), 'IO''s rows for a volunteer offer add and remove');
+select test.ok((select not can_change_list from api.member_activity_flags() where member_id = 'PK-IO'), 'IO''s row for another IO member offers nothing');
+-- Integrated Operations cannot list Integrated Operations, Campaigns or Executive Council members, but can list other leaders.
+select test.expect_error($q$select api.add_to_no_show_list('PK-IO', 'Listing a fellow IO member.')$q$, 'NO_SHOW_LIST_NOT_AUTHORISED');
+select test.expect_error($q$select api.add_to_no_show_list('PK-CMP', 'Listing a Campaigns leader.')$q$, 'NO_SHOW_LIST_NOT_AUTHORISED');
+select test.expect_error($q$select api.add_to_no_show_list('PK-EC', 'Listing a Council member.')$q$, 'NO_SHOW_LIST_NOT_AUTHORISED');
+select test.ok((api.add_to_no_show_list('PK-MGR', 'Missed two drives they were running.') ->> 'ok')::boolean,
+               'Integrated Operations can list a department head');
+select test.ok((api.add_to_no_show_list('PK-V6', 'Missed three design drives in a row.') ->> 'ok')::boolean,
+               'Integrated Operations can list anyone in any department');
 reset role;
-select test.ok((select count(*) = 2 and count(*) filter (where removed_at is not null and removed_by_member_id = 'PK-HR'
+select test.ok((select count(*) = 2 and count(*) filter (where removed_at is not null and removed_by_member_id = 'PK-IO'
                                                          and removal_reason like 'Talked it through%') = 1
                 from public.no_show_list where member_id = 'PK-V5'), 'every listing and removal is kept as history');
-select test.ok((select count(*) = 1 from public.audit_log where event_type = 'drive.no_show_list_removed' and actor_member_id = 'PK-HR'),
+select test.ok((select count(*) = 1 from public.audit_log where event_type = 'drive.no_show_list_removed' and actor_member_id = 'PK-IO'),
                'the removal is audited');
+select test.ok((select count(*) = 2 and bool_and(event_type = 'drive.no_show_listed') from public.notifications where recipient_member_id = 'PK-V5'),
+               'V5 was told at each listing and not at the removal');
+
+-- Campaigns Leadership: same reach as Integrated Operations.
+select set_config('request.jwt.claims', '{"sub":"99999999-0000-0000-0000-000000000011"}', false);
 set role authenticated;
-select test.expect_error($q$select app.can_follow_up('PK-V1')$q$, 'permission denied');
+select test.expect_error($q$select api.add_to_no_show_list('PK-IO', 'Listing an IO member.')$q$, 'NO_SHOW_LIST_NOT_AUTHORISED');
+select test.expect_error($q$select api.add_to_no_show_list('PK-EC', 'Listing a Council member.')$q$, 'NO_SHOW_LIST_NOT_AUTHORISED');
+select test.ok((api.remove_from_no_show_list('PK-V6', 'Spoke to them; the drives clashed with exams.') ->> 'ok')::boolean,
+               'Campaigns Leadership can take a volunteer off');
+select test.ok((api.add_to_no_show_list('PK-HR', 'Missed the HR drive briefing twice.') ->> 'ok')::boolean,
+               'Campaigns Leadership can list an HR member');
+reset role;
+
+-- Executive Council: anyone in the organisation.
+select set_config('request.jwt.claims', '{"sub":"99999999-0000-0000-0000-000000000010"}', false);
+set role authenticated;
+select test.ok((api.add_to_no_show_list('PK-IO', 'Missed three operations drives.') ->> 'ok')::boolean, 'the Executive Council can list Integrated Operations');
+select test.ok((api.add_to_no_show_list('PK-CMP', 'Missed three campaign drives.') ->> 'ok')::boolean, 'the Executive Council can list Campaigns Leadership');
+select test.ok((select bool_and(can_change_list) from api.member_activity_flags()), 'every row offers the Council add or remove');
+select test.ok((api.remove_from_no_show_list('PK-IO', 'Cleared after a conversation with them.') ->> 'ok')::boolean, 'and take them off again');
+reset role;
+
+-- A department head cannot touch members outside their department, even after IO listed them.
+select set_config('request.jwt.claims', '{"sub":"99999999-0000-0000-0000-000000000003"}', false);
+set role authenticated;
+select test.expect_error($q$select api.remove_from_no_show_list('PK-CMP', 'Head trying another department.')$q$, 'NO_SHOW_LIST_NOT_AUTHORISED');
+select test.ok((select bool_and(can_change_list) from api.member_activity_flags('vm')), 'a head''s own department rows all offer add or remove');
+reset role;
+set role authenticated;
+select test.expect_error($q$select app.can_manage_no_show_list('PK-V1')$q$, 'permission denied');
 reset role;
 select test.ok((select status = 'active' from public.members where member_id = 'PK-V1') and (select status = 'active' from public.members where member_id = 'PK-V4'),
                'flags never change anyone''s membership status');

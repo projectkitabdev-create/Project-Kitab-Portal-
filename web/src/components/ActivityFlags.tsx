@@ -7,15 +7,17 @@ import { ErrorState, SkeletonList } from './States';
 type Flag = {
   member_id: string; display_name: string; primary_department_id: string | null; member_type: string;
   last_activity_at: string | null; inactive: boolean; inactive_since: string | null; check_in_due: string | null;
-  no_shows: number; on_no_show_list: boolean; suggested_for_list: boolean; listed_at: string | null; list_reason: string | null;
+  no_shows: number; on_no_show_list: boolean; suggested_for_list: boolean; listed_at: string | null; list_reason: string | null; can_change_list: boolean;
 };
 type Change = { flag: Flag; mode: 'add' | 'remove' };
 
 /**
  * The two separate follow-up flags. Inactive: 6+ weeks with no recorded activity, for volunteers
  * and appointed leaders alike (owner decision, 2026-12-03); HR checks in within 2 weeks.
- * No-show list: manual (2026-12-03). 3+ drive no-shows only suggests someone; HR, Integrated
- * Operations or a department leader adds or removes them, always with a reason.
+ * No-show list: manual (2026-12-03). 3+ drive no-shows only suggests someone. The Executive Council
+ * (anyone), Integrated Operations and Campaigns Leadership (anyone but IO, Campaigns and Council
+ * members) and department heads (their own department) add or remove them, always with a reason;
+ * the server says per row whether this viewer may. The person is told when they are added.
  * Neither changes anyone's status. Pass a department to show only that department.
  */
 export function ActivityFlags({ department }: { department?: string }) {
@@ -37,7 +39,7 @@ export function ActivityFlags({ department }: { department?: string }) {
   const dept = (f: Flag) => (department ? [] : [f.primary_department_id ? departmentName(byId, f.primary_department_id) : '—']);
   const deptHeader = department ? [] : ['Department'];
   const open = (flag: Flag, mode: Change['mode']) => { setChange({ flag, mode }); setReason(''); };
-  const changeButton = (f: Flag, mode: Change['mode']) => (
+  const changeButton = (f: Flag, mode: Change['mode']) => (!f.can_change_list ? '' :
     <button type="button" className="btn btn-secondary" onClick={() => open(f, mode)}
       aria-label={`${mode === 'add' ? 'Add to the no-show list' : 'Take off the no-show list'}: ${f.display_name}`}>
       {mode === 'add' ? 'Add to list' : 'Take off'}
@@ -69,7 +71,7 @@ export function ActivityFlags({ department }: { department?: string }) {
           </span>])} />
 
       <h3>No-show list ({listed.length})</h3>
-      <p className="muted">Added by hand, with a reason. Drive POCs see the listing on their register.</p>
+      <p className="muted">Added by hand, with a reason. The person is told, and drive POCs see the listing on their register.</p>
       <DataTable caption="No-show list" empty="Nobody is on the no-show list."
         headers={['Name', ...deptHeader, 'No-shows', 'Listed', 'Reason', '']}
         rows={listed.map((f) => [f.display_name, ...dept(f), f.no_shows, formatDate(f.listed_at), f.list_reason ?? '—', changeButton(f, 'remove')])} />
@@ -88,7 +90,7 @@ export function ActivityFlags({ department }: { department?: string }) {
           <h3 id={`flag-change${suffix}`}>
             {change.mode === 'add' ? `Add ${change.flag.display_name} to the no-show list` : `Take ${change.flag.display_name} off the no-show list`}
           </h3>
-          <p className="muted">The reason is kept with the listing and in the audit log. {change.flag.display_name} isn’t told automatically.</p>
+          <p className="muted">The reason is kept with the listing and in the audit log. {change.mode === 'add' ? `${change.flag.display_name} gets a notification with this reason.` : ''}</p>
           <Field label="Reason (10+ characters)">
             <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} minLength={10} maxLength={500} required autoFocus />
           </Field>

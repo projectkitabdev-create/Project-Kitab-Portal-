@@ -62,12 +62,14 @@ migration, `api.*` functions, tests, then the frontend, as usual.
    migration 1800.
 2. **Two kinds of "inactive". Decided 2026-12-02, refined 2026-12-03:** two separate flags. "Inactive"
    is 6+ weeks with no recorded activity (HR checks in within 2 weeks) and applies to **volunteers and
-   appointed leaders alike**. The **no-show list is manual**: 3+ drive no-shows only *suggests* someone;
-   HR, Integrated Operations or the person's own department leader adds them with a reason, and the
-   same people take them off with a reason. Every listing and removal is kept and audited, and drive
-   POCs see the listing on their register. Neither flag changes anyone's status; both show on Members,
-   Operations and Department management (migrations 1800 and 1900). **Owner's call, not yet decided:**
-   whether the person is told when they are added (today they are not told automatically).
+   appointed leaders alike**. The **no-show list is manual**: 3+ drive no-shows only *suggests* someone.
+   Who adds and takes off (same rule both ways, always with a reason): the **Executive Council** (any
+   member); **Integrated Operations and Campaigns Leadership** (any member except Integrated Operations,
+   Campaigns and Executive Council members); **department heads** (Director, Manager or Acting Manager,
+   only members of their own department). HR sees the lists but doesn't change them. The person **gets
+   a notification with the reason** when added (not when taken off). Every listing and removal is kept
+   and audited, and drive POCs see the listing on their register. Neither flag changes anyone's status;
+   both show on Members, Operations and Department management (migrations 1800, 1900 and 2000).
 3. **"The board". Decided 2026-12-02:** the board is the **Executive Council, the trustees and the
    founders** together. Escalations (feature E) go to all three; the level-5 recognition names them.
 4. **AI rule wording differs.** Curriculum: AI for reference and research only. Content Writing: AI as
