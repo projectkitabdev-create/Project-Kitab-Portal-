@@ -24,6 +24,14 @@ const VIEW_ROUTES: Record<string, string> = {
   management: '/management', hr: '/members', administration: '/administration', executive: '/council', operations: '/operations', campaigns: '/campaigns', drives: '/drives', issues: '/issues', requests: '/requests', workflows: '/workflows'
 };
 
+/** Where an update came from, in words a member uses. */
+const SOURCE: Record<string, string> = {
+  hr: 'HR', executive: 'Council', administration: 'Administration', work: 'My work', workspace: 'Department', onboarding: 'Onboarding',
+  volunteering: 'Volunteering', operations: 'Integrated Operations', campaigns: 'Campaigns', drives: 'Drives', issues: 'Issues',
+  requests: 'Requests', management: 'Management', workflows: 'Workflows'
+};
+const sourceOf = (module: string) => SOURCE[module] ?? module.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
 export function InboxPage() {
   const { setUnread } = useSession();
   const [items, setItems] = useState<Notification[]>([]);
@@ -32,6 +40,7 @@ export function InboxPage() {
   const [hasMore, setHasMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+  const [onlyUnread, setOnlyUnread] = useState(false);
 
   const refreshUnread = useCallback(async () => {
     const { count } = await supabase.from('notifications').select('notification_id', { count: 'exact', head: true }).eq('is_read', false);
@@ -77,6 +86,7 @@ export function InboxPage() {
   }
 
   const unreadVisible = items.filter((n) => !n.is_read).length;
+  const shown = onlyUnread ? items.filter((n) => !n.is_read) : items;
 
   return (
     <div className="page">
@@ -87,7 +97,12 @@ export function InboxPage() {
       </header>
 
       <div className="toolbar">
-        <span className="muted">{items.length ? `Showing ${items.length} most recent` : ''}</span>
+        {items.length > 0 ? (
+          <div className="chips" role="group" aria-label="Show">
+            <button type="button" className="chip" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>All <span className="subtle">{items.length}</span></button>
+            <button type="button" className="chip" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>Unread <span className="subtle">{unreadVisible}</span></button>
+          </div>
+        ) : <span />}
         {unreadVisible > 0 && (
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void markAll()}>Mark all as read</button>
         )}
@@ -103,15 +118,16 @@ export function InboxPage() {
       ) : (
         <>
           <ul className="inbox-list">
-            {items.map((n) => {
+            {shown.length === 0 && <li className="inbox-item"><p className="muted">No unread updates. <button type="button" className="btn btn-text" onClick={() => setOnlyUnread(false)}>Show all</button></p></li>}
+            {shown.map((n) => {
               const route = n.action_view ? VIEW_ROUTES[n.action_view] : undefined;
               return (
                 <li key={n.notification_id} className={`inbox-item${n.is_read ? '' : ' is-unread'}`}>
                   <div className="meta">
                     {!n.is_read && <span className="unread-dot">Unread</span>}
-                    <span>{n.module.replace(/_/g, ' ')}</span>
+                    <span>{sourceOf(n.module)}</span>
                     <time dateTime={n.created_at}>{formatDateTime(n.created_at)}</time>
-                    {n.priority === 'high' && <span>High priority</span>}
+                    {n.priority === 'high' && <span className="status-pill st-changes">High priority</span>}
                   </div>
                   <h2>{n.title}</h2>
                   <p>{n.body}</p>

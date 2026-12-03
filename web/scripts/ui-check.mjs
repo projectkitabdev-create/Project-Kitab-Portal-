@@ -112,7 +112,8 @@ const TABLES = {
   department_workflows: [{ department_id: 'content_writing', template_id: 'content_piece' }],
   work_submissions: [
     { submission_id: 'S-1', assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', revision_number: 1, note: 'First draft attached.', evidence_url: 'https://example.org/draft', submitted_at: ISO(20), review_status: 'changes_requested', review_note: 'Please add the event dates.' },
-    { submission_id: 'S-2', assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', revision_number: 1, note: '240 books counted.', evidence_url: null, submitted_at: ISO(5), review_status: 'pending_review', review_note: null }],
+    { submission_id: 'S-2', assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', revision_number: 1, note: '240 books counted.', evidence_url: null, submitted_at: ISO(5), review_status: 'pending_review', review_note: null },
+    { submission_id: 'S-3', assignment_id: 'WA-5', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', revision_number: 1, note: 'Note attached.', evidence_url: null, submitted_at: ISO(110), reviewed_at: ISO(100), review_status: 'approved', review_note: 'Warm and on time. Sending it as written.' }],
   onboarding_templates: [{ template_id: 'org_core', scope_type: 'organisation', scope_id: 'project_kitab', title: 'Welcome to Project Kitab', description: 'The induction every member completes.', version: 1, status: 'published' },
     { template_id: 'cw_intro', scope_type: 'department', scope_id: 'content_writing', title: 'Content Writing basics', description: 'How the department plans, writes and reviews.', version: 2, status: 'published' }],
   onboarding_template_items: [
@@ -478,8 +479,18 @@ const scenarios = [
     if ((await page.locator('.task-hero h1').textContent()) !== second) problems.push('the opened task is not the centred one');
     problems.push(...(await page.evaluate(measure)).problems.map((p) => `task page: ${p}`));
     await page.screenshot({ path: join(OUT, `work-task-${page.viewportSize().width}.png`), fullPage: true });
-    await press(page.getByRole('link', { name: /All tasks/ }), 'All tasks link');
-    if (page.url().includes('?task=')) problems.push('"All tasks" did not return to the wheel');
+    // Laptop: the task opens in a drawer over the wheel; phone: as its own page.
+    const drawer = page.viewportSize().width >= 900;
+    if (drawer !== (await page.locator('dialog.task-drawer[open]').count() === 1)) problems.push(drawer ? 'the task did not open in the drawer' : 'the task opened in a drawer on a phone');
+    if (drawer) {
+      await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+      if (page.url().includes('?task=')) problems.push('Escape did not close the task drawer');
+      await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+      await press(page.getByRole('button', { name: /^Close/ }), 'Close the drawer');
+    } else {
+      await press(page.getByRole('link', { name: /All tasks/ }), 'All tasks link');
+    }
+    if (page.url().includes('?task=')) problems.push('closing the task did not return to the wheel');
     if ((await centred()) !== second) {
       const state = await page.evaluate(() => { const w = document.querySelector('.wheel'); return { top: w?.scrollTop, active: w?.getAttribute('aria-activedescendant'), url: location.href }; });
       problems.push(`the wheel did not keep its place after coming back (centred "${await centred()}", expected "${second}", ${JSON.stringify(state)})`);
@@ -499,6 +510,7 @@ const scenarios = [
     await press(page.getByRole('button', { name: 'All', exact: true }), 'All filter');
     await press(page.getByRole('button', { name: 'List' }), 'List view');
     if ((await page.locator('.task-row').count()) !== 4) problems.push('list view does not show the 4 open tasks');
+    await page.screenshot({ path: join(OUT, `work-list-${page.viewportSize().width}.png`), fullPage: true });
     await press(page.locator('.task-row').first(), 'list row');
     if (!page.url().includes('?task=WA-1')) problems.push('tapping a list row did not open that task');
     await page.goBack(); await page.waitForTimeout(400);

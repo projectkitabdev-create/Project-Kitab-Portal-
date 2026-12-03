@@ -45,6 +45,16 @@ function statusLine(a: Assignment, wf: Workflows): string {
   }
   return STATUS_LINE[a.status] ?? humanize(a.status);
 }
+const VERB: Record<string, string> = { changes_requested: 'Resume', in_progress: 'Continue', assigned: 'Start', submitted: 'View' };
+const GROUPS = [
+  { status: 'changes_requested', label: 'Changes requested', key: 'changes' },
+  { status: 'in_progress', label: 'In progress', key: 'doing' },
+  { status: 'assigned', label: 'Not started', key: 'todo' },
+  { status: 'submitted', label: 'With your reviewer', key: 'review' }
+];
+const todayIndia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+const isLate = (a: Assignment) => !!a.due_date && a.status !== 'submitted' && a.due_date < todayIndia();
+const monthShort = (iso: string) => new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'UTC' }).format(new Date(iso.slice(0, 10) + 'T00:00:00Z'));
 const dueText = (a: Assignment) => (a.due_date ? `Due ${formatDate(a.due_date)}` : 'No due date');
 
 /**
@@ -82,7 +92,8 @@ export function WorkPage() {
     setView(v); localStorage.setItem(VIEW_KEY, v);
     window.setTimeout(() => document.getElementById('work-view')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 0);
   };
-  const openTask = useCallback((id: string) => { popFeedback(); setParams({ task: id }); window.scrollTo({ top: 0 }); }, [setParams]);
+  const wide = useWide();
+  const openTask = useCallback((id: string) => { popFeedback(); setParams({ task: id }); if (!window.matchMedia(WIDE).matches) window.scrollTo({ top: 0 }); }, [setParams]);
 
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page"><SkeletonList label="Loading your assignments" /></div>;
@@ -91,8 +102,17 @@ export function WorkPage() {
   const nameOf = (a: Assignment) => departmentName(byId, a.department_id);
   const subsOf = (a: Assignment) => data!.submissions.filter((s) => s.assignment_id === a.assignment_id);
 
-  if (taskId) {
-    const a = data!.assignments.find((x) => x.assignment_id === taskId);
+  const openOne = taskId ? data!.assignments.find((x) => x.assignment_id === taskId) : undefined;
+  const closeTask = () => setParams({});
+  const taskView = (inDrawer: boolean) => openOne ? (
+    <TaskPage a={openOne} deptName={nameOf(openOne)} colour={colourOf(openOne)} submissions={subsOf(openOne)} workflows={workflows}
+      canStart={can('work.start.self')} canSubmit={can('work.submit.self')} action={action} onClose={inDrawer ? closeTask : undefined} />
+  ) : (
+    <EmptyState title="That task isn’t here">It may have been finished, cancelled or moved. <Link to="/work">Back to your tasks</Link></EmptyState>
+  );
+
+  if (taskId && !wide) {
+    const a = openOne;
     returning.current = true;
     return (
       <div className="page">
@@ -142,20 +162,42 @@ export function WorkPage() {
               <Wheel key={filter} tasks={shown} index={wheelIndex} onIndex={setWheelIndex} onOpen={openTask}
                 colourOf={colourOf} nameOf={nameOf} lineOf={(a) => statusLine(a, workflows)} autoFocus={focusWheel} />
             ) : (
-              <ul className="task-rows">
-                {shown.map((a) => (
-                  <li key={a.assignment_id}>
-                    <Link className="task-row" to={`?task=${encodeURIComponent(a.assignment_id)}`} style={{ '--c': colourOf(a) } as CSSProperties}>
-                      <span className="task-row-spine" aria-hidden="true" />
-                      <span className="task-row-text">
-                        <strong>{a.title}</strong>
-                        <span>{nameOf(a)} · {statusLine(a, workflows)} · {dueText(a)}</span>
-                      </span>
-                      <span className="task-row-go" aria-hidden="true">Open →</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <div className="task-groups">
+                {GROUPS.map((g) => {
+                  const list = shown.filter((a) => a.status === g.status);
+                  if (!list.length) return null;
+                  return (
+                    <section key={g.status} className="task-group" aria-labelledby={`grp-${g.status}`}>
+                      <h2 id={`grp-${g.status}`} className="task-group-title"><span className={`status-pill st-${g.key}`}>{g.label}</span> <span className="subtle">{list.length}</span></h2>
+                      <ul className="task-rows">
+                        {list.map((a) => {
+                          const late = isLate(a);
+                          return (
+                            <li key={a.assignment_id}>
+                              <Link className={`task-row${late ? ' is-late' : ''}`} to={`?task=${encodeURIComponent(a.assignment_id)}`}
+                                onClick={(e) => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); openTask(a.assignment_id); } }}>
+                                <span className={`due${late ? ' is-late' : ''}`} aria-hidden="true">
+                                  {a.due_date ? <><b>{+a.due_date.slice(8, 10)}</b><span>{monthShort(a.due_date)}</span></> : <><b>–</b><span>No date</span></>}
+                                </span>
+                                <span className="task-row-text">
+                                  <strong>{a.title}</strong>
+                                  <span className="task-row-meta">
+                                    <span className="dept" style={{ '--c': colourOf(a) } as CSSProperties}>{nameOf(a)}</span>
+                                    {a.status === 'in_progress' && <span>{statusLine(a, workflows)}</span>}
+                                    <span className={late ? 'is-late-text' : undefined}>{late ? `Overdue since ${formatDate(a.due_date)}` : dueText(a)}</span>
+                                    {a.priority !== 'normal' && <span>{humanize(a.priority)} priority</span>}
+                                  </span>
+                                </span>
+                                <span className="task-row-go" aria-hidden="true">{VERB[a.status] ?? 'Open'}</span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  );
+                })}
+              </div>
             )}
           </div>
         </>
@@ -167,7 +209,53 @@ export function WorkPage() {
             rows={done.map((a) => [a.title, nameOf(a), <Status value={a.status} />, a.cancel_reason ?? ''])} />
         </section>
       )}
+      {taskId && wide && (
+        <TaskDrawer onClose={closeTask} label={openOne?.title ?? 'Task'}>
+          <Notice notice={action.notice} />
+          {taskView(true)}
+        </TaskDrawer>
+      )}
     </div>
+  );
+}
+
+const WIDE = '(min-width: 900px)';
+/** True on a laptop-width screen, where a task opens in a drawer beside the wheel or list. */
+function useWide(): boolean {
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(WIDE);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
+
+/**
+ * The task drawer: a modal dialog on the right, so the wheel or list keeps its place behind it.
+ * Escape, the close button or a click on the dimmed page closes it; the address loses ?task=, so the
+ * browser's Back button closes it too.
+ */
+function TaskDrawer({ onClose, label, children }: { onClose: () => void; label: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    // React removes the dialog before this cleanup runs, so the browser cannot hand focus back
+    // itself: return it to whatever opened the task (the wheel or the list row).
+    const opener = document.activeElement as HTMLElement | null;
+    if (d && !d.open) d.showModal();
+    return () => {
+      if (d?.open) d.close();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <dialog ref={ref} className="task-drawer" aria-label={label}
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="task-drawer-body">{children}</div>
+    </dialog>
   );
 }
 
@@ -275,9 +363,9 @@ function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, lineOf, autoFo
 }
 
 /** One assignment, opened from the wheel or the list: same actions as before, in its department's colour. */
-function TaskPage({ a, deptName, colour, submissions, workflows, canStart, canSubmit, action }: {
+function TaskPage({ a, deptName, colour, submissions, workflows, canStart, canSubmit, action, onClose }: {
   a: Assignment; deptName: string; colour: string; submissions: Submission[]; workflows: Workflows; canStart: boolean; canSubmit: boolean;
-  action: ReturnType<typeof useAction>;
+  action: ReturnType<typeof useAction>; onClose?: () => void;
 }) {
   const [note, setNote] = useState('');
   const [url, setUrl] = useState('');
@@ -299,7 +387,9 @@ function TaskPage({ a, deptName, colour, submissions, workflows, canStart, canSu
 
   return (
     <article className="task-page" style={{ '--c': colour } as CSSProperties}>
-      <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">←</span> All tasks</Link>
+      {onClose
+        ? <button type="button" className="btn btn-secondary drawer-close" onClick={onClose}>Close<span className="visually-hidden"> the task</span></button>
+        : <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">←</span> All tasks</Link>}
       <header className="task-hero">
         <p className="task-hero-dept">{deptName}</p>
         <h1 ref={headingRef} tabIndex={-1}>{a.title}</h1>

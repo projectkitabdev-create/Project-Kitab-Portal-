@@ -10,7 +10,7 @@ import { reducedMotion } from '../lib/motion';
 import { Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
 
-type Template = { template_id: string; scope_type: string; scope_id: string; title: string; description: string; version: number };
+export type Template = { template_id: string; scope_type: string; scope_id: string; title: string; description: string; version: number };
 type Item = { template_id: string; item_id: string; title: string; description: string; required: boolean; estimated_minutes: number; sort_order: number };
 type Run = { status: string; review_status: string; member_completed_at: string | null; review_note: string | null; reopen_reason: string | null };
 type Page = { kind: 'cover' } | { kind: 'item'; t: Template; i: Item } | { kind: 'end' };
@@ -20,7 +20,7 @@ const VIEW_KEY = 'pk-onboarding-view';
 const HOLD_MS = 700;
 
 /** Same rule as app.member_onboarding_templates: which templates apply to this member. */
-function applies(t: Template, p: Profile): boolean {
+export function applies(t: Pick<Template, 'scope_type' | 'scope_id'>, p: Profile): boolean {
   switch (t.scope_type) {
     case 'organisation': return true;
     case 'department': return p.departments.includes(t.scope_id);
