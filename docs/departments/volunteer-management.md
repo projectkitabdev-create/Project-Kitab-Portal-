@@ -5,7 +5,7 @@ Sources, sent to the owner on 2026-12-02 and summarised here with names replaced
   and success);
 - the "Volunteer Guidelines" (20 Nov 2026), which apply to **every** volunteer, intern and POC.
 
-Status: **received, not yet built.** This is the department that turns everything else into drives:
+Status: **received; drives built (feature C, migration 1700).** Event roles and shifts, the 3-day new-volunteer timer and internship reports are not built yet. This is the department that turns everything else into drives:
 "Volunteers show up, briefed → drives happen, on time → children learn."
 
 ## Roles
@@ -87,5 +87,5 @@ and hours. Every event is added to the calendar the day it's confirmed. No surpr
 | Events with roles and shifts | Campaigns (milestones, deliverables) | Event roles, shifts and backups on a drive of type "event" |
 | New volunteers in 3 days (5 max) | Member invitations | An "added within" timer on volunteer form entries |
 | Internship report after 1 month | none | An intern flag, supervisor and report form (later) |
-| Certificate 10 h, LOR 20 h | Milestone levels and certificate requests | **Check that the portal's milestone levels match 10 h and 20 h** (owner to confirm) |
+| Certificate 10 h, LOR 20 h | Milestone levels and certificate requests | **Done** (migration 1800): levels 1 and 2 are 10 h and 20 h; requests record the exact hours |
 | Teaching method and curriculum | — | Links to the Curriculum Development module repository |

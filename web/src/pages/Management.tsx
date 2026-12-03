@@ -8,6 +8,7 @@ import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
 import { useWorkflows } from '../lib/workflows';
+import { ActivityFlags } from '../components/ActivityFlags';
 
 type Assignment = { assignment_id: string; member_id: string; title: string; priority: string; status: string; due_date: string | null };
 type Submission = { submission_id: string; assignment_id: string; member_id: string; revision_number: number; note: string | null; evidence_url: string | null; submitted_at: string };
@@ -92,6 +93,7 @@ function DepartmentPanel({ dept }: { dept: string }) {
           rows={assignments.map((a) => [a.title, nameOf(a.member_id), <Status value={a.status} />, humanize(a.priority), formatDate(a.due_date),
             canAssign && !['approved', 'cancelled'].includes(a.status) ? <CancelButton a={a} action={action} /> : ''])} />
       </section>
+      <ActivityFlags department={dept} />
       <section className="card" aria-labelledby="roster-heading">
         <h2 id="roster-heading">Roster ({roster.length})</h2>
         <DataTable caption="Department roster" headers={['Name', 'Type', 'Tier', 'Can receive work']} empty="No active members in this department."

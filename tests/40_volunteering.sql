@@ -197,8 +197,8 @@ select set_config('request.jwt.claims', '{"sub":"44444444-0000-0000-0000-0000000
 set role authenticated;
 select test.expect_error($q$select api.hr_review_legacy_volunteering_claim('PK-M2', 'reject', 'no')$q$, 'VOLUNTEERING_REVIEW_NOTE_REQUIRED');
 select test.ok((api.hr_review_legacy_volunteering_claim('PK-M2', 'reject', 'No records could confirm these years') ->> 'status') = 'rejected', 'HR rejects a claim with a note');
-select test.ok((api.hr_review_legacy_volunteering_claim('PK-M1', 'approve', '') ->> 'milestoneLevel')::int = 1,
-               'HR approves: 2 h live + 2.4 h + 22.5 h legacy reaches Level 1');
+select test.ok((api.hr_review_legacy_volunteering_claim('PK-M1', 'approve', '') ->> 'milestoneLevel')::int = 2,
+               'HR approves: 2 h live + 2.4 h + 22.5 h legacy reaches Level 2 (the 20 h LOR)');
 select test.expect_error($q$select api.hr_review_legacy_volunteering_claim('PK-M1', 'approve', '')$q$, 'VOLUNTEERING_LEGACY_CLAIM_NOT_PENDING');
 reset role;
 select test.ok((select source = 'legacy' and announcement_text like 'Project Kitab recognises Synthetic Member for reaching Level 1 (Certificate of Participation)%'

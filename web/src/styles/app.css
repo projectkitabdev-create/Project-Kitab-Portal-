@@ -906,3 +906,76 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
   .stage:not(:last-child)::after { top: 38px; bottom: -10px; left: 17px; right: auto; width: 3px; height: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .workspace-hero { animation: none; } .bcard-mine { transition: none; } .bcard-mine:hover { transform: none; } }
+
+/* Drives and events ===========================================================
+   --c is the organising department's colour. A drive is a card with a date tile; the POC's
+   page follows the Volunteer Management plan as numbered steps. Stacks on phones. */
+.drive-list { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; gap: var(--sp-3); }
+.drive { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-4); border-radius: var(--radius-lg);
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+.drive.is-cancelled { background: var(--surface-sunken); }
+.drive-date { margin: 0; display: grid; place-items: center; align-content: center; width: 64px; height: 72px; border-radius: var(--radius-md);
+  background: var(--c); color: var(--kitab-navy); line-height: 1; }
+.drive.is-cancelled .drive-date { background: var(--surface-raised); color: var(--ink-muted); border: 1px solid var(--line-strong); }
+.drive-day { font-size: var(--fs-28); font-weight: 800; font-variant-numeric: tabular-nums; }
+.drive-month { margin-top: 4px; font-size: var(--fs-14); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.drive-body { display: grid; gap: var(--sp-2); min-width: 0; }
+.drive-body p { margin: 0; }
+.drive-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.drive-head h3 { margin: 0 auto 0 0; font-size: var(--fs-20); overflow-wrap: anywhere; }
+.drive-kind { display: inline-flex; align-items: center; min-height: 26px; padding: 0 var(--sp-2); border-radius: var(--radius-pill);
+  background: var(--c); color: var(--kitab-navy); font-size: var(--fs-14); font-weight: 700; }
+.drive-when { font-weight: 700; }
+.drive-where, .drive-count { color: var(--ink-muted); }
+.drive-count { font-variant-numeric: tabular-nums; }
+.drive-details { max-width: 65ch; }
+.drive-state { padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-md); background: var(--surface-raised); border: 1px solid var(--line-strong); font-weight: 600; }
+.drive-confirm { display: grid; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--radius-md); border: 1px solid var(--danger-line); background: var(--danger-surface); }
+.drive-feedback { margin-top: var(--sp-2); }
+.rating { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rating-options { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.rating-option { position: relative; }
+.rating-option input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.rating-option span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line-strong);
+  background: var(--surface-raised); font-weight: 800; font-variant-numeric: tabular-nums; transition: background var(--motion), border-color var(--motion); }
+.rating-option:hover span { border-color: var(--c, var(--brand-teal)); }
+.rating-option input:checked + span { background: var(--c, var(--action)); border-color: var(--c, var(--action)); color: var(--kitab-navy); }
+.rating-option input:focus-visible + span { box-shadow: var(--focus-ring); }
+
+.drive-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); counter-reset: step; }
+.drive-step { counter-increment: step; position: relative; display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-4) var(--sp-4) calc(var(--sp-4) + 52px);
+  border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+.drive-step::before { content: counter(step); position: absolute; left: var(--sp-4); top: var(--sp-4); display: grid; place-items: center; width: 36px; height: 36px;
+  border-radius: 50%; border: 2px solid var(--line-strong); background: var(--surface-raised); font-weight: 800; }
+.drive-step.is-done::before { background: var(--c); border-color: var(--c); color: var(--kitab-navy); }
+.drive-step h2 { margin: 0; font-size: var(--fs-20); }
+.drive-step p { margin: 0; max-width: 65ch; }
+.drive-step > .btn { justify-self: start; }
+.drive-ok { color: var(--success); font-weight: 700; }
+
+.register { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
+.register-row { display: grid; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--line); }
+.register-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.register-name { font-weight: 700; margin-right: auto; }
+.register-flags { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.register-flags span { display: inline-flex; align-items: center; min-height: 26px; padding: 0 var(--sp-2); border-radius: var(--radius-pill);
+  background: var(--surface-raised); border: 1px solid var(--line-strong); font-size: var(--fs-14); }
+.register-flags .register-flag { color: var(--warning); border-color: rgba(242, 207, 106, 0.5); }
+.register-times { margin: 0; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.register-times strong { color: var(--ink); }
+.register-edit { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); align-items: end; }
+.register-edit .actions { grid-column: 1 / -1; }
+.drive-feedback-summary { display: grid; gap: var(--sp-2); }
+
+@media (max-width: 599.98px) {
+  .drive { grid-template-columns: minmax(0, 1fr); }
+  .drive-date { width: auto; height: auto; grid-auto-flow: column; justify-content: start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+  .drive-month { margin-top: 0; }
+  .drive-step { padding-left: var(--sp-4); padding-top: calc(var(--sp-4) + 44px); }
+}
+@media (prefers-reduced-motion: reduce) { .rating-option span { transition: none; } }
+
+.flag-overdue { color: var(--danger); font-weight: 700; }
+.activity-flags h3 { margin: var(--sp-6) 0 var(--sp-1); font-size: var(--fs-18); }
+.activity-flags h3 + p { margin: 0 0 var(--sp-3); }
+.flag-change { margin-top: var(--sp-6); padding-top: var(--sp-2); border-top: 1px solid var(--line); }

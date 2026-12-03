@@ -62,6 +62,19 @@ const NOTIFICATIONS = [
 // Synthetic rows for the workspace screens (keyed by table or rpc name).
 const ISO = (h) => new Date(NOW - h * 3600e3).toISOString();
 const TABLES = {
+  drives: [
+    { drive_id: 'DRV-1', department_id: 'pr', kind: 'drive', title: 'Reading circle at the community library', location: 'Community library, Connaught Place', starts_at: ISO(-30), ends_at: ISO(-32), details: 'Bring the picture-book kit. Report to the front desk.', capacity: 12, poc_member_id: 'PK-MBR-SYNTH02', status: 'open', briefed_at: null, reminders_sent_at: null, photo_url: null, closed_at: null, cancel_reason: null },
+    { drive_id: 'DRV-2', department_id: 'content_writing', kind: 'event', title: 'Volfest helpers', location: 'SRM campus, main hall', starts_at: ISO(-144), ends_at: ISO(-150), details: '', capacity: 20, poc_member_id: 'PK-MBR-SYNTH02', status: 'open', briefed_at: null, reminders_sent_at: null, photo_url: null, closed_at: null, cancel_reason: null },
+    { drive_id: 'DRV-3', department_id: 'pr', kind: 'drive', title: 'Story hour at the shelter', location: 'Night shelter, Ghaziabad', starts_at: ISO(4), ends_at: ISO(2), details: '', capacity: null, poc_member_id: 'PK-MBR-SYNTH01', status: 'open', briefed_at: ISO(30), reminders_sent_at: ISO(40), photo_url: null, closed_at: null, cancel_reason: null },
+    { drive_id: 'DRV-4', department_id: 'pr', kind: 'drive', title: 'Maths games at the school', location: 'Government school, sector 12', starts_at: ISO(52), ends_at: ISO(50), details: '', capacity: 15, poc_member_id: 'PK-MBR-SYNTH02', status: 'completed', briefed_at: ISO(80), reminders_sent_at: null, photo_url: 'https://drive.example.org/folder/maths-games', closed_at: ISO(48), cancel_reason: null }],
+  drive_rsvps: [
+    { drive_id: 'DRV-1', member_id: 'PK-MBR-SYNTH01', status: 'going', confirmed_at: null, late_notice_at: null, cancelled_late: false, outcome: null },
+    { drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH01', status: 'going', confirmed_at: ISO(20), late_notice_at: null, cancelled_late: false, outcome: null },
+    { drive_id: 'DRV-4', member_id: 'PK-MBR-SYNTH01', status: 'going', confirmed_at: ISO(70), late_notice_at: null, cancelled_late: false, outcome: 'attended' }],
+  drive_attendance: [
+    { drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH01', arrived_at: ISO(4.1), left_at: ISO(2), hours: null, outcome: null },
+    { drive_id: 'DRV-4', member_id: 'PK-MBR-SYNTH01', arrived_at: ISO(52), left_at: ISO(50.4), hours: 1.5, outcome: 'counted' }],
+  drive_feedback: [{ drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH02', rating: 4, went_well: 'The children asked for a second story.', improve: 'Start ten minutes earlier.', submitted_at: ISO(1) }],
   work_assignments: [
     { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: '2026-12-15', assigned_at: ISO(48), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'content_piece', stage_id: 'draft', details: { format: 'Website blog', publish_date: '2026-12-20' } },
     { assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', title: 'Library stock-take', description: 'Count the books on the donated shelf.', priority: 'normal', status: 'submitted', due_date: null, assigned_at: ISO(30), cancel_reason: null, updated_at: ISO(5), workflow_template_id: 'content_piece', stage_id: 'self_edit', details: { format: 'Caption' } },
@@ -103,7 +116,7 @@ const TABLES = {
   volunteering_entries: [
     { entry_id: 'VH-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', activity_label: 'Reading session', activity_date: '2026-11-20', calculated_hours: 2, max_awarded_hours: 2, approved_hours: 2, status: 'approved', review_route: 'department_manager', late_band: 'on_time', review_due_at: ISO(1), output_description: 'Ran a reading session.', evidence_url: null, requires_output: false, review_note: null },
     { entry_id: 'VH-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', activity_label: 'Book drive', activity_date: '2026-11-28', calculated_hours: 3, max_awarded_hours: 3, approved_hours: 0, status: 'pending_review', review_route: 'integrated_operations', late_band: 'on_time', review_due_at: ISO(-48), output_description: 'Collected 80 donated books.', evidence_url: 'https://example.org/photos', requires_output: true, review_note: null }],
-  volunteering_milestones: [{ level: 1, hours: 10, title: 'Level 1' }, { level: 2, hours: 25, title: 'Level 2' }],
+  volunteering_milestones: [{ level: 1, hours: 10, title: 'Certificate of Participation', signer: 'Department Director', meaning: 'Certifies the volunteer’s contribution, with their exact verified hours.' }, { level: 2, hours: 20, title: 'Letter of Recommendation', signer: 'Managing Trustee', meaning: 'A personalised letter with exact verified hours.' }],
   members: [
     { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', email_lower: 'founder@example.org', member_type: 'appointed_role', status: 'active', tier: null, primary_department_id: 'content_writing' },
     { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', email_lower: 'member@example.org', member_type: 'regular_member', status: 'active', tier: 'tier_1', primary_department_id: 'content_writing' }],
@@ -157,6 +170,17 @@ const TABLES = {
     status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'Separate assigning from reviewing.', review_note: null, created_at: ISO(3) }]
 };
 const RPCS = {
+  member_activity_flags: [
+    { member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Quiet Volunteer', primary_department_id: 'pr', member_type: 'regular_member', last_activity_at: ISO(24 * 60), inactive: true, inactive_since: ISO(24 * 18), check_in_due: ISO(24 * 4), no_shows: 0, on_no_show_list: false, suggested_for_list: false, listed_at: null, list_reason: null },
+    { member_id: 'PK-MBR-SYNTH09', display_name: 'Synthetic Quiet Leader', primary_department_id: 'pr', member_type: 'appointed_role', last_activity_at: ISO(24 * 50), inactive: true, inactive_since: ISO(24 * 8), check_in_due: ISO(-24 * 6), no_shows: 0, on_no_show_list: false, suggested_for_list: false, listed_at: null, list_reason: null },
+    { member_id: 'PK-MBR-SYNTH08', display_name: 'Synthetic Absent Volunteer', primary_department_id: 'content_writing', member_type: 'regular_member', last_activity_at: ISO(24 * 7), inactive: false, inactive_since: null, check_in_due: null, no_shows: 4, on_no_show_list: true, suggested_for_list: false, listed_at: ISO(24 * 3), list_reason: 'Missed four drives without telling the POC.' },
+    { member_id: 'PK-MBR-SYNTH10', display_name: 'Synthetic Unsure Volunteer', primary_department_id: 'content_writing', member_type: 'regular_member', last_activity_at: ISO(24 * 9), inactive: false, inactive_since: null, check_in_due: null, no_shows: 3, on_no_show_list: false, suggested_for_list: true, listed_at: null, list_reason: null }],
+  drive_going_counts: [{ drive_id: 'DRV-1', going: 7, confirmed: 2 }, { drive_id: 'DRV-2', going: 20, confirmed: 0 }, { drive_id: 'DRV-3', going: 3, confirmed: 3 }, { drive_id: 'DRV-4', going: 9, confirmed: 9 }],
+  drive_register: [
+    { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', rsvp_status: 'going', confirmed_at: ISO(20), late_notice_at: null, cancelled_late: false, arrived_at: ISO(4.1), left_at: ISO(2), hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 0, on_no_show_list: true },
+    { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', rsvp_status: 'going', confirmed_at: ISO(20), late_notice_at: ISO(4.2), cancelled_late: false, arrived_at: ISO(3.6), left_at: null, hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 0, on_no_show_list: false },
+    { member_id: 'PK-MBR-SYNTH05', display_name: 'Synthetic Volunteer', rsvp_status: 'going', confirmed_at: null, late_notice_at: null, cancelled_late: false, arrived_at: null, left_at: null, hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 1, on_no_show_list: false },
+    { member_id: 'PK-MBR-SYNTH06', display_name: 'Synthetic Helper', rsvp_status: 'cancelled', confirmed_at: null, late_notice_at: null, cancelled_late: true, arrived_at: null, left_at: null, hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 0, on_no_show_list: false }],
   integrated_operations_snapshot: { ok: true, windowDays: 30, serverTime: new Date(NOW).toISOString(),
     dataNote: 'This snapshot includes every work assignment. Member identities, private task descriptions and HR records are not exposed here.',
     summary: { activeItems: 6, awaitingReview: 3, overdue: 1, highPriority: 2, completedInWindow: 1, onTimeCompleted: 1, totalTracked: 7, deliveryRate: 14, departmentsWithWork: 2, unassignedDepartment: 1 },
@@ -408,6 +432,82 @@ const scenarios = [
     await page.goBack(); await page.waitForTimeout(400);
     await press(page.getByRole('button', { name: 'Wheel' }), 'Wheel view');
   } },
+  // Drives: say you're going, confirm, pull out, send feedback, plan a drive.
+  { name: 'drives', path: '/drives', session: true, wait: 1500 },
+  { name: 'drives-actions', path: '/drives', session: true, wait: 1500, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc, step) => {
+      try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
+      catch (e) { throw new Error(`${step}: ${e.message.split('\n').filter((l) => /intercepts|Timeout/.test(l)).slice(0, 2).join(' | ')}`); }
+      await page.waitForTimeout(400);
+    };
+    const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
+    const card = (title) => page.locator('article.drive', { has: page.locator('h3', { hasText: title }) });
+    const upcoming = await page.locator('#upcoming-heading ~ ul .drive h3').allTextContents();
+    if (upcoming.join('|') !== 'Reading circle at the community library|Volfest helpers') problems.push(`Coming up lists ${upcoming.join(', ')}`);
+    const earlier = await page.locator('#earlier-heading ~ ul .drive h3').allTextContents();
+    if (earlier.join('|') !== 'Story hour at the shelter|Maths games at the school') problems.push(`Earlier lists ${earlier.join(', ')}`);
+    if (!(await card('Volfest helpers').textContent()).includes('20 going of 20 places')) problems.push('the event does not show it is full');
+    if (!(await card('Volfest helpers').getByRole('button', { name: 'Full' }).isDisabled())) problems.push('a full event can still be joined');
+    if (!(await card('Story hour at the shelter').getByRole('link', { name: /Run this drive/ }).count())) problems.push('the POC has no link to run the drive');
+    await press(card('Reading circle').getByRole('button', { name: 'Still coming' }), 'still coming');
+    if (lastCall('confirm_drive')?.body.p_drive_id !== 'DRV-1') problems.push('Still coming did not confirm DRV-1');
+    await press(card('Reading circle').getByRole('button', { name: 'Can’t come' }), 'cant come');
+    if (!(await card('Reading circle').textContent()).includes('join again later')) problems.push('pulling out 30 hours before should not warn about late notice');
+    await press(card('Reading circle').getByRole('button', { name: 'Yes, I can’t come' }), 'confirm pull out');
+    const pulled = lastCall('rsvp_drive');
+    if (!pulled || pulled.body.p_going !== false || pulled.body.p_drive_id !== 'DRV-1') problems.push('pulling out did not call rsvp_drive(false)');
+    // Feedback on the finished drive.
+    const maths = card('Maths games');
+    if (!(await maths.textContent()).includes('1.5 hours added')) problems.push('the finished drive does not show the hours added');
+    await press(maths.locator('.rating-option', { hasText: '4' }), 'rating');
+    await maths.getByLabel('What went well').fill('The number-line game worked well.');
+    await press(maths.getByRole('button', { name: 'Send feedback' }), 'send feedback');
+    const fb = lastCall('submit_drive_feedback');
+    if (!fb || fb.body.p_rating !== 4 || fb.body.p_drive_id !== 'DRV-4') problems.push(`feedback sent ${JSON.stringify(fb?.body)}`);
+    // Plan a drive.
+    await press(page.getByRole('button', { name: 'Plan a drive' }), 'plan');
+    const form = page.locator('section', { has: page.getByRole('heading', { name: 'Plan a drive' }) });
+    await form.getByLabel('Title').fill('Book drive at the market');
+    await form.getByLabel('Location', { exact: false }).first().fill('Sunday market, Ghaziabad');
+    await form.getByLabel('Date').fill('2027-01-10');
+    await form.getByLabel('Places', { exact: false }).fill('10');
+    await press(form.getByRole('button', { name: 'Plan it' }), 'plan it');
+    const made = lastCall('create_drive');
+    if (!made || made.body.p_title !== 'Book drive at the market' || made.body.p_capacity !== 10 || made.body.p_kind !== 'drive' || !made.body.p_department_id)
+      problems.push(`plan sent ${JSON.stringify(made?.body)}`);
+    await page.screenshot({ path: join(OUT, `drives-actions-${page.viewportSize().width}.png`), fullPage: true });
+  } },
+  // The POC's desk: the steps, the register, leaving times, photo link.
+  { name: 'drive-desk', path: '/drives?drive=DRV-3', session: true, wait: 1500, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc, step) => {
+      try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
+      catch (e) { throw new Error(`${step}: ${e.message.split('\n').filter((l) => /intercepts|Timeout|waiting for/.test(l)).slice(0, 3).join(' | ')}`); }
+      await page.waitForTimeout(400);
+    };
+    const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
+    if ((await page.locator('.drive-step').count()) !== 6) problems.push('the desk does not show the six steps');
+    if (!(await page.locator('.drive-step.is-done', { hasText: 'Brief everyone' }).count())) problems.push('the briefing step is not marked done');
+    if (!(await page.getByRole('button', { name: 'Close and add hours' }).isDisabled())) problems.push('closing is allowed while someone has no leaving time');
+    if (!(await page.locator('.drive-step', { hasText: 'Close the drive' }).textContent()).includes('1 person still needs a leaving time')) problems.push('the desk does not say who still needs a leaving time');
+    const register = await page.locator('.register').textContent();
+    if (!register.includes('Missed 1 before')) problems.push('the no-show count is not on the register');
+    if (!register.includes('On the no-show list')) problems.push('the manual no-show listing is not on the register');
+    if (!register.includes('Said running late')) problems.push('the late notice is not on the register');
+    if (!(await page.locator('.drive-step', { hasText: 'Run it' }).textContent()).includes('Synthetic Helper (under 24 hours’ notice)')) problems.push('the late cancellation is not listed');
+    await press(page.getByRole('button', { name: 'Left: Synthetic Member' }), 'left');
+    const left = lastCall('record_drive_attendance');
+    if (!left || left.body.p_member_id !== 'PK-MBR-SYNTH02' || !left.body.p_left_at || !left.body.p_arrived_at) problems.push(`Left sent ${JSON.stringify(left?.body)}`);
+    await press(page.getByRole('button', { name: 'Arrived: Synthetic Volunteer' }), 'arrived');
+    const arrived = lastCall('record_drive_attendance');
+    if (arrived?.body.p_member_id !== 'PK-MBR-SYNTH05' || arrived.body.p_left_at !== null) problems.push('Arrived did not record an arrival only');
+    if (!(await page.locator('.drive-feedback-summary').textContent()).includes('4.0 out of 5')) problems.push('the feedback summary is missing');
+    await page.getByLabel('Photo folder link', { exact: false }).fill('https://drive.example.org/folder/story-hour');
+    await press(page.getByRole('button', { name: 'Save link' }), 'save link');
+    if (lastCall('set_drive_photo_link')?.body.p_url !== 'https://drive.example.org/folder/story-hour') problems.push('the photo link was not saved');
+    await page.screenshot({ path: join(OUT, `drive-desk-${page.viewportSize().width}.png`), fullPage: true });
+  } },
   { name: 'onboarding', path: '/onboarding', session: true },
   // Tapping the book's own buttons: the view switch, Back to the cover, then "Open the book".
   // Before HR publishes any template: a closed book that leads to Administration, no dead buttons.
@@ -461,6 +561,32 @@ const scenarios = [
   { name: 'volunteering', path: '/volunteering', session: true },
   { name: 'management', path: '/management', session: true },
   { name: 'members', path: '/members', session: true },
+  // The two separate follow-up lists: inactive (6+ weeks, leaders too) and the manual no-show list.
+  { name: 'activity-flags', path: '/members', session: true, wait: 1500, act: async (page, problems) => {
+    const inactive = await page.getByRole('region', { name: 'Inactive members' }).textContent().catch(() => '');
+    const noShows = await page.getByRole('region', { name: 'No-show list', exact: true }).textContent().catch(() => '');
+    const suggested = await page.getByRole('region', { name: 'Suggested for the no-show list' }).textContent().catch(() => '');
+    if (!inactive.includes('Synthetic Quiet Volunteer') || inactive.includes('Synthetic Absent Volunteer')) problems.push('the inactive list is wrong');
+    if (!inactive.includes('Synthetic Quiet Leader') || !inactive.includes('Leader')) problems.push('an inactive leader is not listed');
+    if (!inactive.includes('(overdue)')) problems.push('an overdue check-in is not marked');
+    if (!noShows.includes('Synthetic Absent Volunteer') || !noShows.includes('Missed four drives') || noShows.includes('Synthetic Unsure')) problems.push('the no-show list is wrong');
+    if (!suggested.includes('Synthetic Unsure Volunteer') || suggested.includes('Synthetic Absent')) problems.push('the suggested list is wrong');
+    // Add someone with a reason.
+    await page.getByRole('button', { name: 'Add to the no-show list: Synthetic Unsure Volunteer' }).click();
+    await page.getByLabel('Reason (10+ characters)').fill('Missed three drives in a row.');
+    await page.getByRole('button', { name: 'Add to list', exact: true }).click();
+    await page.getByText('Synthetic Unsure Volunteer is on the no-show list.').first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => problems.push('no confirmation after adding'));
+    const add = (page.rpcCalls ?? []).find((c) => c.name === 'add_to_no_show_list');
+    if (add?.body.p_member_id !== 'PK-MBR-SYNTH10' || add?.body.p_reason !== 'Missed three drives in a row.') problems.push(`adding sent ${JSON.stringify(add?.body)}`);
+    // Take someone off, with a reason.
+    await page.getByRole('button', { name: 'Take off the no-show list: Synthetic Absent Volunteer' }).click();
+    await page.getByLabel('Reason (10+ characters)').fill('Talked it through with them.');
+    await page.getByRole('button', { name: 'Take off list' }).click();
+    await page.getByText('Synthetic Absent Volunteer is off the no-show list.').first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => problems.push('no confirmation after removing'));
+    const rem = (page.rpcCalls ?? []).find((c) => c.name === 'remove_from_no_show_list');
+    if (rem?.body.p_member_id !== 'PK-MBR-SYNTH08') problems.push(`removing sent ${JSON.stringify(rem?.body)}`);
+  } },
+
   { name: 'council', path: '/council', session: true },
   { name: 'administration', path: '/administration', session: true },
   { name: 'operations', path: '/operations', session: true },
@@ -473,7 +599,8 @@ await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 let failures = 0;
 for (const vp of viewports) {
-  for (const s of scenarios) {
+  // UI_ONLY=drives,drive-desk runs just those scenarios (handy while working on one screen).
+  for (const s of scenarios.filter((x) => !process.env.UI_ONLY || process.env.UI_ONLY.split(',').includes(x.name))) {
     // Phone widths get a real touch screen, so taps go through the same path as on a phone.
     const touch = vp.w < 600;
     const context = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch });
@@ -486,7 +613,9 @@ for (const vp of viewports) {
       if (s.init) await page.addInitScript(s.init);
     }
     await page.goto(BASE + s.path);
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(s.wait ?? 700);   // screens that load several tables at once need longer to settle
+    // Measure once entrance animations have finished (a rising card is briefly scaled to 98.5%).
+    await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
     const acted = [];
     if (s.act) { try { await s.act(page, acted); } catch (e) { acted.push(`interaction failed: ${e.message.split('\n')[0]}`); } }
     const result = await page.evaluate(measure);

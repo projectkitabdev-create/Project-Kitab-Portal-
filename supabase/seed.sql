@@ -83,12 +83,14 @@ select 'executive_council', c from unnest(array['admin.members.read', 'admin.mem
 insert into public.role_capabilities (role_code, capability_code)
 select 'managing_trustee', c from unnest(array['admin.members.read', 'admin.members.manage', 'executive.major_decision.signoff']) c;
 
+-- Levels as decided on 2026-12-02 (migration 1800): certificate at 10 h and LOR at 20 h, per the
+-- Volunteer Management deck; the higher recognition levels stay above 20 h.
 insert into public.volunteering_milestones (level, hours, title, signer, meaning) values
-  (1, 15,  'Certificate of Participation', 'Department Director', 'Acknowledges that the volunteer showed up and contributed.'),
-  (2, 30,  'Certificate of Appreciation', 'Director of Integrated Operations', 'Recognises consistent, quality contribution beyond the basics.'),
+  (1, 10,  'Certificate of Participation', 'Department Director', 'Certifies the volunteer''s contribution, with their exact verified hours.'),
+  (2, 20,  'Letter of Recommendation', 'Managing Trustee', 'A personalised letter detailing the volunteer''s role, impact and exact verified hours.'),
   (3, 60,  'Letter of Appreciation', 'President / Vice President', 'Recognises specific contributions and commitment on Project Kitab letterhead.'),
-  (4, 100, 'Letter of Recommendation', 'Managing Trustee', 'A personalised letter detailing the volunteer''s role and impact.'),
-  (5, 150, 'Senior Volunteer + Premium LOR', 'Board of Directors; Premium LOR co-signed by President and Managing Trustee', 'Senior Volunteer status and premium letter of recommendation.');
+  (4, 100, 'Premium Letter of Recommendation', 'President and Managing Trustee', 'A premium letter of recommendation, co-signed by the President and the Managing Trustee.'),
+  (5, 150, 'Senior Volunteer', 'The board (Executive Council, trustees and founders)', 'Senior Volunteer status, recognised by the board.');
 
 -- Proposed campaign lifecycle (audit DATA-006). Owner to confirm.
 insert into public.campaign_status_transitions (from_status, to_status) values

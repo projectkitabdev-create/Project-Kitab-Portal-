@@ -18,6 +18,7 @@ import { OperationsPage } from './pages/Operations';
 import { CampaignsPage } from './pages/Campaigns';
 import { FocusPage } from './pages/Focus';
 import { WorkspacePage } from './pages/Workspace';
+import { DrivesPage } from './pages/Drives';
 import { useNavItems } from './components/AppShell';
 
 function NotFoundPage() {
@@ -32,7 +33,7 @@ function NotFoundPage() {
 
 const PAGES: Record<string, ComponentType> = {
   '/work': WorkPage, '/onboarding': OnboardingPage, '/volunteering': VolunteeringPage,
-  '/management': ManagementPage, '/members': MembersPage, '/administration': AdministrationPage, '/operations': OperationsPage, '/campaigns': CampaignsPage, '/council': CouncilPage, '/focus': FocusPage, '/workspace': WorkspacePage
+  '/management': ManagementPage, '/members': MembersPage, '/administration': AdministrationPage, '/operations': OperationsPage, '/campaigns': CampaignsPage, '/council': CouncilPage, '/focus': FocusPage, '/workspace': WorkspacePage, '/drives': DrivesPage
 };
 
 /** Routes only for screens this member may use (same rule as the menu); others fall to "not found". */

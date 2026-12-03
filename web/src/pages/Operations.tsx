@@ -4,6 +4,7 @@ import { rpc, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
 import { DataTable, Field, PageHeader } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
+import { ActivityFlags } from '../components/ActivityFlags';
 
 type Dept = {
   id: string; name: string; divisionName: string; activeItems: number; assigned: number; inProgress: number;
@@ -31,6 +32,7 @@ export function useCanSeeOperations(): boolean {
 }
 
 export function OperationsPage() {
+  const { can } = useSession();
   const [windowDays, setWindowDays] = useState(30);
   const { data, error, loading, reload } = useLoad<Snapshot>(() => rpc<Snapshot>('integrated_operations_snapshot', { p_window_days: windowDays }), [windowDays]);
   const s = data?.summary;
@@ -38,7 +40,7 @@ export function OperationsPage() {
   return (
     <div className="page">
       <PageHeader eyebrow="Integrated Operations" title="Operations centre"
-        lead="A read-only view of work across every department: what is open, waiting for review, overdue and delivered. No member names or task details are shown." />
+        lead="A read-only view of work across every department: what is open, waiting for review, overdue and delivered. The work snapshot shows no member names or task details; the follow-up lists below name volunteers so someone can reach them." />
       <div className="card">
         <Field label="Period for completed work">
           <select value={windowDays} onChange={(e) => setWindowDays(Number(e.target.value))}>
@@ -79,6 +81,7 @@ export function OperationsPage() {
           <p className="muted">{data.dataNote} Generated {formatDateTime(data.serverTime)}.</p>
         </>
       )}
+      {can('operations.read.all') && <ActivityFlags />}
     </div>
   );
 }

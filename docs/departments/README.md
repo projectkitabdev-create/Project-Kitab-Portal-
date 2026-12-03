@@ -49,18 +49,27 @@ beats building eleven separate workspaces.
 | **G** | **Places register:** state → city → sector → site, with coordinator, POC and drive days; expansion stages and gates | VM, Expansions, PR | Divisions/departments |
 | **H** | **Content calendar:** two-week rolling plan, with posts linked to their copy and design requests, a consent check and results | SMM, CW, GD | A, B |
 
-Suggested order: **A → C → E → B → F → D → G → H**. A gives every department its workspace. C fixes
+Suggested order: **A → C → E → B → F → D → G → H**. **Built:** A (department workspaces, migration 1600) and C (drives and events, migration 1700:
+RSVPs, 48/24 h confirmations, running-late notice, briefing gate, entry/exit register, the 15-minute rule,
+no-shows, hours from attendance, feedback and a photo link; event roles and shifts come later). A gives every department its workspace. C fixes
 the volunteer crisis tooling. E is the reason the Integrated Operations plan exists. Each is a
 migration, `api.*` functions, tests, then the frontend, as usual.
 
 ## Conflicts and gaps found between the documents
-1. **Certificate thresholds.** The VM deck says certificate at **10 h** and LOR at **20 h**. The portal's
-   milestone levels came from the old build. The owner should confirm which applies.
-2. **Two kinds of "inactive".** HR flags **6+ weeks without activity**; IO moves anyone with **3
-   no-shows** to the inactive list. Proposal: keep both as separate flags ("inactive" vs
-   "no-show list").
-3. **"The board".** The IO plan escalates to "the board". The portal routes top-level hours reviews to
-   the **Executive Council**. Is the board the Executive Council, the Trustees, or the founders?
+1. **Certificate thresholds. Decided 2026-12-02:** the VM deck applies. Certificate at **10 h**, LOR at
+   **20 h**, each with the exact verified hours. The higher levels stay above 20 h (60 h letter of
+   appreciation, 100 h premium LOR, 150 h senior volunteer) and signers are unchanged. Built in
+   migration 1800.
+2. **Two kinds of "inactive". Decided 2026-12-02, refined 2026-12-03:** two separate flags. "Inactive"
+   is 6+ weeks with no recorded activity (HR checks in within 2 weeks) and applies to **volunteers and
+   appointed leaders alike**. The **no-show list is manual**: 3+ drive no-shows only *suggests* someone;
+   HR, Integrated Operations or the person's own department leader adds them with a reason, and the
+   same people take them off with a reason. Every listing and removal is kept and audited, and drive
+   POCs see the listing on their register. Neither flag changes anyone's status; both show on Members,
+   Operations and Department management (migrations 1800 and 1900). **Owner's call, not yet decided:**
+   whether the person is told when they are added (today they are not told automatically).
+3. **"The board". Decided 2026-12-02:** the board is the **Executive Council, the trustees and the
+   founders** together. Escalations (feature E) go to all three; the level-5 recognition names them.
 4. **AI rule wording differs.** Curriculum: AI for reference and research only. Content Writing: AI as
    a skeleton, not the writing. Each department keeps its own wording on its submission form.
 5. **Placeholders in the Volunteer Guidelines:** feedback form link, shared photo folder, HR contact

@@ -6,6 +6,7 @@ import { formatDateTime, ROLE_LABELS, TIER_LABELS } from '../lib/labels';
 import { departmentName, useDepartments, type Department } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
+import { ActivityFlags } from '../components/ActivityFlags';
 
 type Member = { member_id: string; display_name: string; email_lower: string; member_type: string; status: string; tier: string | null; primary_department_id: string | null };
 type Invite = { invitation_id: string; member_id: string; email_lower: string; display_name: string; tier: string | null; department_ids: string[]; status: string; expires_at: string; is_founding: boolean };
@@ -78,6 +79,8 @@ export function MembersPage() {
               ? <button type="button" className="btn btn-text" onClick={() => setEditing(m.member_id)}>Edit<span className="visually-hidden">: {m.display_name}</span></button> : ''
           ])} />
       </section>
+
+      {can('hr.members.read') && <ActivityFlags />}
 
       <section className="card" aria-labelledby="invites-heading">
         <h2 id="invites-heading">Invitations</h2>

@@ -7,7 +7,7 @@ import { SkeletonList } from '../components/States';
 import type { Config, Entry } from './Volunteering';
 
 type Claim = { member_id: string; estimated_hours: number; credited_hours_on_approval: number; explanation: string; evidence_url: string | null; status: string; submitted_at: string };
-type Cert = { request_id: string; member_id: string; level: number; certificate_title: string; required_signatory: string; status: string; requested_at: string; dispatch_due_at: string };
+type Cert = { request_id: string; member_id: string; level: number; certificate_title: string; required_signatory: string; status: string; requested_at: string; dispatch_due_at: string; hours_at_request: number | null };
 type LedgerRow = { member_id: string; member_name: string; programme_status: string; total_approved_hours: number; highest_milestone_level: number };
 type Dept = { department_id: string; name: string; status: string; volunteer_rule_group: string | null };
 type Group = { rule_group: string; label: string };
@@ -21,7 +21,7 @@ export function VolunteeringHRPanel({ config, entries, reloadPage }: { config: C
   const { data, loading, reload } = useLoad<HRData>(async () => {
     const [claims, certs, ledgers, depts, groups] = await Promise.all([
       rows<Claim>(supabase.from('volunteering_legacy_claims').select('member_id, estimated_hours, credited_hours_on_approval, explanation, evidence_url, status, submitted_at').order('submitted_at', { ascending: false })),
-      rows<Cert>(supabase.from('volunteering_certificate_requests').select('request_id, member_id, level, certificate_title, required_signatory, status, requested_at, dispatch_due_at').order('requested_at', { ascending: false }).range(0, 199)),
+      rows<Cert>(supabase.from('volunteering_certificate_requests').select('request_id, member_id, level, certificate_title, required_signatory, status, requested_at, dispatch_due_at, hours_at_request').order('requested_at', { ascending: false }).range(0, 199)),
       rows<LedgerRow>(supabase.from('volunteering_ledgers').select('member_id, member_name, programme_status, total_approved_hours, highest_milestone_level').order('total_approved_hours', { ascending: false })),
       rows<Dept>(supabase.from('departments').select('department_id, name, status, volunteer_rule_group').order('name')),
       rows<Group>(supabase.from('volunteering_rule_groups').select('rule_group, label').order('sort_order'))
@@ -144,7 +144,7 @@ function CertItem({ c, who, manage, action }: { c: Cert; who: string; manage: bo
   return (
     <li className="item">
       <div className="item-head"><h4>{who}: {c.certificate_title}</h4><Status value={c.status} /></div>
-      <p className="muted">Level {c.level} · signed by {c.required_signatory} · requested {formatDate(c.requested_at)} · due {formatDate(c.dispatch_due_at)}</p>
+      <p className="muted">Level {c.level}{c.hours_at_request != null ? ` · ${Number(c.hours_at_request)} verified hours to write on it` : ''} · signed by {c.required_signatory} · requested {formatDate(c.requested_at)} · due {formatDate(c.dispatch_due_at)}</p>
       {manage && open && (
         <details><summary>Update<span className="visually-hidden">: {who}, {c.certificate_title}</span></summary>
           <form className="form" onSubmit={(e) => { e.preventDefault(); void action.run(() => rpc('hr_update_volunteering_certificate', {

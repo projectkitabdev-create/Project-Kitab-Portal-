@@ -6,6 +6,8 @@ one month. The **escalation ladder** and the **Friday digest** are standing prac
 should build in permanently.
 
 ## Job
+"The board" here means the Executive Council, the trustees and the founders together (owner, 2026-12-02).
+
 1. **Escalation control (core job):** settle department issues inside management, so the board gets
    only what is genuinely its business.
 2. **Interim volunteer management**, until a Volunteer Management Director is in post.
@@ -52,7 +54,7 @@ tags each one as allowed or unauthorised.
 | M5 | Reactivation | Form sent by 5 Nov; two reminders by 10 Nov; ≥50% respond |
 | M6 | One volunteer database | Name, phone, area, sector, availability, status, hours; updated within 24 h of every drive |
 | M7 | Drive logistics | RSVP 7 days before; confirmations 48 h and 24 h before; attendance recorded the same day |
-| M8 | No-show rule | Inactive list updated every Monday; **3 no-shows** moves a volunteer to it |
+| M8 | No-show rule | Inactive list updated every Monday; **3 no-shows** moves a volunteer to it (portal, 2026-12-03: 3 no-shows *suggests* them; a person adds them by hand with a reason) |
 | M9 | Sector groups | Group per sector live by 18 Nov, with every active volunteer in it |
 | M10 | Selection logistics | Nominations by 7 Nov; test task to every shortlisted candidate by 12 Nov; scorecards by 18 Nov |
 | M11 | Applicant pipeline | Role posts shared by 12 Nov; tracker current; trial tasks within 3 days of each application |
