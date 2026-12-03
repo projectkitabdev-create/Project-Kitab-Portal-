@@ -846,10 +846,21 @@ a.task-row:hover { text-decoration: none; background: var(--surface-raised); bor
 .workspace-hero-count span { font-size: var(--fs-13); }
 
 .workspace-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
-.workspace-body .team-load { max-width: 560px; }
+.workspace-side { display: grid; gap: var(--sp-4); align-items: start; }
+@media (min-width: 900px) { .workspace-side { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); } }
+.workspace-hero-actions { margin: 0; }
+.workspace > .view-switch { margin-top: var(--sp-4); }
+.finished { padding: var(--sp-4) var(--sp-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.finished h2 { margin: 0 0 var(--sp-2); display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-20); }
+.finished-list { list-style: none; margin: 0; padding: 0; }
+.finished-list li { display: grid; gap: 2px; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.finished-list li:last-child { border-bottom: 0; }
+.finished-title { font-weight: 600; overflow-wrap: anywhere; }
+.finished-meta { font-size: var(--fs-13); color: var(--ink-subtle); }
+.finished > p:last-child { margin: var(--sp-2) 0 0; }
 
 /* Every stage stays on one row; a department with many stages scrolls sideways inside the board. */
-.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(176px, 1fr); gap: var(--sp-3); align-items: start; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 2px; }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(216px, 1fr); gap: var(--sp-3); align-items: start; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 2px; }
 .lane {
   display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; min-height: 240px;
   padding: var(--sp-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);

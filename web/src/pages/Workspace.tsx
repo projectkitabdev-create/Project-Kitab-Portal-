@@ -6,7 +6,8 @@ import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { detailPairs, useWorkflows, type Workflows } from '../lib/workflows';
-import { Field, Notice, PageHeader } from '../components/Ui';
+import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
+import { Drawer } from '../components/Drawer';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
 import { useManagedDepartments } from './Management';
@@ -37,7 +38,7 @@ export function WorkspacePage() {
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Workspace" title="Your department’s board"
+      <PageHeader eyebrow="Your department" title={dept ? `${departmentName(byId, dept)} board` : 'Board'}
         lead="Every task moves through your department’s own stages, then to a reviewer. Open one of yours to move it along." />
       {depts.length > 1 && (
         <div className="chips" role="group" aria-label="Department">
@@ -57,6 +58,8 @@ export function WorkspacePage() {
 
 function DepartmentBoard({ dept }: { dept: string }) {
   const profile = useProfile();
+  const [params, setParams] = useSearchParams();
+  const [assigning, setAssigning] = useState(false);
   const { can, canInDepartment } = useSession();
   const { byId } = useDepartments();
   const workflows = useWorkflows();
@@ -73,6 +76,8 @@ function DepartmentBoard({ dept }: { dept: string }) {
     return { tasks: tasks.filter((t) => t.department_id === dept), roster: roster ?? [] };
   }, [dept, leads]);
   const action = useAction(async () => { workflows.reload(); await reload(); });
+  // Its own outcome, shown inside the drawer: the page's notice sits behind the open dialog.
+  const assignAction = useAction(reload);
 
   if (error && !data) return <ErrorState message={error} onRetry={() => void reload()} />;
   if ((loading && !data) || workflows.loading) return <SkeletonList label="Loading the board" />;
@@ -82,6 +87,15 @@ function DepartmentBoard({ dept }: { dept: string }) {
   const lanes = buildLanes(tasks, templateId, workflows);
   const nameOf = (id: string) => (id === me ? 'You' : roster.find((r) => r.member_id === id)?.display_name ?? 'A member');
   const colour = departmentColour(byId, dept);
+  const settings = canAssign && params.get('view') === 'settings';
+  const setView = (v: 'board' | 'settings') => {
+    const next = new URLSearchParams(params);
+    if (v === 'settings') next.set('view', 'settings'); else next.delete('view');
+    setParams(next, { replace: true });
+  };
+  const recent = Date.now() - DONE_DAYS * 86400e3;
+  const finished = tasks.filter((t) => t.status === 'approved' && new Date(t.updated_at).getTime() >= recent)
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   const active = tasks.filter((t) => ['assigned', 'in_progress', 'changes_requested'].includes(t.status)).length;
   const waiting = tasks.filter((t) => t.status === 'submitted').length;
 
@@ -98,10 +112,21 @@ function DepartmentBoard({ dept }: { dept: string }) {
           <span aria-hidden="true"><b>{active}</b>{leads ? 'Being worked on' : 'Yours in progress'}</span>
           <span aria-hidden="true"><b>{waiting}</b>With a reviewer</span>
         </p>
-        {leads && waiting > 0
-          ? <Link className="btn btn-primary" to="/management">Review {waiting} {waiting === 1 ? 'submission' : 'submissions'}</Link>
-          : canAssign ? <a className="btn btn-secondary" href={`#assign-${dept}`}>Assign a task</a> : null}
+        {(leads && waiting > 0) || canAssign ? (
+          <div className="actions workspace-hero-actions">
+            {leads && waiting > 0 && <Link className="btn btn-primary" to="/management">Review {waiting} {waiting === 1 ? 'submission' : 'submissions'}</Link>}
+            {canAssign && <button type="button" className={`btn ${leads && waiting > 0 ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setAssigning(true)}>Assign a task</button>}
+          </div>
+        ) : null}
       </header>
+
+      {canAssign && (
+        <ViewSwitch label="Show" value={settings ? 'settings' : 'board'} onChange={setView}
+          options={[{ value: 'board', label: 'Board' }, { value: 'settings', label: 'Workflow settings' }]} />
+      )}
+
+      {settings ? <WorkflowChooser dept={dept} current={templateId} workflows={workflows} action={action} /> : (
+      <>
 
       <div className={`workspace-body${leads && roster.length ? ' has-roster' : ''}`}>
         <section aria-labelledby="board-heading">
@@ -123,34 +148,63 @@ function DepartmentBoard({ dept }: { dept: string }) {
             ))}
           </div>
         </section>
-        {leads && roster.length > 0 && <TeamLoad tasks={tasks} roster={roster} me={me} />}
+        <div className="workspace-side">
+          <RecentlyFinished tasks={finished} nameOf={leads ? nameOf : null} />
+          {leads && roster.length > 0 && <TeamLoad tasks={tasks} roster={roster} me={me} />}
+        </div>
       </div>
+      </>
+      )}
 
-      {canAssign && (
-        <>
-          <AssignTaskForm dept={dept} roster={roster.filter((r) => r.can_receive_work && r.member_id !== me)} template={template} action={action} quiet={leads && waiting > 0} />
-          <WorkflowChooser dept={dept} current={templateId} workflows={workflows} action={action} />
-        </>
+      {assigning && (
+        <Drawer label="Assign a task" onClose={() => setAssigning(false)}>
+          <button type="button" className="btn btn-secondary drawer-close" onClick={() => setAssigning(false)}>Close<span className="visually-hidden"> the form</span></button>
+          <Notice notice={assignAction.notice} />
+          <AssignTaskForm dept={dept} roster={roster.filter((r) => r.can_receive_work && r.member_id !== me)} template={template} action={assignAction}
+            onDone={() => setAssigning(false)} />
+        </Drawer>
       )}
     </div>
   );
 }
 
-/** Lanes: the department's stages, then With reviewer, then recently approved. */
+/**
+ * Finished work, credited by name (no ranking, decision R5): the last 30 days' approvals.
+ * Members see their own; leaders see the team's.
+ */
+function RecentlyFinished({ tasks, nameOf }: { tasks: Task[]; nameOf: ((id: string) => string) | null }) {
+  const shown = tasks.slice(0, 8);
+  return (
+    <section className="finished" aria-labelledby="finished-heading">
+      <h2 id="finished-heading">Recently finished <span className="lane-count">{tasks.length}</span></h2>
+      {shown.length === 0 ? <p className="muted">Approved work from the last {DONE_DAYS} days appears here.</p> : (
+        <ul className="finished-list">
+          {shown.map((t) => (
+            <li key={t.assignment_id}>
+              <span className="finished-title">{t.title}</span>
+              <span className="finished-meta">{nameOf ? `${nameOf(t.member_id)} · ` : ''}approved {formatDate(t.updated_at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {tasks.length > shown.length && <p className="muted">And {tasks.length - shown.length} more in <Link to="/records">Records</Link>.</p>}
+    </section>
+  );
+}
+
+/** Lanes: the department's stages, then With reviewer. Approved work sits in Recently finished. */
 function buildLanes(tasks: Task[], templateId: string, wf: Workflows): Lane[] {
   const stages = wf.stagesOf(templateId);
-  const recent = Date.now() - DONE_DAYS * 86400e3;
   const lanes: Lane[] = stages.map((s) => ({ id: s.stage_id, label: s.label, hint: s.hint, tasks: [] }));
   const other: Lane = { id: 'other', label: 'Earlier workflow', hint: 'Assigned before the department changed its workflow.', tasks: [] };
   const review: Lane = { id: 'review', label: 'With reviewer', hint: '', tasks: [] };
-  const done: Lane = { id: 'done', label: 'Approved', hint: `Last ${DONE_DAYS} days`, tasks: [] };
   for (const t of tasks) {
     if (t.status === 'submitted') review.tasks.push(t);
-    else if (t.status === 'approved') { if (new Date(t.updated_at).getTime() >= recent) done.tasks.push(t); }
+    else if (t.status === 'approved') continue;
     else if (t.workflow_template_id && t.workflow_template_id !== templateId) other.tasks.push(t);
     else (lanes.find((l) => l.id === t.stage_id) ?? lanes[0] ?? other).tasks.push(t);
   }
-  return [...lanes, ...(other.tasks.length ? [other] : []), review, done];
+  return [...lanes, ...(other.tasks.length ? [other] : []), review];
 }
 
 const OPEN = ['assigned', 'in_progress', 'changes_requested', 'submitted'];

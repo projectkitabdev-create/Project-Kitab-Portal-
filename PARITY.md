@@ -1,5 +1,7 @@
 # Feature parity tracker: Apps Script build (reference) → Supabase build
 
+> **The old build is paused (owner, 3 Dec 2026).** This table now records how the new build compares with the old one as a reference; "tell the ChatGPT track" notes below are historical and need no action.
+
 Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 
 | Area | Old build (Apps Script) | New build status |

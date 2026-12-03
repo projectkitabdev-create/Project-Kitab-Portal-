@@ -9,9 +9,9 @@ export type RosterRow = { member_id: string; display_name: string; member_type: 
  * Assign a task in the department's workflow: the usual title, description, due date and
  * priority, plus the fields that workflow asks for (topic and age group, format, platform...).
  */
-/** quiet: draw Assign as a secondary button when the page's one gold action is elsewhere. */
-export function AssignTaskForm({ dept, roster, template, action, quiet = false }: {
-  dept: string; roster: RosterRow[]; template: WorkflowTemplate | undefined; action: ReturnType<typeof useAction>; quiet?: boolean;
+/** quiet: draw Assign as a secondary button when the page's one gold action is elsewhere. onDone: called after a task is assigned. */
+export function AssignTaskForm({ dept, roster, template, action, quiet = false, onDone }: {
+  dept: string; roster: RosterRow[]; template: WorkflowTemplate | undefined; action: ReturnType<typeof useAction>; quiet?: boolean; onDone?: () => void;
 }) {
   const [assignee, setAssignee] = useState('');
   const [title, setTitle] = useState('');
@@ -28,7 +28,7 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false }
       p_department_id: dept, p_assignee: assignee || roster[0]?.member_id, p_title: title, p_description: description,
       p_due_date: due || null, p_priority: priority, p_details: filled
     }), 'Task assigned.');
-    if (ok) { setTitle(''); setDescription(''); setDue(''); setDetails({}); }
+    if (ok) { setTitle(''); setDescription(''); setDue(''); setDetails({}); onDone?.(); }
   }
 
   return (

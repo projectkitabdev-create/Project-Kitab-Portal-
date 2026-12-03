@@ -401,7 +401,10 @@ const scenarios = [
     };
     const lanes = () => page.locator('.lane-head h3').evaluateAll((hs) => hs.map((h) => h.firstChild.textContent.trim()));
     const laneOf = (title) => page.locator('.lane').filter({ has: page.locator('.bcard-title', { hasText: title }) }).locator('.lane-head h3').first().evaluate((h) => h.firstChild.textContent.trim()).catch(() => 'missing');
-    const want = ['Brainstorm', 'Research', 'Draft', 'Self-edit', 'With reviewer', 'Approved'];
+    const want = ['Brainstorm', 'Research', 'Draft', 'Self-edit', 'With reviewer'];
+    if (!(await page.getByRole('heading', { level: 1, name: 'Content Writing board' }).count())) problems.push('the page title does not name the department');
+    if (!(await page.getByRole('region', { name: /Recently finished/ }).count())) problems.push('no Recently finished strip');
+    if (await page.getByLabel('Description').count()) problems.push('the assign form sits on the board instead of in a dialog');
     if ((await lanes()).join('|') !== want.join('|')) problems.push(`Content Writing lanes are ${(await lanes()).join(', ')}`);
     if ((await laneOf('Proofread the volunteer handbook')) !== 'Research') problems.push('the Research task is not in the Research lane');
     if ((await laneOf('Draft the December newsletter')) !== 'Draft') problems.push('the Draft task is not in the Draft lane');
@@ -417,6 +420,8 @@ const scenarios = [
       if (clipped) problems.push('a lane is cut off at the edge of the board');
     }
     // Assign with the workflow's fields: Format is required, the empty publish date is left out.
+    await press(page.getByRole('button', { name: 'Assign a task' }), 'open assign');
+    if (!(await page.locator('dialog.task-drawer[open]').count())) problems.push('Assign a task did not open a dialog');
     await page.getByLabel('Title').fill('Carousel on reading habits');
     await page.getByLabel('Description').fill('Six slides on daily reading habits for children.');
     await page.getByLabel('Format').selectOption('Carousel copy');
@@ -425,7 +430,11 @@ const scenarios = [
     if (!assign) problems.push('Assign did not call assign_department_task');
     else if (JSON.stringify(assign.body.p_details) !== '{"format":"Carousel copy"}' || assign.body.p_department_id !== 'content_writing')
       problems.push(`assign sent ${JSON.stringify(assign.body)}`);
+    await page.waitForTimeout(300);
+    if (await page.locator('dialog.task-drawer[open]').count()) problems.push('the assign dialog stayed open after assigning');
     // Choose another workflow: the preview follows the choice, then it is saved.
+    await press(page.getByRole('button', { name: 'Workflow settings' }), 'settings tab');
+    if (await page.locator('.lane').count()) problems.push('the board still shows on the settings tab');
     await page.locator('.card', { hasText: 'Department workflow' }).locator('select').selectOption('curriculum_module');
     const preview = await page.locator('.wf-preview-stages').textContent();
     if (!preview.includes('Create the module') || !preview.includes('With reviewer')) problems.push(`workflow preview shows "${preview}"`);
