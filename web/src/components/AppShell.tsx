@@ -52,6 +52,7 @@ export function useNavItems(): NavItem[] {
     { to: '/requests', label: 'Requests', hint: 'Ask another department', icon: 'requests', group: 'department', show: profile.departments.length > 0 },
     { to: '/drives', label: 'Drives', hint: 'Sign up, attendance and hours', icon: 'drives', group: 'department', show: can('volunteer.hours.submit.self') || can('work.assign.all') || profile.capabilities.some((c) => c.code === 'work.assign.department') },
     { to: '/volunteering', label: 'Volunteering', hint: 'Log hours and certificates', icon: 'volunteering', group: 'department', show: can('volunteer.hours.read.self') || reviewer },
+    { to: '/contribution', label: 'My contribution', hint: 'Your approved work, hours and milestones', icon: 'contribution', group: 'you', show: true },
     { to: '/guide', label: 'Getting started', hint: 'A tour of the portal', icon: 'guide', group: 'you', show: true },
     { to: '/focus', label: 'Focus', hint: 'A timer with music', icon: 'focus', group: 'today', show: true },
     { to: '/leaves', label: 'Leave', hint: leaves ? 'Ask for leave; see who is away' : 'Ask for time away', icon: 'leaves', group: 'you', show: true },

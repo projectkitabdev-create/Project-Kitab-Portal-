@@ -13,6 +13,7 @@ const PATHS: Record<string, string> = {
   drives: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5',
   volunteering: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
   onboarding: 'M4 5h7v15H4z M13 5h7v15h-7z',
+  contribution: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z',
   guide: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.6 M12 16.5v.5',
   profile: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6',
   workflows: 'M4 4h6v6H4z M14 14h6v6h-6z M7 10v3a2 2 0 0 0 2 2h5',

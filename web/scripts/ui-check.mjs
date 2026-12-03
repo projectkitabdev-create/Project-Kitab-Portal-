@@ -281,6 +281,19 @@ RPCS.complaints = {
   filed: [{ complaintId: 'CP-0', ref: 'CPL-0001', category: 'safety', title: 'Loose shelf at the drive', status: 'closed', filedAt: ISO(400), closedAt: ISO(300),
     outcome: 'The shelf was fixed and checked before the next drive.' }]
 };
+// My contribution (Phase 5): the member's own record. Month sums match the totals.
+const monthsBack = (back) => { const d = new Date(NOW); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - back); return d.toISOString().slice(0, 7); };
+const MONTH_FIGURES = { 0: [3, 4, 1], 1: [2, 6.5, 2], 4: [2, 2, 0] };
+RPCS.my_contribution = {
+  totals: { tasks: 7, hours: 12.5, drives: 3, milestones: 1, certificates: 0 },
+  months: Array.from({ length: 12 }, (_, i) => { const [tasks, hours, drives] = MONTH_FIGURES[11 - i] ?? [0, 0, 0]; return { month: monthsBack(11 - i), tasks, hours, drives }; }),
+  milestones: [{ level: 1, title: 'Certificate of Participation', hours: 10, reachedAt: ISO(24) }],
+  nextMilestone: { level: 2, title: 'Letter of Recommendation', hours: 20 },
+  certificates: [{ level: 1, title: 'Certificate of Participation', status: 'requested', requestedAt: ISO(20), dispatchedAt: null }],
+  credits: [
+    { ref: 'TSK-0142', assignmentId: 'WA-3', title: 'Monsoon reading list', departmentId: 'content_writing', approvedAt: ISO(5), reviewer: 'Synthetic Manager', note: 'Thank you, the age bands are spot on.' },
+    { ref: 'TSK-0139', assignmentId: 'WA-9', title: 'Drive poster copy', departmentId: 'pr', approvedAt: ISO(24 * 9), reviewer: 'Synthetic Outreach Lead', note: null }]
+};
 
 function fakeJwt() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -905,6 +918,31 @@ const scenarios = [
     if (n !== 3) problems.push(`Records lists ${n} leaves, expected 3`);
     const head = (await page.locator('.records-table thead').textContent()) ?? '';
     if (!head.includes('Member') || !head.includes('Until')) problems.push(`leave columns read "${head}"`);
+  } },
+  // Home credits by name, compares this month with last, and shows a new milestone until it is closed.
+  { name: 'home-credit', path: '/', session: true, wait: 1200, act: async (page, problems) => {
+    const month = (await page.getByRole('region', { name: 'This month' }).textContent().catch(() => '')) ?? '';
+    if (!month.includes('4 h') || !month.includes('was 6.5 h')) problems.push(`This month reads "${month}"`);
+    const credit = (await page.getByRole('region', { name: 'Recently credited' }).textContent().catch(() => '')) ?? '';
+    if (!credit.includes('TSK-0142') || !credit.includes('approved by Synthetic Manager') || !credit.includes('the age bands are spot on')) problems.push('the credit does not name the reviewer');
+    const moment = page.locator('.milestone-moment');
+    if (!(await moment.count()) || !((await moment.textContent()) ?? '').includes('Certificate of Participation')) { problems.push('the new milestone is not shown'); return; }
+    await moment.getByRole('button', { name: 'Close' }).click();
+    if (await moment.count()) problems.push('closing the milestone did not hide it');
+    await page.reload(); await page.waitForTimeout(1200);
+    if (await page.locator('.milestone-moment').count()) problems.push('a closed milestone came back after a reload');
+  } },
+  { name: 'contribution', path: '/contribution', session: true, wait: 1200, act: async (page, problems) => {
+    const totals = (await page.getByRole('region', { name: 'All time' }).textContent().catch(() => '')) ?? '';
+    if (!totals.includes('12.5 h') || !totals.includes('Tasks approved7')) problems.push(`totals read "${totals}"`);
+    const n = await page.locator('.contribution .data-table tbody tr').count();
+    if (n !== 3) problems.push(`month by month lists ${n} rows, expected the 3 with approved work`);
+    const next = (await page.getByRole('region', { name: 'Milestones' }).textContent().catch(() => '')) ?? '';
+    if (!next.includes('12.5 h of 20 h')) problems.push('progress toward the next milestone is missing');
+    if (/rank|leaderboard|top volunteer/i.test((await page.locator('main').textContent()) ?? '')) problems.push('the record compares the member with others');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as CSV' }).click()]);
+    const csv = await readFile(await download.path(), 'utf8');
+    if (!csv.includes('TSK-0142 Monsoon reading list') || !csv.includes('Synthetic Manager') || !csv.includes('Certificate')) problems.push('the download is missing approvals or certificates');
   } },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];

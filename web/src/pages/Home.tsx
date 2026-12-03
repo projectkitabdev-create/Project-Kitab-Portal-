@@ -7,14 +7,11 @@ import { firstName } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { useNextStep } from '../lib/nextStep';
+import { freshMilestone, hoursText, loadContribution, markMilestoneSeen, type Contribution } from '../lib/contribution';
 import { applies } from './Onboarding';
 
 type Assignment = { assignment_id: string; member_id: string; department_id: string; title: string; status: string; due_date: string | null; assigned_at: string };
 type Submission = { assignment_id: string; member_id: string; review_status: string; review_note: string | null; submitted_at: string; reviewed_at?: string | null; revision_number: number };
-type Entry = { member_id: string; activity_date: string; approved_hours: number; status: string };
-type Attendance = { member_id: string; arrived_at: string; outcome: string | null };
-type MilestoneEvent = { level: number; member_id: string; created_at: string };
-type Milestone = { level: number; hours: number; title: string };
 type OnbTemplate = { template_id: string; scope_type: string; scope_id: string };
 type OnbItem = { template_id: string; item_id: string; title: string; required: boolean; sort_order: number };
 type OnbRun = { member_id: string; status: string; review_status: string };
@@ -48,10 +45,7 @@ const dayNumber = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) -
 const daysFrom = (today: string, iso: string) => dayNumber(iso.slice(0, 10)) - dayNumber(today);
 const shortDate = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso.slice(0, 10) + 'T00:00:00Z'));
 const longToday = (iso: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
-const monthOf = (iso: string) => iso.slice(0, 7);
-const prevMonth = (ym: string) => { const y = +ym.slice(0, 4), m = +ym.slice(5, 7); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
 const monthName = (ym: string) => new Intl.DateTimeFormat('en-IN', { month: 'long', timeZone: 'UTC' }).format(new Date(ym + '-01T00:00:00Z'));
-const hoursText = (n: number) => `${Number(n.toFixed(2))} h`;
 
 /**
  * Home: "My desk". The greeting and today's date with the one next action (the page's only gold
@@ -70,21 +64,17 @@ export function HomePage() {
   const seesWork = can('work.read.self');
 
   const { data } = useLoad(async () => {
-    const [assignments, submissions, entries, attendance, events, milestones, templates, items, done, runs] = await Promise.all([
+    const [assignments, submissions, contribution, templates, items, done, runs] = await Promise.all([
       seesWork ? soft(rows<Assignment>(supabase.from('work_assignments').select('assignment_id, member_id, department_id, title, status, due_date, assigned_at').eq('member_id', me))) : Promise.resolve([] as Assignment[]),
       seesWork ? soft(rows<Submission>(supabase.from('work_submissions').select('assignment_id, member_id, review_status, review_note, submitted_at, reviewed_at, revision_number').eq('member_id', me).order('revision_number', { ascending: false }))) : Promise.resolve([] as Submission[]),
-      soft(rows<Entry>(supabase.from('volunteering_entries').select('member_id, activity_date, approved_hours, status').eq('member_id', me).eq('status', 'approved'))),
-      soft(rows<Attendance>(supabase.from('drive_attendance').select('member_id, arrived_at, outcome').eq('member_id', me))),
-      soft(rows<MilestoneEvent>(supabase.from('volunteering_milestone_events').select('level, member_id, created_at').eq('member_id', me))),
-      soft(rows<Milestone>(supabase.from('volunteering_milestones').select('level, hours, title'))),
+      loadContribution().catch(() => null as Contribution | null),
       soft(rows<OnbTemplate>(supabase.from('onboarding_templates').select('template_id, scope_type, scope_id').eq('status', 'published'))),
       soft(rows<OnbItem>(supabase.from('onboarding_template_items').select('template_id, item_id, title, required, sort_order').order('sort_order'))),
       soft(rows<{ template_id: string; item_id: string }>(supabase.from('onboarding_item_completions').select('template_id, item_id').eq('member_id', me))),
       soft(rows<OnbRun>(supabase.from('onboarding_runs').select('member_id, status, review_status').eq('member_id', me)))
     ]);
     const mine = <T extends { member_id: string }>(list: T[]) => list.filter((x) => x.member_id === me);
-    return { assignments: mine(assignments), submissions: mine(submissions), entries: mine(entries), attendance: mine(attendance),
-      events: mine(events), milestones, templates, items, done, run: mine(runs)[0] ?? null };
+    return { assignments: mine(assignments), submissions: mine(submissions), contribution, templates, items, done, run: mine(runs)[0] ?? null };
   }, [me, seesWork]);
 
   const today = now.day;
@@ -103,27 +93,30 @@ export function HomePage() {
   const top = queue.find((x) => x.status !== 'submitted');
   const primary = top ? { to: `/work?task=${encodeURIComponent(top.assignment_id)}`, label: `${VERB[top.status]} ${top.title}` } : { to: fallback.to, label: fallback.action };
 
-  // This month against last month.
-  const thisMonth = monthOf(today), lastMonth = prevMonth(thisMonth);
-  const approvedIn = (ym: string) => (data?.submissions ?? []).filter((s) => s.review_status === 'approved' && monthOf(s.reviewed_at ?? s.submitted_at) === ym).length;
-  const hoursIn = (ym: string) => (data?.entries ?? []).filter((e) => monthOf(e.activity_date) === ym).reduce((n, e) => n + Number(e.approved_hours ?? 0), 0);
-  const drivesIn = (ym: string) => (data?.attendance ?? []).filter((d) => d.outcome === 'counted' && monthOf(d.arrived_at) === ym).length;
+  // This month against last month, from the member's own record (approved work only).
+  const c = data?.contribution ?? null;
+  const months = c?.months ?? [];
+  const cur = months[months.length - 1], prev = months[months.length - 2];
+  const lastMonth = prev?.month ?? today.slice(0, 7);
   const month = [
-    { label: 'Tasks approved', now: approvedIn(thisMonth), before: approvedIn(lastMonth), text: (n: number) => String(n), gold: true },
-    { label: 'Hours credited', now: hoursIn(thisMonth), before: hoursIn(lastMonth), text: hoursText, gold: false },
-    { label: 'Drives attended', now: drivesIn(thisMonth), before: drivesIn(lastMonth), text: (n: number) => String(n), gold: false }
+    { label: 'Tasks approved', now: cur?.tasks ?? 0, before: prev?.tasks ?? 0, text: (n: number) => String(n), gold: true },
+    { label: 'Hours credited', now: Number(cur?.hours ?? 0), before: Number(prev?.hours ?? 0), text: hoursText, gold: false },
+    { label: 'Drives attended', now: cur?.drives ?? 0, before: prev?.drives ?? 0, text: (n: number) => String(n), gold: false }
   ];
 
-  // Credit: approved work with the reviewer's note, and milestones reached, newest first.
-  const titleOf = (id: string) => a.find((x) => x.assignment_id === id)?.title ?? 'A task';
+  // Credit by name: approved work with who approved it and their note, and milestones reached, newest first.
   const credit = [
-    ...(data?.submissions ?? []).filter((s) => s.review_status === 'approved').map((s) => ({
-      key: `w-${s.assignment_id}-${s.revision_number}`, at: s.reviewed_at ?? s.submitted_at, kind: 'work' as const,
-      title: titleOf(s.assignment_id), note: s.review_note })),
-    ...(data?.events ?? []).map((e) => ({
-      key: `m-${e.level}`, at: e.created_at, kind: 'milestone' as const,
-      title: `Milestone: ${data?.milestones.find((m) => m.level === e.level)?.title ?? `Level ${e.level}`}`, note: null }))
+    ...(c?.credits ?? []).map((w) => ({
+      key: `w-${w.assignmentId}`, at: w.approvedAt, kind: 'work' as const, title: w.title, ref: w.ref,
+      by: w.reviewer, note: w.note })),
+    ...(c?.milestones ?? []).map((m) => ({
+      key: `m-${m.level}`, at: m.reachedAt, kind: 'milestone' as const, title: `Milestone: ${m.title}`, ref: null, by: null, note: null }))
   ].sort((x, y) => y.at.localeCompare(x.at)).slice(0, 4);
+
+  // The rare moment: a milestone reached in the last fortnight, until the member closes it.
+  const [closedLevel, setClosedLevel] = useState<number | null>(null);
+  const moment = c ? freshMilestone(me, c.milestones) : null;
+  const showMoment = moment && moment.level !== closedLevel ? moment : null;
 
   // Onboarding stays on Home until HR has signed it off.
   const onb = (() => {
@@ -148,6 +141,25 @@ export function HomePage() {
         </div>
         <Link className="btn btn-primary hello-action" to={primary.to}>{primary.label}</Link>
       </header>
+
+      {showMoment && (
+        <section className="milestone-moment" aria-labelledby="moment-heading">
+          <span className="milestone-seal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />
+            </svg>
+          </span>
+          <div>
+            <p className="milestone-eyebrow">Milestone {showMoment.level} reached</p>
+            <h2 id="moment-heading">{showMoment.title}</h2>
+            <p>{hoursText(showMoment.hours)} of approved volunteering. Thank you for every one of them. You can ask HR for the certificate from your record.</p>
+          </div>
+          <div className="milestone-actions">
+            <Link className="btn btn-secondary btn-sm" to="/contribution">See your record</Link>
+            <button type="button" className="btn btn-text btn-sm" onClick={() => { markMilestoneSeen(me, showMoment.level); setClosedLevel(showMoment.level); }}>Close</button>
+          </div>
+        </section>
+      )}
 
       <section className="stats" aria-label="Your numbers">
         <Stat to="/work" label="Due this week" n={dueWeek.length} ready={ready}
@@ -216,11 +228,14 @@ export function HomePage() {
                 </div>
               ))}
             </dl>
-            <Link to="/volunteering">Your volunteering hours</Link>
+            <Link to="/contribution">Your full record</Link>
           </section>
 
           <section className="card" aria-labelledby="credit-heading">
-            <h2 id="credit-heading">Recently credited</h2>
+            <div className="card-header">
+              <h2 id="credit-heading">Recently credited</h2>
+              {credit.length > 0 && <Link to="/contribution">All of it</Link>}
+            </div>
             {credit.length === 0 ? (
               <p className="muted empty-line">When a reviewer approves your work or you reach a volunteering milestone, it shows here.</p>
             ) : (
@@ -232,7 +247,7 @@ export function HomePage() {
                         {c.kind === 'work' ? <path d="M5 12.5l4.2 4.2L19 7" /> : <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />}
                       </svg>
                     </span>
-                    <p><strong>{c.title}</strong> <span className="subtle">{c.kind === 'work' ? 'approved' : 'reached'} {shortDate(c.at)}</span>
+                    <p><strong>{c.title}</strong> <span className="subtle">{c.kind === 'work' ? `${c.ref} · approved${c.by ? ` by ${c.by}` : ''}` : 'reached'} {shortDate(c.at)}</span>
                       {c.note && <q>{c.note}</q>}</p>
                   </li>
                 ))}
