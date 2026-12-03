@@ -14,6 +14,7 @@ import { useCanSeeCouncil } from '../pages/Council';
 import { useCanSeeAdministration } from '../pages/Administration';
 import { useCanSeeOperations } from '../pages/Operations';
 import { useCanSeeCampaigns } from '../pages/Campaigns';
+import { useCanSeeAllLeaves } from '../pages/Leaves';
 import { NavIcon } from './NavIcon';
 
 export type NavGroup = 'today' | 'department' | 'you' | 'organisation';
@@ -41,6 +42,7 @@ export function useNavItems(): NavItem[] {
   const administration = useCanSeeAdministration();
   const operations = useCanSeeOperations();
   const campaigns = useCanSeeCampaigns();
+  const leaves = useCanSeeAllLeaves();
   return [
     { to: '/', label: 'Home', hint: 'Your next step', icon: 'home', group: 'today', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', icon: 'inbox', group: 'today', badge: profile.unreadNotifications, show: true },
@@ -52,6 +54,8 @@ export function useNavItems(): NavItem[] {
     { to: '/volunteering', label: 'Volunteering', hint: 'Log hours and certificates', icon: 'volunteering', group: 'department', show: can('volunteer.hours.read.self') || reviewer },
     { to: '/guide', label: 'Getting started', hint: 'A tour of the portal', icon: 'guide', group: 'you', show: true },
     { to: '/focus', label: 'Focus', hint: 'A timer with music', icon: 'focus', group: 'today', show: true },
+    { to: '/leaves', label: 'Leave', hint: leaves ? 'Ask for leave; see who is away' : 'Ask for time away', icon: 'leaves', group: 'you', show: true },
+    { to: '/complaints', label: 'Complaints', hint: 'Tell HR in confidence', icon: 'complaints', group: 'you', show: true },
     { to: '/profile', label: 'My profile', hint: 'Roles and departments', icon: 'profile', group: 'you', show: true },
     { to: '/workflows', label: 'Workflows', hint: 'Design and approve workflows', icon: 'workflows', group: 'organisation', show: profile.roles.some((r) => ['department_director', 'department_manager', 'acting_manager', 'integrated_operations', 'executive_council', 'managing_trustee', 'hr_admin'].includes(r.roleCode)) },
     { to: '/issues', label: 'Issues', hint: 'The escalation ladder', icon: 'issues', group: 'organisation', show: profile.roles.some((r) => ['department_director', 'department_manager', 'acting_manager', 'integrated_operations', 'integrated_operations_director', 'executive_council', 'managing_trustee', 'hr_admin'].includes(r.roleCode)) },
@@ -60,7 +64,7 @@ export function useNavItems(): NavItem[] {
     { to: '/campaigns', label: 'Campaigns', hint: 'Plans and deliverables', icon: 'campaigns', group: 'organisation', show: campaigns },
     { to: '/operations', label: 'Operations', hint: 'What needs attention', icon: 'operations', group: 'organisation', show: operations },
     { to: '/administration', label: 'Administration', hint: 'Structure and role templates', icon: 'administration', group: 'organisation', show: administration },
-    { to: '/records', label: 'Records', hint: 'Every item by reference, with history', icon: 'records', group: 'organisation', show: can('work.read.all') || can('hr.audit.read') || managed.length > 0 || campaigns || council || administration },
+    { to: '/records', label: 'Records', hint: 'Every item by reference, with history', icon: 'records', group: 'organisation', show: can('work.read.all') || can('hr.audit.read') || managed.length > 0 || campaigns || council || administration || leaves },
     { to: '/council', label: 'Council', hint: 'Votes, policy and decisions', icon: 'council', group: 'organisation', show: council }
   ];
 }

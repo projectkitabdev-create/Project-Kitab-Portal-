@@ -252,6 +252,36 @@ RPCS.record_history = {
     { at: ISO(48), event: 'work.assigned', actor: 'Synthetic Member', note: null, details: {} }]
 };
 
+// Phase 7 (decision R6): leave and complaints. Dates are relative to the real today, so the
+// "coming up" and "can withdraw" rules hold whenever the check runs.
+const DAY = (n) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-CA');
+RPCS.leaves = [
+  { leave_id: 'LV-1', ref: 'LVE-0012', member_id: 'PK-MBR-SYNTH02', member_name: 'Synthetic Member', department_id: 'content_writing', kind: 'exams',
+    starts_on: DAY(4), ends_on: DAY(6), reason: 'Board exams this week; back on Monday.', status: 'pending', requested_at: ISO(20),
+    decided_at: null, decided_by_name: null, decision_note: null, mine: false, can_decide: true },
+  { leave_id: 'LV-2', ref: 'LVE-0011', member_id: 'PK-MBR-SYNTH03', member_name: 'Synthetic Designer', department_id: 'pr', kind: 'family',
+    starts_on: DAY(1), ends_on: DAY(2), reason: 'Family wedding out of town.', status: 'approved', requested_at: ISO(90),
+    decided_at: ISO(70), decided_by_name: 'Synthetic HR', decision_note: null, mine: false, can_decide: false },
+  { leave_id: 'LV-3', ref: 'LVE-0010', member_id: 'PK-MBR-SYNTH01', member_name: 'Synthetic Council Member', department_id: 'content_writing', kind: 'personal',
+    starts_on: DAY(10), ends_on: DAY(10), reason: 'Moving house that day.', status: 'approved', requested_at: ISO(120),
+    decided_at: ISO(100), decided_by_name: 'Synthetic HR', decision_note: 'Enjoy the new place.', mine: true, can_decide: false }
+];
+TABLES.leaves = RPCS.leaves.map((l) => ({ ...l, ref_no: Number(l.ref.slice(4)), members: { display_name: l.member_name } }));
+RPCS.complaint_people = [{ member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member' }, { member_id: 'PK-MBR-SYNTH03', display_name: 'Synthetic Designer' }];
+RPCS.complaints = {
+  handles: true,
+  handled: [
+    { complaintId: 'CP-1', ref: 'CPL-0004', category: 'conduct', title: 'Rude remarks in review', details: 'The draft was mocked in the group chat twice this week.',
+      status: 'open', filedAt: ISO(30), closedAt: null, outcome: null, filedBy: 'Synthetic Member', against: 'Synthetic Designer', againstHr: false,
+      events: [{ at: ISO(30), kind: 'filed', actor: 'Synthetic Member', note: null }] },
+    { complaintId: 'CP-2', ref: 'CPL-0003', category: 'misuse', title: 'Personal number shared', details: 'A phone number was posted in a public group without asking.',
+      status: 'in_review', filedAt: ISO(80), closedAt: null, outcome: null, filedBy: 'Synthetic Designer', against: 'Synthetic HR', againstHr: true,
+      events: [{ at: ISO(60), kind: 'note', actor: 'Synthetic Council Member', note: 'Asked for the screenshot.' }, { at: ISO(70), kind: 'review_started', actor: 'Synthetic Council Member', note: null }, { at: ISO(80), kind: 'filed', actor: 'Synthetic Designer', note: null }] }
+  ],
+  filed: [{ complaintId: 'CP-0', ref: 'CPL-0001', category: 'safety', title: 'Loose shelf at the drive', status: 'closed', filedAt: ISO(400), closedAt: ISO(300),
+    outcome: 'The shelf was fixed and checked before the next drive.' }]
+};
+
 function fakeJwt() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: '00000000-0000-0000-0000-000000000001', exp: Math.floor(NOW / 1000) + 3600, role: 'authenticated' })}.sig`;
@@ -812,6 +842,60 @@ const scenarios = [
     await page.keyboard.press('Enter'); await page.waitForTimeout(500);
     if (!(await page.locator('dialog.task-drawer[open] .record-head h1', { hasText: 'Draft the December newsletter' }).count())) problems.push('choosing the record did not open its history');
     await page.screenshot({ path: join(OUT, 'record-search-1440.png') });
+  } },
+  // HR decides a leave; the Council member asks for one.
+  { name: 'leaves', path: '/leaves', session: true, wait: 1200, roles: [{ roleCode: 'hr_admin', departmentId: null }], act: async (page, problems) => {
+    const decide = (await page.getByRole('region', { name: /Waiting for your decision/ }).textContent().catch(() => '')) ?? '';
+    if (!decide.includes('LVE-0012') || !decide.includes('3 days')) problems.push('the pending leave is not waiting for a decision');
+    const away = (await page.getByRole('region', { name: /Away now and coming up/ }).textContent().catch(() => '')) ?? '';
+    if (!away.includes('Synthetic Designer') || away.includes('Moving house')) problems.push('"Away" should hold others’ approved leave only');
+    const mine = (await page.getByRole('region', { name: 'Your leave' }).textContent().catch(() => '')) ?? '';
+    if (!mine.includes('Enjoy the new place.') || !mine.includes('1 day')) problems.push('your own leave is wrong');
+    await page.getByRole('button', { name: 'Decline', exact: true }).click();
+    await page.getByLabel(/Why it is declined/).fill('We need you at the drive.');
+    await page.getByRole('button', { name: 'Decline leave' }).click();
+    await page.waitForTimeout(300);
+    const d = (page.rpcCalls ?? []).find((c) => c.name === 'decide_leave');
+    if (d?.body.p_leave_id !== 'LV-1' || d?.body.p_decision !== 'declined' || d?.body.p_note !== 'We need you at the drive.') problems.push(`deciding sent ${JSON.stringify(d?.body)}`);
+    await page.getByRole('button', { name: 'Withdraw' }).click(); await page.waitForTimeout(300);
+    if (!(page.rpcCalls ?? []).some((c) => c.name === 'withdraw_leave' && c.body.p_leave_id === 'LV-3')) problems.push('Withdraw did not call withdraw_leave');
+    await page.getByRole('button', { name: 'Ask for leave' }).first().click();
+    await page.getByLabel('Kind of leave').selectOption('medical');
+    await page.getByLabel('From').fill(DAY(20));
+    await page.getByLabel('To (up to 90 days)').fill(DAY(22));
+    await page.getByLabel('Reason (10+ characters)').fill('Minor surgery and rest.');
+    await page.screenshot({ path: join(OUT, `leaves-form-${page.viewportSize().width}.png`), fullPage: true });
+    await page.getByRole('button', { name: 'Ask for leave' }).last().click(); await page.waitForTimeout(300);
+    const r = (page.rpcCalls ?? []).find((c) => c.name === 'request_leave');
+    if (r?.body.p_kind !== 'medical' || r?.body.p_starts_on !== DAY(20) || r?.body.p_ends_on !== DAY(22)) problems.push(`asking sent ${JSON.stringify(r?.body)}`);
+  } },
+  { name: 'complaints', path: '/complaints', session: true, wait: 1200, roles: [{ roleCode: 'hr_admin', departmentId: null }], act: async (page, problems) => {
+    const handle = (await page.getByRole('region', { name: /To handle/ }).textContent().catch(() => '')) ?? '';
+    if (!handle.includes('CPL-0004') || !handle.includes('About HR') || !handle.includes('about Synthetic Designer')) problems.push('the complaints to handle are wrong');
+    const filed = (await page.getByRole('region', { name: 'Complaints you filed' }).textContent().catch(() => '')) ?? '';
+    if (!filed.includes('The shelf was fixed') || filed.includes('Internal record')) problems.push('the filer view is wrong');
+    await page.getByRole('button', { name: 'Start review' }).click(); await page.waitForTimeout(300);
+    if (!(page.rpcCalls ?? []).some((c) => c.name === 'start_complaint_review' && c.body.p_complaint_id === 'CP-1')) problems.push('Start review did not call the server');
+    await page.getByRole('button', { name: 'Close with an outcome' }).nth(1).click();
+    await page.getByLabel(/Outcome \(10\+ characters\)/).fill('Spoken to; the number was taken down.');
+    await page.getByRole('button', { name: 'Close complaint' }).click(); await page.waitForTimeout(300);
+    const c = (page.rpcCalls ?? []).find((x) => x.name === 'close_complaint');
+    if (c?.body.p_complaint_id !== 'CP-2') problems.push(`closing sent ${JSON.stringify(c?.body)}`);
+    await page.getByRole('button', { name: 'File a complaint' }).click();
+    await page.getByLabel('Harassment').check();
+    await page.getByLabel('Who is it about? (optional)').selectOption('PK-MBR-SYNTH03');
+    await page.getByLabel('Title (5 to 120 characters)').fill('Messages late at night');
+    await page.getByLabel(/What happened/).fill('Repeated messages after I asked them to stop.');
+    await page.screenshot({ path: join(OUT, `complaints-form-${page.viewportSize().width}.png`), fullPage: true });
+    await page.getByRole('button', { name: 'File complaint' }).click(); await page.waitForTimeout(300);
+    const f = (page.rpcCalls ?? []).find((x) => x.name === 'file_complaint');
+    if (f?.body.p_category !== 'harassment' || f?.body.p_against_member_id !== 'PK-MBR-SYNTH03') problems.push(`filing sent ${JSON.stringify(f?.body)}`);
+  } },
+  { name: 'records-leave', path: '/records?kind=leave', session: true, wait: 1200, act: async (page, problems) => {
+    const n = await page.locator('.records-table tbody tr').count();
+    if (n !== 3) problems.push(`Records lists ${n} leaves, expected 3`);
+    const head = (await page.locator('.records-table thead').textContent()) ?? '';
+    if (!head.includes('Member') || !head.includes('Until')) problems.push(`leave columns read "${head}"`);
   } },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];

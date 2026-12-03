@@ -23,14 +23,14 @@ export function PageHeader({ eyebrow, title, lead, action }: { eyebrow: string; 
 /** The six-status set (DESIGN.md): every status maps to one, shown as a dot plus its word. */
 type StatusKey = 'todo' | 'doing' | 'review' | 'changes' | 'done' | 'late';
 const STATUS_SET: Record<string, StatusKey> = {
-  draft: 'todo', invited: 'todo', assigned: 'todo', not_started: 'todo', requested: 'todo', planned: 'todo',
-  in_progress: 'doing', open: 'doing', sent: 'doing', accepted: 'doing', scheduled: 'doing',
+  draft: 'todo', invited: 'todo', assigned: 'todo', not_started: 'todo', requested: 'todo', planned: 'todo', pending: 'review',
+  in_progress: 'doing', open: 'doing', in_review: 'doing', sent: 'doing', accepted: 'doing', scheduled: 'doing',
   pending_review: 'review', submitted: 'review', pending_approval: 'review', awaiting_trustee_signoff: 'review', open_for_vote: 'review',
   member_completed_pending_review: 'review',
   changes_requested: 'changes', returned: 'changes', high: 'changes', escalated: 'changes',
   approved: 'done', applied: 'done', active: 'done', linked: 'done', adjusted: 'done', completed: 'done', delivered: 'done',
   resolved: 'done', closed: 'done', dispatched: 'done',
-  urgent: 'late', rejected: 'late', cancelled: 'late', not_approved: 'late', suspended: 'late', inactive: 'late', overdue: 'late'
+  urgent: 'late', rejected: 'late', cancelled: 'late', declined: 'late', withdrawn: 'late', not_approved: 'late', suspended: 'late', inactive: 'late', overdue: 'late'
 };
 
 /** Status shown as a word plus a dot in its colour (colour is never the only signal). */

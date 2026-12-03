@@ -24,6 +24,8 @@ import { RequestsPage } from './pages/Requests';
 import { WorkflowsPage } from './pages/Workflows';
 import { GuidePage } from './pages/Guide';
 import { RecordsPage } from './pages/Records';
+import { LeavesPage } from './pages/Leaves';
+import { ComplaintsPage } from './pages/Complaints';
 import { useNavItems } from './components/AppShell';
 
 function NotFoundPage() {
@@ -38,7 +40,7 @@ function NotFoundPage() {
 
 const PAGES: Record<string, ComponentType> = {
   '/work': WorkPage, '/onboarding': OnboardingPage, '/volunteering': VolunteeringPage,
-  '/management': ManagementPage, '/members': MembersPage, '/administration': AdministrationPage, '/operations': OperationsPage, '/campaigns': CampaignsPage, '/council': CouncilPage, '/focus': FocusPage, '/workspace': WorkspacePage, '/drives': DrivesPage, '/issues': IssuesPage, '/requests': RequestsPage, '/workflows': WorkflowsPage, '/guide': GuidePage, '/records': RecordsPage
+  '/management': ManagementPage, '/members': MembersPage, '/administration': AdministrationPage, '/operations': OperationsPage, '/campaigns': CampaignsPage, '/council': CouncilPage, '/focus': FocusPage, '/workspace': WorkspacePage, '/drives': DrivesPage, '/issues': IssuesPage, '/requests': RequestsPage, '/workflows': WorkflowsPage, '/guide': GuidePage, '/records': RecordsPage, '/leaves': LeavesPage, '/complaints': ComplaintsPage
 };
 
 /** Routes only for screens this member may use (same rule as the menu); others fall to "not found". */

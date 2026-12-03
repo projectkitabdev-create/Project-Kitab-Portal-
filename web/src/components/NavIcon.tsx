@@ -16,6 +16,8 @@ const PATHS: Record<string, string> = {
   guide: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.6 M12 16.5v.5',
   profile: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6',
   workflows: 'M4 4h6v6H4z M14 14h6v6h-6z M7 10v3a2 2 0 0 0 2 2h5',
+  leaves: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M9 14l6 4 M15 14l-6 4',
+  complaints: 'M4 5h16v11H9l-5 4z M12 8v4 M12 14v.5',
   issues: 'M8 3v18 M16 3v18 M8 7h8 M8 12h8 M8 17h8',
   management: 'M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M3 19c.8-3 3.2-5 6-5s5.2 2 6 5 M16 7a2.5 2.5 0 1 1 0 5 M17 14c2 .4 3.4 2 4 4.5',
   members: 'M3 6h18v12H3z M9 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z M14 10h4 M14 14h4',

@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { RecordSheet } from '../components/RecordHistory';
 import { useCanSeeCampaigns } from './Campaigns';
+import { useCanSeeAllLeaves } from './Leaves';
 
 /**
  * The audit layer: one list per kind of record, with its reference, status, department and dates.
@@ -16,7 +17,8 @@ import { useCanSeeCampaigns } from './Campaigns';
  */
 export function RecordsPage() {
   const campaigns = useCanSeeCampaigns();
-  const kinds: RecordKind[] = campaigns ? ['task', 'request', 'issue', 'campaign'] : ['task', 'request', 'issue'];
+  const leaves = useCanSeeAllLeaves();
+  const kinds: RecordKind[] = ['task', 'request', 'issue', ...(campaigns ? ['campaign' as const] : []), ...(leaves ? ['leave' as const] : [])];
   const [params, setParams] = useSearchParams();
   const kind = (kinds as string[]).includes(params.get('kind') ?? '') ? params.get('kind') as RecordKind : 'task';
   const openRef = params.get('ref');
@@ -37,18 +39,19 @@ export function RecordsPage() {
   const shown = (data ?? []).filter((r) => (!status || r.status === status)
     && (!q || r.ref.toLowerCase().includes(q) || r.title.toLowerCase().includes(q) || (r.person ?? '').toLowerCase().includes(q)));
   const dept = (r: RecordRow) => (r.department ? departmentName(byId, r.department) : '');
-  const dueLabel = kind === 'request' ? 'Needed by' : kind === 'campaign' ? 'Target' : 'Due';
+  const dueLabel = kind === 'request' ? 'Needed by' : kind === 'campaign' ? 'Target' : kind === 'leave' ? 'Until' : 'Due';
+  const person = kind === 'task' ? 'Assigned to' : kind === 'leave' ? 'Member' : null;
 
   function exportCsv() {
-    const headers = ['Reference', 'Title', 'Status', 'Department', ...(kind === 'task' ? ['Assigned to'] : []), 'Opened', ...(kind === 'issue' ? [] : [dueLabel])];
-    const body = shown.map((r) => [r.ref, r.title, r.status, dept(r), ...(kind === 'task' ? [r.person] : []), r.opened.slice(0, 10), ...(kind === 'issue' ? [] : [r.due])]);
+    const headers = ['Reference', 'Title', 'Status', 'Department', ...(person ? [person] : []), 'Opened', ...(kind === 'issue' ? [] : [dueLabel])];
+    const body = shown.map((r) => [r.ref, r.title, r.status, dept(r), ...(person ? [r.person] : []), r.opened.slice(0, 10), ...(kind === 'issue' ? [] : [r.due])]);
     downloadCsv(`project-kitab-${KIND_PLURAL[kind].toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(headers, body));
   }
 
   return (
     <div className="page">
       <PageHeader eyebrow="Records" title="Records and history"
-        lead="Every task, request, issue and campaign you can see, by reference. Open one for its full history, or export the list for an audit." />
+        lead="Every task, request, issue, campaign and leave you can see, by reference. Open one for its full history, or export the list for an audit." />
 
       <div className="toolbar">
         <div className="chips" role="group" aria-label="Kind of record">
@@ -89,7 +92,7 @@ export function RecordsPage() {
                     <tr>
                       <th scope="col">Reference</th><th scope="col">Title</th><th scope="col">Status</th>
                       {kind !== 'campaign' && <th scope="col">Department</th>}
-                      {kind === 'task' && <th scope="col">Assigned to</th>}
+                      {person && <th scope="col">{person}</th>}
                       <th scope="col">Opened</th>
                       {kind !== 'issue' && <th scope="col">{dueLabel}</th>}
                     </tr>
@@ -103,7 +106,7 @@ export function RecordsPage() {
                         <td className="records-title">{r.title}</td>
                         <td><Status value={r.status} /></td>
                         {kind !== 'campaign' && <td>{dept(r)}</td>}
-                        {kind === 'task' && <td>{r.person ?? ''}</td>}
+                        {person && <td>{r.person ?? ''}</td>}
                         <td>{formatDate(r.opened)}</td>
                         {kind !== 'issue' && <td>{r.due ? formatDate(r.due) : ''}</td>}
                       </tr>

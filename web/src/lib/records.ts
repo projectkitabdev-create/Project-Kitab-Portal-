@@ -1,8 +1,8 @@
 import { supabase } from './supabase';
 import { rows } from './data';
 
-/** The four kinds of record that carry a reference (decision R4). Leaves wait for R6. */
-export type RecordKind = 'task' | 'request' | 'issue' | 'campaign';
+/** The kinds of record that carry a reference (decisions R4 and R6). Complaints are kept out on purpose. */
+export type RecordKind = 'task' | 'request' | 'issue' | 'campaign' | 'leave';
 
 /** One row in the Records index, the same shape for every kind. */
 export type RecordRow = {
@@ -13,14 +13,15 @@ export type RecordRow = {
 export type HistoryEvent = { at: string; event: string; actor: string | null; note: string | null; details: Record<string, string> };
 export type History = { ref: string; kind: RecordKind; id: string; title: string; status: string; mine: boolean; events: HistoryEvent[] };
 
-export const KIND_LABEL: Record<RecordKind, string> = { task: 'Task', request: 'Request', issue: 'Issue', campaign: 'Campaign' };
-export const KIND_PLURAL: Record<RecordKind, string> = { task: 'Tasks', request: 'Requests', issue: 'Issues', campaign: 'Campaigns' };
+export const KIND_LABEL: Record<RecordKind, string> = { task: 'Task', request: 'Request', issue: 'Issue', campaign: 'Campaign', leave: 'Leave' };
+export const KIND_PLURAL: Record<RecordKind, string> = { task: 'Tasks', request: 'Requests', issue: 'Issues', campaign: 'Campaigns', leave: 'Leave' };
 
 /** Where each kind is worked on, for the "Open" link in a record's history. Someone else's task lives on the board. */
 export function recordHome(kind: RecordKind, id: string, mine: boolean): string {
   if (kind === 'task') return mine ? `/work?task=${encodeURIComponent(id)}` : '/workspace';
   if (kind === 'request') return '/requests';
   if (kind === 'issue') return '/issues';
+  if (kind === 'leave') return '/leaves';
   return '/campaigns';
 }
 
@@ -35,7 +36,8 @@ const EVENT_WORDS: Record<string, string> = {
   'issue.tagged_allowed': 'Board allowed it', 'issue.sent_back': 'Sent back', 'issue.settled': 'Settled',
   'campaign.created': 'Created', 'campaign.updated': 'Updated', 'campaign.milestone_created': 'Milestone added',
   'campaign.milestone_status_changed': 'Milestone updated', 'campaign.workstream_created': 'Deliverable added',
-  'campaign.workstream_status_changed': 'Deliverable updated'
+  'campaign.workstream_status_changed': 'Deliverable updated',
+  'leave.requested': 'Asked for', 'leave.approved': 'Approved by HR', 'leave.declined': 'Declined by HR', 'leave.withdrawn': 'Withdrawn'
 };
 const LEVEL: Record<string, string> = { department: 'department', operations: 'Integrated Operations', io_director: 'IO Director', board: 'the board' };
 
@@ -53,6 +55,9 @@ const clean = (q: string) => q.replace(/[,()%*\\"]/g, ' ').trim();
 type TaskRow = { assignment_id: string; ref: string; title: string; status: string; department_id: string; assigned_at: string; due_date: string | null; members: { display_name: string } | null };
 type RequestRow = { request_id: string; ref: string; title: string; status: string; to_department_id: string; sent_at: string; needed_by: string };
 type IssueRow = { issue_id: string; ref: string; title: string; status: string; department_id: string; raised_at: string };
+type LeaveRow = { leave_id: string; ref: string; kind: string; status: string; department_id: string | null; requested_at: string; starts_on: string; ends_on: string; members: { display_name: string } | null };
+const LEAVE_KIND: Record<string, string> = { personal: 'Personal', medical: 'Medical', exams: 'Exams', family: 'Family', other: 'Other' };
+const day = (d: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(d));
 type CampaignRow = { campaign_id: string; ref: string; title: string; status: string; created_at: string; target_date: string };
 
 /**
@@ -87,6 +92,15 @@ export async function loadRecords(kind: RecordKind, query = '', limit = 500): Pr
       person: null, opened: r.raised_at, due: null
     }));
   }
+  if (kind === 'leave') {
+    // Leaves have no title; the reference and the member's name are what people search by.
+    let b = supabase.from('leaves').select('leave_id, ref, kind, status, department_id, requested_at, starts_on, ends_on, members!leaves_member_id_fkey(display_name)');
+    if (q) b = b.ilike('ref', `%${q}%`);
+    return (await rows<LeaveRow>(b.order('ref_no', { ascending: false }).limit(limit))).map((r) => ({
+      kind, id: r.leave_id, ref: r.ref, title: `${LEAVE_KIND[r.kind] ?? r.kind} leave, ${day(r.starts_on)} to ${day(r.ends_on)}`, status: r.status,
+      department: r.department_id, person: r.members?.display_name ?? null, opened: r.requested_at, due: r.ends_on
+    }));
+  }
   let b = supabase.from('campaigns').select('campaign_id, ref, title, status, created_at, target_date');
   if (like) b = b.or(like);
   return (await rows<CampaignRow>(b.order('ref_no', { ascending: false }).limit(limit))).map((r) => ({
@@ -98,7 +112,7 @@ export async function loadRecords(kind: RecordKind, query = '', limit = 500): Pr
 /** Finds records of every kind by reference or title. A kind the person cannot read simply returns nothing. */
 export async function searchRecords(query: string, perKind = 5): Promise<RecordRow[]> {
   if (clean(query).length < 2) return [];
-  const kinds: RecordKind[] = ['task', 'request', 'issue', 'campaign'];
+  const kinds: RecordKind[] = ['task', 'request', 'issue', 'campaign', 'leave'];
   const found = await Promise.all(kinds.map((k) => loadRecords(k, query, perKind).catch(() => [] as RecordRow[])));
   return found.flat();
 }
