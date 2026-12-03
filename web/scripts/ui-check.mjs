@@ -301,6 +301,24 @@ const scenarios = [
   { name: 'sign-in', path: '/', session: false },
   { name: 'not-member', path: '/', session: true, member: false },
   { name: 'home', path: '/', session: true },
+  // Sidebar: grouped by purpose with an Up next anchor; Organisation folds away; on a wide
+  // screen Hide menu folds the sidebar to a rail of icons whose links keep their names.
+  { name: 'nav', path: '/', session: true, act: async (page, problems) => {
+    if (page.viewportSize().width < 900) return;
+    const groups = await page.locator('.nav-group-label').allTextContents();
+    if (groups.join('|') !== 'Today|Your department|You') problems.push(`nav groups are ${groups.join(', ')}`);
+    if (!(await page.locator('.nav-next', { hasText: 'Up next' }).count())) problems.push('no Up next card in the sidebar');
+    const toggle = page.locator('.nav-group-toggle');
+    if ((await toggle.getAttribute('aria-expanded')) !== 'false') problems.push('Organisation is not folded at first');
+    await toggle.click(); await page.waitForTimeout(200);
+    if (!(await page.locator('#nav-list-organisation .nav-link').count())) problems.push('opening Organisation shows no links');
+    await page.getByRole('button', { name: /Hide the menu/ }).click(); await page.waitForTimeout(300);
+    const width = await page.locator('.sidebar').evaluate((e) => e.getBoundingClientRect().width);
+    if (width > 90) problems.push(`the hidden menu is ${Math.round(width)}px wide`);
+    if (!(await page.getByRole('link', { name: 'Inbox' }).count())) problems.push('rail links lost their names');
+    await page.screenshot({ path: join(OUT, 'nav-rail-1440.png') });
+    await page.getByRole('button', { name: /Show the full menu/ }).click(); await page.waitForTimeout(200);
+  } },
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
   { name: 'work', path: '/work', session: true },

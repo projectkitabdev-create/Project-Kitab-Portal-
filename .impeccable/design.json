@@ -465,7 +465,7 @@
       "name": "Rail Navigation",
       "kind": "nav",
       "refersTo": "nav-link",
-      "description": "Grouped rail links; the current page is a filled z5 segment.",
+      "description": "Up next card, then links grouped by purpose (Today, Your department, You; Organisation folds away). Each link has a line icon; the current page is a filled z5 segment with a one-line hint. Folds to a 76px icon rail.",
       "html": "<nav class=\"ds-nav\"><p class=\"ds-nav-label\">Your space</p><a class=\"ds-nav-link\" href=\"#\">Home</a><a class=\"ds-nav-link\" href=\"#\">Inbox <span class=\"ds-badge\">2</span></a><a class=\"ds-nav-link\" aria-current=\"page\" href=\"#\">Workspace</a></nav>",
       "css": ".ds-nav{display:grid;gap:1px;width:236px;padding:16px 12px;background:var(--z0,#040b16)}.ds-nav-label{margin:0 12px 4px;font:600 0.75rem var(--font-display,'Oranienbaum',Georgia,serif);letter-spacing:0.14em;text-transform:uppercase;color:#8ea2bd}.ds-nav-link{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border-radius:2px;color:#a9b9cf;text-decoration:none;font:600 1rem var(--font-sans,system-ui,sans-serif);transition:background-color 90ms,color 90ms}.ds-nav-link:hover{background:#0d1d36;color:#e9edf3}.ds-nav-link[aria-current=page]{background:#16305a;color:#fff}.ds-nav-link:focus-visible{outline:none;box-shadow:0 0 0 2px #06101f,0 0 0 4px #e9edf3}.ds-badge{min-width:24px;height:22px;padding:0 6px;border-radius:2px;display:inline-grid;place-items:center;background:#f5b800;color:#06101f;font:700 0.75rem 'Courier Prime',ui-monospace,monospace;font-variant-numeric:tabular-nums}"
     },

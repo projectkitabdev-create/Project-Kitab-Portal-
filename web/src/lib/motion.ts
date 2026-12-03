@@ -1,17 +1,15 @@
 /**
  * Project Kitab motion system. One small module, no dependencies.
  *
- * - Press: anticipation (a squash on pointer-down) and a spring back on release.
- * - Ripple: grows from the exact point that was pressed (origin awareness). If the
- *   person slides off before releasing, it runs backwards (interruptible: they changed
- *   their mind, and the browser cancels the click too).
+ * - Press: anticipation (a squash on pointer-down) and a spring back on release. Buttons and
+ *   cards only: navigation links and task rows are used too often to animate.
  * - Pending: if a pressed button is still busy after 400ms (Doherty threshold), it shows
  *   a progress state; faster responses never flash a spinner.
  * - Celebrate: a finished action earns a "date stamp" slip that flies on an arc from
  *   where the person tapped, lands with a squash, and is stamped (exaggeration, peak-end);
  *   a few gold flecks burst from the tap point (secondary action). Repeated successes
  *   within 8 seconds get a quiet slip only (frequency of use).
- * - Rubber band: pull past an edge and it stretches with resistance, then springs back.
+ * - Rubber band: the drawer stretches with resistance past its edge, then springs back.
  *
  * Everything respects prefers-reduced-motion: movement is dropped, meaning is kept.
  */
@@ -42,9 +40,9 @@ export function installMotion(): void {
   document.addEventListener('click', onClickCapture, true);
 }
 
-// --------------------------------------------------------------------------- press + ripple
+// --------------------------------------------------------------------------- press
 
-const PRESSABLE = '.btn, .nav-link, .press';
+const PRESSABLE = '.btn, .press';
 
 function onPointerDown(e: PointerEvent) {
   lastPointer.x = e.clientX; lastPointer.y = e.clientY; lastPointer.at = performance.now();
@@ -58,46 +56,18 @@ function onPointerDown(e: PointerEvent) {
   el.style.setProperty('--py', `${y}px`);
   el.classList.add('is-pressed');
 
-  // Frequently used navigation gets the squash only, no ripple.
-  const ripple = el.classList.contains('btn') && !reducedMotion() ? spawnRipple(el, x, y, r) : null;
-
   let done = false;
-  const finish = (ev: Event) => {
+  const finish = () => {
     if (done) return;
     done = true;
     el.removeEventListener('pointerup', finish);
     el.removeEventListener('pointercancel', finish);
     el.removeEventListener('pointerleave', finish);
     el.classList.remove('is-pressed');
-    if (!ripple) return;
-    if (ev.type === 'pointerup') {
-      ripple.anim.finished.then(() => ripple.node.animate([{ opacity: 0.32 }, { opacity: 0 }], { duration: 200, easing: EASE_OUT })
-        .finished.then(() => ripple.node.remove())).catch(() => ripple.node.remove());
-    } else {
-      // Changed their mind: the ripple retracts into the finger.
-      ripple.anim.reverse();
-      ripple.anim.finished.then(() => ripple.node.remove()).catch(() => ripple.node.remove());
-    }
   };
   el.addEventListener('pointerup', finish);
   el.addEventListener('pointercancel', finish);
   el.addEventListener('pointerleave', finish);
-}
-
-function spawnRipple(el: HTMLElement, x: number, y: number, r: DOMRect) {
-  const size = 2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
-  const node = document.createElement('span');
-  node.className = 'ripple';
-  node.setAttribute('aria-hidden', 'true');
-  node.style.width = node.style.height = `${size}px`;
-  node.style.left = `${x - size / 2}px`;
-  node.style.top = `${y - size / 2}px`;
-  el.appendChild(node);
-  const anim = node.animate(
-    [{ transform: 'scale(0)', opacity: 0.32 }, { transform: 'scale(1)', opacity: 0.32 }],
-    { duration: 280, easing: EASE_OUT, fill: 'forwards' }
-  );
-  return { node, anim };
 }
 
 // --------------------------------------------------------------------------- pending (Doherty)
@@ -175,7 +145,7 @@ function showSlip(text: string, from: { x: number; y: number }, stamped: boolean
   const leave = () => {
     if (!flyX.isConnected) return;
     const a = flyX.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px) scale(0.96)' }],
-      { duration: reducedMotion() ? 1 : 200, easing: EASE_IN, fill: 'forwards' });
+      { duration: reducedMotion() ? 1 : 180, easing: EASE_OUT, fill: 'forwards' });
     a.finished.then(() => flyX.remove()).catch(() => flyX.remove());
   };
   let timer = window.setTimeout(leave, stamped ? 3600 : 2600);
@@ -285,48 +255,4 @@ export function springBack(el: HTMLElement, fromTransform: string): void {
   el.style.transform = '';
   if (reducedMotion()) return;
   el.animate([{ transform: fromTransform }, { transform: 'none' }], { duration: 300, easing: springEasing });
-}
-
-/**
- * Touch: pulling the page past its top or bottom stretches it and springs back on release.
- * Returns a cleanup function.
- */
-export function installEdgeRubberBand(target: HTMLElement): () => void {
-  if (reducedMotion()) return () => undefined;
-  let startY = 0; let active: 'top' | 'bottom' | null = null; let offset = 0;
-  const atTop = () => window.scrollY <= 0;
-  const atBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1;
-  const start = (e: TouchEvent) => {
-    if (e.touches.length !== 1) return;
-    startY = e.touches[0].clientY; active = null; offset = 0;
-  };
-  const move = (e: TouchEvent) => {
-    if (e.touches.length !== 1) return;
-    const dy = e.touches[0].clientY - startY;
-    if (!active) {
-      if (dy > 6 && atTop()) active = 'top';
-      else if (dy < -6 && atBottom()) active = 'bottom';
-      else return;
-      startY = e.touches[0].clientY;
-      return;
-    }
-    const d = e.touches[0].clientY - startY;
-    if ((active === 'top' && d < 0) || (active === 'bottom' && d > 0)) { offset = 0; target.style.transform = ''; return; }
-    offset = rubber(d, 90);
-    target.style.transform = `translateY(${offset}px)`;
-  };
-  const end = () => {
-    if (active && offset) springBack(target, `translateY(${offset}px)`);
-    active = null; offset = 0;
-  };
-  window.addEventListener('touchstart', start, { passive: true });
-  window.addEventListener('touchmove', move, { passive: true });
-  window.addEventListener('touchend', end, { passive: true });
-  window.addEventListener('touchcancel', end, { passive: true });
-  return () => {
-    window.removeEventListener('touchstart', start);
-    window.removeEventListener('touchmove', move);
-    window.removeEventListener('touchend', end);
-    window.removeEventListener('touchcancel', end);
-  };
 }

@@ -1,0 +1,39 @@
+/**
+ * Small line icons for the navigation, so each space can be found by shape as well as by
+ * name. Drawn on a 24px grid with square caps, in the current text colour.
+ */
+const PATHS: Record<string, string> = {
+  home: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z',
+  inbox: 'M3 13l3-8h12l3 8v6H3z M3 13h5l1 3h6l1-3h5',
+  work: 'M4 8h16v11H4z M9 8V5h6v3 M4 13h16',
+  focus: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z M12 8v4l3 2',
+  workspace: 'M4 5h4v14H4z M10 5h4v10h-4z M16 5h4v7h-4z',
+  requests: 'M4 8h14 M15 5l3 3-3 3 M20 16H6 M9 13l-3 3 3 3',
+  drives: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5',
+  volunteering: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+  onboarding: 'M4 5h7v15H4z M13 5h7v15h-7z',
+  guide: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.6 M12 16.5v.5',
+  profile: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6',
+  workflows: 'M4 4h6v6H4z M14 14h6v6h-6z M7 10v3a2 2 0 0 0 2 2h5',
+  issues: 'M8 3v18 M16 3v18 M8 7h8 M8 12h8 M8 17h8',
+  management: 'M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M3 19c.8-3 3.2-5 6-5s5.2 2 6 5 M16 7a2.5 2.5 0 1 1 0 5 M17 14c2 .4 3.4 2 4 4.5',
+  members: 'M3 6h18v12H3z M9 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z M14 10h4 M14 14h4',
+  campaigns: 'M4 10v4h3l8 4V6l-8 4z M18 9a4 4 0 0 1 0 6',
+  operations: 'M4 17a8 8 0 0 1 16 0 M12 17l4-5',
+  administration: 'M6 4v16 M12 4v16 M18 4v16 M4 9h4 M10 14h4 M16 7h4',
+  council: 'M3 9l9-5 9 5 M5 9v9 M10 9v9 M14 9v9 M19 9v9 M3 20h18',
+  next: 'M5 12h13 M13 6l6 6-6 6',
+  rail: 'M4 4h16v16H4z M9 4v16 M15 10l-2 2 2 2',
+  expand: 'M4 4h16v16H4z M9 4v16 M13 10l2 2-2 2'
+};
+
+export function NavIcon({ name }: { name: string }) {
+  const d = PATHS[name];
+  if (!d) return null;
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true" focusable="false">
+      <path d={d} />
+    </svg>
+  );
+}

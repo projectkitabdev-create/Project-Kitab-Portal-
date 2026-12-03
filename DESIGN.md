@@ -197,7 +197,7 @@ components:
 
 The portal is a working room read like a darkroom printer's exposure record. Work sits on translucent sheets of film laid over a backlit navy tone ramp; titles are narrow high-contrast serif caps, legends and quantities are typewriter caps, and the motto is handwritten, all taken from the organisation's own Instagram posts. Load and conflict are drawn rather than only counted: line density shows how much a person carries, and a ninety-degree cross-hatch marks a task that is late or in conflict. Kitab gold is the one "filtration" colour. It marks the next action and the current selection, and nothing else.
 
-Density is that of a workspace, not a dashboard of flat grey cards. Sheets overlap and step down the light table (the Home desk and the Workspace board both do this), so a page reads as a stack of film with depth and order. Motion is short and physical: sheets rise 8px into place with a 20ms stagger, presses give a 0.97 to 0.98 squeeze, and nothing runs longer than 300ms. The interface is dark only; the emblem, wordmark, navy and gold are fixed brand commitments.
+Density is that of a workspace, not a dashboard of flat grey cards. Sheets overlap and step down the light table (the Home desk and the Workspace board both do this), so a page reads as a stack of film with depth and order. Motion is short, physical and rare: pages and navigation appear at once (members open them many times a day), buttons and cards give a 0.97 to 0.98 squeeze on press, hovers change colour only, and nothing runs longer than 300ms. Movement is kept for moments that need it: the mobile drawer, toasts, the success stamp, error shakes and the onboarding book. The interface is dark only; the emblem, wordmark, navy and gold are fixed brand commitments.
 
 The confirmed anti-references are generic corporate SaaS, anything childish or cartoonish, and screens too dense to scan.
 
@@ -265,7 +265,7 @@ A cold, backlit navy room with a single warm gold filter; everything else is a s
 
 ## Layout
 
-A fixed left rail (236px, z0, one-pixel right rule) holds the emblem, wordmark and grouped navigation; below 900px it becomes a drawer that slides from the left edge over a dimmed scrim. A sticky top bar carries the user chip and the signature strip: the eleven zone steps drawn as a 3px band along its bottom edge (also a 6px band across the top of sign-in and access screens). Content is centred to a 1240px maximum.
+A fixed left rail (236px, z0, one-pixel right rule) holds the emblem, wordmark, an Up next card and navigation grouped by purpose, and can fold to a 76px icon rail; below 900px it becomes a drawer that slides from the left edge over a dimmed scrim. A sticky top bar carries the user chip and the signature strip: the eleven zone steps drawn as a 3px band along its bottom edge (also a 6px band across the top of sign-in and access screens). Content is centred to a 1240px maximum.
 
 Every page opens with the page header: title, then the page-context legend, then the lead, with the one gold action aligned to the bottom right of the title block and a one-pixel rule under the whole header. Below 600px the action stretches full width.
 
@@ -330,9 +330,12 @@ Flat film tabs that give where you press.
 - **Error:** errors appear as a coral notice on dark coral beside the work, and shake once.
 
 ### Navigation
-- **Style:** grouped lists under tracked-caps group labels on the z0 rail; items are 44px, sans 600 in muted ink, 2px corners.
-- **States:** hover goes to z3 with full ink; the current page is a filled z5 segment with white text. Counts sit in a gold mono badge.
-- **Mobile:** below 900px the rail is a drawer (up to 300px) that slides from the left in 300ms and can be dragged shut.
+- **Purpose:** the sidebar answers two questions at a glance, "what should I do next?" and "where am I?", so a member who loses track can find their place without reading every link.
+- **Up next:** the first thing in the rail is a gold-outlined card (gold typewriter label, the next step in one line, its action and an arrow). It shares its logic with the Home desk, so the two never disagree, and it hides while the member is already on that page.
+- **Groups by purpose:** Today (Home, Inbox, My work, Focus), Your department (Workspace, Requests, Drives, Volunteering) and You (Onboarding, Getting started, My profile) are always open. Organisation (leadership and admin pages) folds away behind a toggle with a count; it opens by itself on any of its pages and remembers its state.
+- **Items:** 44px rows with a 20px square-capped line icon, sans 600 label and a gold mono badge for counts. The current page is a filled z5 segment with white text and a one-line hint under the label saying what the page is for.
+- **Hide menu:** at 900px and wider a footer button folds the sidebar to a 76px rail of icons (links keep their names for screen readers and as tooltips); the choice is remembered. This lets members who find a permanent menu distracting keep it out of the way.
+- **Mobile:** below 900px the rail is a drawer (up to 300px) that slides from the left in 300ms and can be dragged shut; the rail toggle is not shown there.
 
 ### Home Desk (signature)
 The next step is the one gold-outlined sheet (2px gold outline, a gold label, a 36px caps title, and the step's action). Four count tiles overlap it as stepped film: a tracked-caps label and arrow on a rule at the top, then a 48px condensed numeral and a short sentence. Tiles brighten to z6 on hover and the arrow nudges up-right.

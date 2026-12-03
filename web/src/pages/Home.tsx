@@ -5,6 +5,7 @@ import { firstName, primaryRoleLabel, TIER_LABELS } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { useNavItems } from '../components/AppShell';
+import { useNextStep } from '../lib/nextStep';
 
 /** The hour in India, re-read every five minutes so the greeting follows the day. */
 function indiaHour(): number {
@@ -46,13 +47,7 @@ export function HomePage() {
     ? { to: '/work', label: 'My work', detail: 'Start, submit and track your work' }
     : { to: '/profile', label: 'My profile', detail: 'Roles, departments and tier' };
 
-  const next = unread > 0
-    ? { title: `${unread} ${unread === 1 ? 'update is' : 'updates are'} waiting for you`,
-        detail: 'Assignments, review outcomes and governance messages addressed to you arrive in your Inbox.',
-        to: '/inbox', action: 'Open your Inbox' }
-    : { title: 'You’re all caught up',
-        detail: 'Nothing is waiting for you. Check that your profile, departments and role look right, and tell HR if anything is wrong.',
-        to: '/profile', action: 'Review your profile' };
+  const next = useNextStep();
 
   const departments = [...profile.departments].sort((a, b) =>
     (a === profile.member.primaryDepartmentId ? -1 : 0) - (b === profile.member.primaryDepartmentId ? -1 : 0)

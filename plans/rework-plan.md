@@ -1,0 +1,184 @@
+# Portal rework: plan of action
+
+Status: PROPOSED, waiting for the owner's decisions in section 9. No code has been written for it.
+Written: 3 Dec 2026, against commit 20d04e0 plus the uncommitted sidebar and motion work.
+
+## 1. What the portal is for
+
+The rework is judged against two goals the owner set:
+
+1. **Track and audit everything.** Tasks, campaigns, work, leaves, requests, complaints and every other organisational matter must be easy to find, easy to follow, and leave a record. Project Kitab will be a registered organisation, so any item must be answerable months later: who did what, when, and who approved it.
+2. **Get more out of volunteers, and make them want to work in the system.** Opening the portal should feel like sitting down at a desk with your work on it, and finishing work should feel noticed.
+
+How we will know it worked (checked with synthetic data before the management trial and again after):
+
+- A member can answer "what do I owe, and by when?" from Home in under 5 seconds, without scrolling on a laptop.
+- A head can answer "who is overloaded and what is late in my department?" from one screen.
+- Any task, request, issue or campaign can be opened by its reference and shows its full history (every status change, by whom, when).
+- Every list that matters can be exported to CSV for an auditor.
+- A volunteer can see, on one page, what they have contributed this month and in total (tasks approved, hours, drives, certificates).
+
+## 2. Why the current build feels wrong
+
+Evidence from the current screenshots (`web/ui-check-output/home-1440.png`, `work-1440.png`, `workspace-1440.png`, `home-390.png`):
+
+| Problem | Where you see it | Why it hurts the goals |
+| --- | --- | --- |
+| **Theatrical type.** Tall condensed all-caps titles ("GOOD AFTERNOON", "PICK WHAT'S NEXT"), a script name in italic gold, typewriter caps labels, and a handwriting font in the footer. That is five type voices on one screen. | Every page header | It reads as a poster, not a workplace. Shouting caps make every title equally loud, so nothing guides the eye. |
+| **Stepped, overlapping "sheets".** Home tiles and board columns sit at staggered heights and overlap each other. | Home tiles, Workspace columns | It looks like a broken layout. This is the main source of "messy". Aligned edges are what make an interface look finished. |
+| **Home does not show work.** Home says "2 updates are waiting" and shows counters, but not one task, due date or progress figure. The "My work" tile has no number at all. | Home | Nothing on the first screen says "you are working here". The old build's Home listed your next four tasks by due date, plus due-soon and overdue counts and onboarding progress. |
+| **The phone Home is a sitemap.** Below the fold sit 20 equal tiles linking to every space. | `home-390.png` | It reads as a launcher, not a dashboard, and duplicates the menu. |
+| **Novelty controls in daily paths.** My work opens on a "wheel" you turn to pick an assignment. | My work | A daily list should be scannable in one look. A wheel hides all but one item and is slower than a list. |
+| **Board cramped and mixed with setup.** Six columns about 130px wide wrap every title onto three lines. The full assign form and the workflow settings sit under the board on the same page. | Workspace | The board, the main tracking surface, is the least readable thing on the page. Setup that is touched monthly sits in the way of work done daily. |
+| **No record identity.** Items have no reference number and no visible history. Audit data exists (`audit_log`, `issue_events`, `campaign_status_transitions`, `department_request_events`) but is not shown on the item. | All item screens | It cannot be audited from the screen. The first goal is not met. |
+| **No sense of progress or contribution.** Nothing shows what you finished, the hours you gave, or that anyone noticed. | Everywhere except the Volunteering page | Without this, the second goal is not met. |
+| **An empty top bar.** It holds only your name and a thin gradient line. There is no page title, no search and no inbox button. | Shell | The bar that should orient you and give you quick reach does neither. |
+| **The organisation is invisible.** The sidebar has no emblem or wordmark at the top. | Shell | "It doesn't feel like an organisation portal." |
+
+What is *not* the cause: the reduced animation, the navy and gold colours, or the dark theme. The old build had all three and felt refined.
+
+## 3. What the old Apps Script build got right (keep)
+
+- **Calm type.** One clean sans serif for text, and one serif for page titles in sentence case ("My Home").
+- **A real top bar.** A breadcrumb-style eyebrow, the page title, an inbox button and an avatar chip.
+- **Brand at the top of the sidebar.** The emblem and wordmark, the "IT AM Portal" label, grouped navigation, and a quiet "Secure member workspace" line at the foot.
+- **A Home that is a dashboard of your own work.** A welcome line, four counters (active work, due soon or overdue, onboarding %, unread), your next four tasks sorted by due date, your departments, and your onboarding progress.
+- **Plain cards with generous corners and soft depth, all aligned.**
+- **Guided work cards.** Each assignment shows its status, one primary action ("Start work", "Submit for review"), the reviewer's note when changes are requested, and a clear "Submitted for review" state.
+- **Command-centre pages per role.** HR, Council, Administration and Integrated Operations each get a page.
+
+The new build already has more function than the old one (workflows, drives, issues, the council, campaigns, digests). The rework puts that function into a presentation as calm as the old build's, and adds the record and motivation layers neither build has.
+
+## 4. Direction: "The Kitab Desk"
+
+**Thesis.** A trusted organisational workspace: an institution's desk, not a darkroom.
+
+- Everything is aligned, labelled and traceable.
+- Your own work is always in front of you.
+- Finished work is credited by name.
+
+The owner's pinned items stay: the emblem and wordmark, navy and gold, dark by default, energetic, never generic SaaS.
+
+- **Type.** Two families plus figures.
+  - Text: a clear sans serif. Keep Atkinson Hyperlegible, already self-hosted and good on low-end phones, or move to Inter as in the old build (decision R2).
+  - Headings: a book serif in sentence case. Newsreader, as in the old build, is the default proposal; it suits a reading charity.
+  - Numbers use tabular figures.
+  - Retire Oranienbaum caps, the Courier caps labels and the Playfair italic.
+  - Keep the handwritten tagline only on the sign-in screen and the footer, as the one brand moment.
+- **Colour.** Navy surface ramp (kept).
+  - Gold stays reserved for the primary action and for achievements, so gold always means "do this" or "you did this".
+  - Bring back the old build's teal as the secondary colour for links, focus and selection.
+  - Add a fixed status set used everywhere: Not started, In progress, Waiting on review, Changes requested, Done, Overdue, Cancelled. Each status gets one colour plus an icon or text, never colour alone.
+- **Shape.**
+  - Radius 8px on controls and 12px on cards.
+  - One elevation step by surface tone, with a soft shadow only on overlays.
+  - Strict alignment: a 12-column grid on laptop, a single column on phone.
+  - No stepped or overlapping panels.
+- **Density.** Two levels. *Comfortable* for Home, My work and Inbox. *Compact tables* for records, members and audit views, which heads and HR scan.
+- **Speed.** Snappy is a requirement, not a polish item.
+  - Navigation never animates.
+  - Buttons react within 90ms.
+  - Status changes show at once (optimistic updates) and roll back on error.
+  - Route code is prefetched on hover or focus.
+  - Skeletons appear only when a load passes 300ms.
+  - Motion is kept for meaning: a drawer opening, a toast arriving, and the approval stamp, which stays as the one celebration.
+- **Voice.** Plain, warm and active. Titles say what the page is ("My work", "Content Writing board"), not slogans ("Pick what's next").
+
+Before any page is rebuilt, Phase 0 produces two or three static comps of Home and the department board in this direction for the owner to choose between. The DESIGN.md North Star and the surface brief `.impeccable/surfaces/web-src.md` are rewritten only after a comp is chosen.
+
+## 5. Information architecture
+
+The navigation keeps today's three groups, renamed for clarity. A fourth, Records, is the audit layer.
+
+1. **Me:** Home, Inbox, My work, My contribution (new), Focus, Profile.
+2. **My department:** Board, Requests, Drives, People and load (heads only).
+3. **Organisation** (shown by role): Campaigns, Issues and complaints, Leaves (new, see R6), Council, Integrated Operations, HR, Administration.
+4. **Records** (heads, HR, Council, Admin): one searchable index of every task, request, issue, campaign, leave and decision, with filters, saved views and CSV export.
+
+The shell:
+
+- **Sidebar** with the emblem and wordmark on top, the groups, and "Up next" (kept).
+- **Top bar** with the page title and breadcrumb, a global search (Ctrl+K) that finds any record by reference or title, an inbox bell with its count, and the avatar menu.
+- **Phone** gets a bottom bar with Home, My work, Inbox and Menu, instead of the 20-tile grid.
+
+## 6. The record pattern (goal 1: tracking and audit)
+
+Every trackable item uses the same anatomy:
+
+- **Reference.** A short, human-readable reference shown everywhere: `TSK-0142`, `REQ-0031`, `ISS-0007`, `CMP-0004`, `LVE-0012`. Format is decision R4.
+- **Header.** Title, status chip, owner, department, due date, priority.
+- **Body.** Description, attachments and links, and stage progress for workflow items.
+- **History.** A timeline read from the audit tables: "Moved to Self-edit by Member A, 2 Dec 2026, 14:05", plus submissions, review notes and approvals, newest first. It cannot be edited.
+- **Actions.** One primary action, others in a menu. Every action writes to history.
+
+Lists of records share one table component: sortable columns, status filter, owner filter, date range, and "Export CSV" for anyone with read access to that list. Detail opens in a side drawer on laptop (the list stays visible) and as a full page on phone.
+
+Database work this needs (each item is a new migration, an `api.*` function and tests):
+
+- A read function that returns one item's history from `audit_log` and the per-module event tables, through RLS.
+- Reference numbers, as a generated column or sequence per item type.
+- Export goes through the same RLS-filtered reads, generated in the browser, so no new server is needed.
+
+## 7. The motivation pattern (goal 2: volunteers want to work here)
+
+Based on what makes volunteers return: seeing progress, being credited, and knowing the next step.
+
+- **Home is "My desk".**
+  - Greeting and today's date.
+  - Four counters that each open their list: due this week, overdue, waiting on review, unread.
+  - "Up next": the next four tasks by due date, each with its one action button inline.
+  - "This month": tasks approved, hours logged, drives attended, with a small bar against last month.
+  - "Recently credited": the last few approvals of your work.
+- **My contribution** (new page). Totals and a month-by-month record of approved work, hours, drives, milestones reached and certificates, downloadable. It doubles as the volunteer's evidence for a CV or a certificate request, and as the organisation's audit of volunteer effort.
+- **Credit by name.**
+  - When a reviewer approves work, the approval note goes to the member's Inbox and the department's "Recently finished" strip on the board.
+  - A short "thank you" from the reviewer is optional.
+  - Public credit is for finished work only, never for hours ranked against each other (decision R5).
+- **Milestones.** Volunteering milestones already exist in the database (`volunteering_milestones`, `volunteering_milestone_events`). Surface them on Home when reached, with the approval stamp as the celebration. This is the rare, earned delight moment.
+- **Clear next step for newcomers.** Onboarding progress stays on Home until it is complete, as in the old build.
+- **Department pulse for heads.** The board shows finished-this-month, late items and people load, so heads can praise and rebalance in one view.
+
+## 8. Phased roadmap
+
+Each phase ends with:
+
+- `npx tsc -b` clean.
+- `tests/run_local.sh` passing (for any database work).
+- UI checks passing, with updated screenshots.
+- The impeccable detector clean.
+- The owner's approval, then deploy.
+
+Nothing is deployed without approval.
+
+| Phase | Scope | Database work | Size |
+| --- | --- | --- | --- |
+| **0. Baseline and comps** | Commit the current state on a branch as the rollback baseline (R1). Produce 2–3 static comps of Home and the board in the Kitab Desk direction. The owner picks one. Rewrite DESIGN.md and the surface brief for the chosen comp. | none | 1 session |
+| **1. Foundation and shell** | New tokens (type, colour, status set, radii, spacing). Self-host the chosen fonts. Shell: sidebar brand, top bar with title, search placeholder and inbox bell, phone bottom bar. Shared components: Button, Card, Stat, StatusChip, RecordRow, DataTable, Drawer, EmptyState, Timeline. Remove the sheet styles. | none | 1–2 sessions |
+| **2. The daily loop** | Home ("My desk"), My work as a plain list grouped by status with inline actions (the wheel is removed), Inbox, and task detail in a drawer. | none (existing reads) | 1–2 sessions |
+| **3. Records and audit** | Reference numbers, a history timeline on every item, the Records index with filters and CSV export, and global search. | migration: references; `api` history read; tests | 2 sessions |
+| **4. Department board** | Aligned, readable stage columns at a sensible width (horizontal scroll if needed), people and load panel, "Recently finished" strip. Assign moves to a dialog, and workflow settings move to their own tab. | none | 1 session |
+| **5. Contribution and credit** | My contribution page, the "This month" block, milestone moments, credited approvals, optional thank-you note. | possibly a thank-you note column or table; tests | 1–2 sessions |
+| **6. Organisation pages** | Apply the system to Campaigns, Issues, Council, Operations, Administration, HR or Members, Drives, Volunteering and Onboarding. Mostly restyle, using the shared components. | none | 2–3 sessions |
+| **7. Missing modules** | Leaves, and complaints if they are separate from Issues (R6). Mirror the old build first if it has them (parity rule): migration, then RLS, `api.*`, tests, frontend, and a `PARITY.md` entry. | new tables, RLS, `api`, tests | 1–2 sessions each |
+| **8. Finish** | Phone pass on a low-end Android profile, accessibility audit, performance check (route prefetch, bundle size), finish review, and the final DESIGN.md. | none | 1 session |
+
+**Effect on work in progress:**
+
+- The sidebar grouping and "Up next" carry into Phase 1.
+- Animation plans 003–008 in `plans/` are paused. Plans 003 and 004 (drawer feel) and 005 (toast replace) still apply and fold into Phase 1. Plans 006 and 007 target components the rework replaces, and are retired when those components go. Plan 008 is reconsidered with the new navigation.
+- The management trial on 4 Dec 2026 (per the surface brief) falls before any phase can land. It runs on the current build unless the owner chooses otherwise (R7).
+
+## 9. Decisions for the owner
+
+| # | Decision | Proposed default |
+| --- | --- | --- |
+| R1 | Commit the current uncommitted work (sidebar, motion removal, plans 001–002) as a baseline before the rework starts? | Yes, on `main` as one commit, so the rework branches from a known state and can be rolled back. |
+| R2 | Text font: keep Atkinson Hyperlegible, or return to Inter as in the old build? Headings in Newsreader? | Keep Atkinson for text (better on low-end phones); Newsreader for headings. |
+| R3 | Dark only, or also a light theme? | Dark default, as pinned. A light theme is a later, optional phase; tokens are built so it can be added. |
+| R4 | Reference number format. | Type prefix and a 4-digit sequence per type, for example `TSK-0142`. |
+| R5 | Any public ranking of individuals (leaderboards)? | No. Credit finished work by name; show totals privately to the member and to their head. |
+| R6 | Leaves and complaints: new modules, or covered by Requests and Issues? Does the old build have them? | Need the old build's description or files before deciding. Nothing is built until then. |
+| R7 | Management trial on 4 Dec: run it on the current build, or postpone until Phases 1–2 land? | Run on the current build. Collect feedback as input to Phase 0 comps. |
+| R8 | Approve the direction ("The Kitab Desk") as the basis for the Phase 0 comps? | Yes. |
+
+Open decisions D1–D7 in README §5 are unchanged by this plan.

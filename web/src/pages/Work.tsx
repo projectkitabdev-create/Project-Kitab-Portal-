@@ -145,7 +145,7 @@ export function WorkPage() {
               <ul className="task-rows">
                 {shown.map((a) => (
                   <li key={a.assignment_id}>
-                    <Link className="task-row press" to={`?task=${encodeURIComponent(a.assignment_id)}`} style={{ '--c': colourOf(a) } as CSSProperties}>
+                    <Link className="task-row" to={`?task=${encodeURIComponent(a.assignment_id)}`} style={{ '--c': colourOf(a) } as CSSProperties}>
                       <span className="task-row-spine" aria-hidden="true" />
                       <span className="task-row-text">
                         <strong>{a.title}</strong>
