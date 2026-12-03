@@ -42,6 +42,7 @@ export function useNavItems(): NavItem[] {
     { to: '/volunteering', label: 'Volunteering', hint: 'Log hours and certificates', group: 'mine', show: can('volunteer.hours.read.self') || reviewer },
     { to: '/focus', label: 'Focus', hint: 'A timer with music', group: 'mine', show: true },
     { to: '/profile', label: 'My profile', hint: 'Roles and departments', group: 'mine', show: true },
+    { to: '/issues', label: 'Issues', hint: 'The escalation ladder', group: 'organisation', show: profile.roles.some((r) => ['department_director', 'department_manager', 'acting_manager', 'integrated_operations', 'executive_council', 'managing_trustee', 'hr_admin'].includes(r.roleCode)) },
     { to: '/management', label: 'Department management', hint: 'Assign and review work', group: 'organisation', show: can('work.read.all') || can('work.assign.all') || managed.length > 0 },
     { to: '/members', label: 'Members', hint: 'Invite and review members', group: 'organisation', show: members },
     { to: '/campaigns', label: 'Campaigns', hint: 'Plans and deliverables', group: 'organisation', show: campaigns },

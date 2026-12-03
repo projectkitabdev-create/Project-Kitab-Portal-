@@ -68,7 +68,7 @@ only two things go right, they should be **D1** and **M2**.
 ## Mapping to the current build
 | Asked for | Exists today | Gap |
 |---|---|---|
-| Issue tracker with timestamps and outcomes | Operations page (system health only) | **Issue tracker** with the ladder, first-response and settle timers, and an "allowed/unauthorised" tag (feature E) |
+| Issue tracker with timestamps and outcomes | **Issues** page (feature E, migration 2200) | Built: the ladder, first-response and settle timers, the allowed/unauthorised tag and the Friday digest. **Open:** the IO Manager and IO Director share one level (the portal has one Integrated Operations role); the digest is shown on the page, not emailed |
 | Friday digest | none | Generated draft from the tracker (decisions needed, settled, open), edited and sent in the portal |
 | Volunteer database, RSVPs, attendance, no-shows | Volunteering entries (hours only) | **Drives**: sites, RSVPs, confirmations, attendance, no-show count (feature C) |
 | Collaborations and colleges | none | **Partner register** (feature D), shared with PR and Expansions |

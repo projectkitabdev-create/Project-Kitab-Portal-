@@ -51,7 +51,10 @@ beats building eleven separate workspaces.
 
 Suggested order: **A → C → E → B → F → D → G → H**. **Built:** A (department workspaces, migration 1600) and C (drives and events, migration 1700:
 RSVPs, 48/24 h confirmations, running-late notice, briefing gate, entry/exit register, the 15-minute rule,
-no-shows, hours from attendance, feedback and a photo link; event roles and shifts come later). A gives every department its workspace. C fixes
+no-shows, hours from attendance, feedback and a photo link; event roles and shifts come later) and E (issues, migration 2200:
+the ladder department head → Integrated Operations → board, 24 h first-response and 48 h settle timers, board
+tagging of allowed/unauthorised escalations with unauthorised ones sent back, HR told about people issues, and
+the Friday digest on the Issues page). A gives every department its workspace. C fixes
 the volunteer crisis tooling. E is the reason the Integrated Operations plan exists. Each is a
 migration, `api.*` functions, tests, then the frontend, as usual.
 

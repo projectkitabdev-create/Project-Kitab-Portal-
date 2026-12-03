@@ -62,6 +62,14 @@ const NOTIFICATIONS = [
 // Synthetic rows for the workspace screens (keyed by table or rpc name).
 const ISO = (h) => new Date(NOW - h * 3600e3).toISOString();
 const TABLES = {
+  issues: [
+    { issue_id: 'ISS-1', department_id: 'content_writing', category: 'money', title: 'Printing invoice above the limit', details: 'The printer billed twice the quote for the reading cards.', level: 'board', status: 'open', raised_by_member_id: 'PK-MBR-SYNTH02', raised_at: ISO(5), went_direct_to_board: true, level_entered_at: ISO(5), first_response_at: null, board_tag: null, settled_at: null, outcome: null },
+    { issue_id: 'ISS-2', department_id: 'pr', category: 'operations', title: 'Sector B drive keeps slipping', details: 'The Sector B drive moved three weeks running.', level: 'department', status: 'open', raised_by_member_id: 'PK-MBR-SYNTH03', raised_at: ISO(60), went_direct_to_board: false, level_entered_at: ISO(60), first_response_at: null, board_tag: null, settled_at: null, outcome: null },
+    { issue_id: 'ISS-3', department_id: 'pr', category: 'people', title: 'Two leads disagree about roles', details: 'Two sector leads disagree about who briefs volunteers.', level: 'operations', status: 'settled', raised_by_member_id: 'PK-MBR-SYNTH03', raised_at: ISO(90), went_direct_to_board: false, level_entered_at: ISO(70), first_response_at: ISO(80), board_tag: null, settled_at: ISO(20), outcome: 'Agreed that the POC briefs and the lead runs the register.' }],
+  issue_events: [
+    { issue_id: 'ISS-3', kind: 'raised', actor_member_id: 'PK-MBR-SYNTH03', from_level: null, to_level: 'department', note: 'Two leads disagree about roles', created_at: ISO(90) },
+    { issue_id: 'ISS-3', kind: 'escalated', actor_member_id: 'PK-MBR-SYNTH03', from_level: 'department', to_level: 'operations', note: 'Split the roles: POC briefs, lead runs the register.', created_at: ISO(70) },
+    { issue_id: 'ISS-3', kind: 'settled', actor_member_id: 'PK-MBR-SYNTH04', from_level: 'operations', to_level: null, note: 'Agreed that the POC briefs and the lead runs the register.', created_at: ISO(20) }],
   drives: [
     { drive_id: 'DRV-1', department_id: 'pr', kind: 'drive', title: 'Reading circle at the community library', location: 'Community library, Connaught Place', starts_at: ISO(-30), ends_at: ISO(-32), details: 'Bring the picture-book kit. Report to the front desk.', capacity: 12, poc_member_id: 'PK-MBR-SYNTH02', status: 'open', briefed_at: null, reminders_sent_at: null, photo_url: null, closed_at: null, cancel_reason: null },
     { drive_id: 'DRV-2', department_id: 'content_writing', kind: 'event', title: 'Volfest helpers', location: 'SRM campus, main hall', starts_at: ISO(-144), ends_at: ISO(-150), details: '', capacity: 20, poc_member_id: 'PK-MBR-SYNTH02', status: 'open', briefed_at: null, reminders_sent_at: null, photo_url: null, closed_at: null, cancel_reason: null },
@@ -170,6 +178,10 @@ const TABLES = {
     status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'Separate assigning from reviewing.', review_note: null, created_at: ISO(3) }]
 };
 const RPCS = {
+  issue_digest: { weekStart: ISO(168), weekEnd: ISO(0), raised: 3, respondedIn24h: 2, unauthorised: 1,
+    decisionsNeeded: [{ issueId: 'ISS-1', title: 'Printing invoice above the limit', departmentId: 'content_writing', category: 'money' }],
+    settled: [{ issueId: 'ISS-3', title: 'Two leads disagree about roles', departmentId: 'pr', level: 'operations', outcome: 'Agreed that the POC briefs.' }],
+    open: [{ issueId: 'ISS-2', title: 'Sector B drive keeps slipping', departmentId: 'pr', level: 'department', overdue: true }] },
   member_activity_flags: [
     { member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Quiet Volunteer', primary_department_id: 'pr', member_type: 'regular_member', last_activity_at: ISO(24 * 60), inactive: true, inactive_since: ISO(24 * 18), check_in_due: ISO(24 * 4), no_shows: 0, on_no_show_list: false, suggested_for_list: false, listed_at: null, list_reason: null, can_change_list: true },
     { member_id: 'PK-MBR-SYNTH09', display_name: 'Synthetic Quiet Leader', primary_department_id: 'pr', member_type: 'appointed_role', last_activity_at: ISO(24 * 50), inactive: true, inactive_since: ISO(24 * 8), check_in_due: ISO(-24 * 6), no_shows: 0, on_no_show_list: false, suggested_for_list: false, listed_at: null, list_reason: null, can_change_list: true },
@@ -435,6 +447,33 @@ const scenarios = [
   } },
   // Drives: say you're going, confirm, pull out, send feedback, plan a drive.
   { name: 'drives', path: '/drives', session: true, wait: 1500 },
+  // Feature E: the ladder, a board issue to tag, an overdue issue elsewhere, a settled one and the digest.
+  { name: 'issues', path: '/issues', session: true, wait: 1500, act: async (page, problems) => {
+    const ladder = (await page.getByRole('list', { name: 'Open issues at each level of the ladder' }).textContent()) ?? '';
+    if (!/1\s*Department head/.test(ladder) || !/0\s*Integrated Operations/.test(ladder) || !/1\s*The board/.test(ladder)) problems.push(`ladder counts wrong: ${ladder}`);
+    const mine = (await page.getByRole('region', { name: /With you/ }).textContent().catch(() => '')) ?? '';
+    if (!mine.includes('Printing invoice above the limit') || mine.includes('Sector B')) problems.push('"With you" should hold only the board issue');
+    const elsewhere = (await page.getByRole('region', { name: /Elsewhere on the ladder/ }).textContent().catch(() => '')) ?? '';
+    if (!elsewhere.includes('Sector B drive keeps slipping') || !elsewhere.includes('overdue')) problems.push('the overdue issue elsewhere is wrong');
+    if (await page.getByRole('region', { name: 'Sector B drive keeps slipping' }).getByRole('button').count()) problems.push('buttons on an issue at another level');
+    const digest = (await page.getByRole('region', { name: 'Friday digest' }).textContent().catch(() => '')) ?? '';
+    if (!digest.includes('1 unauthorised escalation') || !digest.includes('Decisions needed (1)')) problems.push('the digest is wrong');
+    // The board tags the money issue as not board business, with a cause.
+    await page.getByRole('button', { name: 'Not board business' }).click();
+    await page.getByLabel(/Why it isn/).fill('Invoices are the department’s to settle.');
+    await page.getByRole('button', { name: 'Send back to Integrated Operations' }).click();
+    await page.getByText('Sent back to the ladder.').first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => problems.push('no confirmation after tagging'));
+    const tag = (page.rpcCalls ?? []).find((c) => c.name === 'tag_board_issue');
+    if (tag?.body.p_issue_id !== 'ISS-1' || tag?.body.p_tag !== 'unauthorised') problems.push(`tagging sent ${JSON.stringify(tag?.body)}`);
+    // Raise one: the board may log any kind at board level.
+    await page.getByRole('button', { name: 'Raise an issue' }).click();
+    await page.getByLabel('Title (5 to 120 characters)').fill('Call about drive timings');
+    await page.getByLabel('What happened (10+ characters)').fill('A head called about drive timings.');
+    if (!(await page.getByText('Log it at board level').count())) problems.push('the board cannot log at board level');
+    await page.getByRole('button', { name: 'Raise it' }).click();
+    const raise = (page.rpcCalls ?? []).find((c) => c.name === 'raise_issue');
+    if (raise?.body.p_category !== 'operations' || raise?.body.p_to_board !== false || !raise?.body.p_department_id) problems.push(`raising sent ${JSON.stringify(raise?.body)}`);
+  } },
   { name: 'drives-actions', path: '/drives', session: true, wait: 1500, act: async (page, problems) => {
     const phone = page.viewportSize().width < 600;
     const press = async (loc, step) => {
@@ -620,6 +659,8 @@ for (const vp of viewports) {
     await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
     const acted = [];
     if (s.act) { try { await s.act(page, acted); } catch (e) { acted.push(`interaction failed: ${e.message.split('\n')[0]}`); } }
+    // Forms opened by an interaction animate in too; measure them at rest.
+    if (s.act) await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
     const result = await page.evaluate(measure);
     result.problems.push(...acted);
     if (s.session && s.member !== false && !s.act) {   // interaction scenarios leave focus inside the page on purpose
