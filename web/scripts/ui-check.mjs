@@ -235,6 +235,23 @@ const RPCS = {
     { member_id: 'PK-MBR-SYNTH05', display_name: 'Volunteer A', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true }]
 };
 
+// Phase 3 references (decision R4): the mock rows carry them, as the real tables do.
+TABLES.work_assignments.forEach((a, i) => {
+  a.ref = `TSK-${String(140 + i).padStart(4, '0')}`; a.ref_no = 140 + i;
+  a.members = { display_name: a.member_id === 'PK-MBR-SYNTH01' ? 'Synthetic Council Member' : 'Synthetic Member' };
+});
+TABLES.issues.forEach((x, i) => { x.ref = `ISS-${String(7 + i).padStart(4, '0')}`; });
+TABLES.campaigns.forEach((x, i) => { x.ref = `CMP-${String(4 + i).padStart(4, '0')}`; x.created_at = ISO(400); });
+TABLES.department_requests = RPCS.my_department_requests.map((r, i) => ({ ...r, ref: `REQ-${String(31 + i).padStart(4, '0')}` }));
+RPCS.record_history = {
+  ref: 'TSK-0140', kind: 'task', id: 'WA-1', title: 'Draft the December newsletter', status: 'changes_requested', mine: true,
+  events: [
+    { at: ISO(20), event: 'work.changes_requested', actor: 'Synthetic Member', note: 'Add the drive dates and one photo credit.', details: {} },
+    { at: ISO(26), event: 'work.submitted', actor: 'Synthetic Council Member', note: null, details: {} },
+    { at: ISO(30), event: 'work.stage_moved', actor: 'Synthetic Council Member', note: null, details: { from: 'Research', to: 'Draft' } },
+    { at: ISO(48), event: 'work.assigned', actor: 'Synthetic Member', note: null, details: {} }]
+};
+
 function fakeJwt() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: '00000000-0000-0000-0000-000000000001', exp: Math.floor(NOW / 1000) + 3600, role: 'authenticated' })}.sig`;
@@ -756,6 +773,46 @@ const scenarios = [
   { name: 'administration', path: '/administration', session: true },
   { name: 'operations', path: '/operations', session: true },
   { name: 'campaigns', path: '/campaigns', session: true },
+  // Records: one list per kind, filters, CSV export, and a row opens the item's history.
+  { name: 'records', path: '/records', session: true, wait: 1200 },
+  { name: 'records-actions', path: '/records', session: true, wait: 1200, act: async (page, problems) => {
+    const rowsNow = () => page.locator('.records-table tbody tr').count();
+    if ((await rowsNow()) !== 5) problems.push(`Records lists ${await rowsNow()} tasks, expected 5`);
+    await page.getByLabel('Find', { exact: true }).fill('library'); await page.waitForTimeout(150);
+    if ((await rowsNow()) !== 1) problems.push(`finding "library" leaves ${await rowsNow()} rows`);
+    const download = page.waitForEvent('download', { timeout: 3000 }).catch(() => null);
+    await page.getByRole('button', { name: /Export 1 to CSV/ }).click();
+    const file = await download;
+    if (!file) problems.push('Export did not download a file');
+    else if (!/^project-kitab-tasks-\d{4}-\d{2}-\d{2}\.csv$/.test(file.suggestedFilename())) problems.push(`the export is named ${file.suggestedFilename()}`);
+    await page.getByLabel('Find', { exact: true }).fill('');
+    await page.locator('.ref-button').first().click(); await page.waitForTimeout(500);
+    if (!(await page.locator('dialog.task-drawer[open]').count())) problems.push('a reference did not open the record');
+    else {
+      const lines = await page.locator('.timeline-item').count();
+      if (lines !== 4) problems.push(`the history shows ${lines} lines, expected 4`);
+      const moved = await page.locator('.timeline-line').nth(2).textContent();
+      if (!/Moved from Research to Draft/.test(moved ?? '')) problems.push(`the stage line reads "${moved}"`);
+      await page.screenshot({ path: join(OUT, `records-history-${page.viewportSize().width}.png`) });
+      await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+      if (await page.locator('dialog.task-drawer[open]').count()) problems.push('Escape did not close the record');
+      if (page.url().includes('ref=')) problems.push('closing the record left ?ref= in the address');
+    }
+    await page.getByRole('button', { name: 'Issues', exact: true }).click(); await page.waitForTimeout(400);
+    if ((await rowsNow()) !== 3) problems.push(`Records lists ${await rowsNow()} issues, expected 3`);
+    if (!page.url().includes('kind=issue')) problems.push('the Issues choice is not kept in the address');
+  } },
+  // Ctrl K finds a record by its reference and opens its history from any page.
+  { name: 'record-search', path: '/', session: true, act: async (page, problems) => {
+    if (page.viewportSize().width < 900) return;
+    await page.keyboard.press('Control+k'); await page.waitForTimeout(150);
+    await page.keyboard.type('TSK-0140'); await page.waitForTimeout(600);
+    const hit = page.locator('.finder-item', { hasText: 'TSK-0140' });
+    if (!(await hit.count())) { problems.push('Ctrl K did not find TSK-0140'); return; }
+    await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+    if (!(await page.locator('dialog.task-drawer[open] .record-head h1', { hasText: 'Draft the December newsletter' }).count())) problems.push('choosing the record did not open its history');
+    await page.screenshot({ path: join(OUT, 'record-search-1440.png') });
+  } },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];
 const viewports = [{ w: 1440, h: 900 }, { w: 390, h: 844 }];

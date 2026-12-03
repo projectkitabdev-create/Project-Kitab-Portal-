@@ -10,10 +10,12 @@ import { reducedMotion } from '../lib/motion';
 import { popFeedback, tickFeedback } from '../lib/feedback';
 import { DataTable, Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { Drawer } from '../components/Drawer';
+import { RecordHistory } from '../components/RecordHistory';
 import { detailPairs, useWorkflows, type WorkflowStage, type Workflows } from '../lib/workflows';
 
 type Assignment = {
-  assignment_id: string; department_id: string; title: string; description: string; priority: string;
+  assignment_id: string; ref?: string; department_id: string; title: string; description: string; priority: string;
   status: string; due_date: string | null; assigned_at: string; cancel_reason: string | null;
   workflow_template_id: string | null; stage_id: string | null; details: Record<string, string> | null;
 };
@@ -74,7 +76,7 @@ export function WorkPage() {
   const { data, error, loading, reload } = useLoad(async () => {
     const [assignments, submissions] = await Promise.all([
       rows<Assignment>(supabase.from('work_assignments')
-        .select('assignment_id, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason, workflow_template_id, stage_id, details')
+        .select('assignment_id, ref, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason, workflow_template_id, stage_id, details')
         .eq('member_id', me).order('assigned_at', { ascending: false })),
       rows<Submission>(supabase.from('work_submissions')
         .select('submission_id, assignment_id, revision_number, note, evidence_url, submitted_at, review_status, review_note')
@@ -182,6 +184,7 @@ export function WorkPage() {
                                 <span className="task-row-text">
                                   <strong>{a.title}</strong>
                                   <span className="task-row-meta">
+                                    {a.ref && <span className="ref">{a.ref}</span>}
                                     <span className="dept" style={{ '--c': colourOf(a) } as CSSProperties}>{nameOf(a)}</span>
                                     {a.status === 'in_progress' && <span>{statusLine(a, workflows)}</span>}
                                     <span className={late ? 'is-late-text' : undefined}>{late ? `Overdue since ${formatDate(a.due_date)}` : dueText(a)}</span>
@@ -237,27 +240,7 @@ function useWide(): boolean {
  * Escape, the close button or a click on the dimmed page closes it; the address loses ?task=, so the
  * browser's Back button closes it too.
  */
-function TaskDrawer({ onClose, label, children }: { onClose: () => void; label: string; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    // React removes the dialog before this cleanup runs, so the browser cannot hand focus back
-    // itself: return it to whatever opened the task (the wheel or the list row).
-    const opener = document.activeElement as HTMLElement | null;
-    if (d && !d.open) d.showModal();
-    return () => {
-      if (d?.open) d.close();
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, []);
-  return (
-    <dialog ref={ref} className="task-drawer" aria-label={label}
-      onCancel={(e) => { e.preventDefault(); onClose(); }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="task-drawer-body">{children}</div>
-    </dialog>
-  );
-}
+const TaskDrawer = Drawer;
 
 const CARD_H = 120;
 const PITCH = 130;   // card height + gap
@@ -391,7 +374,7 @@ function TaskPage({ a, deptName, colour, submissions, workflows, canStart, canSu
         ? <button type="button" className="btn btn-secondary drawer-close" onClick={onClose}>Close<span className="visually-hidden"> the task</span></button>
         : <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">←</span> All tasks</Link>}
       <header className="task-hero">
-        <p className="task-hero-dept">{deptName}</p>
+        <p className="task-hero-dept">{deptName}{a.ref && <span className="ref">{a.ref}</span>}</p>
         <h1 ref={headingRef} tabIndex={-1}>{a.title}</h1>
         <p className="task-hero-meta">
           <span>{statusLine(a, workflows)}</span>
@@ -454,6 +437,7 @@ function TaskPage({ a, deptName, colour, submissions, workflows, canStart, canSu
           </details>
         )}
       </section>
+      <RecordHistory recordRef={a.ref ?? a.assignment_id} />
     </article>
   );
 }

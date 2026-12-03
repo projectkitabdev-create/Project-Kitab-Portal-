@@ -80,6 +80,7 @@ const MESSAGES: Record<string, string> = {
   ISSUE_TAG_FIRST: 'Say whether it’s board business before settling it.',
   ISSUE_OUTCOME_REQUIRED: 'Say how it was settled (at least 10 characters).',
   ISSUE_DIGEST_NOT_AUTHORISED: 'Only Integrated Operations and the board see the Friday digest.',
+  RECORD_NOT_FOUND: 'No record with that reference is open to you. Check the reference and try again.',
   REQUEST_NOT_FOUND: 'That request isn’t available to you. Reload the page.',
   REQUEST_FROM_NOT_YOUR_DEPARTMENT: 'Send requests from a department you belong to.',
   REQUEST_DEPARTMENT_INVALID: 'Choose another active department to send it to.',

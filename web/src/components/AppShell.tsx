@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { KIND_LABEL, searchRecords, type RecordRow } from '../lib/records';
+import { Drawer } from './Drawer';
+import { RecordSheet } from './RecordHistory';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
@@ -57,6 +60,7 @@ export function useNavItems(): NavItem[] {
     { to: '/campaigns', label: 'Campaigns', hint: 'Plans and deliverables', icon: 'campaigns', group: 'organisation', show: campaigns },
     { to: '/operations', label: 'Operations', hint: 'What needs attention', icon: 'operations', group: 'organisation', show: operations },
     { to: '/administration', label: 'Administration', hint: 'Structure and role templates', icon: 'administration', group: 'organisation', show: administration },
+    { to: '/records', label: 'Records', hint: 'Every item by reference, with history', icon: 'records', group: 'organisation', show: can('work.read.all') || can('hr.audit.read') || managed.length > 0 || campaigns || council || administration },
     { to: '/council', label: 'Council', hint: 'Votes, policy and decisions', icon: 'council', group: 'organisation', show: council }
   ];
 }
@@ -65,13 +69,27 @@ const GROUP_ORDER: NavGroup[] = ['today', 'department', 'organisation', 'you'];
 const GROUP_LABELS: Record<NavGroup, string> = { today: 'Me', department: 'Your department', you: 'Help and profile', organisation: 'Organisation' };
 
 /** Ctrl K (or the search field) opens a plain list of the pages you can use; type to narrow it. */
-function PageFinder({ items, open, onClose }: { items: NavItem[]; open: boolean; onClose: () => void }) {
+function PageFinder({ items, open, onClose, onRecord }: { items: NavItem[]; open: boolean; onClose: () => void; onRecord: (ref: string) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const q = query.trim().toLowerCase();
   const found = items.filter((i) => !q || i.label.toLowerCase().includes(q) || i.hint.toLowerCase().includes(q));
+  const [records, setRecords] = useState<RecordRow[]>([]);
+  const [searching, setSearching] = useState(false);
+  const total = found.length + records.length;
+
+  // Records are found by reference or title, through RLS, a moment after typing stops.
+  useEffect(() => {
+    if (q.length < 2) { setRecords([]); setSearching(false); return; }
+    let live = true;
+    setSearching(true);
+    const t = setTimeout(() => {
+      void searchRecords(q).then((r) => { if (live) { setRecords(r); setSearching(false); } });
+    }, 200);
+    return () => { live = false; clearTimeout(t); };
+  }, [q]);
 
   useEffect(() => {
     const d = ref.current;
@@ -81,21 +99,22 @@ function PageFinder({ items, open, onClose }: { items: NavItem[]; open: boolean;
   }, [open]);
 
   const go = (to: string) => { onClose(); navigate(to); };
+  const pick = (n: number) => { if (n < found.length) go(found[n].to); else if (records[n - found.length]) { onClose(); onRecord(records[n - found.length].ref); } };
   return (
-    <dialog ref={ref} className="finder" aria-label="Go to a page" onClose={onClose}
+    <dialog ref={ref} className="finder" aria-label="Go to a page or find a record" onClose={onClose}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}>
       <div className="finder-field">
         <NavIcon name="search" />
-        <input type="text" autoFocus value={query} placeholder="Go to a page…" aria-label="Go to a page" aria-controls="finder-list"
+        <input type="text" autoFocus value={query} placeholder="Go to a page, or find TSK-0142…" aria-label="Go to a page or find a record" aria-controls="finder-list"
           onChange={(e) => { setQuery(e.target.value); setActive(0); }}
           onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, found.length - 1)); }
+            if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, total - 1)); }
             if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-            if (e.key === 'Enter' && found[active]) { e.preventDefault(); go(found[active].to); }
+            if (e.key === 'Enter' && active < total) { e.preventDefault(); pick(active); }
           }} />
         <kbd>Esc</kbd>
       </div>
-      {found.length ? (
+      {total ? (
         <ul className="finder-list" id="finder-list">
           {found.map((i, n) => (
             <li key={i.to}>
@@ -104,8 +123,16 @@ function PageFinder({ items, open, onClose }: { items: NavItem[]; open: boolean;
               </Link>
             </li>
           ))}
+          {records.length > 0 && <li className="finder-group" aria-hidden="true">Records</li>}
+          {records.map((r, n) => (
+            <li key={r.kind + r.id}>
+              <button type="button" className={`finder-item${n + found.length === active ? ' is-active' : ''}`} onClick={() => pick(n + found.length)} onMouseEnter={() => setActive(n + found.length)}>
+                <span className="ref">{r.ref}</span><span className="finder-title">{r.title}</span><small>{KIND_LABEL[r.kind]}</small>
+              </button>
+            </li>
+          ))}
         </ul>
-      ) : <p className="finder-empty">No page matches “{query}”.</p>}
+      ) : <p className="finder-empty">{searching ? 'Searching records…' : `No page or record matches “${query}”.`}</p>}
     </dialog>
   );
 }
@@ -117,6 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [finderOpen, setFinderOpen] = useState(false);
+  const [recordRef, setRecordRef] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -279,7 +307,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {current && current.to !== '/' ? <>{groupLabel(current.group)} / <b>{current.label}</b></> : <>Me / <b>Home</b></>}
           </p>
           <button type="button" className="find-button" onClick={() => setFinderOpen(true)} aria-keyshortcuts="Control+K">
-            <NavIcon name="search" /><span>Go to a page…</span><kbd>Ctrl K</kbd>
+            <NavIcon name="search" /><span>Find a page or record…</span><kbd>Ctrl K</kbd>
           </button>
           <Link className="icon-button" to="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox">
             <NavIcon name="bell" />
@@ -308,7 +336,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
       </nav>
 
-      <PageFinder items={items} open={finderOpen} onClose={() => setFinderOpen(false)} />
+      <PageFinder items={items} open={finderOpen} onClose={() => setFinderOpen(false)} onRecord={setRecordRef} />
+      {recordRef && (
+        <Drawer label={`Record ${recordRef}`} onClose={() => setRecordRef(null)}>
+          <RecordSheet recordRef={recordRef} onClose={() => setRecordRef(null)} />
+        </Drawer>
+      )}
     </div>
   );
 }
