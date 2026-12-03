@@ -364,19 +364,23 @@ const scenarios = [
   { name: 'sign-in', path: '/', session: false },
   { name: 'not-member', path: '/', session: true, member: false },
   { name: 'home', path: '/', session: true },
-  // Sidebar: grouped by purpose (Me, the department, Organisation, Help and profile);
-  // Organisation folds away; Ctrl K opens the page finder; on a wide screen Hide menu folds the
-  // sidebar to a rail of icons whose links keep their names. Phones get the bottom bar instead.
+  // Navigation. Wide screens: one row across the top (Home, My work, the department, Requests,
+  // Drives, an Organisation menu, Records), the rest under your name; no sidebar. Ctrl K opens the
+  // page finder. Phones: the bottom bar, and More opens the grouped menu as a drawer.
   { name: 'nav', path: '/', session: true, act: async (page, problems) => {
-    if (page.viewportSize().width < 900) {
+    if (page.viewportSize().width < 1200) {
       const tabs = await page.locator('.tabbar .tab').allTextContents();
       if (tabs.length !== 4) problems.push(`the phone bar has ${tabs.length} tabs`);
-      await page.locator('.tabbar button.tab').tap(); await page.waitForTimeout(300);
+      await page.locator('.tabbar button.tab').click(); await page.waitForTimeout(300);
       if (!(await page.locator('.sidebar.is-open').count())) problems.push('More did not open the menu');
+      const groups = await page.locator('.sidebar .nav-group-label').allTextContents();
+      if (groups.join('|') !== 'Me|Your department|Help and profile') problems.push(`menu groups are ${groups.join(', ')}`);
       return;
     }
-    const groups = await page.locator('.nav-group-label').allTextContents();
-    if (groups.join('|') !== 'Me|Your department|Help and profile') problems.push(`nav groups are ${groups.join(', ')}`);
+    if (await page.locator('.sidebar').isVisible()) problems.push('the sidebar shows on a wide screen');
+    const top = (await page.getByRole('navigation', { name: 'Main' }).textContent()) ?? '';
+    for (const want of ['Home', 'My work', 'Requests', 'Drives', 'Organisation', 'Records']) if (!top.includes(want)) problems.push(`the top bar has no ${want}`);
+    if (top.includes('Focus') || top.includes('Inbox')) problems.push('the top bar holds Focus or Inbox');
     await page.keyboard.press('Control+k'); await page.waitForTimeout(150);
     const finder = page.getByRole('dialog', { name: 'Go to a page' });
     if (!(await finder.isVisible())) problems.push('Ctrl K did not open the page finder');
@@ -385,16 +389,24 @@ const scenarios = [
       if (!page.url().endsWith('/inbox')) problems.push(`the finder went to ${page.url()}`);
       await page.goto(page.url().replace(/\/inbox$/, '/')); await page.waitForTimeout(400);
     }
-    const toggle = page.locator('.nav-group-toggle');
-    if ((await toggle.getAttribute('aria-expanded')) !== 'false') problems.push('Organisation is not folded at first');
-    await toggle.click(); await page.waitForTimeout(200);
-    if (!(await page.locator('#nav-list-organisation .nav-link').count())) problems.push('opening Organisation shows no links');
-    await page.getByRole('button', { name: /Hide the menu/ }).click(); await page.waitForTimeout(300);
-    const width = await page.locator('.sidebar').evaluate((e) => e.getBoundingClientRect().width);
-    if (width > 90) problems.push(`the hidden menu is ${Math.round(width)}px wide`);
-    if (!(await page.getByRole('link', { name: 'Inbox' }).count())) problems.push('rail links lost their names');
-    await page.screenshot({ path: join(OUT, 'nav-rail-1440.png') });
-    await page.getByRole('button', { name: /Show the full menu/ }).click(); await page.waitForTimeout(200);
+    // The Organisation menu opens, Escape closes it and returns focus, and a link in it goes there.
+    const org = page.getByRole('button', { name: 'Organisation pages' });
+    await org.click(); await page.waitForTimeout(200);
+    const orgLinks = await page.locator('#menu-organisation .menu-link').count();
+    if (!orgLinks) problems.push('the Organisation menu shows no links');
+    await page.screenshot({ path: join(OUT, 'nav-menu-1440.png') });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+    if (await page.locator('#menu-organisation').count()) problems.push('Escape did not close the Organisation menu');
+    if (!(await org.evaluate((e) => e === document.activeElement))) problems.push('focus did not return to the Organisation button');
+    await org.click(); await page.locator('#menu-organisation .menu-link', { hasText: 'Campaigns' }).click(); await page.waitForTimeout(400);
+    if (!page.url().endsWith('/campaigns')) problems.push(`the menu link went to ${page.url()}`);
+    if (!(await page.locator('.menu-button.is-current').count())) problems.push('Organisation is not marked while on Campaigns');
+    // Under your name: your own pages and Sign out.
+    await page.getByRole('button', { name: /^You: / }).click(); await page.waitForTimeout(200);
+    const you = (await page.locator('#menu-you').textContent()) ?? '';
+    for (const want of ['My profile', 'Leave', 'Focus', 'Sign out']) if (!you.includes(want)) problems.push(`your menu has no ${want}`);
+    await page.mouse.click(700, 600); await page.waitForTimeout(150);
+    if (await page.locator('#menu-you').count()) problems.push('a click elsewhere did not close your menu');
   } },
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
@@ -968,7 +980,7 @@ const scenarios = [
   } },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];
-const viewports = [{ w: 1440, h: 900 }, { w: 390, h: 844 }];
+const viewports = process.env.UI_WIDTHS ? process.env.UI_WIDTHS.split(',').map((w) => ({ w: Number(w), h: 900 })) : [{ w: 1440, h: 900 }, { w: 390, h: 844 }];
 
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
