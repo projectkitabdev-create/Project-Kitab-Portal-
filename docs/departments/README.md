@@ -51,10 +51,13 @@ beats building eleven separate workspaces.
 
 Suggested order: **A → C → E → B → F → D → G → H**. **Built:** A (department workspaces, migration 1600) and C (drives and events, migration 1700:
 RSVPs, 48/24 h confirmations, running-late notice, briefing gate, entry/exit register, the 15-minute rule,
-no-shows, hours from attendance, feedback and a photo link; event roles and shifts come later) and E (issues, migration 2200:
-the ladder department head → Integrated Operations → board, 24 h first-response and 48 h settle timers, board
+no-shows, hours from attendance, feedback and a photo link; event roles and shifts come later) and E (issues, migrations 2200 to 2400:
+the ladder department head → IO Manager → IO Director → board, 24 h first-response and 48 h settle timers, board
 tagging of allowed/unauthorised escalations with unauthorised ones sent back, HR told about people issues, and
-the Friday digest on the Issues page). A gives every department its workspace. C fixes
+the Friday digest on the Issues page and by email) and B (requests between departments, migration 2500: copy,
+design, volunteers or a partner introduction, with a brief, needed-by date and link; the receiving heads accept
+with an owner or send back within 1 working day; the requester fixes and resends; the owner marks it delivered;
+Graphic Design's 5-working-day notice is shown as guidance, not enforced). A gives every department its workspace. C fixes
 the volunteer crisis tooling. E is the reason the Integrated Operations plan exists. Each is a
 migration, `api.*` functions, tests, then the frontend, as usual.
 
@@ -75,12 +78,16 @@ migration, `api.*` functions, tests, then the frontend, as usual.
    both show on Members, Operations and Department management (migrations 1800, 1900, 2000 and 2100).
 3. **"The board". Decided 2026-12-02:** the board is the **Executive Council, the trustees and the
    founders** together. Escalations (feature E) go to all three; the level-5 recognition names them.
-4. **AI rule wording differs.** Curriculum: AI for reference and research only. Content Writing: AI as
+4. **The ladder and the digest. Decided 2026-12-03:** the IO Manager and the IO Director are separate
+   steps (department head → IO Manager → IO Director → board, migration 2300), and the Friday digest is
+   emailed to the board and Integrated Operations every Friday, 5 to 6 pm (migration 2400). No money limit
+   yet, because there are no funds; a quarterly budget sheet comes later (README D10).
+5. **AI rule wording differs.** Curriculum: AI for reference and research only. Content Writing: AI as
    a skeleton, not the writing. Each department keeps its own wording on its submission form.
-5. **Placeholders in the Volunteer Guidelines:** feedback form link, shared photo folder, HR contact
+6. **Placeholders in the Volunteer Guidelines:** feedback form link, shared photo folder, HR contact
    and the Certificate Eligibility document. The portal can supply the first three (the built-in
    feedback form, a per-drive photo link, HR in the portal).
-6. **Hours evidence.** VM's evidence log calculates hours from entry and exit times; HR's tracker
+7. **Hours evidence.** VM's evidence log calculates hours from entry and exit times; HR's tracker
    records hours per task. Feature C makes attendance the single source for drive hours.
-7. **Missing departments.** Teaching and Field Work, and Campaigns, have no workflow document yet.
+8. **Missing departments.** Teaching and Field Work, and Campaigns, have no workflow document yet.
    Campaigns already exists in the portal.

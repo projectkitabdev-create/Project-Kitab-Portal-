@@ -3,6 +3,7 @@ export const ROLE_LABELS: Record<string, string> = {
   managing_trustee: 'Founder / Managing Trustee',
   hr_admin: 'Human Resources',
   integrated_operations: 'Integrated Operations',
+  integrated_operations_director: 'Integrated Operations Director',
   campaigns_leadership: 'Campaigns Leadership',
   department_director: 'Department Director',
   department_manager: 'Department Manager',
@@ -17,7 +18,7 @@ export const TIER_LABELS: Record<string, string> = {
 };
 
 const ROLE_PRIORITY = [
-  'managing_trustee', 'executive_council', 'hr_admin', 'integrated_operations', 'campaigns_leadership',
+  'managing_trustee', 'executive_council', 'hr_admin', 'integrated_operations_director', 'integrated_operations', 'campaigns_leadership',
   'department_director', 'department_manager', 'acting_manager', 'regular_member'
 ];
 

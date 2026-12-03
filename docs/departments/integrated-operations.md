@@ -19,7 +19,7 @@ should build in permanently.
 Each step tries to settle the issue first. Anything passed up goes **with a recommendation**.
 
 Only three kinds of issue may go to the board directly:
-- **Money:** any spend, donation or payment issue above an amount the board sets.
+- **Money:** any spend, donation or payment issue above an amount the board sets. *(Portal, 2026-12-03: no limit yet because there are no funds; a quarterly budget sheet comes later. See README D10.)*
 - **Legal or registration:** anything affecting legal standing, registration or a signed agreement.
 - **Reputation or safety:** a media issue, a partner complaint that could become public, or a
   volunteer's safety.
@@ -68,7 +68,7 @@ only two things go right, they should be **D1** and **M2**.
 ## Mapping to the current build
 | Asked for | Exists today | Gap |
 |---|---|---|
-| Issue tracker with timestamps and outcomes | **Issues** page (feature E, migration 2200) | Built: the ladder, first-response and settle timers, the allowed/unauthorised tag and the Friday digest. **Open:** the IO Manager and IO Director share one level (the portal has one Integrated Operations role); the digest is shown on the page, not emailed |
+| Issue tracker with timestamps and outcomes | **Issues** page (feature E, migration 2200) | Built: the ladder with **IO Manager and IO Director as separate steps** (migration 2300; the Director holds the Integrated Operations role plus the Director rung role), first-response and settle timers, the allowed/unauthorised tag, and the Friday digest on the page and **emailed every Friday 5 to 6 pm** (migration 2400, `integrations/friday-digest`) |
 | Friday digest | none | Generated draft from the tracker (decisions needed, settled, open), edited and sent in the portal |
 | Volunteer database, RSVPs, attendance, no-shows | Volunteering entries (hours only) | **Drives**: sites, RSVPs, confirmations, attendance, no-show count (feature C) |
 | Collaborations and colleges | none | **Partner register** (feature D), shared with PR and Expansions |

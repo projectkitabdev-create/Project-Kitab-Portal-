@@ -56,7 +56,8 @@ Every **6 months**, each department reviews its own workflow document and propos
 - Requests to another department go **through the portal as a request** (copy, design, volunteers, a
   partner introduction), not as a private message. That way they have an owner, a due date and a
   record.
-- The receiving department accepts or sends the request back within **1 working day**.
+- The receiving department accepts or sends the request back within **1 working day**. *(Built: the Requests
+  page, feature B, migration 2500. Working days are Monday to Friday, India time; holidays aren't modelled.)*
 - Disagreements between teams go up the ladder. They don't go to the board directly.
 
 ## Management KPIs *(proposed, apply to every head)*

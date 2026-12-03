@@ -62,6 +62,9 @@ const NOTIFICATIONS = [
 // Synthetic rows for the workspace screens (keyed by table or rpc name).
 const ISO = (h) => new Date(NOW - h * 3600e3).toISOString();
 const TABLES = {
+  department_request_events: [
+    { request_id: 'REQ-2', kind: 'sent', note: null, created_at: ISO(50) },
+    { request_id: 'REQ-2', kind: 'returned', note: 'Say which city and which age group the school should serve.', created_at: ISO(40) }],
   issues: [
     { issue_id: 'ISS-1', department_id: 'content_writing', category: 'money', title: 'Printing invoice above the limit', details: 'The printer billed twice the quote for the reading cards.', level: 'board', status: 'open', raised_by_member_id: 'PK-MBR-SYNTH02', raised_at: ISO(5), went_direct_to_board: true, level_entered_at: ISO(5), first_response_at: null, board_tag: null, settled_at: null, outcome: null },
     { issue_id: 'ISS-2', department_id: 'pr', category: 'operations', title: 'Sector B drive keeps slipping', details: 'The Sector B drive moved three weeks running.', level: 'department', status: 'open', raised_by_member_id: 'PK-MBR-SYNTH03', raised_at: ISO(60), went_direct_to_board: false, level_entered_at: ISO(60), first_response_at: null, board_tag: null, settled_at: null, outcome: null },
@@ -178,6 +181,11 @@ const TABLES = {
     status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'Separate assigning from reviewing.', review_note: null, created_at: ISO(3) }]
 };
 const RPCS = {
+  my_department_requests: [
+    { request_id: 'REQ-1', from_department_id: 'pr', to_department_id: 'content_writing', kind: 'copy', title: 'Press release for the library launch', brief: 'Edit and fact-check the draft in the folder. 400 words, two quotes.', needed_by: ISO(-24 * 6).slice(0, 10), link_url: 'https://example.org/folder', status: 'sent', requested_by_member_id: 'PK-MBR-SYNTH03', requester_name: 'Synthetic Outreach Lead', sent_at: ISO(3), reply_due_at: ISO(-20), replied_at: null, owner_member_id: null, owner_name: null, return_reason: null, delivered_at: null, delivery_note: null, delivery_url: null },
+    { request_id: 'REQ-2', from_department_id: 'content_writing', to_department_id: 'pr', kind: 'partner_intro', title: 'Introduction to a school librarian', brief: 'We want to interview a school librarian for the blog series.', needed_by: ISO(-24 * 12).slice(0, 10), link_url: null, status: 'returned', requested_by_member_id: 'PK-MBR-SYNTH01', requester_name: 'Synthetic Council Member', sent_at: ISO(50), reply_due_at: ISO(30), replied_at: ISO(40), owner_member_id: null, owner_name: null, return_reason: 'Say which city and which age group the school should serve.', delivered_at: null, delivery_note: null, delivery_url: null },
+    { request_id: 'REQ-3', from_department_id: 'pr', to_department_id: 'content_writing', kind: 'copy', title: 'Captions for the drive photos', brief: 'Five captions, one line each, for the Saturday drive photos.', needed_by: ISO(24 * 3).slice(0, 10), link_url: null, status: 'delivered', requested_by_member_id: 'PK-MBR-SYNTH03', requester_name: 'Synthetic Outreach Lead', sent_at: ISO(24 * 9), reply_due_at: ISO(24 * 8), replied_at: ISO(24 * 9 - 2), owner_member_id: 'PK-MBR-SYNTH02', owner_name: 'Synthetic Member', return_reason: null, delivered_at: ISO(24 * 4), delivery_note: 'Five captions in the doc, checked for names and consent.', delivery_url: 'https://example.org/captions' }],
+  request_owner_options: [{ member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member' }, { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member' }],
   issue_digest: { weekStart: ISO(168), weekEnd: ISO(0), raised: 3, respondedIn24h: 2, unauthorised: 1,
     decisionsNeeded: [{ issueId: 'ISS-1', title: 'Printing invoice above the limit', departmentId: 'content_writing', category: 'money' }],
     settled: [{ issueId: 'ISS-3', title: 'Two leads disagree about roles', departmentId: 'pr', level: 'operations', outcome: 'Agreed that the POC briefs.' }],
@@ -220,12 +228,13 @@ const SESSION = {
   user: { id: '00000000-0000-0000-0000-000000000001', email: 'founder@example.org', aud: 'authenticated', role: 'authenticated', app_metadata: { provider: 'google' }, user_metadata: {} }
 };
 
-async function mockBackend(page, { member = true, empty = [] } = {}) {
+// roles: extra role rows for one scenario (e.g. a department head), on top of the Council member's.
+async function mockBackend(page, { member = true, empty = [], roles = [] } = {}) {
   await page.route('https://uicheckmock.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
     const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
     if (url.pathname.endsWith('/rpc/claim_invitation')) return json({ ok: true, linked: false });
-    if (url.pathname.endsWith('/rpc/my_profile')) return json(member ? PROFILE : { ok: false, code: 'NOT_PROVISIONED' });
+    if (url.pathname.endsWith('/rpc/my_profile')) return json(member ? { ...PROFILE, roles: [...PROFILE.roles, ...roles] } : { ok: false, code: 'NOT_PROVISIONED' });
     if (url.pathname.endsWith('/rpc/mark_notification_read')) return json({ ok: true, updated: 1 });
     if (url.pathname.endsWith('/rpc/mark_all_notifications_read')) return json({ ok: true, updated: 2 });
     if (url.pathname.endsWith('/rest/v1/departments')) return json(DEPARTMENTS);
@@ -447,10 +456,30 @@ const scenarios = [
   } },
   // Drives: say you're going, confirm, pull out, send feedback, plan a drive.
   { name: 'drives', path: '/drives', session: true, wait: 1500 },
+  // Feature B: as Content Writing's manager, accept an incoming request; fix and resend a returned one.
+  { name: 'requests', path: '/requests', session: true, wait: 1500, roles: [{ roleCode: 'department_manager', departmentId: 'content_writing' }], act: async (page, problems) => {
+    const incoming = (await page.getByRole('region', { name: /For your department/ }).textContent().catch(() => '')) ?? '';
+    if (!incoming.includes('Press release for the library launch') || !incoming.includes('Reply due in')) problems.push('the incoming request is wrong');
+    const outgoing = (await page.getByRole('region', { name: /Sent by your department/ }).textContent().catch(() => '')) ?? '';
+    if (!outgoing.includes('Say which city and which age group')) problems.push('the returned request does not say what was missing');
+    const closed = (await page.getByRole('region', { name: /Delivered or withdrawn/ }).textContent().catch(() => '')) ?? '';
+    if (!closed.includes('Captions for the drive photos') || !closed.includes('Open the files')) problems.push('the delivered request is wrong');
+    await page.getByRole('button', { name: 'Accept' }).click();
+    await page.getByLabel('Owner').selectOption('PK-MBR-SYNTH02');
+    await page.getByRole('button', { name: 'Accept' }).click();
+    await page.getByText('Request accepted.').first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => problems.push('no confirmation after accepting'));
+    const accept = (page.rpcCalls ?? []).find((c) => c.name === 'accept_department_request');
+    if (accept?.body.p_request_id !== 'REQ-1' || accept?.body.p_owner_member_id !== 'PK-MBR-SYNTH02') problems.push(`accepting sent ${JSON.stringify(accept?.body)}`);
+    await page.getByRole('button', { name: 'Fix and send again' }).click();
+    await page.getByLabel('Brief (20+ characters)').fill('A school librarian in Delhi whose school serves ages 8 to 12, for the blog.');
+    await page.getByRole('button', { name: 'Send again' }).click();
+    const resend = (page.rpcCalls ?? []).find((c) => c.name === 'resend_department_request');
+    if (resend?.body.p_request_id !== 'REQ-2' || !String(resend?.body.p_brief).includes('Delhi')) problems.push(`resending sent ${JSON.stringify(resend?.body)}`);
+  } },
   // Feature E: the ladder, a board issue to tag, an overdue issue elsewhere, a settled one and the digest.
   { name: 'issues', path: '/issues', session: true, wait: 1500, act: async (page, problems) => {
     const ladder = (await page.getByRole('list', { name: 'Open issues at each level of the ladder' }).textContent()) ?? '';
-    if (!/1\s*Department head/.test(ladder) || !/0\s*Integrated Operations/.test(ladder) || !/1\s*The board/.test(ladder)) problems.push(`ladder counts wrong: ${ladder}`);
+    if (!/1\s*Department head/.test(ladder) || !/0\s*IO Manager/.test(ladder) || !/0\s*IO Director/.test(ladder) || !/1\s*The board/.test(ladder)) problems.push(`ladder counts wrong: ${ladder}`);
     const mine = (await page.getByRole('region', { name: /With you/ }).textContent().catch(() => '')) ?? '';
     if (!mine.includes('Printing invoice above the limit') || mine.includes('Sector B')) problems.push('"With you" should hold only the board issue');
     const elsewhere = (await page.getByRole('region', { name: /Elsewhere on the ladder/ }).textContent().catch(() => '')) ?? '';
@@ -461,7 +490,7 @@ const scenarios = [
     // The board tags the money issue as not board business, with a cause.
     await page.getByRole('button', { name: 'Not board business' }).click();
     await page.getByLabel(/Why it isn/).fill('Invoices are the department’s to settle.');
-    await page.getByRole('button', { name: 'Send back to Integrated Operations' }).click();
+    await page.getByRole('button', { name: 'Send back to the IO Manager' }).click();
     await page.getByText('Sent back to the ladder.').first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => problems.push('no confirmation after tagging'));
     const tag = (page.rpcCalls ?? []).find((c) => c.name === 'tag_board_issue');
     if (tag?.body.p_issue_id !== 'ISS-1' || tag?.body.p_tag !== 'unauthorised') problems.push(`tagging sent ${JSON.stringify(tag?.body)}`);
@@ -648,7 +677,7 @@ for (const vp of viewports) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [] });
+    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [] });
     if (s.session) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
       if (s.init) await page.addInitScript(s.init);

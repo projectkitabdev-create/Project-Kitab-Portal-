@@ -6,7 +6,7 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 
-type Level = 'department' | 'operations' | 'board';
+type Level = 'department' | 'operations' | 'io_director' | 'board';
 type Category = 'operations' | 'people' | 'money' | 'legal' | 'reputation_safety';
 export type Issue = {
   issue_id: string; department_id: string; category: Category; title: string; details: string; level: Level;
@@ -19,12 +19,13 @@ type DigestItem = { issueId: string; title: string; departmentId: string; level?
 type Digest = { decisionsNeeded: DigestItem[]; settled: DigestItem[]; open: DigestItem[]; unauthorised: number; raised: number; respondedIn24h: number };
 
 const HOUR = 3_600_000;
-const LEVELS: Level[] = ['department', 'operations', 'board'];
-const LEVEL_NAME: Record<Level, string> = { department: 'Department head', operations: 'Integrated Operations', board: 'The board' };
+const LEVELS: Level[] = ['department', 'operations', 'io_director', 'board'];
+const LEVEL_NAME: Record<Level, string> = { department: 'Department head', operations: 'IO Manager', io_director: 'IO Director', board: 'The board' };
+const NEXT: Record<Level, Level> = { department: 'operations', operations: 'io_director', io_director: 'board', board: 'board' };
 const CATEGORY: Record<Category, { label: string; hint: string }> = {
   operations: { label: 'Day-to-day', hint: 'Scheduling, turnout, deadlines, disagreements between teams' },
   people: { label: 'People', hint: 'A conflict, welfare concern or complaint about someone. HR is told too' },
-  money: { label: 'Money', hint: 'Spend, donation or payment above the board’s limit' },
+  money: { label: 'Money', hint: 'Any spend, donation or payment. No limit is set yet' },
   legal: { label: 'Legal or registration', hint: 'Legal standing, registration or a signed agreement' },
   reputation_safety: { label: 'Reputation or safety', hint: 'A media issue, a partner complaint that could go public, someone’s safety' }
 };
@@ -39,10 +40,11 @@ function useIssueRights() {
   const has = (code: string) => roles.some((r) => r.roleCode === code);
   const heads = [...new Set(roles.filter((r) => HEAD_ROLES.includes(r.roleCode) && r.departmentId).map((r) => r.departmentId!))];
   const io = has('integrated_operations');
+  const ioDirector = has('integrated_operations_director');
   const board = has('executive_council') || has('managing_trustee');
   const anyDept = io || board || has('hr_admin');
   const raiseIn = anyDept ? Object.keys(byId).filter((d) => byId[d]?.status !== 'inactive') : heads;
-  const handles = (i: Issue) => i.status === 'open' && (i.level === 'department' ? heads.includes(i.department_id) : i.level === 'operations' ? io : board);
+  const handles = (i: Issue) => i.status === 'open' && (i.level === 'department' ? heads.includes(i.department_id) : i.level === 'operations' ? io && !ioDirector : i.level === 'io_director' ? ioDirector : board);
   return { me: profile.member.memberId, raiseIn, handles, board, digest: io || board };
 }
 
@@ -56,7 +58,7 @@ function due(at: number, now: number): { text: string; late: boolean } {
 
 /**
  * Feature E: one place for issues, with the ladder from the Integrated Operations plan.
- * Department head -> Integrated Operations -> the board. First response within 24 hours;
+ * Department head -> IO Manager -> IO Director -> the board (2026-12-03). First response within 24 hours;
  * settled, or sent up with a recommendation, within 48 hours at each level. The board tags
  * what reaches it as allowed or unauthorised and sends unauthorised issues back.
  */
@@ -145,10 +147,10 @@ function IssueCard({ issue: i, now, handles, action, events }: {
   const open = (m: NonNullable<typeof mode>) => { setMode(m); setText(''); };
   const FORMS = {
     reply: { label: 'Your reply', min: 2, button: 'Send reply', rpc: 'respond_to_issue', key: 'p_note', done: 'Reply sent.' },
-    up: { label: 'Your recommendation (10+ characters)', min: 10, button: `Send up to ${i.level === 'department' ? 'Integrated Operations' : 'the board'}`, rpc: 'escalate_issue', key: 'p_recommendation', done: 'Sent up the ladder.' },
+    up: { label: 'Your recommendation (10+ characters)', min: 10, button: `Send up to ${NEXT[i.level] === 'board' ? 'the board' : `the ${LEVEL_NAME[NEXT[i.level]]}`}`, rpc: 'escalate_issue', key: 'p_recommendation', done: 'Sent up the ladder.' },
     settle: { label: 'How it was settled (10+ characters)', min: 10, button: 'Mark settled', rpc: 'settle_issue', key: 'p_outcome', done: 'Issue settled.' },
     allowed: { label: 'Note', min: 2, button: 'Tag allowed', rpc: 'tag_board_issue', key: 'p_note', done: 'Tagged allowed.' },
-    unauthorised: { label: 'Why it isn’t board business (10+ characters)', min: 10, button: 'Send back to Integrated Operations', rpc: 'tag_board_issue', key: 'p_note', done: 'Sent back to the ladder.' }
+    unauthorised: { label: 'Why it isn’t board business (10+ characters)', min: 10, button: 'Send back to the IO Manager', rpc: 'tag_board_issue', key: 'p_note', done: 'Sent back to the ladder.' }
   } as const;
 
   async function submit(e: FormEvent) {
@@ -222,9 +224,9 @@ function eventText(e: IssueEvent): string {
   const to = e.to_level ? LEVEL_NAME[e.to_level as Level] : '';
   switch (e.kind) {
     case 'raised': return `Raised with ${to.toLowerCase()}.`;
-    case 'escalated': return `Sent up to ${to}. Recommendation: ${e.note}`;
+    case 'escalated': return `Sent up to ${to === 'The board' ? 'the board' : `the ${to}`}. Recommendation: ${e.note}`;
     case 'tagged_allowed': return `The board took it as its business. ${e.note}`;
-    case 'sent_back': return `The board sent it back to Integrated Operations. Cause: ${e.note}`;
+    case 'sent_back': return `The board sent it back to the IO Manager. Cause: ${e.note}`;
     case 'settled': return `Settled: ${e.note}`;
     default: return `Reply: ${e.note}`;
   }

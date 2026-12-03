@@ -10,7 +10,7 @@ Set direction, take the decisions only the Council can take, and hold directors 
 work that is genuinely its business.
 
 ## What only the Council decides *(proposed)*
-1. **Money** above the limit it sets (the limit itself is a Council decision).
+1. **Money** above the limit it sets (the limit itself is a Council decision). *No limit yet: there are no funds. A quarterly budget sheet with logged expenses comes once funds are raised (README D10).*
 2. **Legal and registration matters**, including signing MoUs and agreements.
 3. **Reputation and safety:** media crises, partner complaints that could go public, volunteer or child
    safety.

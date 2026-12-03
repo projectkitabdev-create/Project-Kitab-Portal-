@@ -10,7 +10,7 @@ insert into public.departments (division_id, department_id, name, status) values
   ('operations', 'vm', 'Volunteer Management', 'active'), ('multimedia', 'gd', 'Graphic Design', 'active');
 insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
 select ('97979797-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'i' || n || '@example.org', now(), '{"provider":"google"}'
-from generate_series(1, 7) n;
+from generate_series(1, 8) n;
 insert into public.members (member_id, auth_user_id, display_name, email_lower, member_type, status, tier, primary_department_id, linked_at) values
   ('PK-HEAD', '97979797-0000-0000-0000-000000000001', 'Synthetic VM Head',   'i1@example.org', 'appointed_role', 'active', null,     'vm', now()),
   ('PK-GDH',  '97979797-0000-0000-0000-000000000002', 'Synthetic GD Head',   'i2@example.org', 'appointed_role', 'active', null,     'gd', now()),
@@ -18,14 +18,17 @@ insert into public.members (member_id, auth_user_id, display_name, email_lower, 
   ('PK-EC',   '97979797-0000-0000-0000-000000000004', 'Synthetic Councillor','i4@example.org', 'appointed_role', 'active', null,     'vm', now()),
   ('PK-MT',   '97979797-0000-0000-0000-000000000005', 'Synthetic Trustee',   'i5@example.org', 'appointed_role', 'active', null,     'vm', now()),
   ('PK-HR',   '97979797-0000-0000-0000-000000000006', 'Synthetic HR',        'i6@example.org', 'appointed_role', 'active', null,     'vm', now()),
-  ('PK-V1',   '97979797-0000-0000-0000-000000000007', 'Synthetic Volunteer', 'i7@example.org', 'regular_member', 'active', 'tier_1', 'vm', now());
+  ('PK-V1',   '97979797-0000-0000-0000-000000000007', 'Synthetic Volunteer', 'i7@example.org', 'regular_member', 'active', 'tier_1', 'vm', now()),
+  ('PK-IOD',  '97979797-0000-0000-0000-000000000008', 'Synthetic IO Director','i8@example.org', 'appointed_role', 'active', null,     'vm', now());
 insert into public.member_departments (member_id, department_id)
-select m, 'vm' from unnest(array['PK-HEAD', 'PK-IO', 'PK-EC', 'PK-MT', 'PK-HR', 'PK-V1']) m union all select 'PK-GDH', 'gd';
+select m, 'vm' from unnest(array['PK-HEAD', 'PK-IO', 'PK-EC', 'PK-MT', 'PK-HR', 'PK-V1', 'PK-IOD']) m union all select 'PK-GDH', 'gd';
 insert into public.role_assignments (member_id, role_code)
-select m, 'regular_member' from unnest(array['PK-HEAD', 'PK-GDH', 'PK-IO', 'PK-EC', 'PK-MT', 'PK-HR', 'PK-V1']) m;
+select m, 'regular_member' from unnest(array['PK-HEAD', 'PK-GDH', 'PK-IO', 'PK-EC', 'PK-MT', 'PK-HR', 'PK-V1', 'PK-IOD']) m;
 insert into public.role_assignments (member_id, role_code, department_id) values
   ('PK-HEAD', 'department_manager', 'vm'), ('PK-GDH', 'department_director', 'gd'), ('PK-IO', 'integrated_operations', null),
-  ('PK-EC', 'executive_council', null), ('PK-MT', 'managing_trustee', null), ('PK-HR', 'hr_admin', null);
+  ('PK-EC', 'executive_council', null), ('PK-MT', 'managing_trustee', null), ('PK-HR', 'hr_admin', null),
+  -- The IO Director holds the Integrated Operations role and the director rung.
+  ('PK-IOD', 'integrated_operations', null), ('PK-IOD', 'integrated_operations_director', null);
 
 -- ================================================================ RAISING ==
 select set_config('request.jwt.claims', '{"sub":"97979797-0000-0000-0000-000000000007"}', false);
@@ -112,12 +115,28 @@ select test.ok((api.escalate_issue(:'ops_id', 'Move the drive to Saturdays and g
 select test.expect_error(format('select api.respond_to_issue(%L, %L)', :'ops_id', 'Still here.'), 'ISSUE_NOT_YOUR_LEVEL');
 reset role;
 select test.ok((select count(*) = 1 from public.notifications where related_record_id = :'ops_id' and recipient_member_id = 'PK-IO'
-                and event_type = 'issue.escalated'), 'Integrated Operations is told, with the recommendation');
+                and event_type = 'issue.escalated'), 'the IO Manager is told, with the recommendation');
+select test.ok(not exists (select 1 from public.notifications where related_record_id = :'ops_id' and recipient_member_id = 'PK-IOD'
+                and event_type = 'issue.escalated'), 'the IO Director is not told yet');
 
--- Integrated Operations sends it to the board (through the ladder, so any category may arrive).
+-- The IO Director can't act while it is with the IO Manager.
+select set_config('request.jwt.claims', '{"sub":"97979797-0000-0000-0000-000000000008"}', false);
+set role authenticated;
+select test.ok((select count(*) = 3 from public.issues), 'the IO Director sees the issues');
+select test.expect_error(format('select api.respond_to_issue(%L, %L)', :'ops_id', 'Skipping the manager.'), 'ISSUE_NOT_YOUR_LEVEL');
+reset role;
+
+-- The IO Manager sends it to the IO Director, who sends it to the board (through the ladder, so any category may arrive).
 select set_config('request.jwt.claims', '{"sub":"97979797-0000-0000-0000-000000000003"}', false);
 set role authenticated;
-select test.ok((api.escalate_issue(:'ops_id', 'Ask the board whether drives may move to Saturdays.') ->> 'level') = 'board', 'IO sends it to the board');
+select test.ok((api.escalate_issue(:'ops_id', 'Needs the Director: two sectors want different days.') ->> 'level') = 'io_director', 'the IO Manager sends it to the IO Director');
+select test.expect_error(format('select api.respond_to_issue(%L, %L)', :'ops_id', 'Still the manager.'), 'ISSUE_NOT_YOUR_LEVEL');
+reset role;
+select test.ok((select count(*) = 1 from public.notifications where related_record_id = :'ops_id' and recipient_member_id = 'PK-IOD'
+                and event_type = 'issue.escalated'), 'the IO Director is told');
+select set_config('request.jwt.claims', '{"sub":"97979797-0000-0000-0000-000000000008"}', false);
+set role authenticated;
+select test.ok((api.escalate_issue(:'ops_id', 'Ask the board whether drives may move to Saturdays.') ->> 'level') = 'board', 'the IO Director sends it to the board');
 reset role;
 
 -- The board tags it before settling; this one is not board business.
@@ -135,7 +154,9 @@ select test.ok((select level = 'operations' and board_tag = 'unauthorised' from 
 select test.ok((select count(*) = 1 from public.issue_events where issue_id = :'ops_id' and kind = 'sent_back'
                 and note like 'Scheduling is%'), 'the cause is recorded');
 select test.ok((select count(*) = 1 from public.notifications where related_record_id = :'ops_id' and recipient_member_id = 'PK-IO'
-                and event_type = 'issue.sent_back'), 'Integrated Operations is told it came back');
+                and event_type = 'issue.sent_back'), 'the IO Manager is told it came back');
+select test.ok(not exists (select 1 from public.notifications where related_record_id = :'ops_id' and recipient_member_id = 'PK-IOD'
+                and event_type = 'issue.sent_back'), 'an unauthorised issue goes back to the IO Manager, not the Director');
 
 select set_config('request.jwt.claims', '{"sub":"97979797-0000-0000-0000-000000000003"}', false);
 set role authenticated;
@@ -180,9 +201,36 @@ select test.ok((:'digest'::jsonb ->> 'raised')::int = 4 and (:'digest'::jsonb ->
 
 -- ==================================================================== AUDIT ==
 select test.ok((select count(*) = 4 from public.audit_log where event_type = 'issue.raised'), 'every raise is audited');
-select test.ok((select count(*) = 2 from public.audit_log where event_type = 'issue.escalated'), 'every escalation is audited');
+select test.ok((select count(*) = 3 from public.audit_log where event_type = 'issue.escalated'), 'every escalation is audited');
 select test.ok((select count(*) = 1 from public.audit_log where event_type = 'issue.board_unauthorised'), 'the unauthorised tag is audited');
 set role authenticated;
 select test.expect_error($q$select app.handled_issue('x')$q$, 'permission denied');
 select test.expect_error($q$select * from app.issue_handlers('board', 'vm')$q$, 'permission denied');
+reset role;
+
+-- ============================================================ DIGEST EMAIL ==
+-- Migration 2400: the Friday digest script pulls with a token as anon; nothing else can.
+select app.create_digest_token('Friday digest script') as digest_token \gset
+set role anon;
+select test.expect_error($q$select api.friday_digest_mail('pkdig_wrong')$q$, 'DIGEST_NOT_AUTHORISED');
+select api.friday_digest_mail(:'digest_token') as mail \gset
+select test.expect_error($q$select * from app.digest_tokens$q$, 'permission denied');
+select test.expect_error($q$select api.issue_digest()$q$, 'permission denied');
+reset role;
+select test.ok((select array_agg(e order by e) from jsonb_array_elements_text(:'mail'::jsonb -> 'recipients') e)
+                 = array['i3@example.org', 'i4@example.org', 'i5@example.org', 'i8@example.org'],
+               'it goes to the board and Integrated Operations, nobody else');
+select test.ok((:'mail'::jsonb -> 'digest' ->> 'unauthorised')::int = 1
+               and (:'mail'::jsonb -> 'digest' -> 'decisionsNeeded' -> 0 ->> 'departmentName') = 'Volunteer Management',
+               'the email carries the same digest, with department names');
+select test.ok((select last_used_at is not null from app.digest_tokens), 'the token''s last use is recorded');
+select test.ok((select count(*) = 1 from public.audit_log where event_type = 'issue.digest_mailed'), 'each pull is audited');
+select set_config('request.jwt.claims', '{"sub":"97979797-0000-0000-0000-000000000004"}', false);
+set role authenticated;
+select test.expect_error(format('select api.friday_digest_mail(%L)', :'digest_token'), 'permission denied');
+select test.expect_error($q$select app.create_digest_token('Trying from the portal')$q$, 'permission denied');
+reset role;
+select test.ok(app.revoke_digest_tokens() = 1, 'tokens can be revoked');
+set role anon;
+select test.expect_error(format('select api.friday_digest_mail(%L)', :'digest_token'), 'DIGEST_NOT_AUTHORISED');
 reset role;

@@ -48,6 +48,7 @@ insert into public.role_definitions (role_code, name, description, member_type, 
   ('acting_manager', 'Acting Manager', 'Temporary, explicitly appointed department management access.', 'appointed_role', 'department', true, false),
   ('hr_admin', 'Human Resources', 'Organisation-wide member administration and HR oversight.', 'appointed_role', 'organisation', true, false),
   ('integrated_operations', 'Integrated Operations', 'Cross-department analytics and manager-hours review.', 'appointed_role', 'organisation', true, false),
+  ('integrated_operations_director', 'Integrated Operations Director', 'The IO Director step of the escalation ladder. Held together with the Integrated Operations role.', 'appointed_role', 'organisation', true, false),
   ('campaigns_leadership', 'Campaigns Leadership', 'Organisation-wide Campaigns Division authority.', 'appointed_role', 'organisation', true, false),
   ('executive_council', 'Executive Council', 'Highest organisational authority; Council votes and approvals.', 'appointed_role', 'organisation', true, true),
   ('managing_trustee', 'Founder / Managing Trustee', 'Trust-level oversight and final sign-off where policy requires it.', 'appointed_role', 'organisation', true, true);
