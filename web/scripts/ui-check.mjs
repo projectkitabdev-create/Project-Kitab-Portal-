@@ -208,6 +208,7 @@ const RPCS = {
     departments: [
       { departmentId: 'content_writing', name: 'Content Writing', divisionId: 'multimedia', divisionName: 'Multimedia', mine: true, members: 9, openWork: 11, overdue: 2, awaitingReview: 3, hoursLast30Days: 22, upcomingDrives: 0, requestsWaiting: 1, awayToday: 1 },
       { departmentId: 'pr', name: 'PR and Outreach', divisionId: 'outreach', divisionName: 'Outreach', mine: true, members: 7, openWork: 6, overdue: 1, awaitingReview: 1, hoursLast30Days: 31.5, upcomingDrives: 2, requestsWaiting: 2, awayToday: 0 }] },
+  admin_create_invitation: { ok: true, memberId: 'PK-MBR-SYNTH10', invitationId: 'INV-10', reissued: false },
   intro_mark_stop: { stopsDone: ['welcome'], completedAt: null },
   intro_complete: { stopsDone: ['welcome'], completedAt: new Date(NOW).toISOString() },
   workflow_proposals: { canApproveHr: true, canApproveIo: false, proposeFor: [{ id: 'content_writing', name: 'Content Writing' }],
@@ -932,8 +933,25 @@ const scenarios = [
       await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
     }
     // A Council voter can give an invited person a role before they sign in.
-    const give = page.locator('a', { hasText: 'Give a role' }).filter({ hasText: 'New Volunteer' });
+    const give = page.locator('a', { hasText: 'Give a role' }).filter({ hasText: 'New Volunteer' }).first();
     if ((await give.getAttribute('href', { timeout: 2000 }).catch(() => null)) !== '/council?appoint=PK-MBR-SYNTH09') problems.push('no Give a role link for the open invitation');
+    if (!(await page.getByRole('table', { name: 'Members' }).locator('a', { hasText: 'Give a role' }).count())) problems.push('no Give a role on the member rows');
+    // Invite straight into a role: the invitation, then the appointment request for the new member.
+    await page.getByRole('button', { name: 'Invite a member' }).click();
+    const form = page.getByRole('dialog', { name: 'Invite a member' });
+    await form.getByLabel('Full name').fill('Sample Manager');
+    await form.getByLabel('Google email').fill('sample.manager@example.org');
+    await form.getByLabel(/^A role/).check();
+    await form.getByRole('combobox', { name: /^Role/ }).selectOption('department_manager');
+    await form.getByLabel('Content Writing').check();
+    await form.getByLabel('Reason').fill('Leads Content Writing from January.');
+    await form.getByRole('button', { name: 'Invite and request the role' }).click();
+    await page.waitForTimeout(600);
+    const calls = page.rpcCalls ?? [];
+    const inv = calls.find((c) => c.name === 'admin_create_invitation');
+    const app = calls.find((c) => c.name === 'council_request_appointment');
+    if (inv?.body.p_tier !== 'tier_1') problems.push(`the invitation sent ${JSON.stringify(inv?.body)}`);
+    if (app?.body.p_target !== 'PK-MBR-SYNTH10' || app?.body.p_role_code !== 'department_manager' || app?.body.p_department_ids?.join() !== 'content_writing') problems.push(`the role request sent ${JSON.stringify(app?.body)}`);
   } },
   // The two separate follow-up lists: inactive (6+ weeks, leaders too) and the manual no-show list.
   { name: 'activity-flags', path: '/members', session: true, wait: 1500, act: async (page, problems) => {

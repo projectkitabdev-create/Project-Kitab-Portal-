@@ -12,6 +12,7 @@ import { Drawer } from '../components/Drawer';
 
 type Member = { member_id: string; display_name: string; email_lower: string; member_type: string; status: string; tier: string | null; primary_department_id: string | null };
 type Invite = { invitation_id: string; member_id: string; email_lower: string; display_name: string; tier: string | null; department_ids: string[]; status: string; expires_at: string; is_founding: boolean };
+type RoleDef = { role_code: string; name: string; scope_kind: string };
 type Audit = { created_at: string; module: string; event_type: string; actor_member_id: string | null; target_member_id: string | null; reason: string | null };
 
 const TIERS = ['tier_1', 'tier_2', 'tier_3'];
@@ -24,17 +25,19 @@ export function MembersPage() {
   const canAudit = can('hr.audit.read') || isCouncilReader;
   const councilVoter = profile.roles.some((r) => r.roleCode === 'executive_council') && can('admin.members.manage');
   const { data, error, loading, reload } = useLoad(async () => {
-    const [members, memberDepts, roles, invites, runs, audit] = await Promise.all([
+    const [members, memberDepts, roles, invites, runs, audit, roleDefs] = await Promise.all([
       rows<Member>(supabase.from('members').select('member_id, display_name, email_lower, member_type, status, tier, primary_department_id').order('display_name')),
       rows<{ member_id: string; department_id: string }>(supabase.from('member_departments').select('member_id, department_id')),
       rows<{ member_id: string; role_code: string; department_id: string | null }>(supabase.from('role_assignments').select('member_id, role_code, department_id').is('revoked_at', null)),
       rows<Invite>(supabase.from('member_invitations').select('invitation_id, member_id, email_lower, display_name, tier, department_ids, status, expires_at, is_founding').order('created_at', { ascending: false }).range(0, 99)),
       can('hr.onboarding.read') ? rows<{ member_id: string; status: string; review_status: string; member_completed_at: string | null }>(
         supabase.from('onboarding_runs').select('member_id, status, review_status, member_completed_at')) : Promise.resolve([]),
-      canAudit ? rows<Audit>(supabase.from('audit_log').select('created_at, module, event_type, actor_member_id, target_member_id, reason').order('created_at', { ascending: false }).range(0, 49)) : Promise.resolve([])
+      canAudit ? rows<Audit>(supabase.from('audit_log').select('created_at, module, event_type, actor_member_id, target_member_id, reason').order('created_at', { ascending: false }).range(0, 49)) : Promise.resolve([]),
+      // The roles a Council voter can give while inviting (the same list as Council → New appointment).
+      councilVoter ? rows<RoleDef>(supabase.from('role_definitions').select('role_code, name, scope_kind').eq('member_type', 'appointed_role').order('name')) : Promise.resolve([])
     ]);
-    return { members, memberDepts, roles, invites, runs, audit };
-  }, [canAudit]);
+    return { members, memberDepts, roles, invites, runs, audit, roleDefs };
+  }, [canAudit, councilVoter]);
   const action = useAction(reload);
   const [editing, setEditing] = useState('');
   const [inviting, setInviting] = useState(false);
@@ -94,7 +97,7 @@ export function MembersPage() {
           {editMember
             ? <EditMember key={editMember.member_id} m={editMember} depts={deptsOf(editMember.member_id)} activeDepts={activeDepts}
                 canManage={canManage} canTier={canTier} action={action} />
-            : <InviteForm activeDepts={activeDepts} action={action} onDone={closeDrawer} />}
+            : <InviteForm activeDepts={activeDepts} action={action} onDone={closeDrawer} roleDefs={d.roleDefs} />}
         </Drawer>
       )}
 
@@ -108,8 +111,13 @@ export function MembersPage() {
             deptsOf(m.member_id).map((x) => departmentName(byId, x)).join(', ') || '—',
             rolesOf(m.member_id) || '—',
             humanize(d.runs.find((r) => r.member_id === m.member_id)?.status),
-            (canManage || canTier) && m.member_id !== profile.member.memberId && m.status !== 'invited'
-              ? <button type="button" className="btn btn-text" onClick={() => setEditing(m.member_id)}>Edit<span className="visually-hidden">: {m.display_name}</span></button> : ''
+            m.member_id === profile.member.memberId ? '' : (
+              <div className="actions">
+                {(canManage || canTier) && m.status !== 'invited' && (
+                  <button type="button" className="btn btn-text" onClick={() => setEditing(m.member_id)}>Edit<span className="visually-hidden">: {m.display_name}</span></button>)}
+                {councilVoter && (m.status === 'active' || m.status === 'invited') && (
+                  <Link className="btn btn-text" to={`/council?appoint=${encodeURIComponent(m.member_id)}`}>Give a role<span className="visually-hidden">: {m.display_name}</span></Link>)}
+              </div>)
           ])} />
       </section>
 
@@ -155,20 +163,43 @@ function DeptPicker({ activeDepts, value, onChange }: { activeDepts: Department[
   );
 }
 
-function InviteForm({ activeDepts, action, onDone }: { activeDepts: Department[]; action: ReturnType<typeof useAction>; onDone: () => void }) {
+/**
+ * Invite someone as a member at a tier or, for a Council voter, straight into a role. A role
+ * goes to the Council for approval at the same time as the invitation; until it is approved
+ * the person is a Tier 1 member. If the role request fails, the invitation still stands and
+ * "Give a role" on their row tries again.
+ */
+function InviteForm({ activeDepts, action, onDone, roleDefs }: {
+  activeDepts: Department[]; action: ReturnType<typeof useAction>; onDone: () => void; roleDefs: RoleDef[];
+}) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [joinsAs, setJoinsAs] = useState<'member' | 'role'>('member');
   const [tier, setTier] = useState('tier_1');
+  const [role, setRole] = useState('');
   const [depts, setDepts] = useState<string[]>([]);
   const [primary, setPrimary] = useState('');
   const [reason, setReason] = useState('');
   const primaryValue = depts.includes(primary) ? primary : depts[0] ?? '';
+  const withRole = joinsAs === 'role' && roleDefs.length > 0;
+  const roleValue = role || roleDefs[0]?.role_code || '';
+  const roleDef = roleDefs.find((r) => r.role_code === roleValue);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const ok = await action.run(() => rpc('admin_create_invitation', { p_display_name: name, p_email: email, p_tier: tier,
-      p_department_ids: depts, p_primary_department_id: primaryValue, p_reason: reason }),
-      'Invitation created. They can now sign in with that Google account. The Council can give them a role from the Invitations list.');
-    if (ok) onDone();
+    let memberId = '';
+    const ok = await action.run(async () => {
+      const r = await rpc<{ memberId: string }>('admin_create_invitation', { p_display_name: name, p_email: email, p_tier: withRole ? 'tier_1' : tier,
+        p_department_ids: depts, p_primary_department_id: primaryValue, p_reason: reason });
+      memberId = r.memberId;
+    }, 'Invitation created. They can now sign in with that Google account.');
+    if (!ok) return;
+    onDone();
+    if (withRole && memberId) {
+      await action.run(() => rpc('council_request_appointment', {
+        p_action: 'appoint', p_target: memberId, p_role_code: roleValue,
+        p_department_ids: roleDef?.scope_kind === 'department' ? depts : [], p_reason: reason, p_return_tier: null
+      }), `Invitation created, and ${roleDef?.name ?? 'the role'} sent to the Council for approval. The role is ready on their first sign-in once approved.`);
+    }
   }
   return (
     <>
@@ -179,9 +210,22 @@ function InviteForm({ activeDepts, action, onDone }: { activeDepts: Department[]
               <Field label="Full name"><input type="text" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={100} required /></Field>
               <Field label="Google email"><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={180} required /></Field>
             </div>
-            <Field label="Tier">
-              <select value={tier} onChange={(e) => setTier(e.target.value)}>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABELS[t]}</option>)}</select>
-            </Field>
+            {roleDefs.length > 0 && (
+              <fieldset className="checkbox-group">
+                <legend className="field-label">Joins as</legend>
+                <label className="check-row"><input type="radio" name="joins-as" checked={joinsAs === 'member'} onChange={() => setJoinsAs('member')} /><span>A member, at a tier</span></label>
+                <label className="check-row"><input type="radio" name="joins-as" checked={joinsAs === 'role'} onChange={() => setJoinsAs('role')} /><span>A role, such as a department manager or director</span></label>
+              </fieldset>
+            )}
+            {withRole ? (
+              <Field label="Role" hint={roleDef?.scope_kind === 'department' ? 'They lead the departments you tick below.' : 'Goes to the Council for approval with the invitation.'}>
+                <select value={roleValue} onChange={(e) => setRole(e.target.value)}>{roleDefs.map((r) => <option key={r.role_code} value={r.role_code}>{r.name}</option>)}</select>
+              </Field>
+            ) : (
+              <Field label="Tier">
+                <select value={tier} onChange={(e) => setTier(e.target.value)}>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABELS[t]}</option>)}</select>
+              </Field>
+            )}
             <DeptPicker activeDepts={activeDepts} value={depts} onChange={setDepts} />
             {depts.length > 1 && (
               <Field label="Primary department">
@@ -193,7 +237,7 @@ function InviteForm({ activeDepts, action, onDone }: { activeDepts: Department[]
             <Field label="Reason" hint="10+ characters. Recorded in the audit trail.">
               <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} minLength={10} maxLength={1000} required />
             </Field>
-            <button type="submit" className="btn btn-primary" disabled={action.busy || depts.length === 0}>Create invitation</button>
+            <button type="submit" className="btn btn-primary" disabled={action.busy || depts.length === 0}>{withRole ? 'Invite and request the role' : 'Create invitation'}</button>
           </form>
         )}
     </>
