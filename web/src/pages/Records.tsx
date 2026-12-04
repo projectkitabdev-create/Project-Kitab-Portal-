@@ -55,7 +55,7 @@ export function RecordsPage() {
     <>
       <label className="field">
         <span className="field-label">Find</span>
-        <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Reference, title or person" />
+        <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Reference, title or person" enterKeyHint="search" autoCapitalize="none" autoCorrect="off" />
       </label>
       <label className="field">
         <span className="field-label">Status</span>
@@ -101,7 +101,7 @@ export function RecordsPage() {
             <div className="sheet-filters">
               <label className="field">
                 <span className="field-label">Find</span>
-                <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Reference, title or person" data-base-ui-swipe-ignore="" />
+                <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Reference, title or person" enterKeyHint="search" autoCapitalize="none" autoCorrect="off" data-base-ui-swipe-ignore="" />
               </label>
               <div className="field">
                 <span className="field-label" id="sheet-status">Status</span>
