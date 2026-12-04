@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { RecordSheet } from '../components/RecordHistory';
 import { useCanSeeAllLeaves, useCanSeeCampaigns } from '../lib/access';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 /**
  * The audit layer: one list per kind of record, with its reference, status, department and dates.
@@ -23,6 +24,9 @@ export function RecordsPage() {
   const openRef = params.get('ref');
   const [text, setText] = useState('');
   const [status, setStatus] = useState('');
+  // Phones get the filters in a bottom sheet behind one button, so the list starts higher up.
+  const phone = useMediaQuery('(max-width: 599.98px)');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const { byId } = useDepartments();
   const { data, error, loading, reload } = useLoad(() => loadRecords(kind), [kind]);
 
@@ -40,6 +44,24 @@ export function RecordsPage() {
   const dept = (r: RecordRow) => (r.department ? departmentName(byId, r.department) : '');
   const dueLabel = kind === 'request' ? 'Needed by' : kind === 'campaign' ? 'Target' : kind === 'leave' ? 'Until' : 'Due';
   const person = kind === 'task' ? 'Assigned to' : kind === 'leave' ? 'Member' : null;
+
+  const active = (q ? 1 : 0) + (status ? 1 : 0);
+  const clearFilters = () => { setText(''); setStatus(''); };
+  const fields = (
+    <>
+      <label className="field">
+        <span className="field-label">Find</span>
+        <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Reference, title or person" />
+      </label>
+      <label className="field">
+        <span className="field-label">Status</span>
+        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">Any status</option>
+          {statuses.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</option>)}
+        </select>
+      </label>
+    </>
+  );
 
   function exportCsv() {
     const headers = ['Reference', 'Title', 'Status', 'Department', ...(person ? [person] : []), 'Opened', ...(kind === 'issue' ? [] : [dueLabel])];
@@ -63,19 +85,29 @@ export function RecordsPage() {
         </button>
       </div>
 
-      <div className="filters">
-        <label className="field">
-          <span className="field-label">Find</span>
-          <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Reference, title or person" />
-        </label>
-        <label className="field">
-          <span className="field-label">Status</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Any status</option>
-            {statuses.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</option>)}
-          </select>
-        </label>
-      </div>
+      {phone ? (
+        <div className="filters-bar">
+          <button type="button" className="btn btn-secondary" aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}>
+            Filters{active ? <span className="badge">{active}<span className="visually-hidden"> on</span></span> : null}
+          </button>
+          {active ? <button type="button" className="btn btn-text" onClick={clearFilters}>Clear</button> : null}
+        </div>
+      ) : <div className="filters">{fields}</div>}
+
+      {phone && filtersOpen && (
+        <Drawer side="bottom" label="Filters" onClose={() => setFiltersOpen(false)}>
+          <div className="sheet-filters">
+            <h2 className="sheet-title">Filters</h2>
+            {fields}
+            <div className="sheet-actions">
+              <button type="button" className="btn btn-text" disabled={!active} onClick={clearFilters}>Clear</button>
+              <button type="button" className="btn btn-primary" onClick={() => setFiltersOpen(false)}>
+                Show {shown.length} {shown.length === 1 ? KIND_LABEL[kind].toLowerCase() : KIND_PLURAL[kind].toLowerCase()}
+              </button>
+            </div>
+          </div>
+        </Drawer>
+      )}
 
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} />
         : loading && !data ? <SkeletonList label={`Loading ${KIND_PLURAL[kind].toLowerCase()}`} />

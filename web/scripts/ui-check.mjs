@@ -942,14 +942,31 @@ const scenarios = [
   { name: 'records-actions', path: '/records', session: true, wait: 1200, act: async (page, problems) => {
     const rowsNow = () => page.locator('.records-table tbody tr').count();
     if ((await rowsNow()) !== 5) problems.push(`Records lists ${await rowsNow()} tasks, expected 5`);
+    const phone = page.viewportSize().width < 600;
+    if (phone) {
+      // Phones: the filters live in a bottom sheet behind one button.
+      if (await page.locator('.filters').count()) problems.push('the inline filters show on a phone');
+      await page.getByRole('button', { name: /^Filters/ }).click(); await page.waitForTimeout(400);
+      if (!(await page.locator('dialog.task-drawer.is-sheet[open]').count())) problems.push('Filters did not open the bottom sheet');
+    }
     await page.getByLabel('Find', { exact: true }).fill('library'); await page.waitForTimeout(150);
     if ((await rowsNow()) !== 1) problems.push(`finding "library" leaves ${await rowsNow()} rows`);
+    if (phone) {
+      await page.screenshot({ path: join(OUT, 'records-filter-sheet-390.png') });
+      await page.getByRole('button', { name: 'Show 1 task' }).click(); await page.waitForTimeout(300);
+      if (await page.locator('dialog.task-drawer[open]').count()) problems.push('Show did not close the filter sheet');
+      const label = (await page.getByRole('button', { name: /^Filters/ }).textContent()) ?? '';
+      if (!/Filters\s*1/.test(label)) problems.push(`the Filters button reads "${label}", expected one filter on`);
+    }
     const download = page.waitForEvent('download', { timeout: 3000 }).catch(() => null);
     await page.getByRole('button', { name: /Export 1 to CSV/ }).click();
     const file = await download;
     if (!file) problems.push('Export did not download a file');
     else if (!/^project-kitab-tasks-\d{4}-\d{2}-\d{2}\.csv$/.test(file.suggestedFilename())) problems.push(`the export is named ${file.suggestedFilename()}`);
-    await page.getByLabel('Find', { exact: true }).fill('');
+    if (phone) {
+      await page.getByRole('button', { name: 'Clear', exact: true }).click(); await page.waitForTimeout(150);
+      if ((await rowsNow()) !== 5) problems.push(`Clear left ${await rowsNow()} rows, expected 5`);
+    } else await page.getByLabel('Find', { exact: true }).fill('');
     await page.locator('.ref-button').first().click(); await page.waitForTimeout(500);
     if (!(await page.locator('dialog.task-drawer[open]').count())) problems.push('a reference did not open the record');
     else {

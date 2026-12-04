@@ -841,6 +841,24 @@ a.task-row:hover { text-decoration: none; background: var(--surface-raised); bor
 .task-drawer-body { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-5); }
 .task-drawer .drawer-close { justify-self: end; }
 
+/* Bottom sheet (phones): the same drawer, rising from the bottom edge. Drag it down to close. */
+.task-drawer.is-sheet {
+  inset: auto 0 0 0; width: 100%; height: auto; max-height: 85dvh; display: flex; flex-direction: column;
+  border-left: 0; border-top: 1px solid var(--line); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding-bottom: env(safe-area-inset-bottom); touch-action: pan-x;
+  transition: transform var(--t-max) var(--ease-drawer);
+}
+@starting-style { .task-drawer.is-sheet[open] { transform: translateY(100%); } }
+.task-drawer.is-sheet.is-dragging { transition: none; }
+.task-drawer.is-sheet .task-drawer-body { height: auto; padding-top: var(--sp-2); touch-action: pan-y; }
+/* The grab strip spans the top edge; the content below keeps its own scrolling. */
+.sheet-handle { flex: none; height: 28px; display: grid; place-items: center; cursor: grab; }
+.sheet-handle::before { content: ''; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
+@media (prefers-reduced-motion: reduce) {
+  .task-drawer.is-sheet { transition: opacity var(--t-quick) var(--ease-out); }
+  @starting-style { .task-drawer.is-sheet[open] { transform: none; opacity: 0; } }
+}
+
 .task-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
 .back-link { justify-self: start; margin-left: calc(-1 * var(--sp-3)); }
 .task-hero { border-radius: var(--radius-lg); padding: var(--sp-5); background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
@@ -1171,6 +1189,13 @@ a.bcard:hover { text-decoration: none; background: var(--surface-hover); }
 .task-hero-dept .ref { margin-left: var(--sp-2); }
 .filters { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-bottom: var(--sp-4); }
 .filters .field { flex: 1 1 220px; max-width: 360px; }
+/* Phones: one Filters button (with how many are on) opens the filters in a bottom sheet. */
+.filters-bar { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.filters-bar .badge { margin-left: var(--sp-2); }
+.sheet-filters { display: grid; gap: var(--sp-4); }
+.sheet-title { margin: 0; font-size: var(--fs-20); }
+.sheet-actions { display: flex; justify-content: space-between; gap: var(--sp-3); padding-top: var(--sp-2); }
+.sheet-actions .btn-primary { flex: 1; }
 .records-count { margin: 0 0 var(--sp-2); font-size: var(--fs-13); }
 .data-table td.records-title { min-width: 24ch; max-width: 52ch; }
 .ref-button { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--sp-1); margin: 0 calc(var(--sp-1) * -1);
