@@ -214,7 +214,11 @@ export function HomePage() {
     return { total: required.length, done: required.length - left.length, next: left[0]?.title ?? null };
   })();
 
-  const deptLine = profile.departments.map((d) => departmentName(byId, d)).join(', ');
+  // One short line, whatever the number of departments: the primary one first, then a count.
+  const primary = profile.member.primaryDepartmentId;
+  const depts = [...profile.departments].sort((a, b) => Number(b === primary) - Number(a === primary));
+  const deptLine = depts.length <= 2 ? depts.map((d) => departmentName(byId, d)).join(', ')
+    : `${departmentName(byId, depts[0])} and ${depts.length - 1} other departments`;
   const ready = !!data;
 
   return (
