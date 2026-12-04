@@ -1,4 +1,5 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { supabase } from './lib/supabase';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { SessionProvider, useSession } from './lib/session';
 import { AppShell } from './components/AppShell';
@@ -7,6 +8,9 @@ import { ConfigMissingScreen, ErrorScreen, NotMemberScreen, SignInScreen } from 
 import { HomePage } from './pages/Home';
 import { PAGES, prefetch } from './lib/routes';
 import { useNavItems } from './components/AppShell';
+
+// Shown once per member, so its code and styles load only when it is needed.
+const PortalIntro = lazy(() => import('./components/intro/PortalIntro').then((m) => ({ default: m.PortalIntro })));
 
 function NotFoundPage() {
   return (
@@ -69,12 +73,41 @@ function Gate() {
     case 'not-member': return <NotMemberScreen email={state.email} message={state.message} />;
     case 'error': return <ErrorScreen message={state.message} />;
     case 'ready':
-      return (
-        <AppShell>
-          <WorkspaceRoutes />
-        </AppShell>
-      );
+      return <IntroGate />;
   }
+}
+
+/**
+ * Every member walks through the portal intro once, on their first sign-in, before the
+ * portal opens. If their progress cannot be read, the portal opens anyway: a network fault
+ * must never lock anyone out.
+ */
+function IntroGate() {
+  const [intro, setIntro] = useState<{ status: 'loading' } | { status: 'open'; stopsDone: string[] } | { status: 'done' }>({ status: 'loading' });
+  useEffect(() => {
+    let live = true;
+    supabase.from('portal_intro').select('stops_done, completed_at').maybeSingle()
+      .then(({ data, error }) => {
+        if (!live) return;
+        if (error) { setIntro({ status: 'done' }); return; }
+        const row = data as { stops_done: string[] | null; completed_at: string | null } | null;
+        setIntro(row?.completed_at ? { status: 'done' } : { status: 'open', stopsDone: row?.stops_done ?? [] });
+      }, () => { if (live) setIntro({ status: 'done' }); });
+    return () => { live = false; };
+  }, []);
+  if (intro.status === 'loading') return <LoadingPanel title="Connecting your workspace" detail="Opening the portal." />;
+  if (intro.status === 'open') {
+    return (
+      <Suspense fallback={<LoadingPanel title="Connecting your workspace" detail="Opening the portal." />}>
+        <PortalIntro stopsDone={intro.stopsDone} onFinished={() => setIntro({ status: 'done' })} />
+      </Suspense>
+    );
+  }
+  return (
+    <AppShell>
+      <WorkspaceRoutes />
+    </AppShell>
+  );
 }
 
 export function App() {

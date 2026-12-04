@@ -48,6 +48,8 @@ select test.ok((select string_agg(department_id, ',' order by department_id) fro
                = 'curriculum_development,volunteer_management', 'structure: Programs and Education has Volunteer Management and Curriculum Development');
 select test.ok((select string_agg(department_id, ',' order by department_id) from public.departments where division_id = 'expansions')
                = 'bangalore_team,mumbai_team', 'structure: Expansions has the Mumbai and Bangalore teams');
+select test.ok((select count(*) from public.departments where department_id in ('mumbai_team', 'bangalore_team', 'volunteer_management') and volunteer_rule_group = 'field_teaching') = 3,
+               'structure: the city teams use the Volunteer Management rules');
 select test.ok((select grouping_type from public.divisions where division_id = 'human_resources') = 'separate_division'
                and (select grouping_type from public.divisions where division_id = 'pr_outreach') = 'separate_division',
                'structure: HR and PR are independent departments');

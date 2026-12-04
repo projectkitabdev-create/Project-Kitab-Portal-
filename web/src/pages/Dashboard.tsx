@@ -1,0 +1,159 @@
+import { rpc, humanize, useLoad, formatDate } from '../lib/data';
+import { formatDateTime, tierLabel } from '../lib/labels';
+import { DataTable, PageHeader } from '../components/Ui';
+import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+
+/* The organisation at a glance, for department managers and everyone above them. Every
+   number comes from api.organisation_dashboard(): counts only, so it names no member. */
+
+type Dept = {
+  departmentId: string; name: string; divisionId: string; divisionName: string; mine: boolean;
+  members: number; openWork: number; overdue: number; awaitingReview: number; hoursLast30Days: number;
+  upcomingDrives: number; requestsWaiting: number; awayToday: number;
+};
+type Snapshot = {
+  generatedAt: string;
+  people: {
+    activeMembers: number; joinedLast30Days: number; openInvitations: number; byTier: Record<string, number>;
+    onboarding: { notStarted: number; inProgress: number; awaitingReview: number; completed: number };
+    awayToday: number; introFinished: number;
+  };
+  work: { open: number; awaitingReview: number; changesRequested: number; overdue: number; dueThisWeek: number; urgent: number; approvedLast30Days: number };
+  volunteering: { hoursApprovedLast30Days: number; hoursApprovedThisYear: number; entriesAwaitingReview: number; reviewsOverdue: number };
+  drives: { upcomingCount: number; next: { driveId: string; title: string; departmentId: string | null; location: string | null; startsAt: string; capacity: number | null; going: number }[] };
+  requests: { open: number; awaitingReply: number; replyOverdue: number; deliveredLast30Days: number };
+  issues: { open: number; byLevel: Record<string, number>; settledLast30Days: number };
+  campaigns: { byStatus: Record<string, number>; live: { campaignId: string; title: string; status: string; stage: string | null; targetDate: string | null }[] };
+  departments: Dept[];
+};
+
+const hours = (n: number) => `${Math.round(Number(n) * 10) / 10}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const LEVELS: Record<string, string> = { department: 'department', operations: 'Operations', board: 'the board' };
+
+function Stat({ label, n, hint, alert }: { label: string; n: number | string; hint: string; alert?: boolean }) {
+  return (
+    <div className={`stat${alert ? ' is-alert' : ''}`}>
+      <span className="stat-label">{label}</span>
+      <span className="stat-n">{n}</span>
+      <span className="stat-hint">{hint}</span>
+    </div>
+  );
+}
+
+export function DashboardPage() {
+  const { data, error, loading, reload } = useLoad<Snapshot>(() => rpc<Snapshot>('organisation_dashboard'), []);
+  const departmentNames = new Map((data?.departments ?? []).map((d) => [d.departmentId, d.name]));
+
+  return (
+    <div className="page dashboard">
+      <PageHeader eyebrow="The organisation" title="Dashboard"
+        lead="Every department in numbers: people, work, volunteering, drives, requests and campaigns. It names nobody; open a department's own pages to follow something up." />
+      {error && !data ? <ErrorState message={error} onRetry={() => void reload()} />
+        : loading && !data ? <SkeletonList label="Loading the dashboard" />
+        : data && (
+        <>
+          <section className="stats" aria-label="The organisation today">
+            <Stat label="Active members" n={data.people.activeMembers}
+              hint={`${data.people.joinedLast30Days} joined in 30 days · ${plural(data.people.openInvitations, 'invitation')} open`} />
+            <Stat label="Open work" n={data.work.open} hint={`${data.work.dueThisWeek} due this week · ${data.work.urgent} high priority`} />
+            <Stat label="Overdue" n={data.work.overdue} alert={data.work.overdue > 0}
+              hint={data.work.overdue ? 'Past their deadline' : 'Nothing past its deadline'} />
+            <Stat label="Hours, last 30 days" n={hours(data.volunteering.hoursApprovedLast30Days)}
+              hint={`${hours(data.volunteering.hoursApprovedThisYear)} approved this year`} />
+          </section>
+          <section className="stats" aria-label="Waiting on someone">
+            <Stat label="Waiting for review" n={data.work.awaitingReview + data.volunteering.entriesAwaitingReview}
+              hint={`${plural(data.work.awaitingReview, 'task')} · ${plural(data.volunteering.entriesAwaitingReview, 'hours entry', 'hours entries')}`}
+              alert={data.volunteering.reviewsOverdue > 0} />
+            <Stat label="Requests open" n={data.requests.open} alert={data.requests.replyOverdue > 0}
+              hint={data.requests.replyOverdue ? `${data.requests.replyOverdue} past their reply date` : `${data.requests.awaitingReply} waiting for a reply`} />
+            <Stat label="Issues open" n={data.issues.open}
+              hint={Object.entries(data.issues.byLevel).map(([l, k]) => `${k} with ${LEVELS[l] ?? humanize(l)}`).join(' · ') || 'None on the ladder'} />
+            <Stat label="Away today" n={data.people.awayToday} hint="On approved leave" />
+          </section>
+
+          <section className="card" aria-labelledby="dash-departments">
+            <div className="card-header">
+              <h2 id="dash-departments">By department</h2>
+              <span className="subtle">Yours are marked</span>
+            </div>
+            <DataTable caption="Every active department" empty="There are no active departments yet."
+              headers={['Department', 'Division', 'Members', 'Open', 'Overdue', 'Review', 'Hours (30 days)', 'Drives', 'Requests', 'Away']}
+              rows={data.departments.map((d) => [
+                <span className="dash-dept">{d.name}{d.mine && <span className="status-pill">Yours</span>}</span>,
+                d.divisionName,
+                <span className="num">{d.members}</span>,
+                <span className="num">{d.openWork}</span>,
+                <span className={`num${d.overdue ? ' flag-overdue' : ''}`}>{d.overdue}</span>,
+                <span className="num">{d.awaitingReview}</span>,
+                <span className="num">{hours(d.hoursLast30Days)}</span>,
+                <span className="num">{d.upcomingDrives}</span>,
+                <span className="num">{d.requestsWaiting}</span>,
+                <span className="num">{d.awayToday}</span>
+              ])} />
+          </section>
+
+          <div className="dash-grid">
+            <section className="card" aria-labelledby="dash-drives">
+              <div className="card-header"><h2 id="dash-drives">Next drives</h2><span className="subtle">{plural(data.drives.upcomingCount, 'drive')} coming up</span></div>
+              {data.drives.next.length === 0 ? <EmptyState title="No drives coming up">Drives appear here when a department opens one.</EmptyState> : (
+                <ul className="item-list">
+                  {data.drives.next.map((d) => (
+                    <li key={d.driveId} className="item">
+                      <div className="item-head"><h3>{d.title}</h3><span className="subtle">{formatDateTime(d.startsAt)}</span></div>
+                      <p className="subtle">
+                        {[d.departmentId ? departmentNames.get(d.departmentId) ?? humanize(d.departmentId) : null, d.location,
+                          d.capacity ? `${d.going} of ${d.capacity} going` : `${d.going} going`].filter(Boolean).join(' · ')}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="card" aria-labelledby="dash-campaigns">
+              <div className="card-header"><h2 id="dash-campaigns">Campaigns</h2>
+                <span className="subtle">{Object.entries(data.campaigns.byStatus).map(([s, k]) => `${k} ${humanize(s).toLowerCase()}`).join(' · ') || 'None yet'}</span></div>
+              {data.campaigns.live.length === 0 ? <EmptyState title="No live campaigns">Campaigns being planned, running or on hold appear here.</EmptyState> : (
+                <ul className="item-list">
+                  {data.campaigns.live.map((c) => (
+                    <li key={c.campaignId} className="item">
+                      <div className="item-head"><h3>{c.title}</h3><span className="status-pill">{humanize(c.status)}</span></div>
+                      <p className="subtle">{[c.stage ? humanize(c.stage) : null, c.targetDate ? `Target ${formatDate(c.targetDate)}` : 'No target date'].filter(Boolean).join(' · ')}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="card" aria-labelledby="dash-people">
+              <div className="card-header"><h2 id="dash-people">People</h2><span className="subtle">{data.people.activeMembers} active</span></div>
+              <dl className="dash-facts">
+                {Object.entries(data.people.byTier).sort().map(([t, k]) => (
+                  <div key={t}><dt>{t === 'appointed' ? 'Appointed roles' : tierLabel(t)}</dt><dd className="num">{k}</dd></div>
+                ))}
+                <div><dt>Induction not started</dt><dd className="num">{data.people.onboarding.notStarted}</dd></div>
+                <div><dt>Induction in progress</dt><dd className="num">{data.people.onboarding.inProgress}</dd></div>
+                <div><dt>Induction waiting for sign-off</dt><dd className="num">{data.people.onboarding.awaitingReview}</dd></div>
+                <div><dt>Finished the portal intro</dt><dd className="num">{data.people.introFinished}</dd></div>
+              </dl>
+            </section>
+
+            <section className="card" aria-labelledby="dash-delivered">
+              <div className="card-header"><h2 id="dash-delivered">Last 30 days</h2></div>
+              <dl className="dash-facts">
+                <div><dt>Tasks approved</dt><dd className="num">{data.work.approvedLast30Days}</dd></div>
+                <div><dt>Requests delivered</dt><dd className="num">{data.requests.deliveredLast30Days}</dd></div>
+                <div><dt>Issues settled</dt><dd className="num">{data.issues.settledLast30Days}</dd></div>
+                <div><dt>Tasks sent back for changes (now)</dt><dd className="num">{data.work.changesRequested}</dd></div>
+                <div><dt>Hours reviews past due (now)</dt><dd className={`num${data.volunteering.reviewsOverdue ? ' flag-overdue' : ''}`}>{data.volunteering.reviewsOverdue}</dd></div>
+              </dl>
+            </section>
+          </div>
+          <p className="subtle">Practice work is left out. Updated {formatDateTime(data.generatedAt)}.</p>
+        </>
+      )}
+    </div>
+  );
+}

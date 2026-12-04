@@ -191,7 +191,10 @@ const MESSAGES: Record<string, string> = {
   ADMIN_DEPARTMENT_IN_USE: 'This department still has members, open work or campaigns, so it can’t change that way yet.',
   ADMIN_DIVISION_HAS_ACTIVE_DEPARTMENTS: 'Archive or move this division’s departments first.',
   ADMIN_DEPARTMENT_HAS_HISTORY: 'This department has members, invitations or past work, so it can’t be deleted. Archive it instead.',
-  ADMIN_DIVISION_HAS_DEPARTMENTS: 'Move or delete this division’s departments first.'
+  ADMIN_DIVISION_HAS_DEPARTMENTS: 'Move or delete this division’s departments first.',
+  DASHBOARD_NOT_AUTHORISED: 'The dashboard is for department managers and the roles above them.',
+  INTRO_NOT_STARTED: 'Finish at least one stop of the intro first.',
+  INTRO_STOP_INVALID: 'That stop of the intro could not be saved. Reload the page and try again.'
 };
 
 /** A plain sentence for a code that has no message of its own, picked from what kind of code it is. */

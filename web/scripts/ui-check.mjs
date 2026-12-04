@@ -189,9 +189,27 @@ const TABLES = {
     { role_code: 'department_manager', capability_code: 'work.review.department' }],
   role_template_change_requests: [{ request_id: 'ACR-1', role_code: 'department_manager', base_template_version: 1,
     proposed_capability_codes: ['work.read.department', 'work.review.department'], proposed_name: null, proposed_description: null,
-    status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'Separate assigning from reviewing.', review_note: null, created_at: ISO(3) }]
+    status: 'pending_approval', requested_by_member_id: 'PK-MBR-SYNTH03', reason: 'Separate assigning from reviewing.', review_note: null, created_at: ISO(3) }],
+  // The portal intro (migration 3400): finished, so every other screen opens straight into the portal.
+  portal_intro: [{ stops_done: ['welcome', 'home', 'finish'], completed_at: ISO(48) }]
 };
 const RPCS = {
+  // The organisation dashboard (migration 3400): counts only.
+  organisation_dashboard: { generatedAt: new Date(NOW).toISOString(),
+    people: { activeMembers: 42, joinedLast30Days: 5, openInvitations: 3, byTier: { tier_1: 20, tier_2: 12, appointed: 10 },
+      onboarding: { notStarted: 4, inProgress: 6, awaitingReview: 2, completed: 30 }, awayToday: 2, introFinished: 37 },
+    work: { open: 31, awaitingReview: 6, changesRequested: 2, overdue: 3, dueThisWeek: 9, urgent: 4, approvedLast30Days: 18 },
+    volunteering: { hoursApprovedLast30Days: 118.5, hoursApprovedThisYear: 1260, entriesAwaitingReview: 7, reviewsOverdue: 1 },
+    drives: { upcomingCount: 2, next: [
+      { driveId: 'DRV-0012', title: 'Reading circle at the community library', departmentId: 'pr', location: 'Sector B library', startsAt: ISO(-50), capacity: 20, going: 12 }] },
+    requests: { open: 4, awaitingReply: 2, replyOverdue: 1, deliveredLast30Days: 6 },
+    issues: { open: 2, byLevel: { department: 1, operations: 1 }, settledLast30Days: 1 },
+    campaigns: { byStatus: { active: 1, planning: 1 }, live: [{ campaignId: 'CMP-0004', title: 'Reading Month 2027', status: 'active', stage: 'production', targetDate: '2027-01-31' }] },
+    departments: [
+      { departmentId: 'content_writing', name: 'Content Writing', divisionId: 'multimedia', divisionName: 'Multimedia', mine: true, members: 9, openWork: 11, overdue: 2, awaitingReview: 3, hoursLast30Days: 22, upcomingDrives: 0, requestsWaiting: 1, awayToday: 1 },
+      { departmentId: 'pr', name: 'PR and Outreach', divisionId: 'outreach', divisionName: 'Outreach', mine: true, members: 7, openWork: 6, overdue: 1, awaitingReview: 1, hoursLast30Days: 31.5, upcomingDrives: 2, requestsWaiting: 2, awayToday: 0 }] },
+  intro_mark_stop: { stopsDone: ['welcome'], completedAt: null },
+  intro_complete: { stopsDone: ['welcome'], completedAt: new Date(NOW).toISOString() },
   workflow_proposals: { canApproveHr: true, canApproveIo: false, proposeFor: [{ id: 'content_writing', name: 'Content Writing' }],
     proposals: [
       { proposal_id: 'WFP-1', department_id: 'pr', departmentName: 'PR and Outreach', name: 'School outreach', description: 'Contacting a school from the first call to a confirmed visit.', submit_note: 'Attach the principal’s written yes.',
@@ -972,6 +990,27 @@ const scenarios = [
     if (!stats.includes('Departments') || !stats.includes('Onboarding templates')) problems.push(`summary wrong: ${stats}`);
   } },
   // Operations: the period picker in the header asks for the new window.
+  // Dashboard: the organisation in counts, every department in one table, the viewer's own marked.
+  { name: 'dashboard', path: '/dashboard', session: true, wait: 1200, act: async (page, problems) => {
+    const top = (await page.getByRole('region', { name: 'The organisation today' }).textContent()) ?? '';
+    if (!/Active members\s*42/.test(top) || !/Overdue\s*3/.test(top)) problems.push(`the counts read "${top}"`);
+    const rows = await page.locator('.data-table tbody tr').count();
+    if (rows !== 2) problems.push(`the department table has ${rows} rows`);
+    if (!(await page.locator('.dash-dept', { hasText: 'Yours' }).count())) problems.push('the viewer\'s departments are not marked');
+  } },
+  // The first-sign-in intro: no way out, Next locked until the stop's action, progress saved per stop.
+  { name: 'intro', path: '/', session: true, empty: ['portal_intro'], wait: 1500, act: async (page, problems) => {
+    if (!(await page.locator('.pi').count())) { problems.push('the intro did not open for a new member'); return; }
+    await page.keyboard.press('Escape');
+    if (!(await page.locator('.pi').count())) problems.push('Escape closed the intro');
+    await page.getByRole('button', { name: 'Begin' }).click(); await page.waitForTimeout(1100);
+    const next = page.getByRole('button', { name: 'Next' });
+    if (!(await next.isDisabled())) problems.push('Next is open before the stop\'s action');
+    await page.locator('.pi-mbtn.is-target', { hasText: 'Continue' }).click();
+    if (await next.isDisabled()) problems.push('doing the action did not unlock Next');
+    const saved = (page.rpcCalls ?? []).filter((c) => c.name === 'intro_mark_stop').map((c) => c.body.p_stop);
+    if (saved.join() !== 'welcome') problems.push(`stops saved: ${JSON.stringify(saved)}`);
+  } },
   { name: 'operations', path: '/operations', session: true, wait: 1200, act: async (page, problems) => {
     const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
     if (!stats.includes('Open work') || !stats.includes('Delivered')) problems.push(`summary wrong: ${stats}`);

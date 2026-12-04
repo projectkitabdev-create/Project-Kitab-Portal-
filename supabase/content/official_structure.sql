@@ -11,7 +11,8 @@
 --   Programs and Education:               Volunteer Management, Curriculum Development
 --   Human Resources              (independent department)
 --   PR and Outreach              (independent department)
---   Expansions:                           Mumbai Team, Bangalore Team
+--   Expansions:                           Mumbai Team, Bangalore Team (Volunteer Management's field
+--                                         drives in other cities; same volunteering rules)
 --
 -- What happens to what is there now:
 -- * The practice area is removed (app.remove_practice_data), if it is loaded.
@@ -62,8 +63,8 @@ insert into official_departments values
   ('curriculum_development', 'programs_education', 'Curriculum Development', '', 'curriculum_development', 52),
   ('human_resources', 'human_resources', 'Human Resources', 'An independent department.', 'hr', 60),
   ('pr_outreach', 'pr_outreach', 'PR and Outreach', 'An independent department.', 'pr', 70),
-  ('mumbai_team', 'expansions', 'Mumbai Team', '', null, 81),
-  ('bangalore_team', 'expansions', 'Bangalore Team', '', null, 82);
+  ('mumbai_team', 'expansions', 'Mumbai Team', 'Volunteer Management''s field drives in Mumbai. Same volunteering rules as Volunteer Management.', 'field_teaching', 81),
+  ('bangalore_team', 'expansions', 'Bangalore Team', 'Volunteer Management''s field drives in Bangalore. Same volunteering rules as Volunteer Management.', 'field_teaching', 82);
 
 insert into public.divisions (division_id, name, grouping_type, status, sort_order)
 select division_id, name, grouping_type, 'active', sort_order from official_divisions

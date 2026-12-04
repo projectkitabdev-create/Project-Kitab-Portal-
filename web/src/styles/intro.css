@@ -1,0 +1,215 @@
+/* =============================================================================
+   The first-sign-in portal intro, "City at dawn" (prototype C, chosen 4 Dec 2026).
+   The portal is a city at night, one building for each part of it. The camera
+   travels along the street to the next building and a window opens on it. When a
+   stop is done its windows light up, and the sky turns from night to sunrise.
+   Always dark (it is night when you arrive), whatever the portal's theme.
+   Every class starts with pi- so nothing here touches the portal's own styles.
+   ============================================================================= */
+.pi {
+  --p: 0; --city-h: clamp(170px, 26vh, 260px);
+  --pi-rail: #0b2234; --pi-ground: #071721; --pi-surface: #0f2635; --pi-surface-2: #143246; --pi-surface-3: #1a3d54;
+  --pi-line: #234055; --pi-line-strong: #2f5670; --pi-ink: #eaf2f6; --pi-ink-2: #b9cad3; --pi-ink-3: #87a0ad;
+  --pi-gold: #f5b800; --pi-gold-hi: #ffcd3a; --pi-gold-ink: #10202c; --pi-gold-soft: rgba(245, 184, 0, .14);
+  --pi-teal: #5fc0d4; --pi-teal-soft: rgba(95, 192, 212, .14);
+  --pi-doing: #7cc4f2; --pi-review: #b7a6f5; --pi-done: #8fd18a; --pi-late: #ff9c8a;
+  position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: var(--pi-ground); color: var(--pi-ink);
+  font: 400 16px/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; overscroll-behavior: none; color-scheme: dark;
+}
+.pi button { font: inherit; color: inherit; touch-action: manipulation; }
+.pi :focus-visible { outline: 2px solid var(--pi-teal); outline-offset: 2px; }
+.pi .pi-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* The sky: night underneath, dawn fades in with progress. */
+.pi-sky, .pi-dawn, .pi-stars { position: fixed; inset: 0; pointer-events: none; }
+.pi-sky { background: linear-gradient(180deg, #040e15 0%, #0a2534 55%, #0f3346 100%); }
+.pi-dawn { background: linear-gradient(180deg, #1d4a63 0%, #6b6f86 42%, #e59b62 74%, #f7c77a 100%); opacity: calc(var(--p) * .9); transition: opacity 1200ms var(--ease-out); }
+.pi-stars { opacity: calc(1 - var(--p) * 1.2); transition: opacity 1200ms var(--ease-out); background-image:
+  radial-gradient(1.5px 1.5px at 12% 14%, #fff9 50%, transparent 51%), radial-gradient(1px 1px at 28% 32%, #fff7 50%, transparent 51%),
+  radial-gradient(1.5px 1.5px at 47% 10%, #fff8 50%, transparent 51%), radial-gradient(1px 1px at 63% 24%, #fff6 50%, transparent 51%),
+  radial-gradient(1.5px 1.5px at 81% 12%, #fff8 50%, transparent 51%), radial-gradient(1px 1px at 92% 38%, #fff6 50%, transparent 51%); }
+
+/* The sun rises behind the city. */
+.pi-sun { position: fixed; left: 50%; bottom: calc(var(--city-h) - 60px); width: min(44vmin, 360px); aspect-ratio: 1; translate: -50% calc((1 - var(--p)) * 70%);
+  opacity: calc(var(--p) * 1.4 - .15); transition: translate 1200ms var(--ease-drawer), opacity 1200ms var(--ease-out); pointer-events: none; }
+.pi-sun::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, #8d6214, #e9c25a, #fff3c2, #d8a838, #7e560f, #e7bd52, #fff0b8, #b98a2a, #8d6214);
+  -webkit-mask: repeating-conic-gradient(#000 0 4deg, transparent 4deg 12deg), radial-gradient(closest-side, transparent 58%, #000 59%); -webkit-mask-composite: source-in;
+  mask: repeating-conic-gradient(#000 0 4deg, transparent 4deg 12deg), radial-gradient(closest-side, transparent 58%, #000 59%); mask-composite: intersect; }
+.pi-sun::after { content: ""; position: absolute; inset: 24%; border-radius: 50%; background: radial-gradient(circle, #fff3c2, #f5b800 70%); }
+
+/* The street: one building per stop. */
+.pi-street { position: fixed; left: 0; right: 0; bottom: 0; height: var(--city-h); overflow: hidden; pointer-events: none; }
+.pi-city { position: absolute; left: 0; bottom: 0; height: 100%; display: flex; align-items: flex-end; gap: 14px; padding: 0 40vw;
+  transform-origin: 0 100%; transition: transform 1000ms var(--ease-drawer); will-change: transform; }
+.pi-bldg { position: relative; flex: none; background: #0b1f2b; border-top-left-radius: 3px; border-top-right-radius: 3px; transition: background-color 900ms var(--ease-out); }
+.pi-bldg::before { content: ""; position: absolute; inset: 14px 12px 0; background: repeating-linear-gradient(90deg, var(--pi-win) 0 10px, transparent 10px 20px);
+  -webkit-mask: repeating-linear-gradient(180deg, #000 0 12px, transparent 12px 22px); mask: repeating-linear-gradient(180deg, #000 0 12px, transparent 12px 22px);
+  --pi-win: rgba(150, 190, 210, .12); transition: --pi-win 600ms; }
+.pi-bldg.is-lit::before { --pi-win: rgba(245, 184, 0, .85); }
+.pi-bldg.is-lit { background: #10293a; }
+.pi-door { position: absolute; left: 50%; bottom: 0; width: 18px; height: 26px; translate: -50% 0; border-radius: 9px 9px 0 0; background: #050f16; }
+.pi-bldg.is-here .pi-door { background: var(--pi-gold); }
+.pi-sign { position: absolute; left: 50%; bottom: calc(100% + 10px); translate: -50% 0; white-space: nowrap; font: 700 13px var(--font-sans); color: var(--pi-ink-2); opacity: .55; transition: opacity 400ms; }
+.pi-bldg.is-here .pi-sign { opacity: 1; color: var(--pi-ink); }
+.pi-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #050f16; }
+@property --pi-win { syntax: "<color>"; inherits: false; initial-value: transparent; }
+
+/* The window that opens on the building you are at. */
+.pi-stage { position: fixed; z-index: 2; left: 0; right: 0; top: 0; bottom: calc(var(--city-h) * .45); display: grid; place-items: center;
+  padding: max(24px, env(safe-area-inset-top, 0px)) clamp(16px, 4vw, 56px) 0; }
+.pi-panel { display: grid; width: min(1180px, 100%); grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 3.5vw, 56px); align-items: center;
+  padding: clamp(24px, 3.4vw, 48px); border-radius: 24px; background: rgba(7, 23, 33, .82); border: 1px solid rgba(255, 255, 255, .08);
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 30px 80px rgba(0, 0, 0, .45);
+  max-height: 100%; overflow: auto; transform-origin: 50% 100%; }
+.pi-panel.is-solo { width: min(680px, 100%); grid-template-columns: minmax(0, 1fr); text-align: center; }
+.pi-panel.is-solo .pi-body, .pi-panel.is-solo .pi-try { margin-inline: auto; }
+.pi-panel.is-solo .pi-nav { justify-content: center; }
+.pi-mock-slot { display: grid; justify-items: stretch; }
+.pi-panel.is-leaving { animation: pi-sink 380ms var(--ease-out) forwards; }
+.pi-panel.is-arriving { animation: pi-rise 560ms var(--ease-drawer) both; }
+@keyframes pi-sink { to { opacity: 0; transform: translateY(40px) scale(.94); } }
+@keyframes pi-rise { from { opacity: 0; transform: translateY(70px) scale(.9); } }
+
+/* The end: walk through the lit door into daylight. */
+.pi-daylight { position: fixed; inset: 0; z-index: 20; pointer-events: none; background: radial-gradient(circle at 50% 100%, #fff3c2, #f7c77a 40%, #071721 85%); opacity: 0; }
+.pi-daylight.is-going { animation: pi-daylight 1100ms var(--ease-drawer) forwards; }
+@keyframes pi-daylight { 55% { opacity: 1; } 100% { opacity: 1; background: #071721; } }
+
+/* Buttons */
+.pi-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px;
+  border: 1px solid var(--pi-line-strong); background: var(--pi-surface-2); font-weight: 700; cursor: pointer; user-select: none; -webkit-user-select: none;
+  transition: transform 120ms var(--ease-out), background-color 160ms var(--ease-out), opacity 160ms var(--ease-out); }
+.pi-btn:active { transform: scale(0.97); }
+.pi .pi-btn-gold { background: var(--pi-gold); border-color: var(--pi-gold); color: var(--pi-gold-ink); }
+@media (hover: hover) and (pointer: fine) { .pi-btn-gold:hover { background: var(--pi-gold-hi); } .pi-btn:not(.pi-btn-gold):hover { background: var(--pi-surface-3); } }
+.pi-btn[disabled] { opacity: 0.45; cursor: not-allowed; transform: none; }
+.pi .pi-btn-quiet { background: transparent; border-color: transparent; color: var(--pi-ink-2); }
+
+/* Narration */
+.pi-kicker { margin: 0; color: var(--pi-teal); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.pi-title { margin: 6px 0 0; font: 600 clamp(28px, 4.2vw, 44px)/1.08 var(--font-display); letter-spacing: -0.015em; text-wrap: balance; color: var(--pi-ink); }
+.pi-title:focus { outline: none; }
+.pi-body { margin: 12px 0 0; color: var(--pi-ink-2); font-size: 17px; max-width: 46ch; }
+.pi-try { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 0; padding: 12px 14px; border-radius: 12px;
+  background: var(--pi-gold-soft); border: 1px solid rgba(245, 184, 0, .35); font-weight: 700; max-width: 46ch; }
+.pi-try::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: 7px; border-radius: 50%; background: var(--pi-gold);
+  box-shadow: 0 0 0 0 rgba(245, 184, 0, .6); animation: pi-pulse 1.8s var(--ease-out) infinite; }
+.pi-try.is-done { background: rgba(143, 209, 138, .12); border-color: rgba(143, 209, 138, .4); }
+.pi-try.is-done::before { background: var(--pi-done); animation: none; }
+@keyframes pi-pulse { 70% { box-shadow: 0 0 0 10px rgba(245, 184, 0, 0); } 100% { box-shadow: 0 0 0 0 rgba(245, 184, 0, 0); } }
+.pi-nav { display: flex; gap: 10px; align-items: center; margin-top: 22px; }
+.pi-nav .pi-btn-gold { min-width: 140px; }
+.pi-count { margin-left: auto; color: var(--pi-ink-3); font-size: 13px; font-weight: 700; }
+.pi-error { margin: 12px 0 0; color: var(--pi-late); font-weight: 700; }
+
+@media (min-width: 861px) { .pi-panel .pi-title { font-size: clamp(40px, 3.6vw, 56px); } }
+
+/* Practice screens: a small, real-looking piece of the portal. */
+.pi-mock { color: var(--pi-ink); text-align: left; width: 100%; border-radius: 16px; background: var(--pi-surface); border: 1px solid var(--pi-line);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .45); overflow: hidden; }
+.pi-mock-bar { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; background: var(--pi-rail); border-bottom: 1px solid var(--pi-line); font-size: 13px; color: var(--pi-ink-3); font-weight: 700; }
+.pi-wm { width: 84px; height: 24px; background: var(--pi-ink); -webkit-mask: url(/brand/wordmark.png) left center / contain no-repeat; mask: url(/brand/wordmark.png) left center / contain no-repeat; }
+.pi-where { margin-left: auto; }
+.pi-mock-body { padding: 16px; display: grid; gap: 10px; }
+.pi-mock-body p { margin: 0; }
+.pi-h { font: 600 20px/1.2 var(--font-display); }
+.pi-sub { color: var(--pi-ink-3); font-size: 13px; }
+.pi-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--pi-surface-2); border: 1px solid var(--pi-line); }
+.pi-row.is-late { border-color: rgba(255, 156, 138, .45); }
+.pi-slip { flex: none; width: 46px; text-align: center; border: 1px solid var(--pi-line-strong); border-radius: 8px; padding: 3px 0; line-height: 1.05; }
+.pi-slip b { display: block; font: 600 18px/1.1 var(--font-display); }
+.pi-slip small { font-size: 12px; color: var(--pi-ink-3); }
+.is-late .pi-slip { border-color: var(--pi-late); color: var(--pi-late); }
+.pi-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pi-text strong { font-size: 15px; }
+.pi-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--pi-ink-3); font-size: 13px; }
+.pi-ref { font-family: Consolas, ui-monospace, monospace; letter-spacing: .04em; }
+.pi-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 800; border: 1px solid currentColor; white-space: nowrap; }
+.pi-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pi-chip-doing { color: var(--pi-doing); } .pi-chip-review { color: var(--pi-review); } .pi-chip-done { color: var(--pi-done); } .pi-chip-late { color: var(--pi-late); }
+.pi-mbtn { flex: none; min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--pi-line-strong); background: var(--pi-surface-3); font-weight: 700; font-size: 14px; cursor: pointer; }
+.pi .pi-mbtn.is-gold { background: var(--pi-gold); border-color: var(--pi-gold); color: var(--pi-gold-ink); }
+.pi-mbtn.is-target { position: relative; }
+.pi-mbtn.is-target::after { content: ""; position: absolute; inset: -5px; border-radius: 12px; border: 2px solid var(--pi-gold); animation: pi-target 1.6s var(--ease-out) infinite; pointer-events: none; }
+@keyframes pi-target { 0% { opacity: .9; transform: scale(.96); } 100% { opacity: 0; transform: scale(1.12); } }
+.pi-done { color: var(--pi-done); font-weight: 800; font-size: 14px; }
+.pi-msg { display: grid; gap: 4px; text-align: left; width: 100%; padding: 10px 12px; border-radius: 12px; background: var(--pi-surface-2); border: 1px solid var(--pi-line); cursor: pointer; }
+.pi-msg.is-unread strong::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pi-gold); margin-right: 8px; vertical-align: 1px; }
+.pi-msg p { margin: 4px 0 0; color: var(--pi-ink-2); font-size: 14px; }
+.pi-people { display: flex; flex-wrap: wrap; gap: 8px; }
+.pi-person { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 4px; border-radius: 999px; border: 1px solid var(--pi-line-strong); background: var(--pi-surface-2); cursor: pointer; font-weight: 700; font-size: 14px; }
+.pi-av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--pi-surface-3); font-size: 12px; }
+.pi-person[aria-pressed="true"] { border-color: var(--pi-teal); background: var(--pi-teal-soft); }
+.pi-find { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--pi-line-strong); background: var(--pi-ground); }
+.pi-find input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--pi-ink); font: inherit; font-size: 16px; outline: 0; }
+.pi-find kbd { font: 700 12px var(--font-sans); color: var(--pi-ink-3); border: 1px solid var(--pi-line-strong); border-radius: 6px; padding: 2px 6px; }
+.pi-results { display: grid; gap: 4px; }
+.pi-result { display: flex; gap: 10px; align-items: center; text-align: left; width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+.pi-result:focus-visible { background: var(--pi-teal-soft); }
+@media (hover: hover) and (pointer: fine) { .pi-result:hover { background: var(--pi-teal-soft); } }
+.pi-result small { margin-left: auto; color: var(--pi-ink-3); font-size: 12px; }
+.pi-history { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--pi-line-strong); display: grid; gap: 10px; }
+.pi-history li { position: relative; font-size: 14px; color: var(--pi-ink-2); }
+.pi-history li::before { content: ""; position: absolute; left: -20px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--pi-teal); }
+.pi-history li b { color: var(--pi-ink); }
+.pi-refbtn { border: 0; background: none; padding: 0; min-height: 44px; color: var(--pi-teal); font: 700 14px Consolas, ui-monospace, monospace; text-decoration: underline; cursor: pointer; }
+.pi-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pi-tile { display: grid; gap: 2px; text-align: left; padding: 10px 12px; min-height: 44px; border-radius: 12px; background: var(--pi-surface-2); border: 1px solid var(--pi-line); cursor: pointer; }
+.pi-tile b { font: 600 24px/1.1 var(--font-display); }
+.pi-tile span { font-size: 12px; color: var(--pi-ink-3); }
+.pi-tile.is-alert b { color: var(--pi-late); }
+
+/* The member card, small: Sun halo design (the card face may use the script tagline). */
+.pi-card { --w: min(250px, 62vw); width: var(--w); aspect-ratio: 5 / 7.6; perspective: 900px; margin: 4px auto; cursor: pointer; border: 0; background: none; padding: 0; display: block; }
+.pi-card-in { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 700ms var(--ease-drawer); }
+.pi-card.is-flipped .pi-card-in { transform: rotateY(180deg); }
+.pi-face { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; backface-visibility: hidden; display: flex; flex-direction: column; background: #f7f3e8; color: #0b2234; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); }
+.pi-back { transform: rotateY(180deg); align-items: center; justify-content: center; gap: 10px; padding: 18px; text-align: center; }
+.pi-card-sky { height: 56%; background: radial-gradient(circle at 50% 58%, #135d6f 0 26%, #0e4b5b 46%); display: grid; place-items: center; position: relative; }
+.pi-card-rays { position: absolute; width: 64%; aspect-ratio: 1; border-radius: 50%;
+  background: conic-gradient(from 0deg, #8d6214, #e9c25a, #fff3c2, #d8a838, #7e560f, #e7bd52, #fff0b8, #b98a2a, #8d6214);
+  -webkit-mask: repeating-conic-gradient(#000 0 5deg, transparent 5deg 15deg), radial-gradient(closest-side, transparent 80%, #000 81%); -webkit-mask-composite: source-in;
+  mask: repeating-conic-gradient(#000 0 5deg, transparent 5deg 15deg), radial-gradient(closest-side, transparent 80%, #000 81%); mask-composite: intersect; }
+.pi-card-photo { position: relative; width: 46%; aspect-ratio: 1; border-radius: 50%; border: 3px solid #d4a33a; background: #135d6f; display: grid; place-items: center; font: 600 28px var(--font-display); color: rgba(255,255,255,.65); }
+.pi-card-paper { flex: 1; display: grid; align-content: center; justify-items: center; gap: 2px; padding: 8px 12px; }
+.pi-card-name { font: 600 21px/1.05 var(--font-display); text-align: center; text-wrap: balance; }
+.pi-card-role { font-size: 12px; font-weight: 800; color: #0f5a6b; }
+.pi-card-tag { margin-top: 6px; font: 400 12px/1.7 var(--font-script); color: #0f5a6b; white-space: nowrap; }
+.pi-qr { width: 46%; aspect-ratio: 1; background: conic-gradient(#0b2234 25%, transparent 0 50%, #0b2234 0 75%, transparent 0) 0 0 / 22% 22%, #fff; border: 8px solid #fff; border-radius: 8px; box-shadow: 0 0 0 1px rgba(11,34,52,.15); }
+.pi-back b { font-size: 14px; }
+.pi-back span { font-size: 12px; color: #4f6470; }
+
+/* Phones: the street is a band across the top; the stop sits below it and the intro scrolls. */
+@media (max-width: 860px) {
+  .pi { --city-h: 150px; overflow-y: auto; }
+  .pi-street { top: env(safe-area-inset-top, 0px); bottom: auto; height: calc(var(--city-h) + 44px); z-index: 3; }
+  .pi-city { gap: 10px; }
+  .pi-sign { font-size: 12px; }
+  .pi-sun { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 90px); width: 120px; translate: -50% calc((1 - var(--p)) * 60%); }
+  .pi-stage { position: relative; inset: auto; min-height: 100dvh; display: block; padding: calc(var(--city-h) + 60px + env(safe-area-inset-top, 0px)) 12px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .pi-panel { width: auto; grid-template-columns: minmax(0, 1fr); max-height: none; overflow: visible; padding: 22px 16px 16px; gap: 16px; transform-origin: 50% 0; }
+  .pi-narr { display: contents; }
+  .pi-mock-slot { order: 9; }
+  .pi-nav { order: 10; position: sticky; z-index: 5; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); padding: 10px; margin: 0 -10px; border-radius: 16px;
+    background: rgba(7, 23, 33, .9); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .pi-nav .pi-btn-gold { flex: 1; }
+  .pi-title { font-size: 30px; }
+  .pi-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pi-panel.is-arriving { animation-name: pi-drop; }
+  .pi-panel.is-leaving { animation-name: pi-lift; }
+  @keyframes pi-drop { from { opacity: 0; transform: translateY(-50px) scale(.94); } }
+  @keyframes pi-lift { to { opacity: 0; transform: translateY(-30px) scale(.96); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pi-city { transition: none; }
+  .pi-sun { transition: opacity 600ms ease; }
+  .pi-panel.is-leaving { animation: pi-fade-out 200ms ease forwards; }
+  .pi-panel.is-arriving { animation: pi-fade-in 240ms ease both; }
+  .pi-daylight.is-going { animation: pi-fade-in 300ms ease forwards; background: #071721; }
+  .pi-try::before, .pi-mbtn.is-target::after { animation: none; }
+  .pi-card-in { transition: none; }
+  .pi-card.is-flipped .pi-card-in { transform: none; }
+  .pi-card.is-flipped .pi-front { opacity: 0; } .pi-back { transform: none; opacity: 0; } .pi-card.is-flipped .pi-back { opacity: 1; }
+  @keyframes pi-fade-out { to { opacity: 0; } } @keyframes pi-fade-in { from { opacity: 0; } to { opacity: 1; } }
+}

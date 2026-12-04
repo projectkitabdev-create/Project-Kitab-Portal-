@@ -23,6 +23,7 @@ const PATHS: Record<string, string> = {
   management: 'M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M3 19c.8-3 3.2-5 6-5s5.2 2 6 5 M16 7a2.5 2.5 0 1 1 0 5 M17 14c2 .4 3.4 2 4 4.5',
   members: 'M3 6h18v12H3z M9 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z M14 10h4 M14 14h4',
   campaigns: 'M4 10v4h3l8 4V6l-8 4z M18 9a4 4 0 0 1 0 6',
+  dashboard: 'M4 4h7v7H4z M13 4h7v4h-7z M13 10h7v10h-7z M4 13h7v7H4z',
   operations: 'M4 17a8 8 0 0 1 16 0 M12 17l4-5',
   administration: 'M6 4v16 M12 4v16 M18 4v16 M4 9h4 M10 14h4 M16 7h4',
   council: 'M3 9l9-5 9 5 M5 9v9 M10 9v9 M14 9v9 M19 9v9 M3 20h18',
