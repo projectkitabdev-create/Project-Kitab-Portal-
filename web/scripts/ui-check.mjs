@@ -965,6 +965,27 @@ const scenarios = [
           }
         };
         const grabY = t0 + 20;
+        if (process.env.SHEET_PERF) {
+          // Cost of one drag on a slow phone: 4x CPU, 40 moves down 120px and back, then release.
+          // Counts layouts and style recalcs (CDP metrics) and the longest gap between frames.
+          await cdp.send('Performance.enable');
+          await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+          const metric = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+          await page.evaluate(() => { window.__frames = []; let last = performance.now(); const tick = (t) => { window.__frames.push(t - last); last = t; if (window.__frames.length < 2000) window.__raf = requestAnimationFrame(tick); }; window.__raf = requestAnimationFrame(tick); });
+          const before = await metric();
+          const moves = [['touchStart', grabY]];
+          for (let i = 1; i <= 20; i++) moves.push(['touchMove', grabY + i * 6]);
+          for (let i = 19; i >= 0; i--) moves.push(['touchMove', grabY + i * 6]);
+          moves.push(['touchEnd', grabY]);
+          await touch(moves); await page.waitForTimeout(600);
+          const after = await metric();
+          const frames = await page.evaluate(() => { cancelAnimationFrame(window.__raf); return window.__frames.slice(2); });
+          frames.sort((a, b) => a - b);
+          const p = (q) => frames[Math.min(frames.length - 1, Math.floor(frames.length * q))].toFixed(1);
+          console.log(`SHEET_PERF layouts=${after.LayoutCount - before.LayoutCount} recalcs=${after.RecalcStyleCount - before.RecalcStyleCount} layoutMs=${((after.LayoutDuration - before.LayoutDuration) * 1000).toFixed(1)} recalcMs=${((after.RecalcStyleDuration - before.RecalcStyleDuration) * 1000).toFixed(1)} frames=${frames.length} p50=${p(0.5)} p95=${p(0.95)} max=${p(1)}`);
+          await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+          if (Math.abs((await top()) - t0) > 2) problems.push('the perf drag did not return the sheet to half');
+        }
         const path = [['touchStart', grabY]];
         for (let i = 1; i <= 12; i++) path.push(['touchMove', grabY - i * 30]);
         path.push(['touchEnd', grabY - 360]);

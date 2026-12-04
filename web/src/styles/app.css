@@ -1238,7 +1238,11 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
   background: var(--ground); color: var(--ink); border-top: 1px solid var(--line);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-float); outline: 0; touch-action: none;
   transform: translateY(calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));
-  /* The hidden part is padded away, so the actions sit at the bottom of what shows, at half height too. */
+  /* The hidden part is padded away, so the actions sit at the bottom of what shows, at half height too.
+     This is the one layout per drag frame, and it is deliberate: Base UI registers its drag variables
+     with inherits: false, so no child can read them to pin the actions with a transform instead.
+     Measured at 4x CPU (SHEET_PERF=1 in scripts/ui-check.mjs): about 1ms of layout per frame, and the
+     drag holds 60fps with or without it. Re-measure before changing the sheet's contents. */
   padding-bottom: max(0px, calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));
   transition: transform 450ms var(--ease-drawer); will-change: transform;
 }
