@@ -186,6 +186,8 @@ const MESSAGES: Record<string, string> = {
   ADMIN_FOUNDING_INVITATION_LOCKED: 'Founding Council invitations can’t be cancelled here.',
   ADMIN_SELF_INVITATION_NOT_ALLOWED: 'You can’t invite your own email address.',
   ADMIN_EMAIL_INVALID: 'Enter a full email address.',
+  ADMIN_DEPARTMENT_LIST_INVALID: 'Choose between 1 and 10 departments.',
+  HR_DEPARTMENT_LIST_INVALID: 'Choose between 1 and 10 departments.',
   ADMIN_STRUCTURE_ID_EXISTS: 'Something with that name already exists. Choose a different name.',
   ADMIN_STRUCTURE_ID_INVALID: 'Use a name made of letters and numbers.',
   ADMIN_DEPARTMENT_IN_USE: 'This department still has members, open work or campaigns, so it can’t change that way yet.',
