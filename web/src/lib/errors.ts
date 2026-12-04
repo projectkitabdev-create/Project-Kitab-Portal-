@@ -189,7 +189,9 @@ const MESSAGES: Record<string, string> = {
   ADMIN_STRUCTURE_ID_EXISTS: 'Something with that name already exists. Choose a different name.',
   ADMIN_STRUCTURE_ID_INVALID: 'Use a name made of letters and numbers.',
   ADMIN_DEPARTMENT_IN_USE: 'This department still has members, open work or campaigns, so it can’t change that way yet.',
-  ADMIN_DIVISION_HAS_ACTIVE_DEPARTMENTS: 'Archive or move this division’s departments first.'
+  ADMIN_DIVISION_HAS_ACTIVE_DEPARTMENTS: 'Archive or move this division’s departments first.',
+  ADMIN_DEPARTMENT_HAS_HISTORY: 'This department has members, invitations or past work, so it can’t be deleted. Archive it instead.',
+  ADMIN_DIVISION_HAS_DEPARTMENTS: 'Move or delete this division’s departments first.'
 };
 
 /** A plain sentence for a code that has no message of its own, picked from what kind of code it is. */

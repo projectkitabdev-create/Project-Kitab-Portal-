@@ -52,7 +52,10 @@ select test.ok((api.admin_save_department('create', 'outreach_events', 'Outreach
 select test.expect_error($q$select api.admin_save_department('create', 'orphan', 'Orphan Dept', 'no_such_division', '', 'active', 0, 'Division does not exist')$q$, 'ADMIN_DIVISION_UNAVAILABLE');
 select test.expect_error($q$select api.admin_save_division('update', 'outreach', 'Outreach Division', 'division', 'inactive', 2, 'Archive a division that has departments')$q$, 'ADMIN_DIVISION_HAS_ACTIVE_DEPARTMENTS');
 select test.expect_error($q$select api.admin_save_department('update', 'seed_dept', 'Seed Department', 'seed_division', '', 'inactive', 0, 'Archive a department with members')$q$, 'ADMIN_DEPARTMENT_IN_USE');
-select test.expect_error($q$select api.admin_save_department('update', 'seed_dept', 'Seed Department', 'outreach', '', 'active', 0, 'Move a department with members')$q$, 'ADMIN_DEPARTMENT_STRUCTURE_IN_USE');
+select test.ok((api.admin_save_department('update', 'seed_dept', 'Seed Department', 'outreach', '', 'active', 0, 'Move a department with members')
+                -> 'impact' ->> 'activeMembers')::int > 0, 'a department in use can move to another division (impact reported)');
+select test.ok((select division_id from public.departments where department_id = 'seed_dept') = 'outreach', 'the move took effect');
+select api.admin_save_department('update', 'seed_dept', 'Seed Department', 'seed_division', '', 'active', 0, 'Move it back for the rest of the test');
 select test.ok((api.admin_save_department('update', 'outreach_events', 'Outreach Events', 'outreach', 'Runs book drives.', 'inactive', 1,
                 'No longer needed this term') -> 'impact' ->> 'activeMembers')::int = 0, 'an unused department can be archived (impact reported)');
 select test.ok((api.admin_save_division('update', 'outreach', 'Outreach Division', 'division', 'inactive', 2,

@@ -1,20 +1,17 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useSession } from '../lib/session';
-import { humanize, rows, rpc, useAction, useLoad } from '../lib/data';
+import { rows, rpc, useAction, useLoad } from '../lib/data';
 import { roleLabel, TIER_LABELS, tierLabel } from '../lib/labels';
-import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
+import { Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { RoleTemplates } from './RoleTemplates';
-
-type Division = { division_id: string; name: string; grouping_type: string; status: string; sort_order: number };
-type Department = { department_id: string; division_id: string; name: string; description: string; status: string; sort_order: number };
+import { StructureEditor, slugify, type Department, type Division } from './AdminStructure';
 type Template = { template_id: string; scope_type: string; scope_id: string; title: string; description: string; version: number; status: string; updated_at: string };
 type Item = { template_id: string; item_id: string; title: string; description: string; required: boolean; estimated_minutes: number; sort_order: number };
 type Action = ReturnType<typeof useAction>;
 type Data = { divisions: Division[]; departments: Department[]; templates: Template[]; items: Item[] };
 
-const GROUPINGS = ['division', 'separate_division', 'administrative_grouping'];
 const ROLE_SCOPES = ['department_manager', 'department_director', 'acting_manager', 'integrated_operations', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'];
 
 export function AdministrationPage() {
@@ -34,12 +31,11 @@ export function AdministrationPage() {
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page"><SkeletonList label="Loading administration" /></div>;
   const d = data!;
-  const divisionName = (id: string) => d.divisions.find((x) => x.division_id === id)?.name ?? id;
 
   return (
     <div className="page">
       <PageHeader eyebrow="The organisation" title="Administration"
-        lead="Divisions, departments, onboarding templates and role templates. Records are archived, never deleted, and every change needs a reason." />
+        lead="Divisions, departments, onboarding templates and role templates. Every change needs a reason and is recorded." />
       <Notice notice={action.notice} />
       <section className="stats" aria-label="Summary">
         <Tile label="Divisions" n={d.divisions.filter((x) => x.status === 'active').length} archived={d.divisions.filter((x) => x.status !== 'active').length} />
@@ -56,22 +52,7 @@ export function AdministrationPage() {
         </div>
       </section>
 
-      <section className="card" aria-labelledby="divisions-heading">
-        <h2 id="divisions-heading">Divisions ({d.divisions.length})</h2>
-        {canManage && <DivisionForm divisions={d.divisions} action={action} />}
-        <DataTable caption="Divisions" headers={['Name', 'Grouping', 'Status', 'Departments']} empty="No divisions yet. Create the first one above."
-          rows={d.divisions.map((x) => [x.name, humanize(x.grouping_type), <Status value={x.status} />,
-            d.departments.filter((dep) => dep.division_id === x.division_id && dep.status === 'active').length])} />
-      </section>
-
-      <section className="card" aria-labelledby="departments-heading">
-        <h2 id="departments-heading">Departments ({d.departments.length})</h2>
-        {canManage && (d.divisions.some((x) => x.status === 'active')
-          ? <DepartmentForm divisions={d.divisions} departments={d.departments} action={action} />
-          : <p className="muted">Create an active division first.</p>)}
-        <DataTable caption="Departments" headers={['Name', 'Division', 'Status', 'Description']} empty="No departments yet."
-          rows={d.departments.map((x) => [x.name, divisionName(x.division_id), <Status value={x.status} />, x.description || '—'])} />
-      </section>
+      <StructureEditor divisions={d.divisions} departments={d.departments} canManage={canManage} reload={reload} />
 
       <section className="card" aria-labelledby="templates-heading">
         <h2 id="templates-heading">Onboarding templates ({d.templates.length})</h2>
@@ -118,104 +99,6 @@ function scopeLabel(type: string, id: string, departments: Department[]): string
   if (type === 'department') return `Department · ${departments.find((d) => d.department_id === id)?.name ?? 'an archived department'}`;
   if (type === 'tier') return `Tier · ${tierLabel(id)}`;
   return `Role · ${roleLabel(id)}`;
-}
-
-/** Lower-case ID from a name, matching the database rule (letters, numbers, single underscores). */
-function slugify(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
-}
-
-function DivisionForm({ divisions, action }: { divisions: Division[]; action: Action }) {
-  const [editing, setEditing] = useState('');
-  const current = divisions.find((x) => x.division_id === editing);
-  const [form, setForm] = useState({ id: '', name: '', grouping: 'division', status: 'active', sort: 0, reason: '' });
-  const pick = (id: string) => {
-    setEditing(id);
-    const x = divisions.find((y) => y.division_id === id);
-    setForm(x ? { id: x.division_id, name: x.name, grouping: x.grouping_type, status: x.status, sort: x.sort_order, reason: '' }
-      : { id: '', name: '', grouping: 'division', status: 'active', sort: 0, reason: '' });
-  };
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const ok = await action.run(() => rpc('admin_save_division', { p_mode: current ? 'update' : 'create', p_division_id: current ? current.division_id : form.id || slugify(form.name),
-      p_name: form.name, p_grouping_type: form.grouping, p_status: form.status, p_sort_order: form.sort, p_reason: form.reason }),
-      current ? 'Division updated.' : 'Division created.');
-    if (ok) pick('');
-  }
-  return (
-    <details>
-      <summary>Add or edit a division</summary>
-      <form className="form" onSubmit={(e) => void submit(e)}>
-        <Field label="Division">
-          <select value={editing} onChange={(e) => pick(e.target.value)}>
-            <option value="">New division</option>
-            {divisions.map((x) => <option key={x.division_id} value={x.division_id}>{x.name}</option>)}
-          </select>
-        </Field>
-        <div className="form-row">
-          <Field label="Name"><input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} minLength={3} maxLength={120} required /></Field>
-        </div>
-        <div className="form-row">
-          <Field label="Grouping"><select value={form.grouping} onChange={(e) => setForm({ ...form, grouping: e.target.value })}>{GROUPINGS.map((g) => <option key={g} value={g}>{humanize(g)}</option>)}</select></Field>
-          <Field label="Status"><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}><option value="active">Active</option><option value="inactive">Archived (inactive)</option></select></Field>
-          <Field label="Sort order"><input type="number" min={0} max={999} value={form.sort} onChange={(e) => setForm({ ...form, sort: Number(e.target.value) })} /></Field>
-        </div>
-        <Field label="Reason" hint="10+ characters. Recorded in the audit trail."><input type="text" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} minLength={10} maxLength={1000} required /></Field>
-        <button type="submit" className="btn btn-primary" disabled={action.busy}>{current ? 'Save division' : 'Create division'}</button>
-      </form>
-    </details>
-  );
-}
-
-function DepartmentForm({ divisions, departments, action }: { divisions: Division[]; departments: Department[]; action: Action }) {
-  const activeDivisions = divisions.filter((x) => x.status === 'active');
-  const blank = { id: '', name: '', division: activeDivisions[0]?.division_id ?? '', description: '', status: 'active', sort: 0, reason: '' };
-  const [editing, setEditing] = useState('');
-  const [form, setForm] = useState(blank);
-  const current = departments.find((x) => x.department_id === editing);
-  const pick = (id: string) => {
-    setEditing(id);
-    const x = departments.find((y) => y.department_id === id);
-    setForm(x ? { id: x.department_id, name: x.name, division: x.division_id, description: x.description, status: x.status, sort: x.sort_order, reason: '' } : blank);
-  };
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const ok = await action.run(() => rpc('admin_save_department', { p_mode: current ? 'update' : 'create',
-      p_department_id: current ? current.department_id : form.id || slugify(form.name), p_name: form.name, p_division_id: form.division,
-      p_description: form.description, p_status: form.status, p_sort_order: form.sort, p_reason: form.reason }),
-      current ? 'Department updated.' : 'Department created.');
-    if (ok) pick('');
-  }
-  return (
-    <details>
-      <summary>Add or edit a department</summary>
-      <form className="form" onSubmit={(e) => void submit(e)}>
-        <Field label="Department">
-          <select value={editing} onChange={(e) => pick(e.target.value)}>
-            <option value="">New department</option>
-            {departments.map((x) => <option key={x.department_id} value={x.department_id}>{x.name}</option>)}
-          </select>
-        </Field>
-        <div className="form-row">
-          <Field label="Name"><input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} minLength={3} maxLength={120} required /></Field>
-        </div>
-        <div className="form-row">
-          <Field label="Division" hint="Moving is blocked while the department has members, open work or active campaigns.">
-            <select value={form.division} onChange={(e) => setForm({ ...form, division: e.target.value })}>
-              {activeDivisions.map((x) => <option key={x.division_id} value={x.division_id}>{x.name}</option>)}
-            </select>
-          </Field>
-          <Field label="Status" hint="Archiving is blocked while it is still in use.">
-            <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}><option value="active">Active</option><option value="inactive">Archived (inactive)</option></select>
-          </Field>
-          <Field label="Sort order"><input type="number" min={0} max={999} value={form.sort} onChange={(e) => setForm({ ...form, sort: Number(e.target.value) })} /></Field>
-        </div>
-        <Field label="Description (optional)"><textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} maxLength={500} /></Field>
-        <Field label="Reason" hint="10+ characters. Recorded in the audit trail."><input type="text" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} minLength={10} maxLength={1000} required /></Field>
-        <button type="submit" className="btn btn-primary" disabled={action.busy}>{current ? 'Save department' : 'Create department'}</button>
-      </form>
-    </details>
-  );
 }
 
 type Step = { id: string; title: string; description: string; estimatedMinutes: number; required: boolean };

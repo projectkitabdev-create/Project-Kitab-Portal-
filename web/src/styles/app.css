@@ -1328,3 +1328,10 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .perm-groups { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); margin-top: var(--sp-3); }
 .perm-groups h3 { font-size: 0.875rem; margin: 0 0 var(--sp-2); color: var(--ink-2); }
 .perm-groups ul { margin: 0; padding-left: 1.1rem; }
+
+/* Administration: divisions and departments as one editable outline. */
+.structure-departments { list-style: none; margin: 0; padding: 0 0 0 var(--sp-4); border-left: 2px solid var(--line); display: grid; gap: var(--sp-3); }
+.structure-departments > li { display: grid; gap: var(--sp-1); }
+.structure-departments h4 { font: 600 var(--fs-16)/1.3 var(--font-sans); }
+.structure-departments p { margin: 0; font-size: var(--fs-14); }
+.structure-form { padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-sunken); }
