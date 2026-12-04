@@ -7,9 +7,12 @@ import '@fontsource-variable/newsreader/opsz.css';
 import '@fontsource/homemade-apple/400.css';
 import { App } from './App';
 import { installMotion } from './lib/motion';
+import { installTheme } from './lib/theme';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/platform.css';
 
+installTheme();
 installMotion();
 
 createRoot(document.getElementById('root')!).render(

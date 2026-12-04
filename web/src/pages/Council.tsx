@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
-import { formatDateTime, ROLE_LABELS, TIER_LABELS } from '../lib/labels';
+import { formatDateTime, roleLabel, TIER_LABELS } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
@@ -52,8 +53,11 @@ export function CouncilPage() {
     return { policies, proposals, requests, approvals, decisions, votes, members, roleDefs };
   }, []);
   const action = useAction(reload);
-  const [form, setForm] = useState<'resolution' | 'appointment' | null>(null);
-  const closeForm = () => setForm(null);
+  // Members → "Give a role" links here with ?appoint=<member> to open the form for that person.
+  const [params, setParams] = useSearchParams();
+  const appointTarget = voter ? params.get('appoint') : null;
+  const [form, setForm] = useState<'resolution' | 'appointment' | null>(appointTarget ? 'appointment' : null);
+  const closeForm = () => { setForm(null); if (params.has('appoint')) setParams({}, { replace: true }); };
 
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page"><SkeletonList label="Loading the Council centre" /></div>;
@@ -101,7 +105,7 @@ export function CouncilPage() {
         <Drawer label={form === 'resolution' ? 'Raise a resolution' : 'New appointment or revocation'} onClose={closeForm}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={closeForm}>Close<span className="visually-hidden"> the form</span></button>
           <Notice notice={action.notice} />
-          {form === 'resolution' ? <RaiseResolution action={action} onDone={closeForm} /> : <RequestForm d={d} me={me} action={action} onDone={closeForm} />}
+          {form === 'resolution' ? <RaiseResolution action={action} onDone={closeForm} /> : <RequestForm d={d} me={me} action={action} onDone={closeForm} initialTarget={appointTarget} />}
         </Drawer>
       )}
     </div>
@@ -125,12 +129,12 @@ function PolicySection({ d, me, voter, nameOf, action }: SectionProps) {
       {current ? (
         <dl className="facts">
           <dt>Version</dt><dd>{current.version} · approved {formatDate(current.approved_at)} by {nameOf(current.approved_by_member_id)}</dd>
-          <dt>Appointment approvals</dt><dd>{current.appointment_approvals_required} (Council roles: {current.council_appointment_approvals_required}; 1 while the Council has fewer than 3 voters, decision D8)</dd>
+          <dt>Appointment approvals</dt><dd>{current.appointment_approvals_required} (Council roles: {current.council_appointment_approvals_required}; 1 while the Council has fewer than 3 voters)</dd>
           <dt>Resolutions</dt><dd>Quorum {current.decision_quorum_percent}% · approval {current.decision_approval_percent}% · minimum {current.minimum_voting_days} day(s) of voting</dd>
           <dt>Trustee sign-off</dt><dd>Major decisions: {current.founder_signoff_major_decisions ? 'yes' : 'no'} · Council appointments: {current.founder_signoff_council_appointments ? 'yes' : 'no'}</dd>
         </dl>
       ) : (
-        <p className="notice notice-info">No policy yet. Appointments and resolutions need one. One Council voter proposes it and a different voter approves it (decision D5).</p>
+        <p className="notice notice-info">No policy yet. Appointments and resolutions need one. One Council voter proposes it and a different voter approves it.</p>
       )}
       {pending && (
         <div className="item">
@@ -218,7 +222,7 @@ function AppointmentsSection({ d, me, voter, trustee, nameOf, action, onNew }: S
             const canSign = r.status === 'awaiting_trustee_signoff' && trustee && !involved;
             return (
               <li key={r.request_id} className="item">
-                <div className="item-head"><h3>{humanize(r.action)} {ROLE_LABELS[r.role_code] ?? r.role_code}: {nameOf(r.target_member_id)}</h3><Status value={r.status} /></div>
+                <div className="item-head"><h3>{r.action === 'revoke' ? 'Remove' : 'Appoint'} {roleLabel(r.role_code)}: {nameOf(r.target_member_id)}</h3><Status value={r.status} /></div>
                 <p>{r.reason}</p>
                 <p className="muted">Requested by {nameOf(r.requested_by_member_id)} · {formatDate(r.created_at)} · approvals {approvals.length} of {r.required_approvals} (policy)
                   {r.trustee_signoff_required ? ' · Trustee sign-off required' : ''}
@@ -249,11 +253,12 @@ function ReviewRequest({ id, fn, approveLabel, action }: { id: string; fn: strin
   );
 }
 
-function RequestForm({ d, me, action, onDone }: { d: Data; me: string; action: Action; onDone: () => void }) {
+function RequestForm({ d, me, action, onDone, initialTarget }: { d: Data; me: string; action: Action; onDone: () => void; initialTarget?: string | null }) {
   const { byId } = useDepartments();
-  const targets = d.members.filter((m) => m.status === 'active' && m.member_id !== me);
+  // Invited members can be appointed before they first sign in; the role is waiting for them.
+  const targets = d.members.filter((m) => (m.status === 'active' || m.status === 'invited') && m.member_id !== me);
   const [act, setAct] = useState('appoint');
-  const [target, setTarget] = useState('');
+  const [target, setTarget] = useState(initialTarget && targets.some((m) => m.member_id === initialTarget) ? initialTarget : '');
   const [role, setRole] = useState('');
   const [depts, setDepts] = useState<string[]>([]);
   const [returnTier, setReturnTier] = useState('');
@@ -263,15 +268,15 @@ function RequestForm({ d, me, action, onDone }: { d: Data; me: string; action: A
   return (
     <>
       <h2>New appointment or revocation</h2>
-      <p className="muted">Council voters other than you and the member review it, under the current policy.</p>
-      {targets.length === 0 ? <p className="muted">There are no other active members yet.</p> : (
+      <p className="muted">Council voters other than you and the member review it, under the current policy. You can appoint someone you invited before they sign in: the role is ready for them on their first sign-in.</p>
+      {targets.length === 0 ? <p className="muted">There are no other members yet.</p> : (
         <form className="form" onSubmit={(e) => { e.preventDefault(); void action.run(() => rpc('council_request_appointment', {
           p_action: act, p_target: target || targets[0].member_id, p_role_code: roleValue, p_department_ids: deptScoped ? depts : [],
           p_reason: reason, p_return_tier: returnTier || null }), 'Request submitted for Council review.').then((ok) => { if (ok) onDone(); }); }}>
           <div className="form-row">
-            <Field label="Action"><select value={act} onChange={(e) => setAct(e.target.value)}><option value="appoint">Appoint</option><option value="revoke">Revoke</option></select></Field>
+            <Field label="Action"><select value={act} onChange={(e) => setAct(e.target.value)}><option value="appoint">Appoint to a role</option><option value="revoke">Remove a role</option></select></Field>
             <Field label="Member"><select value={target || targets[0].member_id} onChange={(e) => setTarget(e.target.value)}>
-              {targets.map((m) => <option key={m.member_id} value={m.member_id}>{m.display_name}</option>)}</select></Field>
+              {targets.map((m) => <option key={m.member_id} value={m.member_id}>{m.display_name}{m.status === 'invited' ? ' (invited, not signed in yet)' : ''}</option>)}</select></Field>
             <Field label="Role"><select value={roleValue} onChange={(e) => setRole(e.target.value)}>
               {d.roleDefs.map((r) => <option key={r.role_code} value={r.role_code}>{r.name}</option>)}</select></Field>
           </div>

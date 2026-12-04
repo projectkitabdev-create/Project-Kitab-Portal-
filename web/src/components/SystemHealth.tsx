@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { rpc } from '../lib/data';
 import { messageFor } from '../lib/errors';
-import { formatDateTime } from '../lib/labels';
+import { formatDateTime, plainWords } from '../lib/labels';
 import { DataTable } from './Ui';
 
 type Report = {
@@ -52,7 +52,7 @@ export function SystemHealthCheck() {
       </div>
       {report && report.issues.length > 0 && (
         <DataTable caption="Integrity problems" headers={['Check', 'Severity', 'Count', 'Example members']} empty=""
-          rows={report.issues.map((i) => [<><strong>{EXPLAIN[i.code] ?? i.code}</strong><br /><code>{i.code}</code></>,
+          rows={report.issues.map((i) => [<strong>{EXPLAIN[i.code] ?? plainWords(i.code.toLowerCase())}</strong>,
             <span className={`status-pill ${i.severity === 'critical' ? 'tone-bad' : 'tone-warn'}`}>{i.severity === 'critical' ? 'Critical' : 'Warning'}</span>,
             i.count, i.sampleMemberIds.join(', ') || '—'])} />
       )}

@@ -182,7 +182,7 @@ export function FocusPage() {
 
   return (
     <div className="page page-wide">
-      <section ref={roomRef} className="focus-room" data-mood={prefs.mood} style={{ '--accent': accent } as CSSProperties} aria-labelledby="focus-heading">
+      <section ref={roomRef} className="focus-room" data-theme="dark" data-mood={prefs.mood} style={{ '--accent': accent } as CSSProperties} aria-labelledby="focus-heading">
         <canvas ref={canvasRef} className="focus-scene" aria-hidden="true" />
         <p className="visually-hidden" aria-live="polite">{announce}</p>
         <div className="focus-top">

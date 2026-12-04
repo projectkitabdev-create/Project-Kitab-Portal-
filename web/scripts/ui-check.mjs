@@ -6,7 +6,7 @@
 // horizontal overflow, missing skip link, JavaScript errors, or a serious or critical axe-core
 // (WCAG 2.2 A/AA) violation. UI_AXE=all also lists moderate and minor ones without failing.
 import { createServer } from 'node:http';
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { gzipSync } from 'node:zlib';
@@ -140,7 +140,8 @@ const TABLES = {
   volunteering_milestones: [{ level: 1, hours: 10, title: 'Certificate of Participation', signer: 'Department Director', meaning: 'Certifies the volunteer’s contribution, with their exact verified hours.' }, { level: 2, hours: 20, title: 'Letter of Recommendation', signer: 'Managing Trustee', meaning: 'A personalised letter with exact verified hours.' }],
   members: [
     { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', email_lower: 'founder@example.org', member_type: 'appointed_role', status: 'active', tier: null, primary_department_id: 'content_writing' },
-    { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', email_lower: 'member@example.org', member_type: 'regular_member', status: 'active', tier: 'tier_1', primary_department_id: 'content_writing' }],
+    { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', email_lower: 'member@example.org', member_type: 'regular_member', status: 'active', tier: 'tier_1', primary_department_id: 'content_writing' },
+    { member_id: 'PK-MBR-SYNTH09', display_name: 'New Volunteer', email_lower: 'new@example.org', member_type: 'regular_member', status: 'invited', tier: null, primary_department_id: null }],
   member_departments: [{ member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing' }, { member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing' }],
   role_assignments: [{ member_id: 'PK-MBR-SYNTH01', role_code: 'executive_council', department_id: null }],
   member_invitations: [{ invitation_id: 'INV-1', member_id: 'PK-MBR-SYNTH09', email_lower: 'new@example.org', display_name: 'New Volunteer', tier: 'tier_1', department_ids: ['pr'], status: 'invited', expires_at: ISO(-720), is_founding: false }],
@@ -452,6 +453,29 @@ const scenarios = [
     await page.getByRole('button', { name: 'Torn sheet' }).click(); await page.waitForTimeout(300);
     if (!(await page.locator('.idc .mc-torn').count())) problems.push('the Torn sheet design did not show');
     if (!(page.rpcCalls ?? []).some((c) => c.name === 'set_card_style' && c.body?.p_style === 'torn_sheet')) problems.push('the design choice was not saved');
+  } },
+  // Share to a story: a 1080x1920 image of the card front, with no member ID and no verification code.
+  { name: 'profile-share', path: '/profile', session: true, act: async (page, problems) => {
+    await page.getByRole('button', { name: 'Share to a story' }).click();
+    const img = page.locator('dialog.share-dialog[open] .share-preview img');
+    await img.waitFor({ timeout: 8000 }).catch(() => problems.push('the story image was not made'));
+    if (!(await img.count())) return;
+    const size = await img.evaluate((el) => [el.naturalWidth, el.naturalHeight]);
+    if (size[0] !== 1080 || size[1] !== 1920) problems.push(`the story image is ${size.join('x')}, expected 1080x1920`);
+    const dialogText = await page.locator('dialog.share-dialog').innerText();
+    if (/PK-MBR-/.test(dialogText)) problems.push('the share dialog shows the member ID');
+    if (!(await page.getByRole('link', { name: 'Save image' }).count())) problems.push('there is no Save image fallback');
+    // Keep the image itself, so it can be looked at.
+    const data = await img.evaluate(async (el) => { const b = await (await fetch(el.src)).blob(); return Array.from(new Uint8Array(await b.arrayBuffer())); });
+    await writeFile(join(OUT, `story-image-${page.viewportSize().width}${SHOT_SUFFIX}.png`), Buffer.from(data));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    if (await page.locator('dialog.share-dialog[open]').count()) problems.push('Escape did not close the share dialog');
+    // The Torn sheet design makes its own story image.
+    await page.getByRole('button', { name: 'Torn sheet' }).click(); await page.waitForTimeout(300);
+    await page.getByRole('button', { name: 'Share to a story' }).click();
+    await img.waitFor({ timeout: 8000 }).catch(() => problems.push('the Torn sheet story image was not made'));
+    const torn = await img.evaluate(async (el) => { const b = await (await fetch(el.src)).blob(); return Array.from(new Uint8Array(await b.arrayBuffer())); });
+    await writeFile(join(OUT, `story-image-torn-${page.viewportSize().width}${SHOT_SUFFIX}.png`), Buffer.from(torn));
   } },
   { name: 'verify', path: '/verify/PK-MBR-SYNTH02', session: true },
   { name: 'work', path: '/work', session: true },
@@ -889,6 +913,9 @@ const scenarios = [
       if (!(await page.getByRole('dialog').getByLabel('Reason for the change').count())) problems.push('Edit did not open the member drawer');
       await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
     }
+    // A Council voter can give an invited person a role before they sign in.
+    const give = page.locator('a', { hasText: 'Give a role' }).filter({ hasText: 'New Volunteer' });
+    if ((await give.getAttribute('href', { timeout: 2000 }).catch(() => null)) !== '/council?appoint=PK-MBR-SYNTH09') problems.push('no Give a role link for the open invitation');
   } },
   // The two separate follow-up lists: inactive (6+ weeks, leaders too) and the manual no-show list.
   { name: 'activity-flags', path: '/members', session: true, wait: 1500, act: async (page, problems) => {
@@ -927,6 +954,18 @@ const scenarios = [
     await page.getByRole('button', { name: 'New request' }).click();
     if (!(await page.getByRole('dialog').getByLabel('Member').count())) problems.push('New request did not open the form');
     await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
+  } },
+  // Members → Give a role: the appointment form opens for the invited person, who is marked as not signed in yet.
+  { name: 'council-appoint-invited', path: '/council?appoint=PK-MBR-SYNTH09', session: true, wait: 1200, act: async (page, problems) => {
+    const dlg = page.getByRole('dialog', { name: 'New appointment or revocation' });
+    const who = dlg.getByLabel('Member');
+    if ((await who.inputValue().catch(() => '')) !== 'PK-MBR-SYNTH09') problems.push('the form did not open for the invited person');
+    if (!((await who.locator('option:checked').textContent()) ?? '').includes('(invited, not signed in yet)')) problems.push('the invited person is not marked as not signed in');
+    await dlg.getByLabel(/^Reason/).fill('Lead outreach from their first day.');
+    await dlg.getByRole('button', { name: 'Submit request' }).click();
+    await page.waitForTimeout(300);
+    const call = (page.rpcCalls ?? []).find((c) => c.name === 'council_request_appointment');
+    if (call?.body.p_target !== 'PK-MBR-SYNTH09' || call?.body.p_action !== 'appoint') problems.push(`appointing sent ${JSON.stringify(call?.body)}`);
   } },
   { name: 'administration', path: '/administration', session: true, wait: 1200, act: async (page, problems) => {
     const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
@@ -1170,6 +1209,25 @@ const PHONE = process.env.UI_PHONE === '1';
 const PHONE_BUDGET_MS = 4000;
 const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_WIDTHS ? process.env.UI_WIDTHS.split(',').map((w) => ({ w: Number(w), h: 900 })) : [{ w: 1440, h: 900 }, { w: 390, h: 844 }];
 
+// The preview server does not send public/_headers, so the screens above cannot see the live CSP.
+// Check it here: on 4 Dec 2026 a missing img-src entry hid every uploaded card photo on the live site.
+{
+  const csp = (await readFile(new URL('../public/_headers', import.meta.url), 'utf8')).match(/Content-Security-Policy: (.*)/)?.[1] ?? '';
+  const dir = (name) => (csp.match(new RegExp(`(?:^|; )${name} ([^;]*)`))?.[1] ?? '').split(' ');
+  const need = { 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co'] };
+  const missing = Object.entries(need).flatMap(([d, vals]) => vals.filter((v) => !dir(d).includes(v)).map((v) => `${d} ${v}`));
+  if (missing.length) { console.log(`FAIL _headers CSP is missing: ${missing.join(', ')} (member photos would not load)`); process.exit(1); }
+  console.log('PASS _headers CSP allows member photos');
+}
+const THEME = process.env.UI_THEME === 'light' ? 'light' : 'dark';
+// UI_PLATFORM=ios or android gives phone widths that platform's user agent, so theme-boot.js marks the
+// page and the platform's bars, sheets and menu are what gets measured and screenshotted.
+const PLATFORM = ['ios', 'android'].includes(process.env.UI_PLATFORM) ? process.env.UI_PLATFORM : null;
+const PLATFORM_UA = {
+  ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  android: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+};
+const SHOT_SUFFIX = (THEME === 'light' ? '-light' : '') + (PLATFORM ? '-' + PLATFORM : '');
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 let failures = 0;
@@ -1178,8 +1236,10 @@ for (const vp of viewports) {
   for (const s of scenarios.filter((x) => !process.env.UI_ONLY || process.env.UI_ONLY.split(',').includes(x.name))) {
     // Phone widths get a real touch screen, so taps go through the same path as on a phone.
     const touch = vp.w < 600;
-    const context = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch });
+    const context = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
     const page = await context.newPage();
+    // UI_THEME=light checks the day theme; otherwise dark. Pinned, so a run's result never depends on the clock.
+    await page.addInitScript((t) => localStorage.setItem('pk-theme', t), THEME);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [] });
@@ -1209,6 +1269,13 @@ for (const vp of viewports) {
     if (s.act) await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
     const result = await page.evaluate(measure);
     result.problems.push(...acted);
+    // Nobody in the portal should ever see a code: no snake_case keys, dotted permission names or SHOUTING_CODES.
+    const codeOnScreen = await page.evaluate(() => {
+      const text = document.body.innerText;
+      const m = text.match(/[a-z]+(?:_[a-z0-9]+)+|[a-z]+.[a-z_]+.[a-z_]+|[A-Z]{2,}(?:_[A-Z0-9]+)+/);
+      return m ? m[0] : null;
+    });
+    if (codeOnScreen) result.problems.push(`a code is showing on screen: "${codeOnScreen}"`);
     await page.evaluate(AXE);
     const axe = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] })
       .then((r) => r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }))));
@@ -1224,7 +1291,7 @@ for (const vp of viewports) {
     }
     result.problems.push(...errors.map((e) => `JS error: ${e}`));
     if (PHONE && readyMs > PHONE_BUDGET_MS) result.problems.push(`took ${readyMs} ms to show its title on a slow phone (budget ${PHONE_BUDGET_MS} ms)`);
-    await page.screenshot({ path: join(OUT, `${s.name}-${vp.w}.png`), fullPage: true });
+    await page.screenshot({ path: join(OUT, `${s.name}-${vp.w}${SHOT_SUFFIX}.png`), fullPage: true });
     const ok = result.problems.length === 0;
     if (!ok) failures += 1;
     console.log(`${ok ? 'PASS' : 'FAIL'} ${s.name} @${vp.w}px  (${result.textCount} text elements, smallest ${result.minFont}px${PHONE ? `, ready in ${readyMs} ms` : ''})`);

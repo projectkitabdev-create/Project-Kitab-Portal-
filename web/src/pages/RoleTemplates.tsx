@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { formatDate, rows, rpc, useAction, useLoad } from '../lib/data';
+import { plainWords } from '../lib/labels';
 import { Field, Notice, Status } from '../components/Ui';
 import { SkeletonList } from '../components/States';
 
@@ -38,14 +39,14 @@ export function RoleTemplates() {
   const action = useAction(reload);
   if (loading && !data) return <SkeletonList label="Loading role templates" />;
   if (!data) return null;
-  const roleName = (code: string) => data.roles.find((r) => r.role_code === code)?.name ?? code;
-  const capLabel = (code: string) => data.caps.find((c) => c.capability_code === code)?.label ?? code;
+  const roleName = (code: string) => data.roles.find((r) => r.role_code === code)?.name ?? plainWords(code);
+  const capLabel = (code: string) => data.caps.find((c) => c.capability_code === code)?.label ?? plainWords(code);
   const mine = (code: string) => profile.roles.some((r) => r.roleCode === code) && code !== 'regular_member';
 
   return (
     <section className="card" aria-labelledby="templates-roles-heading">
       <h2 id="templates-roles-heading">Role permission templates</h2>
-      <p className="muted">A role's template is the access of everyone who holds that role (decision D1). Changes are requested here and only take effect when a different Executive Council member approves. The Executive Council template is locked.</p>
+      <p className="muted">A role's template is the access of everyone who holds that role. Changes are requested here and only take effect when a different Executive Council member approves. The Executive Council template is locked.</p>
       <Notice notice={action.notice} />
       <ul className="item-list">
         {data.roles.map((r) => {
@@ -55,7 +56,7 @@ export function RoleTemplates() {
               <div className="item-head"><h3>{r.name}</h3><span className="muted">version {r.template_version}</span>{r.role_code === 'executive_council' && <Status value="locked" />}</div>
               <p className="muted">{r.description}</p>
               <details><summary>{held.length} {held.length === 1 ? 'permission' : 'permissions'}<span className="visually-hidden">: {r.name}</span></summary>
-                <ul className="plain-list">{held.sort().map((c) => <li key={c}>{capLabel(c)} <code>{c}</code></li>)}</ul>
+                <ul className="plain-list">{held.sort().map((c) => <li key={c}>{capLabel(c)}</li>)}</ul>
               </details>
             </li>
           );
@@ -126,7 +127,7 @@ function RequestForm({ data, mine, action }: { data: Data; mine: (code: string) 
           {allowed.sort().map((c) => (
             <label key={c} className="check-row"><input type="checkbox" checked={selected.includes(c)}
               onChange={(e) => setPicked(e.target.checked ? [...selected, c] : selected.filter((x) => x !== c))} />
-              <span>{data.caps.find((k) => k.capability_code === c)?.label ?? c} <code>{c}</code></span></label>
+              <span>{data.caps.find((k) => k.capability_code === c)?.label ?? plainWords(c)}</span></label>
           ))}
         </fieldset>
         <div className="form-row">

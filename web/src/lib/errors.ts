@@ -1,7 +1,8 @@
 /**
  * Server functions raise stable CODES (e.g. WORK_SUBMISSION_EMPTY). This maps them to
- * plain-language messages. Unknown codes fall back to a safe generic message plus the
- * code, so a member can quote it when asking for help.
+ * plain-language messages. A code is never shown on screen: one without its own message
+ * gets a plain sentence chosen from its kind (see describe), and the code itself only goes
+ * to the browser console for whoever is debugging.
  */
 const MESSAGES: Record<string, string> = {
   NOT_SIGNED_IN: 'Your sign-in has ended. Please sign in again.',
@@ -161,13 +162,55 @@ const MESSAGES: Record<string, string> = {
   PHOTO_NOT_UPLOADED: 'The photo didn’t finish uploading. Try again.',
   PHOTO_VISIBILITY_INVALID: 'Choose who can see your photo.',
   PHOTO_NOT_SET: 'Add a photo first.',
-  MEMBER_OUT_OF_SCOPE: 'You can only check members you already look after.'
+  MEMBER_OUT_OF_SCOPE: 'You can only check members you already look after.',
+  EXEC_TARGET_MEMBER_UNAVAILABLE: 'That person can’t be given a role right now: their membership isn’t active and they have no open invitation.',
+  EXEC_TARGET_MEMBER_CHANGED: 'That person’s membership changed (for example, their invitation was cancelled), so the appointment can’t go ahead.',
+  EXEC_SELF_APPOINTMENT_BLOCKED: 'You can’t appoint yourself. Another Council member has to raise it.',
+  EXEC_SELF_REVIEW_BLOCKED: 'You raised this or it is about you, so another Council member has to decide it.',
+  EXEC_ROLE_NOT_ASSIGNED: 'That person doesn’t hold that role, so there is nothing to remove.',
+  EXEC_RETURN_TIER_REQUIRED: 'This is their last appointed role. Choose the tier they go back to.',
+  EXEC_DEPARTMENT_SCOPE_REQUIRED: 'Choose at least one department for this role (up to 10).',
+  EXEC_DEPARTMENTS_INVALID: 'Choose up to 10 departments.',
+  EXEC_DEPARTMENT_UNAVAILABLE: 'One of those departments is archived. Reload the page.',
+  EXEC_ROLE_INVALID: 'Choose one of the listed roles.',
+  EXEC_POLICY_NOT_CONFIGURED: 'The Council needs an approved governance policy before anything can be voted on.',
+  EXEC_APPOINTMENT_NOT_PENDING: 'This request has already been decided or withdrawn. Reload the page.',
+  EXEC_MANAGE_NOT_AUTHORISED: 'Only Executive Council members can raise appointments.',
+  EXEC_COUNCIL_VOTE_NOT_AUTHORISED: 'Only Executive Council voters can decide this.',
+  EXEC_TRUSTEE_SIGNOFF_REQUIRED: 'Only the Managing Trustee can sign this off.',
+  EXEC_VOTE_ALREADY_RECORDED: 'You have already voted on this.',
+  ADMIN_EMAIL_ALREADY_REGISTERED: 'That Google account already belongs to a member.',
+  ADMIN_INVITATION_ALREADY_EXISTS: 'That person already has an open invitation.',
+  ADMIN_INVITATION_ALREADY_CLAIMED: 'That person has already signed in, so the invitation can’t be cancelled.',
+  ADMIN_INVITATION_NOT_ACTIVE: 'That invitation has already expired or been cancelled.',
+  ADMIN_FOUNDING_INVITATION_LOCKED: 'Founding Council invitations can’t be cancelled here.',
+  ADMIN_SELF_INVITATION_NOT_ALLOWED: 'You can’t invite your own email address.',
+  ADMIN_EMAIL_INVALID: 'Enter a full email address.',
+  ADMIN_STRUCTURE_ID_EXISTS: 'Something with that name already exists. Choose a different name.',
+  ADMIN_STRUCTURE_ID_INVALID: 'Use a name made of letters and numbers.',
+  ADMIN_DEPARTMENT_IN_USE: 'This department still has members, open work or campaigns, so it can’t change that way yet.',
+  ADMIN_DIVISION_HAS_ACTIVE_DEPARTMENTS: 'Archive or move this division’s departments first.'
 };
+
+/** A plain sentence for a code that has no message of its own, picked from what kind of code it is. */
+function describe(code: string): string | null {
+  if (/(REASON|NOTE|EXPLANATION)_REQUIRED$/.test(code)) return 'Add a reason of at least 10 characters.';
+  if (/SELF_/.test(code)) return 'You can’t do that for yourself. Someone else has to.';
+  if (/NOT_AUTHORISED|NOT_ALLOWED$|_ONLY$|SCOPE_DENIED|OUT_OF_SCOPE|SIGNOFF_REQUIRED|APPROVAL_REQUIRED/.test(code)) return 'Your role can’t do that.';
+  if (/NOT_FOUND|UNAVAILABLE|NOT_AVAILABLE|NOT_ACTIVE|CHANGED|MISSING|REMOVED/.test(code)) return 'That has changed or is no longer available. Reload the page and try again.';
+  if (/ALREADY|EXISTS|DUPLICATE/.test(code)) return 'That has already been done.';
+  if (/NOT_PENDING|NOT_OPEN|NOT_READY|TRANSITION|NOT_STARTABLE|NOT_SUBMITTABLE|NOT_CANCELLABLE|NOT_CURRENT|WINDOW|IN_USE|LOCKED/.test(code)) return 'That isn’t possible at this stage. Reload the page to see where things are.';
+  if (/INVALID|TOO_LONG|OUT_OF_RANGE|REQUIRED|EMPTY|LIMIT/.test(code)) return 'Something in the form isn’t right. Check each field and try again.';
+  return null;
+}
 
 export function messageFor(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
   const code = codeOf(error);
   if (code && MESSAGES[code]) return MESSAGES[code];
-  if (code && /^[A-Z][A-Z0-9_]{3,}$/.test(code)) return `${fallback} (Reference: ${code})`;
+  if (code && /^[A-Z][A-Z0-9_]{3,}$/.test(code)) {
+    console.warn('Server code without its own message:', code);  // console only, never on screen
+    return describe(code) ?? fallback;
+  }
   if (isNetworkError(error)) return 'You appear to be offline. Check your connection and try again.';
   return fallback;
 }

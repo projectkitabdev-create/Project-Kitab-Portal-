@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useProfile } from '../lib/session';
-import { ROLE_LABELS, TIER_LABELS } from '../lib/labels';
+import { plainWords, roleLabel, tierLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
-import { useLoad } from '../lib/data';
+import { rows, useLoad } from '../lib/data';
+import { supabase } from '../lib/supabase';
 import { loadContribution } from '../lib/contribution';
 import {
   CARD_STYLES, loadMyCard, photoUrl, preparePhoto, removePhoto, savePhoto, setCardStyle, setPhotoVisibility,
@@ -11,7 +12,33 @@ import {
 } from '../lib/card';
 import { messageFor } from '../lib/errors';
 import { MemberCard, type CardFaceData } from '../components/MemberCard';
+import { CardShare } from '../components/CardShare';
 import { Notice, ViewSwitch } from '../components/Ui';
+
+type CapabilityRow = { capability_code: string; label: string; capability_group: string };
+
+/** What a member can do, in words, grouped the way the role templates group them. */
+function PermissionList({ codes }: { codes: string[] }) {
+  const { data } = useLoad(() => rows<CapabilityRow>(supabase.from('capabilities').select('capability_code, label, capability_group')), []);
+  if (!data) return <p className="muted">Loading…</p>;
+  const byCode = new Map(data.map((c) => [c.capability_code, c]));
+  const groups = new Map<string, string[]>();
+  for (const code of codes) {
+    const c = byCode.get(code);
+    const group = c?.capability_group ?? 'Other';
+    groups.set(group, [...(groups.get(group) ?? []), c?.label ?? plainWords(code)]);
+  }
+  return (
+    <div className="perm-groups">
+      {[...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([group, labels]) => (
+        <div key={group}>
+          <h3>{group}</h3>
+          <ul>{[...new Set(labels)].sort().map((l) => <li key={l}>{l}</li>)}</ul>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 type NoticeState = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -131,13 +158,13 @@ export function ProfilePage() {
     return () => { live = false; };
   }, [card?.photoPath]);
 
-  const tier = m.tier ? TIER_LABELS[m.tier] ?? m.tier : null;
+  const tier = m.tier ? tierLabel(m.tier) : null;
   const faces: CardFaceData | null = card && {
     style: card.style,
     name: m.displayName,
     memberId: m.memberId,
     roleLine: m.memberType === 'appointed_role'
-      ? (appointed[0] ? ROLE_LABELS[appointed[0].roleCode] ?? appointed[0].roleCode : 'Appointed role')
+      ? (appointed[0] ? roleLabel(appointed[0].roleCode) : 'Appointed role')
       : ['Volunteer', tier].filter(Boolean).join(' · '),
     membershipLine: m.memberType === 'appointed_role' ? 'Appointed role' : ['Regular member', tier?.split(' · ')[0]].filter(Boolean).join(' · '),
     departments: profile.departments.map((id) => ({ id, name: departmentName(byId, id), colour: departmentColour(byId, id) })),
@@ -160,7 +187,11 @@ export function ProfilePage() {
         <p className="muted">Open the card to turn it over. A coordinator can scan the code on the back to check your membership is current.</p>
         {faces && card ? (
           <div className="mc-layout">
-            <MemberCard data={faces} />
+            <div className="mc-card-col">
+              <MemberCard data={faces} />
+              <CardShare photoShared={card.photoVisibility === 'members'}
+                card={{ style: faces.style, name: faces.name, roleLine: faces.roleLine, departments: faces.departments, memberSince: faces.memberSince, photoUrl: faces.photoUrl }} />
+            </div>
             <CardPanel memberId={m.memberId} card={card} onChange={(next) => setCard((c) => c && { ...c, ...next })} />
           </div>
         ) : <p className="muted">Loading your card…</p>}
@@ -172,7 +203,7 @@ export function ProfilePage() {
           <dt>Google account</dt><dd>{m.email}</dd>
           <dt>Member ID</dt><dd>{m.memberId}</dd>
           <dt>Membership type</dt><dd>{m.memberType === 'appointed_role' ? 'Appointed role' : 'Regular member'}</dd>
-          {m.tier && (<><dt>Tier</dt><dd>{TIER_LABELS[m.tier] ?? m.tier}</dd></>)}
+          {m.tier && (<><dt>Tier</dt><dd>{tierLabel(m.tier)}</dd></>)}
           <dt>Primary department</dt><dd>{departmentName(byId, m.primaryDepartmentId)}</dd>
           <dt>Departments</dt>
           <dd>{profile.departments.length ? profile.departments.map((d) => departmentName(byId, d)).join(', ') : 'None yet'}</dd>
@@ -187,17 +218,15 @@ export function ProfilePage() {
           <ul>
             {appointed.map((r) => (
               <li key={`${r.roleCode}-${r.departmentId ?? 'org'}`}>
-                {ROLE_LABELS[r.roleCode] ?? r.roleCode}
+                {roleLabel(r.roleCode)}
                 {r.departmentId ? ` · ${departmentName(byId, r.departmentId)}` : ' · organisation-wide'}
               </li>
             ))}
           </ul>
         )}
         <details>
-          <summary>What can I do in the portal? ({new Set(profile.capabilities.map((c) => c.code)).size} permissions)</summary>
-          <ul>
-            {[...new Set(profile.capabilities.map((c) => c.code))].sort().map((c) => <li key={c}><code>{c}</code></li>)}
-          </ul>
+          <summary>What can I do in the portal? ({new Set(profile.capabilities.map((c) => c.code)).size} things)</summary>
+          <PermissionList codes={[...new Set(profile.capabilities.map((c) => c.code))]} />
         </details>
       </section>
     </div>

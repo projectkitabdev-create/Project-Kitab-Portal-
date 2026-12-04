@@ -247,7 +247,7 @@ function EditCampaign({ c, deptIds, nextStatuses, action, onDone }: { c: Campaig
         <Field label="Title"><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} minLength={3} maxLength={120} required /></Field>
         <Field label="Summary"><textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={2} maxLength={1500} /></Field>
         <div className="form-row">
-          <Field label="Status" hint="Only the agreed next steps are offered (decision D7).">
+          <Field label="Status" hint="Only the agreed next steps are offered.">
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
               {[c.status, ...nextStatuses].map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
             </select>

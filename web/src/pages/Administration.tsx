@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useSession } from '../lib/session';
 import { humanize, rows, rpc, useAction, useLoad } from '../lib/data';
-import { ROLE_LABELS, TIER_LABELS } from '../lib/labels';
+import { roleLabel, TIER_LABELS, tierLabel } from '../lib/labels';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { RoleTemplates } from './RoleTemplates';
@@ -59,8 +59,8 @@ export function AdministrationPage() {
       <section className="card" aria-labelledby="divisions-heading">
         <h2 id="divisions-heading">Divisions ({d.divisions.length})</h2>
         {canManage && <DivisionForm divisions={d.divisions} action={action} />}
-        <DataTable caption="Divisions" headers={['Name', 'ID', 'Grouping', 'Status', 'Departments']} empty="No divisions yet. Create the first one above."
-          rows={d.divisions.map((x) => [x.name, <code>{x.division_id}</code>, humanize(x.grouping_type), <Status value={x.status} />,
+        <DataTable caption="Divisions" headers={['Name', 'Grouping', 'Status', 'Departments']} empty="No divisions yet. Create the first one above."
+          rows={d.divisions.map((x) => [x.name, humanize(x.grouping_type), <Status value={x.status} />,
             d.departments.filter((dep) => dep.division_id === x.division_id && dep.status === 'active').length])} />
       </section>
 
@@ -69,8 +69,8 @@ export function AdministrationPage() {
         {canManage && (d.divisions.some((x) => x.status === 'active')
           ? <DepartmentForm divisions={d.divisions} departments={d.departments} action={action} />
           : <p className="muted">Create an active division first.</p>)}
-        <DataTable caption="Departments" headers={['Name', 'ID', 'Division', 'Status', 'Description']} empty="No departments yet."
-          rows={d.departments.map((x) => [x.name, <code>{x.department_id}</code>, divisionName(x.division_id), <Status value={x.status} />, x.description || '—'])} />
+        <DataTable caption="Departments" headers={['Name', 'Division', 'Status', 'Description']} empty="No departments yet."
+          rows={d.departments.map((x) => [x.name, divisionName(x.division_id), <Status value={x.status} />, x.description || '—'])} />
       </section>
 
       <section className="card" aria-labelledby="templates-heading">
@@ -84,7 +84,7 @@ export function AdministrationPage() {
               return (
                 <li key={t.template_id} className="item">
                   <div className="item-head"><h3>{t.title}</h3><Status value={t.status} /><span className="muted">version {t.version}</span></div>
-                  <p className="muted">{scopeLabel(t.scope_type, t.scope_id, d.departments)} · <code>{t.template_id}</code></p>
+                  <p className="muted">{scopeLabel(t.scope_type, t.scope_id, d.departments)}</p>
                   {t.description && <p>{t.description}</p>}
                   <details><summary>{steps.length} {steps.length === 1 ? 'step' : 'steps'}</summary>
                     <ol className="plain-list">{steps.map((s) => (
@@ -115,9 +115,9 @@ function Tile({ label, n, archived }: { label: string; n: number; archived: numb
 
 function scopeLabel(type: string, id: string, departments: Department[]): string {
   if (type === 'organisation') return 'Everyone';
-  if (type === 'department') return `Department · ${departments.find((d) => d.department_id === id)?.name ?? id}`;
-  if (type === 'tier') return `Tier · ${TIER_LABELS[id] ?? id}`;
-  return `Role · ${ROLE_LABELS[id] ?? id}`;
+  if (type === 'department') return `Department · ${departments.find((d) => d.department_id === id)?.name ?? 'an archived department'}`;
+  if (type === 'tier') return `Tier · ${tierLabel(id)}`;
+  return `Role · ${roleLabel(id)}`;
 }
 
 /** Lower-case ID from a name, matching the database rule (letters, numbers, single underscores). */
@@ -154,8 +154,6 @@ function DivisionForm({ divisions, action }: { divisions: Division[]; action: Ac
         </Field>
         <div className="form-row">
           <Field label="Name"><input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} minLength={3} maxLength={120} required /></Field>
-          {!current && <Field label="ID" hint="Lower case, numbers and underscores. Can't be changed later.">
-            <input type="text" value={form.id || slugify(form.name)} onChange={(e) => setForm({ ...form, id: e.target.value })} maxLength={60} pattern="[a-z0-9]+(_[a-z0-9]+)*" required /></Field>}
         </div>
         <div className="form-row">
           <Field label="Grouping"><select value={form.grouping} onChange={(e) => setForm({ ...form, grouping: e.target.value })}>{GROUPINGS.map((g) => <option key={g} value={g}>{humanize(g)}</option>)}</select></Field>
@@ -200,8 +198,6 @@ function DepartmentForm({ divisions, departments, action }: { divisions: Divisio
         </Field>
         <div className="form-row">
           <Field label="Name"><input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} minLength={3} maxLength={120} required /></Field>
-          {!current && <Field label="ID" hint="Lower case, numbers and underscores. Can't be changed later.">
-            <input type="text" value={form.id || slugify(form.name)} onChange={(e) => setForm({ ...form, id: e.target.value })} maxLength={60} pattern="[a-z0-9]+(_[a-z0-9]+)*" required /></Field>}
         </div>
         <div className="form-row">
           <Field label="Division" hint="Moving is blocked while the department has members, open work or active campaigns.">
@@ -247,7 +243,7 @@ function TemplateForm({ data, action }: { data: Data; action: Action }) {
   const scopeIds: [string, string][] = scopeType === 'organisation' ? [['project_kitab', 'Everyone (Project Kitab)']]
     : scopeType === 'department' ? activeDepts.map((d) => [d.department_id, d.name])
     : scopeType === 'tier' ? Object.entries(TIER_LABELS)
-    : ROLE_SCOPES.map((r) => [r, ROLE_LABELS[r] ?? r]);
+    : ROLE_SCOPES.map((r) => [r, roleLabel(r)]);
   const update = (i: number, patch: Partial<Step>) => setSteps(steps.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
   async function submit(e: React.FormEvent) {

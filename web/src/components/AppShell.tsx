@@ -9,6 +9,7 @@ import { rubber, springBack } from '../lib/motion';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments } from '../lib/access';
 import { NavIcon } from './NavIcon';
+import { ThemePicker } from './ThemePicker';
 
 export type NavGroup = 'today' | 'department' | 'you' | 'organisation';
 type NavItem = { to: string; label: string; hint: string; icon: string; group: NavGroup; badge?: number; show: boolean };
@@ -343,6 +344,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="sidebar-footer">
+          <ThemePicker />
           <button type="button" className="sidebar-action sign-out" onClick={handleSignOut}>
             <NavIcon name="signout" />
             <span className="nav-text">Sign out</span>
@@ -387,6 +389,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span></span>}>
               <MenuLinks items={yourItems} />
               <div className="menu-foot">
+                <ThemePicker />
                 <button type="button" className="menu-link" onClick={handleSignOut}><NavIcon name="signout" /><span className="menu-label">Sign out</span></button>
               </div>
             </NavMenu>

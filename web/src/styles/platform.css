@@ -1,0 +1,129 @@
+/* Phone chrome that follows the phone's own platform.
+   theme-boot.js sets data-platform="ios" on iPhone and iPad, "android" on Android. Only the
+   navigation chrome changes: the top bar, the tab bar, the More menu and the bottom sheets.
+   Page content keeps the Kitab Desk look on every device, and laptops are unchanged (these rules
+   only apply below the 1200px layout switch).
+
+   iPhone: Liquid Glass. The bars are a translucent material that the page scrolls underneath, the
+   tab bar floats as a capsule above the home indicator, and the selected tab sits in a glass lens.
+   Android: Material 3. A solid top app bar, an 80px navigation bar with a pill indicator behind the
+   selected icon, a pressed state layer on every tab, and sheets with 28px corners.
+
+   Fallbacks: no backdrop-filter, "reduce transparency" and "increase contrast" all get solid bars
+   with a clear edge, so text never sits on a busy blur. */
+
+@media (max-width: 1199.98px) {
+
+  /* ---------------------------------------------------------------- iPhone */
+  :root[data-platform="ios"] {
+    --glass-tint: color-mix(in srgb, var(--rail) 70%, transparent);
+    --glass-tint-thick: color-mix(in srgb, var(--ground) 84%, transparent);
+    --glass-edge: rgba(255, 255, 255, 0.14);
+    --glass-lens: rgba(255, 255, 255, 0.1);
+    --glass-blur: blur(20px) saturate(180%);
+    --glass-blur-thick: blur(32px) saturate(170%);
+    --tab-float: 10px;
+  }
+  :root[data-platform="ios"][data-theme="light"] {
+    --glass-tint: color-mix(in srgb, #ffffff 68%, transparent);
+    --glass-tint-thick: color-mix(in srgb, #f6f8fa 86%, transparent);
+    --glass-edge: rgba(255, 255, 255, 0.7);
+    --glass-lens: rgba(11, 34, 52, 0.07);
+  }
+
+  /* Top bar: material, not a strip. The hairline is the light catching its lower edge. */
+  [data-platform="ios"] .topbar {
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    border-bottom-color: color-mix(in srgb, var(--line) 60%, transparent);
+  }
+
+  /* Tab bar: a floating capsule above the home indicator. */
+  [data-platform="ios"] .tabbar {
+    inset: auto calc(12px + env(safe-area-inset-right, 0px)) calc(var(--tab-float) + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+    height: var(--tabbar-height); padding: 6px; gap: 2px;
+    border: 1px solid var(--glass-edge); border-radius: 999px;
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    box-shadow: 0 8px 28px rgba(2, 10, 16, 0.28), inset 0 1px 0 var(--glass-edge);
+  }
+  [data-platform="ios"] .tab { border-radius: 999px; transition: background-color 160ms var(--ease-out), transform 120ms var(--ease-out); }
+  [data-platform="ios"] .tab:active { transform: scale(0.94); }
+  [data-platform="ios"] .tab[aria-current="page"]::before { content: none; }
+  [data-platform="ios"] .tab[aria-current="page"], [data-platform="ios"] .tab[aria-expanded="true"] { background: var(--glass-lens); color: var(--teal); }
+  [data-platform="ios"] .tab .badge { top: 2px; }
+  [data-platform="ios"] .shell-body { padding-bottom: calc(var(--tabbar-height) + var(--tab-float) * 2 + env(safe-area-inset-bottom, 0px)); }
+
+  /* More menu: a thick glass pane over the dimmed page. */
+  [data-platform="ios"] .sidebar {
+    background: var(--glass-tint-thick); border-right-color: var(--glass-edge);
+    -webkit-backdrop-filter: var(--glass-blur-thick); backdrop-filter: var(--glass-blur-thick);
+    border-radius: 0 28px 28px 0;
+  }
+  [data-platform="ios"] .scrim { background: rgba(3, 10, 16, 0.36); }
+
+  /* Bottom sheets: thicker glass, larger corners that follow the screen's own curve. */
+  [data-platform="ios"] .sheet-popup {
+    background: var(--glass-tint-thick); border-top-color: var(--glass-edge);
+    -webkit-backdrop-filter: var(--glass-blur-thick); backdrop-filter: var(--glass-blur-thick);
+    border-radius: 32px 32px 0 0;
+  }
+  [data-platform="ios"] .sheet-grip { width: 36px; height: 5px; border-radius: 3px; }
+  [data-platform="ios"] .sheet-backdrop { opacity: 0.4; }
+
+  /* -------------------------------------------------------------- Android */
+  :root[data-platform="android"] {
+    --tabbar-height: 80px;
+    --md-container: var(--surface-raised);
+    --md-indicator: color-mix(in srgb, var(--teal) 26%, transparent);
+    --md-state: currentColor;
+  }
+
+  /* Top app bar: flat and solid; no divider (Material separates with tone, not lines). */
+  [data-platform="android"] .topbar { background: var(--ground); border-bottom-color: transparent; }
+
+  /* Navigation bar: tonal container, pill indicator behind the selected icon. */
+  [data-platform="android"] .tabbar { background: var(--md-container); border-top: 0; }
+  [data-platform="android"] .tab { gap: 4px; align-content: center; font-weight: 600; letter-spacing: 0.01em; -webkit-tap-highlight-color: transparent; }
+  [data-platform="android"] .tab .nav-icon { box-sizing: content-box; width: 24px; height: 24px; padding: 4px 20px; border-radius: 16px; position: relative; transition: background-color 200ms var(--ease-out); }
+  [data-platform="android"] .tab[aria-current="page"]::before { content: none; }
+  [data-platform="android"] .tab[aria-current="page"], [data-platform="android"] .tab[aria-expanded="true"] { color: var(--ink); font-weight: 800; }
+  [data-platform="android"] .tab[aria-current="page"] .nav-icon, [data-platform="android"] .tab[aria-expanded="true"] .nav-icon { background: var(--md-indicator); }
+  /* Pressed state layer: the indicator area darkens while the finger is down. */
+  [data-platform="android"] .tab:active .nav-icon { background: color-mix(in srgb, var(--md-state) 14%, transparent); }
+  [data-platform="android"] .tab[aria-current="page"]:active .nav-icon { background: color-mix(in srgb, var(--teal) 38%, transparent); }
+  [data-platform="android"] .tab .badge { top: 10px; left: calc(50% + 8px); }
+
+  /* Navigation drawer: Material's 16px end corners, solid surface. */
+  [data-platform="android"] .sidebar { background: var(--md-container); border-right: 0; border-radius: 0 16px 16px 0; }
+  [data-platform="android"] .sidebar .nav-link[aria-current="page"] { border-radius: 999px; }
+
+  /* Bottom sheets: 28px corners and Material's 32x4 handle. */
+  [data-platform="android"] .sheet-popup { background: var(--md-container); border-top: 0; border-radius: 28px 28px 0 0; }
+  [data-platform="android"] .sheet-grip { width: 32px; height: 4px; border-radius: 2px; background: var(--ink-subtle); opacity: 0.5; }
+}
+
+/* Glass needs backdrop-filter; without it, the iPhone bars go solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (max-width: 1199.98px) {
+    [data-platform="ios"] .topbar, [data-platform="ios"] .tabbar { background: var(--rail); }
+    [data-platform="ios"] .sidebar, [data-platform="ios"] .sheet-popup { background: var(--ground); }
+  }
+}
+
+/* Reduce transparency: frosted becomes solid. Increase contrast: solid with a defined edge. */
+@media (max-width: 1199.98px) and (prefers-reduced-transparency: reduce) {
+  [data-platform="ios"] .topbar, [data-platform="ios"] .tabbar { background: var(--rail); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  [data-platform="ios"] .sidebar, [data-platform="ios"] .sheet-popup { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (max-width: 1199.98px) and (prefers-contrast: more) {
+  [data-platform] .topbar, [data-platform] .tabbar, [data-platform] .sidebar, [data-platform] .sheet-popup {
+    -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--line-strong);
+  }
+  [data-platform] .topbar, [data-platform] .tabbar { background: var(--rail); }
+  [data-platform] .sidebar, [data-platform] .sheet-popup { background: var(--ground); }
+  [data-platform="android"] .tabbar { border-top: 1px solid var(--line-strong); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-platform="ios"] .tab:active { transform: none; }
+}

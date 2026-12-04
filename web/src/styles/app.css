@@ -108,7 +108,10 @@ strong { font-weight: 700; }
   background: var(--canvas);
 }
 .center-screen .watermark {
-  position: absolute; width: min(90vw, 720px); right: -18%; bottom: -22%; opacity: 0.04; pointer-events: none;
+  /* Centred behind the panel and always square: no offset, so it sits in the same place on every
+     screen size and does not move between the loading and sign-in screens. */
+  position: absolute; inset: 0; margin: auto; width: min(92vw, 92svh, 720px); height: auto; aspect-ratio: 1;
+  opacity: 0.04; pointer-events: none;
 }
 .panel {
   position: relative; width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--line);
@@ -120,8 +123,8 @@ strong { font-weight: 700; }
 .panel .fine { color: var(--ink-subtle); font-size: var(--fs-13); margin: var(--sp-5) 0 0; }
 .panel .identity { font-size: var(--fs-14); color: var(--ink-muted); word-break: break-all; }
 .panel .stack > * + * { margin-top: var(--sp-3); }
-.farewell { display: flex; align-items: center; gap: var(--sp-3); color: var(--gold-hi); font-weight: 700; margin-bottom: var(--sp-4); }
-.farewell svg { flex: none; color: var(--gold); }
+.farewell { display: flex; align-items: center; gap: var(--sp-3); color: var(--gold-text); font-weight: 700; margin-bottom: var(--sp-4); }
+.farewell svg { flex: none; color: var(--gold-text); }
 
 /* Where you are: one plain line under the page title */
 .eyebrow, .page-context { margin: var(--sp-1) 0 0; font-size: var(--fs-14); color: var(--ink-muted); }
@@ -250,7 +253,7 @@ strong { font-weight: 700; }
   transition: color var(--t-quick) var(--ease-out), border-color var(--t-quick) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) { .topnav-link:hover, .menu-button:hover { color: var(--ink); text-decoration: none; } }
-.topnav-link[aria-current="page"], .menu-button.is-current { color: var(--ink); border-bottom-color: var(--gold); }
+.topnav-link[aria-current="page"], .menu-button.is-current { color: var(--ink); border-bottom-color: var(--gold-edge); }
 .topnav-label { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .menu { position: relative; display: flex; align-self: stretch; }
 .menu-button[aria-expanded="true"] { color: var(--ink); }
@@ -426,11 +429,46 @@ a.card { color: inherit; text-decoration: none; }
 .tagline { font-family: var(--font-script); font-weight: 400; letter-spacing: 0; line-height: 1.8; }
 /* Home, "Your agenda" (Comp B): a band with the greeting and four joined counts, then the dated
    agenda beside this month, credit and onboarding. */
-.home-band { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-5); align-items: end;
-  padding: var(--sp-2) 0 var(--sp-5); margin-bottom: var(--sp-5); border-bottom: 1px solid var(--line); }
-.home-band .eyebrow { margin: 0 0 var(--sp-1); }
-.home-band h1 { margin: 0; }
-.home-summary { margin: var(--sp-2) 0 0; color: var(--ink-muted); max-width: 60ch; min-height: 1.5em; }
+/* The band is a window onto India's sky (the first Home, December 2026): the sky follows the time
+   of day and the season over a skyline of book spines. The sky is a picture, so its text colours are
+   fixed rather than themed; the counts sit on a themed surface in front of it. */
+.home-band { display: grid; margin-bottom: var(--sp-5); }
+.home-window { grid-area: 1 / 1; position: relative; isolation: isolate; overflow: hidden; min-height: 300px; padding: var(--sp-6) var(--sp-6) var(--sp-5);
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: #061a2b; color: #ffffff; }
+.home-band-text { position: relative; z-index: 2; max-width: 46rem; text-shadow: 0 1px 12px rgba(3, 12, 21, 0.6); }
+.home-band .eyebrow { margin: 0 0 var(--sp-1); color: #dbe9ec; }
+.home-band h1 { margin: 0; color: #ffffff; font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem); letter-spacing: -0.015em; line-height: 1.05; }
+.home-summary { margin: var(--sp-2) 0 0; color: #e9f4f5; max-width: 60ch; min-height: 1.5em; }
+.home-band > .kpi-strip { grid-area: 1 / 1; justify-self: end; align-self: end; position: relative; z-index: 2; margin: 0 var(--sp-6) var(--sp-5); color: var(--ink); box-shadow: var(--shadow-float); }
+.scene-note { position: absolute; z-index: 2; top: var(--sp-3); right: var(--sp-4); padding: 2px var(--sp-2); border-radius: var(--radius-pill);
+  font-size: var(--fs-12); font-weight: 600; color: #dbe9ec; background: rgba(6, 26, 43, 0.72); }
+.scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.sky { position: absolute; inset: 0; }
+[data-phase="dawn"] .sky { background: linear-gradient(180deg, #0f3f4d 0%, #17707f 55%, #b98f3a 100%); }
+[data-phase="day"] .sky { background: linear-gradient(180deg, #0f4f5f 0%, #17707f 60%, #208398 100%); }
+[data-phase="dusk"] .sky { background: linear-gradient(180deg, #0b2f3b 0%, #17556a 50%, #a6702c 100%); }
+[data-phase="night"] .sky { background: linear-gradient(180deg, #030f1a 0%, #061a2b 55%, #0b2f3b 100%); }
+.stars { position: absolute; inset: 0 0 35% 0; opacity: 0; }
+[data-phase="night"] .stars { opacity: 1; }
+[data-phase="dawn"] .stars, [data-phase="dusk"] .stars { opacity: 0.35; }
+.stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #ffffff; animation: twinkle 3.2s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: 0.25; } }
+.celestial { position: absolute; left: calc(40% + var(--arc, 0.5) * 50%); width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #ffcd3a, #f5b800 70%); box-shadow: 0 0 40px 10px rgba(242, 194, 0, 0.35); }
+[data-phase="night"] .celestial { background: radial-gradient(circle at 38% 38%, #ffffff, #c9e0e0 75%); box-shadow: 0 0 34px 6px rgba(201, 224, 224, 0.25); }
+.skyline { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46%; }
+.skyline .spine { fill: #061a2b; }
+.skyline .band { fill: rgba(108, 198, 212, 0.22); }
+.skyline .win { fill: rgba(242, 194, 0, 0); }
+[data-phase="dusk"] .skyline .win, [data-phase="night"] .skyline .win { fill: rgba(255, 216, 61, 0.85); }
+.rain { position: absolute; inset: 0; opacity: 0.35; background-size: 200px 200px; animation: rain 0.7s linear infinite;
+  background-image: repeating-linear-gradient(105deg, transparent 0 14px, rgba(201, 224, 224, 0.5) 14px 15px, transparent 15px 34px); }
+@keyframes rain { to { background-position: -40px 200px; } }
+.diyas { position: absolute; left: 0; right: 0; bottom: 8px; height: 14px; }
+.diya { position: absolute; bottom: 0; width: 8px; height: 10px; border-radius: 50% 50% 40% 40%; background: #ffcd3a; box-shadow: 0 0 12px 4px rgba(242, 194, 0, 0.55);
+  animation: flicker 1.6s ease-in-out infinite alternate; }
+@keyframes flicker { to { transform: scaleY(0.82); opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .stars i, .rain, .diya { animation: none; } }
 .kpi-strip { display: flex; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
 .kpi { display: grid; gap: 4px; min-width: 116px; padding: var(--sp-3) var(--sp-4); border-left: 1px solid var(--line); color: inherit; text-decoration: none;
   transition: background-color var(--t-quick) var(--ease-out); }
@@ -451,10 +489,14 @@ a.card { color: inherit; text-decoration: none; }
 .agenda-item > .status-pill { justify-self: start; }
 .agenda-item > .btn { justify-self: end; }
 .agenda-text h4 { margin: 0 0 6px; font: 700 var(--fs-15)/1.3 var(--font-sans); overflow-wrap: anywhere; }
-.agenda-flag { font-size: var(--fs-12); font-weight: 800; color: var(--gold); }
+.agenda-flag { font-size: var(--fs-12); font-weight: 800; color: var(--gold-text); }
 .agenda-empty { display: grid; gap: var(--sp-3); justify-items: start; padding: var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--radius-md); margin-top: var(--sp-3); }
 @media (max-width: 899.98px) {
-  .home-band { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+  /* Narrow screens: the counts move below the window, overlapping its foot, so the sun and skyline
+     stay clear of the text; the sun keeps its arc across the lower right instead of its height. */
+  .home-window { min-height: 280px; padding: var(--sp-7) var(--sp-4) var(--sp-7); }
+  .home-band > .kpi-strip { grid-area: auto; justify-self: stretch; margin: calc(-1 * var(--sp-6)) var(--sp-3) 0; }
+  .celestial { top: auto !important; bottom: 34%; left: calc(62% + var(--arc, 0.5) * 30%); width: 34px; height: 34px; margin: 0 0 -17px -17px; }
   .kpi { flex: 1; min-width: 0; padding: var(--sp-2) var(--sp-3); }
   .kpi b { font-size: 1.375rem; }
 }
@@ -494,7 +536,7 @@ a.card { color: inherit; text-decoration: none; }
 .credit li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
 .credit p { margin: 0; font-size: var(--fs-14); line-height: 1.45; }
 .credit q { display: block; margin-top: 4px; color: var(--ink-muted); }
-.credit-seal { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold-line); }
+.credit-seal { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold-soft); color: var(--gold-text); border: 1px solid var(--gold-line); }
 .onb-next { margin: var(--sp-3) 0 0; }
 /* The rare moment: a milestone reached, on Home until the member closes it (rework Phase 5). */
 .milestone-moment {
@@ -504,8 +546,8 @@ a.card { color: inherit; text-decoration: none; }
 }
 .milestone-moment h2 { margin: 0 0 4px; }
 .milestone-moment p { margin: 0; font-size: var(--fs-14); color: var(--ink-muted); }
-.milestone-moment .milestone-eyebrow { color: var(--gold); font-weight: 700; font-size: var(--fs-13); margin-bottom: 2px; }
-.milestone-seal { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--gold); border: 1px solid var(--gold-line); background: var(--surface); }
+.milestone-moment .milestone-eyebrow { color: var(--gold-text); font-weight: 700; font-size: var(--fs-13); margin-bottom: 2px; }
+.milestone-seal { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--gold-text); border: 1px solid var(--gold-line); background: var(--surface); }
 .milestone-actions { display: flex; gap: var(--sp-2); align-items: center; }
 /* My contribution. */
 .stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -578,7 +620,7 @@ details[open] > summary::before { transform: rotate(45deg); }
 .inbox-item.is-unread { background: var(--surface-raised); }
 .inbox-item .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); color: var(--ink-subtle); font-size: var(--fs-13); margin-bottom: var(--sp-1); }
 
-.inbox-item .unread-dot { color: var(--gold); font-weight: 700; }
+.inbox-item .unread-dot { color: var(--gold-text); font-weight: 700; }
 .inbox-item .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
 .load-more { text-align: center; margin-top: var(--sp-5); }
 
@@ -816,7 +858,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wcard-meta { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); font-size: var(--fs-14); color: var(--ink-muted); font-weight: 600; }
 .wcard-flag { color: var(--warning); }
-.wcard.is-centered { background: var(--z5); color: #ffffff; border-color: var(--gold); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }
+.wcard.is-centered { background: var(--z5); color: var(--ink); border-color: var(--gold-edge); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }
 .wcard.is-centered .wcard-meta { color: var(--z10); }
 .wcard.is-centered { outline: 1px solid var(--gold); outline-offset: -2px; }
 @media (max-width: 599.98px) { .wcard-title { font-size: var(--fs-18); } .wcard-meta { font-size: var(--fs-12); } }
@@ -988,7 +1030,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 }
 @media (hover: hover) and (pointer: fine) { a.bcard:hover { text-decoration: none; background: var(--surface-hover); } }
 .bcard-mine { border-color: var(--gold-line); }
-@media (hover: hover) and (pointer: fine) { .bcard-mine:hover { border-color: var(--gold); } }
+@media (hover: hover) and (pointer: fine) { .bcard-mine:hover { border-color: var(--gold-edge); } }
 .bcard.is-late { border-color: var(--danger-line); }
 .bcard-title { font-size: var(--fs-14); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .bcard-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
@@ -1034,7 +1076,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
   background: var(--surface-raised); color: var(--ink); font-weight: 800; }
 .stage.is-done .stage-dot { background: var(--z9); border-color: var(--z9); color: var(--z1); }
 .stage.is-current { color: var(--ink); font-weight: 800; }
-.stage.is-current .stage-dot { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(2, 6, 14, 0.5); }
+.stage.is-current .stage-dot { border-color: var(--gold-edge); box-shadow: 0 0 0 4px rgba(2, 6, 14, 0.5); }
 .stage-label { overflow-wrap: anywhere; }
 .stage-hint { margin: 0; }
 .task-rule { margin: 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); background: var(--z2); font-weight: 600; }
@@ -1081,7 +1123,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .rating-option span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
   background: var(--surface-raised); font-weight: 800; font-variant-numeric: tabular-nums; transition: background var(--motion), border-color var(--motion); }
 @media (hover: hover) and (pointer: fine) { .rating-option:hover span { border-color: var(--c, var(--brand-teal)); } }
-.rating-option input:checked + span { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.rating-option input:checked + span { background: var(--gold); border-color: var(--gold-edge); color: var(--gold-ink); }
 .rating-option input:focus-visible + span { box-shadow: var(--focus-ring); }
 
 .drive-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); counter-reset: step; }
@@ -1171,8 +1213,8 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .guide-try { margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px dashed var(--line); }
 
 /* Tagline placement: gold on sign-in; on the book cover it replaces the typewriter kicker. */
-.signin-tagline { margin: var(--sp-1) 0 0; color: var(--gold); font-size: var(--fs-18); }
-.book-kicker.tagline { font-size: var(--fs-18); color: var(--gold); letter-spacing: 0; }
+.signin-tagline { margin: var(--sp-1) 0 0; color: var(--gold-text); font-size: var(--fs-18); }
+.book-kicker.tagline { font-size: var(--fs-18); color: var(--gold-text); letter-spacing: 0; }
 
 /* Reduced motion: no movement, but colour and opacity feedback stay ============ */
 @media (prefers-reduced-motion: reduce) {
@@ -1263,3 +1305,26 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
   /* Following the finger stays; the release settles quickly instead of gliding. */
   .sheet-popup, .sheet-backdrop { transition-duration: var(--t-quick); }
 }
+
+/* Anything that carries its own theme (Focus is always dark) resets the text colour for it. */
+[data-theme] { color: var(--ink); }
+/* Light mode: the pressed segment of a switch is teal with white text (the dark ramp's teal-700 is too pale on white). */
+:root[data-theme="light"] .view-switch .btn[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: #ffffff; }
+
+/* Appearance picker (top-bar menu and the phone menu) */
+.theme-pick { display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+.theme-pick-label { margin: 0; font-size: var(--fs-13); font-weight: 700; color: var(--ink-subtle); }
+.theme-pick-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.theme-pick-row button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--ink-muted); font: 700 var(--fs-13)/1 var(--font-sans); cursor: pointer; transition: background-color var(--t-quick) var(--ease-out), color var(--t-quick) var(--ease-out); }
+.theme-pick-row button[aria-pressed="true"] { background: var(--surface-raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+@media (hover: hover) and (pointer: fine) { .theme-pick-row button:hover { color: var(--ink); } }
+@media (pointer: coarse) { .theme-pick-row button { min-height: 44px; } }
+.theme-pick-hint { margin: 0; font-size: var(--fs-12); color: var(--ink-subtle); }
+/* The wordmark is a white PNG: on light bars it is drawn dark (the card artwork keeps its own copy). */
+:root[data-theme="light"] img[src="/brand/wordmark.png"]:not(.L-wm) { filter: brightness(0) opacity(0.88); }
+
+/* Profile: "What can I do in the portal?" as plain-language groups. */
+.perm-groups { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); margin-top: var(--sp-3); }
+.perm-groups h3 { font-size: 0.875rem; margin: 0 0 var(--sp-2); color: var(--ink-2); }
+.perm-groups ul { margin: 0; padding-left: 1.1rem; }

@@ -12,7 +12,9 @@
    controls and 12 for cards; flat (lines, not shadows); WCAG AA contrast (checked by
    `npm run check:ui`); hover and press change colour only.
    ========================================================================== */
-:root {
+/* Dark ("night") is the default. [data-theme="dark"] also re-applies it inside a light page, so
+   a section that must stay dark (Focus) can opt out of light mode. */
+:root, [data-theme="dark"] {
   color-scheme: dark;
 
   /* Navy ramp. Old zone names kept so older rules follow the new palette. */
@@ -37,6 +39,8 @@
   --gold-ink: #10202c;
   --gold-soft: rgba(245, 184, 0, 0.12);
   --gold-line: rgba(245, 184, 0, 0.55);
+  --gold-text: var(--gold);   /* gold used as text (credit, unread marks) */
+  --gold-edge: var(--gold);   /* gold used as a border or underline */
 
   /* Teal: links, the active item, neutral progress */
   --teal: #5fc0d4;
@@ -196,6 +200,54 @@
   --content-max: 1240px;
   --measure: 68ch;
 }
+
+/* Light ("day"). Same roles, same names: a mist ground, white cards, navy ink. Gold stays the
+   fill for "do this"; as text or a line it darkens (--gold-text, --gold-edge) so it still reads on
+   white. Status colours darken for the same reason. All text pairs meet WCAG AA (npm run check:ui
+   with UI_THEME=light). */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --z0: #e3eaef;
+  --z1: #f3f6f8;   /* ground */
+  --z2: #ffffff;   /* rail */
+  --z3: #ffffff;   /* surface */
+  --z4: #e9f0f4;   /* surface-2 */
+  --z5: #dde7ed;   /* surface-3 */
+  --z6: #8fa6b4;   /* line-strong */
+  --z7: #6d8796;
+  --z8: #4a6371;   /* ink-3 */
+  --z9: #304b5b;   /* ink-2 */
+  --z10: #0b2234;  /* ink */
+
+  --gold-soft: rgba(245, 184, 0, 0.16);
+  --gold-line: rgba(163, 118, 0, 0.6);
+  --gold-text: #855f00;
+  --gold-edge: #a37600;
+
+  --teal: #0a6b80;
+  --teal-soft: rgba(10, 107, 128, 0.1);
+
+  --st-todo: #4b606e;
+  --st-doing: #125f9a;
+  --st-review: #5a43b3;
+  --st-changes: #924f00;
+  --st-done: #2a7228;
+  --st-late: #b02e1c;
+
+  --rule: #d3dee5;
+  --line: #d3dee5;
+  --success-surface: rgba(42, 114, 40, 0.08);
+  --warning-surface: rgba(146, 79, 0, 0.08);
+  --danger-surface: rgba(176, 46, 28, 0.07);
+  --danger-line: rgba(176, 46, 28, 0.45);
+
+  --shadow-3: 0 12px 32px rgba(11, 34, 52, 0.16);
+  --shadow-float: var(--shadow-3);
+}
+
+/* A theme change while the page is open cross-fades (View Transitions) instead of flashing. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 400ms; animation-timing-function: ease; }
 
 @media (prefers-reduced-motion: reduce) {
   :root {

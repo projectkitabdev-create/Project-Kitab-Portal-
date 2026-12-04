@@ -17,6 +17,73 @@ export const TIER_LABELS: Record<string, string> = {
   tier_3: 'Tier 3 · Advanced'
 };
 
+/**
+ * Plain words for any stored code (snake_case or dotted). Only the last resort when a label is
+ * missing, so nobody in the portal ever sees a raw code such as "department_manager".
+ */
+export function plainWords(code: string | null | undefined): string {
+  if (!code) return '';
+  const s = (code.split('.').pop() ?? code).replace(/_/g, ' ').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** A role's name, never its code. */
+export function roleLabel(code: string | null | undefined): string {
+  return code ? ROLE_LABELS[code] ?? plainWords(code) : '';
+}
+
+/** A tier's name, never its code. */
+export function tierLabel(code: string | null | undefined): string {
+  return code ? TIER_LABELS[code] ?? plainWords(code) : '';
+}
+
+const EVENT_LABELS: Record<string, string> = {
+  'admin.department_created': 'Department created',
+  'admin.department_updated': 'Department changed',
+  'admin.division_created': 'Division created',
+  'admin.division_updated': 'Division changed',
+  'admin.member_invited': 'Member invited',
+  'admin.member_invitation_reissued': 'Invitation sent again',
+  'admin.member_invitation_cancelled': 'Invitation cancelled',
+  'admin.member_invitation_linked': 'Invited member signed in',
+  'admin.onboarding_template_published': 'Onboarding checklist published',
+  'admin.role_template_change_requested': 'Role permissions change requested',
+  'admin.role_template_change_approved': 'Role permissions change approved',
+  'admin.role_template_change_rejected': 'Role permissions change declined',
+  'admin.volunteering_programme_initialised': 'Volunteering programme set up',
+  'executive.appointment_appoint_requested': 'Appointment requested',
+  'executive.appointment_revoke_requested': 'Role removal requested',
+  'executive.appointment_appoint_applied': 'Appointment made',
+  'executive.appointment_revoke_applied': 'Role removed',
+  'executive.appointment_approval_recorded': 'Appointment approval given',
+  'executive.appointment_rejected': 'Appointment declined',
+  'executive.appointment_trustee_declined': 'Appointment declined by the Trustee',
+  'executive.governance_policy_proposed': 'Council rules change proposed',
+  'executive.governance_policy_approved': 'Council rules change approved',
+  'executive.governance_policy_rejected': 'Council rules change declined',
+  'executive.major_decision_approved': 'Major decision approved',
+  'executive.major_decision_declined': 'Major decision declined',
+  'executive.major_decision_trustee_signed': 'Major decision signed off by the Trustee',
+  'executive.major_decision_trustee_declined': 'Major decision declined by the Trustee',
+  'executive.resolution_created': 'Resolution drafted',
+  'executive.resolution_opened': 'Resolution opened for voting',
+  'executive.resolution_vote_recorded': 'Vote recorded',
+  'hr.member_departments_updated': 'Departments changed',
+  'hr.departments_changed': 'Departments changed',
+  'hr.member_status_changed': 'Membership status changed',
+  'hr.member_tier_changed': 'Tier changed',
+  'hr.tier_changed': 'Tier changed',
+  'hr.membership_reactivated': 'Membership restored',
+  'hr.onboarding_approved': 'Onboarding approved',
+  'hr.onboarding_changes_requested': 'Onboarding changes asked for',
+  'system.founding_council_linked': 'Founding Council member signed in'
+};
+
+/** What an audit-trail entry means, in words. */
+export function eventLabel(code: string | null | undefined): string {
+  return code ? EVENT_LABELS[code] ?? plainWords(code) : '';
+}
+
 const ROLE_PRIORITY = [
   'managing_trustee', 'executive_council', 'hr_admin', 'integrated_operations_director', 'integrated_operations', 'campaigns_leadership',
   'department_director', 'department_manager', 'acting_manager', 'regular_member'

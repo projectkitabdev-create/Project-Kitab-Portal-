@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
-import { formatDateTime, ROLE_LABELS, TIER_LABELS } from '../lib/labels';
+import { eventLabel, formatDateTime, roleLabel, TIER_LABELS, tierLabel } from '../lib/labels';
 import { departmentName, useDepartments, type Department } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
@@ -21,6 +22,7 @@ export function MembersPage() {
   const { byId } = useDepartments();
   const isCouncilReader = profile.roles.some((r) => ['executive_council', 'managing_trustee'].includes(r.roleCode)) && can('admin.members.read');
   const canAudit = can('hr.audit.read') || isCouncilReader;
+  const councilVoter = profile.roles.some((r) => r.roleCode === 'executive_council') && can('admin.members.manage');
   const { data, error, loading, reload } = useLoad(async () => {
     const [members, memberDepts, roles, invites, runs, audit] = await Promise.all([
       rows<Member>(supabase.from('members').select('member_id, display_name, email_lower, member_type, status, tier, primary_department_id').order('display_name')),
@@ -40,6 +42,8 @@ export function MembersPage() {
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page"><SkeletonList label="Loading members" /></div>;
   const d = data!;
+  const rolesOf = (id: string) => d.roles.filter((r) => r.member_id === id && r.role_code !== 'regular_member')
+    .map((r) => roleLabel(r.role_code) + (r.department_id ? ` (${departmentName(byId, r.department_id)})` : '')).join(', ');
   const deptsOf = (id: string) => d.memberDepts.filter((x) => x.member_id === id).map((x) => x.department_id);
   const nameOf = (id: string | null) => (id && d.members.find((m) => m.member_id === id)?.display_name) || id || '—';
   const activeDepts = Object.values(byId).filter((x) => x.status === 'active');
@@ -100,9 +104,9 @@ export function MembersPage() {
           rows={d.members.map((m) => [
             <><strong>{m.display_name}</strong><br /><span className="muted">{m.email_lower}</span></>,
             <Status value={m.status} />,
-            m.member_type === 'appointed_role' ? 'Appointed role' : (m.tier ? TIER_LABELS[m.tier] ?? m.tier : 'Regular member'),
+            m.member_type === 'appointed_role' ? 'Appointed role' : (m.tier ? tierLabel(m.tier) : 'Regular member'),
             deptsOf(m.member_id).map((x) => departmentName(byId, x)).join(', ') || '—',
-            d.roles.filter((r) => r.member_id === m.member_id).map((r) => (ROLE_LABELS[r.role_code] ?? r.role_code) + (r.department_id ? ` (${departmentName(byId, r.department_id)})` : '')).join(', ') || '—',
+            rolesOf(m.member_id) || '—',
             humanize(d.runs.find((r) => r.member_id === m.member_id)?.status),
             (canManage || canTier) && m.member_id !== profile.member.memberId && m.status !== 'invited'
               ? <button type="button" className="btn btn-text" onClick={() => setEditing(m.member_id)}>Edit<span className="visually-hidden">: {m.display_name}</span></button> : ''
@@ -113,18 +117,23 @@ export function MembersPage() {
 
       <section className="card" aria-labelledby="invites-heading">
         <h2 id="invites-heading">Invitations</h2>
-        <p className="subtle">Unclaimed invitations expire after 30 days. Cancelled or expired invitations can be reissued from “Invite a member”.</p>
+        <p className="subtle">Unclaimed invitations expire after 30 days. Cancelled or expired invitations can be reissued from “Invite a member”.{councilVoter ? ' Use “Give a role” to appoint someone before they sign in; the role is ready on their first sign-in.' : ''}</p>
         <DataTable caption="Invitations" headers={['Name', 'Email', 'Tier', 'Departments', 'Status', 'Expires', '']} empty="No invitations."
-          rows={d.invites.map((i) => [i.display_name + (i.is_founding ? ' (founding Council)' : ''), i.email_lower, i.tier ? TIER_LABELS[i.tier] ?? i.tier : '—',
+          rows={d.invites.map((i) => [<>{i.display_name + (i.is_founding ? ' (founding Council)' : '')}{i.status === 'invited' && rolesOf(i.member_id) ? <><br /><span className="muted">Role waiting: {rolesOf(i.member_id)}</span></> : null}</>,
+            i.email_lower, i.tier ? tierLabel(i.tier) : '—',
             i.department_ids.map((x) => departmentName(byId, x)).join(', ') || '—', <Status value={i.status} />, formatDate(i.expires_at),
-            canManage && i.status === 'invited' && !i.is_founding ? <CancelInvite key={i.invitation_id} invite={i} action={action} /> : ''])} />
+            i.status === 'invited' && !i.is_founding && (councilVoter || canManage) ? (
+              <div className="actions">
+                {councilVoter && <Link className="btn btn-text" to={`/council?appoint=${encodeURIComponent(i.member_id)}`}>Give a role<span className="visually-hidden">: {i.display_name}</span></Link>}
+                {canManage && <CancelInvite key={i.invitation_id} invite={i} action={action} />}
+              </div>) : ''])} />
       </section>
 
       {canAudit && (
         <section className="card" aria-labelledby="audit-heading">
           <h2 id="audit-heading">Recent audit trail</h2>
           <DataTable caption="Audit trail" headers={['When', 'Module', 'Event', 'By', 'Member', 'Reason']} empty="No audit entries."
-            rows={d.audit.map((a) => [formatDateTime(a.created_at), humanize(a.module), a.event_type, nameOf(a.actor_member_id), nameOf(a.target_member_id), a.reason ?? ''])} />
+            rows={d.audit.map((a) => [formatDateTime(a.created_at), humanize(a.module), eventLabel(a.event_type), nameOf(a.actor_member_id), nameOf(a.target_member_id), a.reason ?? ''])} />
         </section>
       )}
     </div>
@@ -158,7 +167,7 @@ function InviteForm({ activeDepts, action, onDone }: { activeDepts: Department[]
     e.preventDefault();
     const ok = await action.run(() => rpc('admin_create_invitation', { p_display_name: name, p_email: email, p_tier: tier,
       p_department_ids: depts, p_primary_department_id: primaryValue, p_reason: reason }),
-      'Invitation created. They can now sign in with that Google account.');
+      'Invitation created. They can now sign in with that Google account. The Council can give them a role from the Invitations list.');
     if (ok) onDone();
   }
   return (

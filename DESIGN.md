@@ -164,13 +164,16 @@ The approved comp lives in `plans/comps/a-home.html` and `plans/comps/a-board.ht
 ## Colors
 
 ### Ground and surfaces
-A navy ramp. The top bar (`rail #0b2234`) and page ground (`ground #071721`) are the deepest; cards (`surface #0f2635`) lift one step; raised controls and hover (`surface-2 #143246`, `surface-3 #1a3d54`) lift again. Lines are `line #234055` and `line-strong #2f5670`. Nothing is translucent.
+A navy ramp. The top bar (`rail #0b2234`) and page ground (`ground #071721`) are the deepest; cards (`surface #0f2635`) lift one step; raised controls and hover (`surface-2 #143246`, `surface-3 #1a3d54`) lift again. Lines are `line #234055` and `line-strong #2f5670`. Nothing is translucent, except the iPhone navigation chrome (see Navigation).
+
+### Day and night
+The portal follows the clock in India: the day theme from 06:00 to 18:30, the night (navy) theme otherwise. A member can pin Light or Dark on their own device from the theme picker; the choice is kept in that browser only. The day theme keeps every role and name: a mist ground `#f3f6f8`, white rail and cards, navy ink `#0b2234`, teal `#0a6b80`. Gold used as text or a border becomes `gold-text #855f00` / `gold-edge #a37600` so it meets AA on white. `theme-boot.js` sets the theme before the first paint, so there is no flash; a theme change cross-fades. Focus mode is always night.
 
 ### Ink
 `ink #eaf2f6` for text, `ink-2 #b9cad3` for secondary text, `ink-3 #87a0ad` for metadata and labels. All meet WCAG AA on every surface.
 
 ### Gold and teal
-- **Gold `#f5b800`** means only "do this" or "you did this": the page's one primary button, unread counts, the current user's own card on a board, and credit (approved work, milestones). It is never decoration.
+- **Gold `#f5b800`** means only "do this" or "you did this": the page's one primary button, unread counts, the current user's own card on a board, and credit (approved work, milestones). It is never decoration, with one exception the owner approved on 4 December 2026: the gold foil sun and rays on the Sun halo member card, which is a printed object rather than interface.
 - **Teal `#5fc0d4`** is the system colour: links, the active navigation item, focus-adjacent selection and neutral progress bars.
 
 ### Status set
@@ -198,7 +201,7 @@ Every status is shown as a dot plus a word, never colour alone:
 - **Titles:** Newsreader 500, sentence case. Page titles 30px (25px on phones), section titles 20px. Item titles inside cards use the text face at 16px bold, not the serif.
 - **Figures:** big numbers (counters, the due slip day) use Newsreader 600 with tabular numerals.
 - **References:** `TSK-0142` is set in the system monospace (Cascadia Mono or Consolas), 12px bold, never wrapped.
-- **Tagline:** the handwritten "har haath mein kitab" in Homemade Apple, only in the footer and on sign-in.
+- **Tagline:** the handwritten "har haath mein kitab" in Homemade Apple, only in the footer, on sign-in and on the face of the member card (owner approved, 4 December 2026).
 
 ### Hierarchy
 1. Page title (serif 30px), with a one-line subline in `ink-2` underneath.
@@ -251,6 +254,8 @@ A 52px box with a 1px border: the day in Newsreader 20px, the month below in sma
 ### Navigation
 Top-bar links are sans 14px bold in `ink-2`, the full bar height tall; the current page turns `ink` with a 2px gold underline. Menus (Organisation, your own pages) drop from the bar as a `surface` panel with `shadow-float`; each entry has an icon, a bold label and a one-line hint. Escape or a click elsewhere closes a menu and returns focus to its button. On phones, the bottom bar's tabs are icon over label, and the Inbox tab carries a gold count badge.
 
+Phone chrome follows the phone's platform (`data-platform`, set by `theme-boot.js`); page content keeps the Desk look everywhere, and laptops are unchanged. **iPhone (Liquid Glass):** the top bar is a translucent material (blur 20px, saturate 180%) the page scrolls under; the tab bar floats as a capsule 10px above the home indicator with the selected tab in a glass lens; the More menu and bottom sheets are thicker glass with 28–32px corners. **Android (Material 3):** a solid top app bar with no divider; an 80px navigation bar on a tonal container with a 64×32 pill behind the selected icon and a pressed state layer; a 16px-cornered drawer; sheets with 28px corners and a 32×4 handle. Without backdrop-filter, with Reduce Transparency or with Increase Contrast, every bar is solid with a clear edge.
+
 ### Counters
 Two forms. **Summary tiles** head the organisation pages: a card with the label (13px `ink-2`), the figure (Newsreader 30px) and a hint (13px `ink-3`). **The Home strip** joins four counters in one bordered row (two by two on phones): the figure above a short label. Either way the whole counter links to what it counts, and an overdue counter takes the late colour on its figure (and border, on a tile).
 
@@ -262,6 +267,9 @@ Creating, editing and reading a record's history happen in a right-hand drawer (
 
 ### Filter sheet (phones)
 Below 600px a page's filters move into a **bottom sheet** (`FilterSheet`, built on Base UI's Drawer from `@base-ui/react`, which handles the swipe, snap points, focus trap and Escape). It opens at **half** the screen and snaps to **full** height; dragging down from half, or a quick flick, closes it. The header strip (grip and title) starts a drag; the content scrolls on its own; filter chips and the search box carry `data-base-ui-swipe-ignore`, so tapping them never moves the sheet. The page stays dimmed at either snap point. The footer shows Clear and a gold "Show N tasks" button at the bottom of whatever is showing. Base UI loads only on phones, the first time the Filters button appears. Records is the first user: one Filters button shows how many filters are on, and Status becomes chips inside the sheet.
+
+### Share to a story
+Under the member card, "Share to a story" opens a dialog with a 9:16 preview of a 1080×1920 image: the card front on the night sky, "Proud member of Project Kitab" and "Every hand, a book." below. It never shows the member ID or the verification code. "Include my photo" is ticked only when the photo is visible to members. On phones, Share opens the phone's share sheet (choose Instagram, then Story); elsewhere, Save image downloads the PNG. The image is made when the dialog opens, so Share runs straight from the tap.
 
 ### References
 Every record shows its reference beside its status, as a four-digit sequence per type: `TSK` tasks, `REQ` requests, `CMP` campaigns, `ISS` issues, `LVE` leaves and `CPL` complaints. Drives have no reference; they are named by title and date. A reference is a button where it can open the record's history. Complaints stay out of Records, search and the audit log.

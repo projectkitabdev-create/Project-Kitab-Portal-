@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLoad } from '../lib/data';
 import { photoUrl, verifyMember } from '../lib/card';
-import { TIER_LABELS } from '../lib/labels';
+import { tierLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import '../styles/member-card.css';
 
@@ -44,7 +44,7 @@ export function VerifyPage() {
                 <dl className="facts">
                   <dt>Member ID</dt><dd>{data.memberId}</dd>
                   <dt>Membership</dt>
-                  <dd>{data.memberType === 'appointed_role' ? 'Appointed role' : ['Regular member', data.tier ? TIER_LABELS[data.tier] ?? data.tier : null].filter(Boolean).join(' · ')}</dd>
+                  <dd>{data.memberType === 'appointed_role' ? 'Appointed role' : ['Regular member', data.tier ? tierLabel(data.tier) : null].filter(Boolean).join(' · ')}</dd>
                   <dt>Departments</dt><dd>{data.departments.length ? data.departments.map((d) => departmentName(byId, d)).join(', ') : 'None'}</dd>
                   <dt>Joined</dt><dd>{since}</dd>
                 </dl>

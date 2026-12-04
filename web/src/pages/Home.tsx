@@ -36,15 +36,62 @@ const soft = <T,>(p: Promise<T[]>) => p.catch(() => [] as T[]);
 function indiaNow() {
   const now = new Date();
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(now);
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: 'numeric', month: 'numeric', hourCycle: 'h23' }).formatToParts(now);
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
-  return { day, hour: get('hour') + get('minute') / 60 };
+  return { day, hour: get('hour') + get('minute') / 60, month: get('month') };
 }
 function useIndiaNow() {
   const [now, setNow] = useState(indiaNow);
   useEffect(() => { const id = window.setInterval(() => setNow(indiaNow()), 5 * 60 * 1000); return () => window.clearInterval(id); }, []);
   return now;
 }
+// ---------------------------------------------------------------- the sky window (from the first Home)
+type Phase = 'dawn' | 'day' | 'dusk' | 'night';
+type Season = 'monsoon' | 'festive' | 'winter' | 'summer';
+const phaseOf = (h: number): Phase => (h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 16.5 ? 'day' : h >= 16.5 && h < 19.3 ? 'dusk' : 'night');
+const seasonOf = (m: number): Season => (m >= 6 && m <= 9 ? 'monsoon' : m === 10 || m === 11 ? 'festive' : m === 12 || m <= 2 ? 'winter' : 'summer');
+const PHASE_LABEL: Record<Phase, string> = { dawn: 'Dawn', day: 'Daytime', dusk: 'Dusk', night: 'Night' };
+const SEASON_LABEL: Record<Season, string> = { monsoon: 'Monsoon', festive: 'Festival season', winter: 'Winter', summer: 'Summer' };
+
+/** A fixed pseudo-random sequence, so the skyline and stars are the same on every visit. */
+function seeded(seed: number) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+const SKYLINE = (() => {
+  const rnd = seeded(7); const spines: { x: number; w: number; h: number; win: number[] }[] = [];
+  let x = 0;
+  while (x < 1220) {
+    const w = 16 + Math.floor(rnd() * 22); const h = 34 + Math.floor(rnd() * 90); const win: number[] = [];
+    if (rnd() > 0.35) for (let y = 160 - h + 10; y < 150; y += 16 + Math.floor(rnd() * 10)) if (rnd() > 0.45) win.push(y);
+    spines.push({ x, w, h, win }); x += w;
+  }
+  return spines;
+})();
+const STARS = (() => { const rnd = seeded(3); return Array.from({ length: 46 }, () => ({ l: rnd() * 100, t: rnd() * 100, d: rnd() * 3 })); })();
+
+/** The sky follows the time of day and the season in India, over a skyline made of books. */
+function HomeSky({ hour, season }: { hour: number; season: Season }) {
+  const sun = hour >= 5 && hour < 19.3;
+  const t = sun ? (hour - 5) / 14.3 : ((hour < 5 ? hour + 24 : hour) - 19.3) / 9.7;
+  const top = 70 - Math.sin(Math.PI * t) * 52;
+  return (
+    <div className="scene" aria-hidden="true">
+      <div className="sky" />
+      <div className="stars">{STARS.map((s, i) => <i key={i} style={{ left: `${s.l}%`, top: `${s.t}%`, animationDelay: `${s.d}s` }} />)}</div>
+      <span className="celestial" style={{ ['--arc' as string]: t.toFixed(3), top: `${top}%` }} />
+      <svg className="skyline" viewBox="0 0 1200 160" preserveAspectRatio="xMidYMax slice">
+        {SKYLINE.map((b) => (
+          <g key={b.x}>
+            <rect className="spine" x={b.x} y={160 - b.h} width={b.w - 2} height={b.h} rx="2" />
+            <rect className="band" x={b.x + 2} y={160 - b.h + 6} width={b.w - 6} height="2" />
+            {b.win.map((y) => <rect key={y} className="win" x={b.x + b.w / 2 - 3} y={y} width="4" height="6" rx="1" />)}
+          </g>
+        ))}
+      </svg>
+      {season === 'monsoon' && <div className="rain" />}
+      {season === 'festive' && <div className="diyas">{Array.from({ length: 9 }, (_, i) => <span key={i} className="diya" style={{ left: `${6 + i * 11}%`, animationDelay: `${i * 0.13}s` }} />)}</div>}
+    </div>
+  );
+}
+
 const greeting = (h: number) => (h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 16.5 ? 'Good afternoon' : 'Good evening');
 
 const dayNumber = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 864e5;
@@ -173,10 +220,14 @@ export function HomePage() {
   return (
     <div className="page page-wide home">
       <header className="home-band" aria-labelledby="welcome-heading">
-        <div className="home-band-text">
+        <div className="home-window" data-phase={phaseOf(now.hour)}>
+          <HomeSky hour={now.hour} season={seasonOf(now.month)} />
+          <span className="scene-note">{PHASE_LABEL[phaseOf(now.hour)]} · {SEASON_LABEL[seasonOf(now.month)]} in India</span>
+          <div className="home-band-text">
           <p className="eyebrow">{longToday(today)}{deptLine ? ` · ${deptLine}` : ''}</p>
           <h1 id="welcome-heading">{greeting(now.hour)}, {firstName(profile.member.displayName)}</h1>
           <p className="home-summary">{ready ? summary : ' '}</p>
+          </div>
         </div>
         <nav className="kpi-strip" aria-label="Your numbers">
           <Kpi to="/work" label="Overdue" n={overdue.length} ready={ready} alert={overdue.length > 0} />
