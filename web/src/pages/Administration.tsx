@@ -12,7 +12,7 @@ type Item = { template_id: string; item_id: string; title: string; description: 
 type Action = ReturnType<typeof useAction>;
 type Data = { divisions: Division[]; departments: Department[]; templates: Template[]; items: Item[] };
 
-const ROLE_SCOPES = ['department_manager', 'department_director', 'acting_manager', 'integrated_operations', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'];
+const ROLE_SCOPES = ['department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'];
 
 export function AdministrationPage() {
   const { can } = useSession();

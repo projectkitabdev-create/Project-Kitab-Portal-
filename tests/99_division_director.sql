@@ -43,3 +43,14 @@ select test.ok(app.can_see_leaves(), 'division director: sees the leave lists');
 select test.ok(app.can_see_dashboard(), 'division director: opens the organisation dashboard');
 select set_config('request.jwt.claims', '{"sub":"6b6b6b6b-0000-0000-0000-000000000002"}', false);
 select test.ok(not app.can_see_leaves() and not app.can_see_dashboard() and not app.is_department_head('dd_one'), 'division director: a plain member gets none of it');
+
+-- Migration 3900: the no-show list, campaign deliverable notices and volunteering hours review.
+insert into public.member_departments (member_id, department_id) values ('PK-DM', 'dd_one');
+select set_config('request.jwt.claims', '{"sub":"6b6b6b6b-0000-0000-0000-000000000001"}', false);
+select test.ok(app.can_manage_no_show_list('PK-DM'), 'division director: manages the no-show list for its departments');
+select set_config('request.jwt.claims', '{"sub":"6b6b6b6b-0000-0000-0000-000000000002"}', false);
+select test.ok(not app.can_manage_no_show_list('PK-DD'), 'division director: a plain member cannot manage the no-show list');
+select test.ok('PK-DD' in (select app.members_with_capability('work.read.department', array['department_director', 'division_director'], 'dd_two')),
+               'division director: told about campaign deliverables for its departments');
+select test.ok('PK-DD' in (select app.members_with_capability('volunteer.hours.review.department', array['department_director', 'division_director'], 'dd_one')),
+               'division director: reviews volunteering hours for its departments');
