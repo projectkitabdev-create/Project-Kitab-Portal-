@@ -6,6 +6,7 @@ export const ROLE_LABELS: Record<string, string> = {
   integrated_operations_director: 'Integrated Operations Director',
   campaigns_leadership: 'Campaigns Leadership',
   department_director: 'Department Director',
+  division_director: 'Division Director',
   department_manager: 'Department Manager',
   acting_manager: 'Acting Manager',
   regular_member: 'Member'
@@ -86,7 +87,7 @@ export function eventLabel(code: string | null | undefined): string {
 
 const ROLE_PRIORITY = [
   'managing_trustee', 'executive_council', 'hr_admin', 'integrated_operations_director', 'integrated_operations', 'campaigns_leadership',
-  'department_director', 'department_manager', 'acting_manager', 'regular_member'
+  'division_director', 'department_director', 'department_manager', 'acting_manager', 'regular_member'
 ];
 
 /** The single most senior role, for compact display. */

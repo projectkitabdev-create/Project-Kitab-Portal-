@@ -45,6 +45,7 @@ insert into public.role_definitions (role_code, name, description, member_type, 
   ('regular_member', 'Member', 'Self-service member workspace. Tier changes interface complexity, not authority.', 'regular_member', 'organisation', false, false),
   ('department_manager', 'Department Manager', 'Appointed, department-scoped assignment and review access.', 'appointed_role', 'department', true, false),
   ('department_director', 'Department Director', 'Appointed, department-scoped leadership and review access.', 'appointed_role', 'department', true, false),
+  ('division_director', 'Division Director', 'Appointed leadership across one division. Appoint it to each department in the division.', 'appointed_role', 'department', true, false),
   ('acting_manager', 'Acting Manager', 'Temporary, explicitly appointed department management access.', 'appointed_role', 'department', true, false),
   ('hr_admin', 'Human Resources', 'Organisation-wide member administration and HR oversight.', 'appointed_role', 'organisation', true, false),
   ('integrated_operations', 'Integrated Operations', 'Cross-department analytics and manager-hours review.', 'appointed_role', 'organisation', true, false),
@@ -57,7 +58,7 @@ insert into public.role_capabilities (role_code, capability_code)
 select 'regular_member', capability_code from public.capabilities where regular_allowed;
 
 insert into public.role_capabilities (role_code, capability_code)
-select r, c from unnest(array['department_manager', 'department_director', 'acting_manager']) r,
+select r, c from unnest(array['department_manager', 'department_director', 'division_director', 'acting_manager']) r,
                unnest(array['work.read.department', 'work.assign.department', 'work.review.department', 'volunteer.hours.review.department']) c;
 
 insert into public.role_capabilities (role_code, capability_code)
@@ -101,3 +102,7 @@ insert into public.campaign_status_transitions (from_status, to_status) values
 
 -- Which capabilities each role template may hold (adminGovAllowedCapabilitiesForRole_; migration 1000).
 select app.seed_role_allowed_capabilities();
+-- The Division Director (migration 3700) may hold what the Department Director may.
+insert into public.role_allowed_capabilities (role_code, capability_code)
+select 'division_director', capability_code from public.role_allowed_capabilities where role_code = 'department_director'
+on conflict do nothing;
