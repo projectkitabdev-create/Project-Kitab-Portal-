@@ -258,10 +258,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const el = sidebarRef.current;
     if (!el || !menuOpen) return;
-    let startX = 0; let dx = 0; let dragging = false;
+    let startX = 0; let dx = 0; let dragging = false; let startAt = 0;
     const down = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') return;
-      startX = e.clientX; dx = 0; dragging = true;
+      startX = e.clientX; dx = 0; dragging = true; startAt = performance.now();
     };
     const move = (e: PointerEvent) => {
       if (!dragging) return;
@@ -275,7 +275,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       dragging = false;
       el.classList.remove('is-dragging');
       const width = el.getBoundingClientRect().width;
-      if (dx < -width * 0.3) { el.style.transform = ''; setMenuOpen(false); return; }
+      // A quick flick closes it too, not only a long drag.
+      const flick = dx < -8 && Math.abs(dx) / Math.max(1, performance.now() - startAt) > 0.11;
+      if (dx < -width * 0.3 || flick) { el.style.transform = ''; setMenuOpen(false); return; }
       if (Math.abs(dx) >= 8) springBack(el, `translateX(${dx < 0 ? dx : rubber(dx, 40)}px)`);
       else el.style.transform = '';
     };
@@ -301,7 +303,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="shell">
       <a className="skip-link" href="#main">Skip to main content</a>
 
-      {menuOpen && <button type="button" className="scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
+      <button type="button" className={`scrim${menuOpen ? ' is-open' : ''}`} aria-label="Close menu" aria-hidden={!menuOpen}
+        tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)} />
       <aside ref={sidebarRef} id="site-nav" className={`sidebar${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
         <div className="sidebar-brand">
           <img className="wordmark" src="/brand/wordmark.png" alt="Project Kitab" width={142} height={40} />

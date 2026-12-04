@@ -1,6 +1,6 @@
 # 007 — Remove the hover lift on finished onboarding stamps
 
-- **Status**: TODO
+- **Status**: DONE (4 Dec 2026)
 - **Commit**: 20d04e0 plus uncommitted working-tree changes of 2026-12-03. Line numbers refer to that working tree.
 - **Severity**: LOW
 - **Category**: Purpose & frequency

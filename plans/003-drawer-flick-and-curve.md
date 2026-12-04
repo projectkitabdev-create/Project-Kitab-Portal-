@@ -1,6 +1,6 @@
 # 003 — Phone menu drawer: close on a flick, use a drawer curve
 
-- **Status**: TODO
+- **Status**: DONE (4 Dec 2026)
 - **Commit**: 20d04e0 plus uncommitted working-tree changes of 2026-12-03. Line numbers refer to that working tree.
 - **Severity**: MEDIUM
 - **Category**: Interruptibility

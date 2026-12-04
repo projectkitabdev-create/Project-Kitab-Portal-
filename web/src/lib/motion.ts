@@ -120,7 +120,13 @@ export function celebrate(text: string): void {
 }
 
 function showSlip(text: string, from: { x: number; y: number }, stamped: boolean) {
-  currentToast?.remove();
+  // The previous slip fades out instead of blinking away.
+  const prev = currentToast;
+  if (prev?.isConnected) {
+    prev.style.pointerEvents = 'none';
+    prev.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reducedMotion() ? 1 : 120, easing: EASE_OUT, fill: 'forwards' })
+      .finished.then(() => prev.remove()).catch(() => prev.remove());
+  }
   const host = fxLayer();
   const flyX = document.createElement('div');
   flyX.className = 'fx-toast';

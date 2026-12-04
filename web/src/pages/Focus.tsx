@@ -57,7 +57,7 @@ export function FocusPage() {
   const interval = useRef<number | null>(null);
   const roomRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const dialRef = useRef<HTMLDivElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLAnchorElement>(null);
   const moodRef = useRef(prefs.mood); moodRef.current = prefs.mood;
 
@@ -132,7 +132,7 @@ export function FocusPage() {
     const frame = (now: number) => {
       const dt = Math.min(50, now - last) / 16.7; last = now;
       const amp = music.level();
-      dialRef.current?.style.setProperty('--amp', String(1 + amp * 0.35));
+      glowRef.current?.style.setProperty('transform', `scale(${(1 + amp * 0.35).toFixed(3)})`);
       const m = moodRef.current;
       const bg = g.createLinearGradient(0, 0, 0, h);
       if (m === 'library') { bg.addColorStop(0, '#0f3f4d'); bg.addColorStop(1, '#061a2b'); }
@@ -192,8 +192,8 @@ export function FocusPage() {
 
         <div className="focus-center">
           <p className="focus-task">{task ? <>Focusing on: <strong>{task.title}</strong> · {departmentName(byId, task.department_id)}</> : 'Free focus'}</p>
-          <div ref={dialRef} className="dial">
-            <div className="dial-glow" />
+          <div className="dial">
+            <div ref={glowRef} className="dial-glow" />
             <svg viewBox="0 0 200 200" aria-hidden="true">
               <circle className="dial-track" cx="100" cy="100" r="94" />
               <circle className="dial-value" cx="100" cy="100" r="94" strokeDasharray={C} strokeDashoffset={C * (1 - remaining / total)} />

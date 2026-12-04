@@ -8,12 +8,12 @@ Base: commit `20d04e0` plus the uncommitted working-tree changes of 2026-12-03 (
 | --- | --- | --- | --- |
 | 001 | [Make the success toast leave with ease-out](001-toast-exit-ease-out.md) | HIGH | DONE |
 | 002 | [Reduced motion: drop movement, keep colour and fade feedback](002-reduced-motion-keep-feedback.md) | MEDIUM | DONE |
-| 003 | [Phone menu drawer: close on a flick, use a drawer curve](003-drawer-flick-and-curve.md) | MEDIUM | TODO |
-| 004 | [Fade the menu scrim out with the drawer](004-scrim-fades-with-drawer.md) | MEDIUM | TODO |
-| 005 | [A new toast fades the previous one out](005-toast-replace-fades.md) | LOW | TODO |
-| 006 | [Focus room: drive the glow's transform directly](006-focus-glow-direct-transform.md) | LOW | TODO |
-| 007 | [Remove the hover lift on finished onboarding stamps](007-stamp-slot-hover-lift.md) | LOW | TODO |
-| 008 | [Soften the Organisation group's reveal](008-organisation-group-reveal.md) | LOW | TODO (applies to the More drawer only since the 3 Dec top navigation) |
+| 003 | [Phone menu drawer: close on a flick, use a drawer curve](003-drawer-flick-and-curve.md) | MEDIUM | DONE |
+| 004 | [Fade the menu scrim out with the drawer](004-scrim-fades-with-drawer.md) | MEDIUM | DONE |
+| 005 | [A new toast fades the previous one out](005-toast-replace-fades.md) | LOW | DONE |
+| 006 | [Focus room: drive the glow's transform directly](006-focus-glow-direct-transform.md) | LOW | DONE |
+| 007 | [Remove the hover lift on finished onboarding stamps](007-stamp-slot-hover-lift.md) | LOW | DONE |
+| 008 | [Soften the Organisation group's reveal](008-organisation-group-reveal.md) | LOW | DONE (More drawer) |
 
 ## Recommended order
 
