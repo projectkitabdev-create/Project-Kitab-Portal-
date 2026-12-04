@@ -30,7 +30,7 @@ const CATEGORY: Record<Category, { label: string; hint: string }> = {
   reputation_safety: { label: 'Reputation or safety', hint: 'A media issue, a partner complaint that could go public, someone’s safety' }
 };
 const BOARD_CATEGORIES: Category[] = ['money', 'legal', 'reputation_safety'];
-const HEAD_ROLES = ['department_director', 'department_manager', 'acting_manager'];
+const HEAD_ROLES = ['department_director', 'division_director', 'department_manager', 'acting_manager'];
 const ISSUE_COLUMNS = 'ref, issue_id, department_id, category, title, details, level, status, raised_by_member_id, raised_at, went_direct_to_board, level_entered_at, first_response_at, board_tag, settled_at, outcome';
 
 function useIssueRights() {

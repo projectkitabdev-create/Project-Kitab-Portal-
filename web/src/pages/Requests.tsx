@@ -17,7 +17,7 @@ export type DeptRequest = {
 };
 
 const HOUR = 3_600_000;
-const HEAD_ROLES = ['department_director', 'department_manager', 'acting_manager'];
+const HEAD_ROLES = ['department_director', 'division_director', 'department_manager', 'acting_manager'];
 const KIND: Record<Kind, { label: string; hint: string }> = {
   copy: { label: 'Copy', hint: 'Captions, carousel text, press-release edits' },
   design: { label: 'Design', hint: 'Posts, posters, decks, certificates' },

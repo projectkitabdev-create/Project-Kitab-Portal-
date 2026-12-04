@@ -20,7 +20,7 @@ const SECTIONS: Section[] = [
     { to: '/drives', title: 'Drives', what: 'Say you’re going, confirm two days before, and see your hours after.',
       practice: 'Say you’re going to the practice reading circle, then pull out.' }
   ] },
-  { id: 'heads', title: 'Department heads', lead: 'Running your department.', roles: ['department_director', 'department_manager', 'acting_manager'], steps: [
+  { id: 'heads', title: 'Department heads', lead: 'Running your department.', roles: ['department_director', 'division_director', 'department_manager', 'acting_manager'], steps: [
     { to: '/workspace', title: 'Workspace', what: 'Your department’s board: who is doing what, at which stage, and what is waiting for you.' },
     { to: '/management', title: 'Department management', what: 'Assign tasks, review submissions, and see who needs a follow-up.',
       practice: 'Review the practice blog post: approve it, or ask for changes with a note.' },

@@ -58,7 +58,7 @@ export function useCanSeeCampaigns(): boolean {
 }
 
 /** Department managers and everyone above see every member's leave (decision R6, 3 Dec 2026). */
-export const LEAVE_VIEWERS = ['department_manager', 'department_director', 'acting_manager', 'integrated_operations',
+export const LEAVE_VIEWERS = ['department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations',
   'integrated_operations_director', 'hr_admin', 'executive_council', 'managing_trustee'];
 
 export function useCanSeeAllLeaves() {
@@ -79,7 +79,7 @@ export function applies(t: { scope_type: string; scope_id: string }, p: Profile)
 
 /** Department managers and everyone above them see the organisation dashboard (owner, 4 Dec 2026).
     Same list as app.can_see_dashboard() in migration 3400. */
-export const DASHBOARD_ROLES = ['department_manager', 'acting_manager', 'department_director', 'integrated_operations',
+export const DASHBOARD_ROLES = ['department_manager', 'acting_manager', 'department_director', 'division_director', 'integrated_operations',
   'integrated_operations_director', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'];
 
 /** Integrated Operations and every role above it can run joint onboarding (owner, 5 Dec 2026).
