@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { sounds } from '../lib/sound';
 import qrcode from 'qrcode-generator';
 import type { CardStyle } from '../lib/card';
 import '../styles/member-card.css';
@@ -227,6 +228,14 @@ export function MemberCard({ data }: { data: CardFaceData }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [flipped, setFlippedState] = useState(false);
   const api = useRef<{ flip: () => void; close: () => void } | null>(null);
+
+  // The card hums a soft choir when the pointer (or a finger) reaches it.
+  useEffect(() => {
+    const el = smallRef.current; if (!el) return;
+    const hum = () => sounds.cardHover();
+    el.addEventListener('pointerenter', hum);
+    return () => el.removeEventListener('pointerenter', hum);
+  }, []);
 
   useEffect(() => {
     const small = smallRef.current!, dialog = dialogRef.current!;

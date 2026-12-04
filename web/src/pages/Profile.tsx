@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { setSoundEnabled, soundEnabled } from '../lib/sound';
 import { useProfile } from '../lib/session';
 import { plainWords, roleLabel, tierLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
@@ -210,6 +211,8 @@ export function ProfilePage() {
         </dl>
       </section>
 
+      <SoundSetting />
+
       <section className="card" aria-labelledby="roles-heading">
         <h2 id="roles-heading">Appointed roles</h2>
         {appointed.length === 0 ? (
@@ -230,5 +233,19 @@ export function ProfilePage() {
         </details>
       </section>
     </div>
+  );
+}
+
+/** Interaction sounds, on by default, kept per device. */
+function SoundSetting() {
+  const [on, setOn] = useState(soundEnabled);
+  return (
+    <section className="card" aria-labelledby="sound-heading">
+      <h2 id="sound-heading">Sounds</h2>
+      <label className="check-row">
+        <input type="checkbox" checked={on} onChange={(e) => { setSoundEnabled(e.target.checked); setOn(e.target.checked); }} />
+        <span>Play small sounds when you press buttons, tick boxes and hover over your member card. This is saved on this device only.</span>
+      </label>
+    </section>
   );
 }

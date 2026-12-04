@@ -31,7 +31,17 @@ function tone(freq: number, { type = 'sine' as OscillatorType, at = 0, dur = 0.5
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
 }
 
+let lastChoir = 0;
+
 export const sounds = {
+  /** A press: a short, soft tick. */
+  tap() { tone(1500, { dur: 0.045, gain: 0.02, attack: 0.002 }); tone(420, { type: 'triangle', dur: 0.05, gain: 0.02, attack: 0.002 }); },
+  /** A main action (gold button): a soft rising pair. */
+  confirm() { tone(660, { type: 'triangle', dur: 0.12, gain: 0.035 }); tone(990, { type: 'triangle', at: 0.05, dur: 0.18, gain: 0.03 }); },
+  /** A switch or checkbox: higher when turned on. */
+  toggle(on: boolean) { tone(on ? 880 : 590, { type: 'triangle', dur: 0.08, gain: 0.03, attack: 0.002 }); },
+  /** Hovering the member card: the choir, at most once every 6 seconds. */
+  cardHover() { const now = Date.now(); if (now - lastChoir < 6000) return; lastChoir = now; sounds.choir(2.6); },
   /** Someone arrived: two soft bell notes. */
   join() { tone(784, { dur: 0.35, gain: 0.05 }); tone(1175, { at: 0.06, dur: 0.4, gain: 0.035 }); },
   /** One count of a countdown; the last count is higher. */
@@ -50,3 +60,25 @@ export const sounds = {
     }
   }
 };
+
+const PRESSABLE = 'button, a[href], [role="button"], [role="tab"], summary, select';
+let installed = false;
+/** One listener for the whole portal: presses tick, main actions chime, switches click.
+    The joint onboarding lobby and anything marked data-silent make their own sounds or none. */
+export function installInteractionSounds(): void {
+  if (installed || typeof document === 'undefined') return;
+  installed = true;
+  const quiet = (el: Element) => el.closest('.jl, [data-silent]') !== null;
+  const press = (el: Element | null) => {
+    const t = el?.closest?.(PRESSABLE);
+    if (!t || quiet(t) || t.matches(':disabled, [aria-disabled="true"]')) return;
+    if (t.matches('.btn-primary')) sounds.confirm(); else sounds.tap();
+  };
+  document.addEventListener('pointerdown', (e) => { if (e.button === 0) press(e.target as Element); }, { capture: true, passive: true });
+  document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) press(e.target as Element); }, { capture: true });
+  // Bubble phase, after React has run the change: a switch that turns sounds on is heard.
+  document.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if ((t.type === 'checkbox' || t.type === 'radio') && !quiet(t)) sounds.toggle(t.checked);
+  });
+}

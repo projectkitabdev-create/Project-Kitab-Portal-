@@ -59,8 +59,16 @@ strong { font-weight: 700; }
 .skip-link:focus { top: var(--sp-4); }
 .muted { color: var(--ink-muted); }
 
-/* rise is kept for the rare finished-session overlay in Focus; pages appear at once. */
+/* rise is kept for the rare finished-session overlay in Focus. */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+/* Page change: each page fades up 6px as it mounts, so moving between pages reads as one motion
+   instead of a cut. The "Opening the page" skeleton waits 160ms first, so a page that loads quickly
+   never flashes it. Opacity only for reduced motion. */
+@keyframes page-in { from { opacity: 0; translate: 0 6px; } }
+@keyframes page-fade { from { opacity: 0; } }
+.main .page { animation: page-in 220ms var(--ease-out) both; }
+.main .page.page-wait { animation: page-fade 180ms var(--ease-out) 160ms both; }
+@media (prefers-reduced-motion: reduce) { .main .page { animation-name: page-fade; animation-duration: 160ms; } }
 
 /* Buttons ================================================================== */
 .btn {

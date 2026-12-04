@@ -6,6 +6,7 @@ import { AppShell } from './components/AppShell';
 import { CenterPanel, LoadingPanel, SkeletonList } from './components/States';
 import { rpc } from './lib/data';
 import { messageFor } from './lib/errors';
+import { installInteractionSounds } from './lib/sound';
 import { captureJoinLink, clearJoinCode, pendingJoinCode, type JointState } from './lib/joint';
 import { ConfigMissingScreen, ErrorScreen, NotMemberScreen, SignInScreen } from './pages/AccessScreens';
 import { HomePage } from './pages/Home';
@@ -19,6 +20,8 @@ const JointLobby = lazy(() => import('./components/joint/JointLobby').then((m) =
 // A joint onboarding link (/join/JNT-…) is kept for this tab before anything else runs, so it
 // survives the Google sign-in round trip.
 captureJoinLink();
+// Small press and switch sounds across the portal (on by default; Profile turns them off).
+installInteractionSounds();
 
 function NotFoundPage() {
   return (
@@ -59,7 +62,7 @@ function WorkspaceRoutes() {
   const Inbox = PAGES['/inbox'];
   const Profile = PAGES['/profile'];
   return (
-    <Suspense fallback={<div className="page"><SkeletonList label="Opening the page" /></div>}>
+    <Suspense fallback={<div className="page page-wait"><SkeletonList label="Opening the page" /></div>}>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/inbox" element={<Inbox />} />
