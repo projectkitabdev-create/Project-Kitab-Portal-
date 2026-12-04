@@ -24,9 +24,10 @@ select set_config('request.jwt.claims', '{"sub":"5a5a5a5a-0000-0000-0000-0000000
 set role authenticated;
 select test.expect_error($q$select api.joint_session_open()$q$, 'JOINT_NOT_AUTHORISED');
 reset role;
+-- Campaigns leadership is at the level of Integrated Operations: it hosts too (migration 3600).
 select set_config('request.jwt.claims', '{"sub":"5a5a5a5a-0000-0000-0000-000000000005"}', false);
 set role authenticated;
-select test.expect_error($q$select api.joint_session_open()$q$, 'JOINT_NOT_AUTHORISED');
+select test.ok((select api.joint_session_end(api.joint_session_open() ->> 'sessionId') ->> 'status' = 'ended'), 'joint: Campaigns leadership opens and ends a session');
 reset role;
 
 -- Integrated Operations opens one; opening again returns the same session.

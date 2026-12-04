@@ -84,7 +84,7 @@ export const DASHBOARD_ROLES = ['department_manager', 'acting_manager', 'departm
 
 /** Integrated Operations and every role above it can run joint onboarding (owner, 5 Dec 2026).
     Same list as app.can_host_joint_onboarding() in migration 3500. */
-export const JOINT_HOST_ROLES = ['integrated_operations', 'integrated_operations_director', 'hr_admin', 'executive_council', 'managing_trustee'];
+export const JOINT_HOST_ROLES = ['integrated_operations', 'integrated_operations_director', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'];
 
 export function useCanHostJointOnboarding(): boolean {
   const profile = useProfile();
