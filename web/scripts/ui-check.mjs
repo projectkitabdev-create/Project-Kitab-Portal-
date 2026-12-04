@@ -946,15 +946,53 @@ const scenarios = [
     if (phone) {
       // Phones: the filters live in a bottom sheet behind one button.
       if (await page.locator('.filters').count()) problems.push('the inline filters show on a phone');
-      await page.getByRole('button', { name: /^Filters/ }).click(); await page.waitForTimeout(400);
-      if (!(await page.locator('dialog.task-drawer.is-sheet[open]').count())) problems.push('Filters did not open the bottom sheet');
+      await page.getByRole('button', { name: /^Filters/ }).click(); await page.waitForTimeout(700);
+      const sheet = page.locator('.sheet-popup');
+      const vh = page.viewportSize().height;
+      const top = async () => (await sheet.boundingBox())?.y ?? -1;
+      if (!(await sheet.count())) problems.push('Filters did not open the bottom sheet');
+      else {
+        // Opens at the half snap point.
+        const t0 = await top();
+        await page.screenshot({ path: join(OUT, "records-filter-sheet-half-390.png") });
+        if (Math.abs(t0 - vh / 2) > 24) problems.push(`the sheet opened with its top at ${Math.round(t0)}px, expected about ${vh / 2}px (half)`);
+        // A real touch drag (CDP touch events) on the header strip snaps it to full height.
+        const cdp = await page.context().newCDPSession(page);
+        const touch = async (points) => {
+          for (const [type, y] of points) {
+            await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] });
+            await page.waitForTimeout(16);
+          }
+        };
+        const grabY = t0 + 20;
+        const path = [['touchStart', grabY]];
+        for (let i = 1; i <= 12; i++) path.push(['touchMove', grabY - i * 30]);
+        path.push(['touchEnd', grabY - 360]);
+        await touch(path); await page.waitForTimeout(700);
+        const t1 = await top();
+        if (t1 > 40) problems.push(`dragging the sheet up left its top at ${Math.round(t1)}px, expected full height`);
+        // Tapping a status chip chooses it and never moves the sheet.
+        const chip = page.locator('.sheet-filters .chip').nth(1);
+        const box = await chip.boundingBox();
+        if (box) {
+          const cy = box.y + box.height / 2;
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: cy }] });
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + box.width / 2, y: cy + 6 }] });
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await page.waitForTimeout(500);
+          if (Math.abs((await top()) - t1) > 2) problems.push('tapping a status chip moved the sheet');
+          if ((await chip.getAttribute('aria-pressed')) !== 'true') problems.push('tapping a status chip did not choose it');
+          await page.locator('.sheet-filters .chip').first().click(); await page.waitForTimeout(150);
+        }
+        await cdp.detach();
+      }
     }
     await page.getByLabel('Find', { exact: true }).fill('library'); await page.waitForTimeout(150);
     if ((await rowsNow()) !== 1) problems.push(`finding "library" leaves ${await rowsNow()} rows`);
     if (phone) {
       await page.screenshot({ path: join(OUT, 'records-filter-sheet-390.png') });
-      await page.getByRole('button', { name: 'Show 1 task' }).click(); await page.waitForTimeout(300);
-      if (await page.locator('dialog.task-drawer[open]').count()) problems.push('Show did not close the filter sheet');
+      await page.getByRole('button', { name: 'Show 1 task' }).click(); await page.waitForTimeout(700);
+      if (await page.locator('.sheet-popup').count()) problems.push('Show did not close the filter sheet');
       const label = (await page.getByRole('button', { name: /^Filters/ }).textContent()) ?? '';
       if (!/Filters\s*1/.test(label)) problems.push(`the Filters button reads "${label}", expected one filter on`);
     }

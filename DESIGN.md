@@ -260,14 +260,15 @@ Home's list of everything assigned to the person, plus the drives they said they
 ### Drawer
 Creating, editing and reading a record's history happen in a right-hand drawer (`min(680px, 92vw)`, full height) over a dimmed page. It opens with a Close button and the form's heading, keeps focus inside, and returns focus to what opened it. A form in a drawer closes it when it succeeds and the page shows the result.
 
-On phones the same drawer can be a **bottom sheet** (`side="bottom"`): full width, up to 85% of the screen tall, with rounded top corners and a grab strip along the top. It rises in 240ms on the drawer curve. Dragging the strip down past 30% of the sheet's height, or a quick flick (faster than 0.11 px/ms), closes it; a shorter drag springs back, and pulling it up rubber-bands. Records uses it for its filters below 600px: one Filters button shows how many filters are on, and the sheet ends with Clear and a gold "Show N tasks" button.
+### Filter sheet (phones)
+Below 600px a page's filters move into a **bottom sheet** (`FilterSheet`, built on Base UI's Drawer from `@base-ui/react`, which handles the swipe, snap points, focus trap and Escape). It opens at **half** the screen and snaps to **full** height; dragging down from half, or a quick flick, closes it. The header strip (grip and title) starts a drag; the content scrolls on its own; filter chips and the search box carry `data-base-ui-swipe-ignore`, so tapping them never moves the sheet. The page stays dimmed at either snap point. The footer shows Clear and a gold "Show N tasks" button at the bottom of whatever is showing. Base UI loads only on phones, the first time the Filters button appears. Records is the first user: one Filters button shows how many filters are on, and Status becomes chips inside the sheet.
 
 ### References
 Every record shows its reference beside its status, as a four-digit sequence per type: `TSK` tasks, `REQ` requests, `CMP` campaigns, `ISS` issues, `LVE` leaves and `CPL` complaints. Drives have no reference; they are named by title and date. A reference is a button where it can open the record's history. Complaints stay out of Records, search and the audit log.
 
 ## Motion
 
-Snappy and quiet. Hover and press change colour only, in 120ms. The phone menu drawer slides in 200ms and the bottom sheet rises in 240ms, both on the drawer curve `cubic-bezier(0.32, 0.72, 0, 1)`; a quick flick closes either one. Nothing animates on page load, on keyboard actions, or on data. Reduced motion removes the slide and keeps a short fade.
+Snappy and quiet. Hover and press change colour only, in 120ms. The phone menu drawer slides in 200ms and the filter sheet moves in 450ms (Base UI's timing for a full-width sheet), both on the drawer curve `cubic-bezier(0.32, 0.72, 0, 1)`; a quick flick closes either one, and the sheet has no transition while the finger is down. Nothing animates on page load, on keyboard actions, or on data. Reduced motion removes the slide and keeps a short fade.
 
 ## Performance & Accessibility
 

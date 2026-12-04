@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { formatDate, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
@@ -9,6 +9,10 @@ import { Drawer } from '../components/Drawer';
 import { RecordSheet } from '../components/RecordHistory';
 import { useCanSeeAllLeaves, useCanSeeCampaigns } from '../lib/access';
 import { useMediaQuery } from '../lib/useMediaQuery';
+// Base UI's drawer loads only on phones, the first time Records shows the Filters button.
+const FilterSheet = lazy(() => import('../components/FilterSheet').then((m) => ({ default: m.FilterSheet })));
+
+const statusLabel = (s: string) => s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 /**
  * The audit layer: one list per kind of record, with its reference, status, department and dates.
@@ -57,7 +61,7 @@ export function RecordsPage() {
         <span className="field-label">Status</span>
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">Any status</option>
-          {statuses.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}</option>)}
+          {statuses.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
         </select>
       </label>
     </>
@@ -87,27 +91,35 @@ export function RecordsPage() {
 
       {phone ? (
         <div className="filters-bar">
-          <button type="button" className="btn btn-secondary" aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}>
-            Filters{active ? <span className="badge">{active}<span className="visually-hidden"> on</span></span> : null}
-          </button>
+          <Suspense fallback={<button type="button" className="btn btn-secondary" disabled>Filters</button>}>
+          <FilterSheet open={filtersOpen} onOpenChange={setFiltersOpen} title="Filters"
+            trigger={<>Filters{active ? <span className="badge">{active}<span className="visually-hidden"> on</span></span> : null}</>}
+            footer={<>
+              <button type="button" className="btn btn-text" disabled={!active} onClick={clearFilters}>Clear</button>
+            </>}
+            doneLabel={`Show ${shown.length} ${shown.length === 1 ? KIND_LABEL[kind].toLowerCase() : KIND_PLURAL[kind].toLowerCase()}`}>
+            <div className="sheet-filters">
+              <label className="field">
+                <span className="field-label">Find</span>
+                <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Reference, title or person" data-base-ui-swipe-ignore="" />
+              </label>
+              <div className="field">
+                <span className="field-label" id="sheet-status">Status</span>
+                {/* Chips never start a drag: a tap on one is a choice, not a swipe. */}
+                <div className="chips" role="group" aria-labelledby="sheet-status" data-base-ui-swipe-ignore="">
+                  {['', ...statuses].map((s) => (
+                    <button key={s || 'any'} type="button" className="chip" aria-pressed={status === s} onClick={() => setStatus(s)}>
+                      {s ? statusLabel(s) : 'Any status'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </FilterSheet>
+          </Suspense>
           {active ? <button type="button" className="btn btn-text" onClick={clearFilters}>Clear</button> : null}
         </div>
       ) : <div className="filters">{fields}</div>}
-
-      {phone && filtersOpen && (
-        <Drawer side="bottom" label="Filters" onClose={() => setFiltersOpen(false)}>
-          <div className="sheet-filters">
-            <h2 className="sheet-title">Filters</h2>
-            {fields}
-            <div className="sheet-actions">
-              <button type="button" className="btn btn-text" disabled={!active} onClick={clearFilters}>Clear</button>
-              <button type="button" className="btn btn-primary" onClick={() => setFiltersOpen(false)}>
-                Show {shown.length} {shown.length === 1 ? KIND_LABEL[kind].toLowerCase() : KIND_PLURAL[kind].toLowerCase()}
-              </button>
-            </div>
-          </div>
-        </Drawer>
-      )}
 
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} />
         : loading && !data ? <SkeletonList label={`Loading ${KIND_PLURAL[kind].toLowerCase()}`} />

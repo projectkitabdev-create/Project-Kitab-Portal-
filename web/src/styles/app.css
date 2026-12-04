@@ -841,23 +841,6 @@ a.task-row:hover { text-decoration: none; background: var(--surface-raised); bor
 .task-drawer-body { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-5); }
 .task-drawer .drawer-close { justify-self: end; }
 
-/* Bottom sheet (phones): the same drawer, rising from the bottom edge. Drag it down to close. */
-.task-drawer.is-sheet {
-  inset: auto 0 0 0; width: 100%; height: auto; max-height: 85dvh; display: flex; flex-direction: column;
-  border-left: 0; border-top: 1px solid var(--line); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding-bottom: env(safe-area-inset-bottom); touch-action: pan-x;
-  transition: transform var(--t-max) var(--ease-drawer);
-}
-@starting-style { .task-drawer.is-sheet[open] { transform: translateY(100%); } }
-.task-drawer.is-sheet.is-dragging { transition: none; }
-.task-drawer.is-sheet .task-drawer-body { height: auto; padding-top: var(--sp-2); touch-action: pan-y; }
-/* The grab strip spans the top edge; the content below keeps its own scrolling. */
-.sheet-handle { flex: none; height: 28px; display: grid; place-items: center; cursor: grab; }
-.sheet-handle::before { content: ''; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
-@media (prefers-reduced-motion: reduce) {
-  .task-drawer.is-sheet { transition: opacity var(--t-quick) var(--ease-out); }
-  @starting-style { .task-drawer.is-sheet[open] { transform: none; opacity: 0; } }
-}
 
 .task-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
 .back-link { justify-self: start; margin-left: calc(-1 * var(--sp-3)); }
@@ -1192,10 +1175,6 @@ a.bcard:hover { text-decoration: none; background: var(--surface-hover); }
 /* Phones: one Filters button (with how many are on) opens the filters in a bottom sheet. */
 .filters-bar { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-4); }
 .filters-bar .badge { margin-left: var(--sp-2); }
-.sheet-filters { display: grid; gap: var(--sp-4); }
-.sheet-title { margin: 0; font-size: var(--fs-20); }
-.sheet-actions { display: flex; justify-content: space-between; gap: var(--sp-3); padding-top: var(--sp-2); }
-.sheet-actions .btn-primary { flex: 1; }
 .records-count { margin: 0 0 var(--sp-2); font-size: var(--fs-13); }
 .data-table td.records-title { min-width: 24ch; max-width: 52ch; }
 .ref-button { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--sp-1); margin: 0 calc(var(--sp-1) * -1);
@@ -1220,4 +1199,45 @@ a.bcard:hover { text-decoration: none; background: var(--surface-hover); }
 @media (max-width: 599px) {
   .timeline-item { grid-template-columns: 12px 1fr; }
   .timeline-at { grid-column: 2; }
+}
+
+/* Filter sheet (phones), on Base UI's Drawer. It opens at half the screen and snaps to full height.
+   Base UI drives the position through --drawer-snap-point-offset and --drawer-swipe-movement-y;
+   the transition is off while the finger is down (data-swiping), so the sheet is the finger. The
+   backdrop holds its dim while the sheet rests at either snap point (Base UI reports swipe progress
+   against full height, so at half it would read as dismissed) and fades out as the sheet leaves. */
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 60; background: rgb(2 10 16);
+  opacity: 0.6;
+  transition: opacity 450ms var(--ease-drawer);
+}
+.sheet-backdrop[data-starting-style], .sheet-backdrop[data-ending-style] { opacity: 0; }
+.sheet-viewport { position: fixed; inset: 0; z-index: 61; display: flex; align-items: flex-end; touch-action: none; }
+.sheet-popup {
+  --top-margin: var(--sp-4);
+  position: relative; display: flex; flex-direction: column; width: 100%;
+  height: calc(100dvh - var(--top-margin)); max-height: calc(100dvh - var(--top-margin));
+  background: var(--ground); color: var(--ink); border-top: 1px solid var(--line);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-float); outline: 0; touch-action: none;
+  transform: translateY(calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));
+  /* The hidden part is padded away, so the actions sit at the bottom of what shows, at half height too. */
+  padding-bottom: max(0px, calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));
+  transition: transform 450ms var(--ease-drawer); will-change: transform;
+}
+.sheet-popup[data-starting-style], .sheet-popup[data-ending-style] { transform: translateY(calc(100% + 2px)); padding-bottom: 0; }
+.sheet-popup[data-ending-style], .sheet-backdrop[data-ending-style] { transition-duration: calc(var(--drawer-swipe-strength) * 400ms); }
+.sheet-popup[data-swiping], .sheet-backdrop[data-swiping] { transition-duration: 0ms; }
+.sheet-drag { flex: none; padding: var(--sp-3) var(--sp-5) var(--sp-2); touch-action: none; user-select: none; -webkit-user-select: none; }
+.sheet-grip { width: 40px; height: 4px; margin: 0 auto var(--sp-3); border-radius: 2px; background: var(--line-strong); }
+.sheet-title { margin: 0; font-size: var(--fs-20); }
+.sheet-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: auto; padding: var(--sp-2) var(--sp-5) var(--sp-4); }
+.sheet-filters { display: grid; gap: var(--sp-4); }
+.sheet-actions {
+  flex: none; display: flex; justify-content: space-between; gap: var(--sp-3); border-top: 1px solid var(--line);
+  padding: var(--sp-3) var(--sp-5) calc(var(--sp-3) + env(safe-area-inset-bottom));
+}
+.sheet-actions .btn-primary { flex: 1; }
+@media (prefers-reduced-motion: reduce) {
+  /* Following the finger stays; the release settles quickly instead of gliding. */
+  .sheet-popup, .sheet-backdrop { transition-duration: var(--t-quick); }
 }
