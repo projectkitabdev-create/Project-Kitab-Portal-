@@ -7,7 +7,7 @@ import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { rubber, springBack } from '../lib/motion';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments } from '../lib/access';
+import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanHostJointOnboarding, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments } from '../lib/access';
 import { NavIcon } from './NavIcon';
 import { ThemePicker } from './ThemePicker';
 
@@ -37,6 +37,7 @@ export function useNavItems(): NavItem[] {
   const campaigns = useCanSeeCampaigns();
   const leaves = useCanSeeAllLeaves();
   const dashboard = useCanSeeDashboard();
+  const jointHost = useCanHostJointOnboarding();
   return [
     { to: '/', label: 'Home', hint: 'Your next step', icon: 'home', group: 'today', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', icon: 'inbox', group: 'today', badge: profile.unreadNotifications, show: true },
@@ -53,6 +54,7 @@ export function useNavItems(): NavItem[] {
     { to: '/complaints', label: 'Complaints', hint: 'Tell HR in confidence', icon: 'complaints', group: 'you', show: true },
     { to: '/profile', label: 'My profile', hint: 'Roles and departments', icon: 'profile', group: 'you', show: true },
     { to: '/dashboard', label: 'Dashboard', hint: 'The organisation at a glance', icon: 'dashboard', group: 'organisation', show: dashboard },
+    { to: '/joint-onboarding', label: 'Joint onboarding', hint: 'Bring new members in together', icon: 'joint', group: 'organisation', show: jointHost },
     { to: '/workflows', label: 'Workflows', hint: 'Design and approve workflows', icon: 'workflows', group: 'organisation', show: profile.roles.some((r) => ['department_director', 'department_manager', 'acting_manager', 'integrated_operations', 'executive_council', 'managing_trustee', 'hr_admin'].includes(r.roleCode)) },
     { to: '/issues', label: 'Issues', hint: 'The escalation ladder', icon: 'issues', group: 'organisation', show: profile.roles.some((r) => ['department_director', 'department_manager', 'acting_manager', 'integrated_operations', 'integrated_operations_director', 'executive_council', 'managing_trustee', 'hr_admin'].includes(r.roleCode)) },
     { to: '/management', label: 'Department management', hint: 'Assign and review work', icon: 'management', group: 'organisation', show: can('work.read.all') || can('work.assign.all') || managed.length > 0 },

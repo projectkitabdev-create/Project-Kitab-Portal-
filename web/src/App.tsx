@@ -1,9 +1,12 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { SessionProvider, useSession } from './lib/session';
 import { AppShell } from './components/AppShell';
-import { LoadingPanel, SkeletonList } from './components/States';
+import { CenterPanel, LoadingPanel, SkeletonList } from './components/States';
+import { rpc } from './lib/data';
+import { messageFor } from './lib/errors';
+import { captureJoinLink, clearJoinCode, pendingJoinCode, type JointState } from './lib/joint';
 import { ConfigMissingScreen, ErrorScreen, NotMemberScreen, SignInScreen } from './pages/AccessScreens';
 import { HomePage } from './pages/Home';
 import { PAGES, prefetch } from './lib/routes';
@@ -11,6 +14,11 @@ import { useNavItems } from './components/AppShell';
 
 // Shown once per member, so its code and styles load only when it is needed.
 const PortalIntro = lazy(() => import('./components/intro/PortalIntro').then((m) => ({ default: m.PortalIntro })));
+const JointLobby = lazy(() => import('./components/joint/JointLobby').then((m) => ({ default: m.JointLobby })));
+
+// A joint onboarding link (/join/JNT-…) is kept for this tab before anything else runs, so it
+// survives the Google sign-in round trip.
+captureJoinLink();
 
 function NotFoundPage() {
   return (
@@ -84,6 +92,19 @@ function Gate() {
  */
 function IntroGate() {
   const [intro, setIntro] = useState<{ status: 'loading' } | { status: 'open'; stopsDone: string[] } | { status: 'done' }>({ status: 'loading' });
+  // A joint onboarding lobby comes first: from the link just opened, or one the member is
+  // already waiting in (so a reload goes back to it). Like the intro, a fault fails open.
+  const [joint, setJoint] = useState<{ status: 'loading' } | { status: 'none' } | { status: 'lobby'; state: JointState } | { status: 'error'; message: string }>({ status: 'loading' });
+  useEffect(() => {
+    let live = true;
+    const code = pendingJoinCode();
+    const call = code ? rpc<JointState>('joint_session_join', { p_session_id: code }) : rpc<JointState | null>('joint_session_current');
+    call.then((s) => { if (live) setJoint(s?.sessionId && s.status !== 'ended' ? { status: 'lobby', state: s } : { status: 'none' }); },
+      (e) => { if (live) setJoint(code ? { status: 'error', message: messageFor(e, 'That joint onboarding link could not be opened.') } : { status: 'none' }); })
+      .finally(() => clearJoinCode());
+    return () => { live = false; };
+  }, []);
+  const leaveLobby = useCallback(() => setJoint({ status: 'none' }), []);
   useEffect(() => {
     let live = true;
     supabase.from('portal_intro').select('stops_done, completed_at').maybeSingle()
@@ -95,7 +116,23 @@ function IntroGate() {
       }, () => { if (live) setIntro({ status: 'done' }); });
     return () => { live = false; };
   }, []);
-  if (intro.status === 'loading') return <LoadingPanel title="Connecting your workspace" detail="Opening the portal." />;
+  if (intro.status === 'loading' || joint.status === 'loading') return <LoadingPanel title="Connecting your workspace" detail="Opening the portal." />;
+  if (joint.status === 'lobby') {
+    return (
+      <Suspense fallback={<LoadingPanel title="Connecting your workspace" detail="Opening the lobby." />}>
+        <JointLobby initial={joint.state} onEntered={leaveLobby} />
+      </Suspense>
+    );
+  }
+  if (joint.status === 'error') {
+    return (
+      <CenterPanel label="Joint onboarding">
+        <h1>Joint onboarding</h1>
+        <p>{joint.message}</p>
+        <button type="button" className="btn btn-primary" onClick={leaveLobby}>Go into the portal</button>
+      </CenterPanel>
+    );
+  }
   if (intro.status === 'open') {
     return (
       <Suspense fallback={<LoadingPanel title="Connecting your workspace" detail="Opening the portal." />}>

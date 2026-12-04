@@ -324,6 +324,18 @@ RPCS.my_contribution = {
     { ref: 'TSK-0139', assignmentId: 'WA-9', title: 'Drive poster copy', departmentId: 'pr', approvedAt: ISO(24 * 9), reviewer: 'Synthetic Outreach Lead', note: null }]
 };
 
+// Joint onboarding (migration 3500): no lobby waiting by default, so every other screen opens the portal.
+const JOINT = (over = {}) => ({ sessionId: 'JNT-SYNTH12345', status: 'open', startsAt: null, serverNow: new Date(NOW).toISOString(), isHost: true,
+  host: { memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Founder' },
+  people: [{ memberId: 'PK-MBR-SYNTH21', name: 'Asha Synthetic', department: 'Content Writing', you: false },
+    { memberId: 'PK-MBR-SYNTH22', name: 'Ravi Synthetic', department: null, you: false }], ...over });
+RPCS.joint_session_current = null;
+RPCS.joint_session_open = JOINT();
+RPCS.joint_session_state = JOINT();
+RPCS.joint_session_start = JOINT({ status: 'started', startsAt: new Date(NOW + 4000).toISOString() });
+RPCS.joint_session_join = JOINT({ isHost: false, people: [...JOINT().people, { memberId: 'PK-MBR-SYNTH23', name: 'Meera Synthetic', department: 'PR and Outreach', you: true }] });
+TABLES.joint_sessions = [];
+
 // Member card (migration 3100): the member's own card settings, and a scanned card's check.
 RPCS.my_card = { style: 'sun_halo', photoPath: null, photoVisibility: 'only_me', memberSince: ISO(24 * 420) };
 RPCS.verify_member = { memberId: 'PK-MBR-SYNTH02', displayName: 'Synthetic Member', status: 'active', current: true,
@@ -356,7 +368,7 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
     const rpcName = (url.pathname.match(/\/rpc\/([a-z_]+)$/) || [])[1];
     if (rpcName) {
       (page.rpcCalls ??= []).push({ name: rpcName, body: route.request().postDataJSON() });
-      return json(RPCS[rpcName] ?? { ok: true });
+      return json(rpcName in RPCS ? RPCS[rpcName] : { ok: true });
     }
     const table = (url.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
     if (table && empty.includes(table)) return json([], { 'content-range': '*/0' });
@@ -1028,6 +1040,24 @@ const scenarios = [
     if (await next.isDisabled()) problems.push('doing the action did not unlock Next');
     const saved = (page.rpcCalls ?? []).filter((c) => c.name === 'intro_mark_stop').map((c) => c.body.p_stop);
     if (saved.join() !== 'welcome') problems.push(`stops saved: ${JSON.stringify(saved)}`);
+  } },
+  // Joint onboarding, host: open a session, the street lobby shows who is waiting, Start together counts down.
+  { name: 'joint', path: '/joint-onboarding', session: true, wait: 1200, act: async (page, problems) => {
+    await page.getByRole('button', { name: 'Open a session' }).click(); await page.waitForTimeout(600);
+    if (!(await page.locator('.jl').count())) { problems.push('the lobby did not open'); return; }
+    const lit = await page.locator('.jl-house.is-lit').count();
+    if (lit !== 2) problems.push(`${lit} windows lit, expected 2`);
+    if (!((await page.locator('.jl-link code').textContent()) ?? '').includes('/join/JNT-SYNTH12345')) problems.push('the join link is wrong');
+    await page.getByRole('button', { name: 'Start together' }).click(); await page.waitForTimeout(500);
+    if (!(await page.locator('.jl-count b').count())) problems.push('no countdown after Start together');
+  } },
+  // Joint onboarding, member: opening the link joins the session and waits in the lobby.
+  { name: 'joint-join', path: '/join/JNT-SYNTH12345', session: true, wait: 1500, act: async (page, problems) => {
+    const call = (page.rpcCalls ?? []).find((c) => c.name === 'joint_session_join');
+    if (call?.body.p_session_id !== 'JNT-SYNTH12345') problems.push(`join sent ${JSON.stringify(call?.body)}`);
+    if (!(await page.getByRole('heading', { name: /You’re in, Meera/ }).count())) problems.push('the member panel is missing');
+    if (await page.getByRole('button', { name: 'Start together' }).count()) problems.push('a member sees Start together');
+    if (new URL(page.url()).pathname !== '/') problems.push(`the join path stayed in the address bar: ${page.url()}`);
   } },
   { name: 'operations', path: '/operations', session: true, wait: 1200, act: async (page, problems) => {
     const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';

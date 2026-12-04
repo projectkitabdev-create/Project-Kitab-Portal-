@@ -196,6 +196,10 @@ const MESSAGES: Record<string, string> = {
   ADMIN_DIVISION_HAS_DEPARTMENTS: 'Move or delete this division’s departments first.',
   DASHBOARD_NOT_AUTHORISED: 'The dashboard is for department managers and the roles above them.',
   INTRO_NOT_STARTED: 'Finish at least one stop of the intro first.',
+  JOINT_NOT_AUTHORISED: 'Joint onboarding is for Integrated Operations and the roles above it.',
+  JOINT_SESSION_NOT_FOUND: 'That joint onboarding link isn’t valid. Ask the person who sent it for a new one.',
+  JOINT_SESSION_CLOSED: 'That joint onboarding session has already ended.',
+  JOINT_SESSION_EMPTY: 'Nobody has joined yet. Send the link, then start when people are here.',
   INTRO_STOP_INVALID: 'That stop of the intro could not be saved. Reload the page and try again.'
 };
 

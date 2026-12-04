@@ -1,0 +1,108 @@
+/* =============================================================================
+   The joint onboarding lobby, "Lights come on" (prototype A, chosen 5 Dec 2026).
+   The street from the first-sign-in intro, at night: one house per person waiting.
+   Always dark, whatever the portal's theme. Every class starts with jl-.
+   ============================================================================= */
+.jl {
+  --jl-ground: #071721; --jl-surface: #0f2635; --jl-surface-2: #143246; --jl-surface-3: #1a3d54;
+  --jl-line: #234055; --jl-line-strong: #2f5670; --jl-ink: #eaf2f6; --jl-ink-2: #b9cad3; --jl-ink-3: #87a0ad;
+  --jl-gold: #f5b800; --jl-gold-hi: #ffcd3a; --jl-gold-ink: #10202c; --jl-teal: #5fc0d4; --jl-done: #8fd18a; --jl-late: #ff9c8a;
+  --jl-panel-h: 200px;
+  position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: var(--jl-ground); color: var(--jl-ink);
+  font: 400 16px/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; overscroll-behavior: none; color-scheme: dark;
+}
+.jl button { font: inherit; color: inherit; touch-action: manipulation; }
+.jl :focus-visible { outline: 2px solid var(--jl-teal); outline-offset: 2px; }
+
+/* Sky, stars, and the dawn that comes up on Start together */
+.jl-sky, .jl-dawn, .jl-stars { position: absolute; inset: 0; pointer-events: none; }
+.jl-sky { background: linear-gradient(180deg, #040e15 0%, #0a2534 60%, #0f3346 100%); }
+.jl-dawn { background: linear-gradient(180deg, #1d4a63 0%, #6b6f86 40%, #e59b62 72%, #f7c77a 100%); opacity: 0; transition: opacity 1600ms var(--ease-out); }
+.jl-stars { transition: opacity 1600ms var(--ease-out); background-image:
+  radial-gradient(1.5px 1.5px at 12% 14%, #fff9 50%, transparent 51%), radial-gradient(1px 1px at 28% 32%, #fff7 50%, transparent 51%),
+  radial-gradient(1.5px 1.5px at 47% 10%, #fff8 50%, transparent 51%), radial-gradient(1px 1px at 63% 24%, #fff6 50%, transparent 51%),
+  radial-gradient(1.5px 1.5px at 81% 12%, #fff8 50%, transparent 51%), radial-gradient(1px 1px at 92% 38%, #fff6 50%, transparent 51%); }
+.jl-sun { position: absolute; left: 50%; top: 26%; width: min(40vmin, 320px); aspect-ratio: 1; border-radius: 50%; translate: -50% 60%; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle, #fff3c2 0 38%, #f5c04a 39% 52%, rgba(245, 184, 0, 0) 70%);
+  transition: translate 1600ms var(--ease-drawer), opacity 1400ms var(--ease-out); }
+.jl.is-dawn .jl-dawn { opacity: 1; }
+.jl.is-dawn .jl-stars { opacity: 0; }
+.jl.is-dawn .jl-sun { opacity: 1; translate: -50% 0; }
+.jl.is-dawn .jl-head h1 { color: #0b2234; }
+.jl.is-dawn .jl-kicker { color: #0a6b80; }
+
+.jl-head { position: absolute; left: 0; right: 0; top: calc(48px + env(safe-area-inset-top, 0px)); text-align: center; padding: 0 20px; }
+.jl-kicker { margin: 0; color: var(--jl-teal); font-size: 13px; font-weight: 800; }
+.jl-head h1:focus, .jl-head h1:focus-visible { outline: none; box-shadow: none; }
+.jl-head h1 { margin: 6px 0 0; font: 500 clamp(26px, 4vw, 40px)/1.1 var(--font-display); text-wrap: balance; outline: none; transition: color 1200ms var(--ease-out); }
+
+/* The street: one house per seat, more appear as more people arrive */
+.jl-street { position: absolute; left: 0; right: 0; bottom: calc(var(--jl-panel-h) + 16px); margin: 0; padding: 0 16px; list-style: none;
+  display: grid; grid-template-columns: repeat(auto-fit, 74px); justify-content: center; align-items: end; gap: 4px 6px;
+  max-height: calc(100% - var(--jl-panel-h) - 150px); overflow: auto; }
+.jl::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--jl-panel-h) + 16px); background: #06121a; pointer-events: none; z-index: 0; }
+.jl-street, .jl-panel, .jl-head, .jl-count { z-index: 1; }
+.jl-house { display: grid; justify-items: center; }
+.jl-body { position: relative; width: 64px; height: calc(70px + var(--hgt, 0px)); background: #132b3c; border: 1px solid #284a60; border-bottom: 0;
+  clip-path: polygon(0 18px, 50% 0, 100% 18px, 100% 100%, 0 100%); }
+.jl-win { position: absolute; left: 50%; top: 30px; translate: -50% 0; width: 22px; height: 22px; border-radius: 3px; background: #10283a;
+  transition: background-color 500ms var(--ease-out); }
+.jl-door { position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: 16px; height: 20px; border-radius: 8px 8px 0 0; background: #0a1b26; }
+.jl-name { display: grid; min-height: 38px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--jl-ink-2); text-align: center; line-height: 1.25;
+  max-width: 74px; overflow-wrap: anywhere; }
+.jl-name small { font-size: 12px; font-weight: 400; color: var(--jl-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 74px; }
+/* A lit window is the one place this screen glows: it is the room's light, not decoration. */
+.jl-house.is-lit .jl-win { background: #ffd56a; box-shadow: 0 0 18px 4px rgba(255, 205, 90, .4); }
+.jl-house.is-you .jl-win { background: var(--jl-gold); }
+.jl-house.is-you .jl-name { color: var(--jl-gold); }
+.jl-house.is-host .jl-win { background: #bfeaf3; }
+.jl-house.is-host .jl-name { color: var(--jl-teal); }
+.jl.is-dawn .jl-house .jl-win { background: #ffd56a; }
+
+/* Countdown */
+.jl-count { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.jl-count b { font: 600 clamp(120px, 26vw, 240px)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--jl-ink);
+  animation: jl-count 900ms var(--ease-out) both; }
+@keyframes jl-count { from { opacity: 0; transform: scale(1.2); } 30% { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.95); } }
+
+/* The panel: the host's controls, or the member's wait */
+.jl-panel { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; width: min(720px, calc(100% - 24px));
+  display: grid; gap: 12px; padding: 16px 18px; border-radius: 16px; background: var(--jl-surface); border: 1px solid var(--jl-line); }
+.jl-panel-head { display: flex; gap: 6px 12px; align-items: baseline; flex-wrap: wrap; }
+.jl-panel h2 { margin: 0; font: 500 20px/1.2 var(--font-display); }
+.jl-sub { margin: 0; color: var(--jl-ink-3); font-size: 13px; font-weight: 700; }
+.jl-live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--jl-done); margin-right: 6px; }
+.jl-note { margin: 0; color: var(--jl-ink-2); }
+.jl-link { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 4px 4px 12px; border-radius: 10px; background: var(--jl-ground); border: 1px solid var(--jl-line-strong); }
+.jl-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 13px/1.4 var(--font-mono); color: var(--jl-ink-2); user-select: all; }
+.jl-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.jl-n { color: var(--jl-ink-2); font-weight: 700; }
+.jl-n strong { font: 600 28px/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--jl-ink); margin-right: 4px; }
+.jl-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.jl-btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--jl-line-strong); background: var(--jl-surface-2);
+  font-weight: 700; cursor: pointer; user-select: none; transition: background-color 120ms var(--ease-out), transform 120ms var(--ease-out); }
+.jl-btn:active:not(:disabled) { transform: scale(0.97); }
+.jl-btn:disabled { opacity: .45; cursor: not-allowed; }
+.jl .jl-gold { background: var(--jl-gold); border-color: var(--jl-gold); color: var(--jl-gold-ink); min-width: 170px; }
+.jl .jl-quiet { background: transparent; border-color: transparent; color: var(--jl-ink-2); }
+@media (hover: hover) and (pointer: fine) {
+  .jl .jl-gold:hover:not(:disabled) { background: var(--jl-gold-hi); }
+  .jl-btn:not(.jl-gold):hover:not(:disabled) { background: var(--jl-surface-3); }
+}
+.jl-error { margin: 0; color: var(--jl-late); font-weight: 700; font-size: 14px; }
+
+@media (max-width: 560px) {
+  .jl { --jl-panel-h: 230px; }
+  .jl-street { grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 4px 2px; }
+  .jl-body { width: 50px; }
+  .jl-name, .jl-name small { max-width: 60px; }
+  .jl-head { top: calc(32px + env(safe-area-inset-top, 0px)); }
+  .jl .jl-gold { flex: 1 1 100%; }
+  .jl-actions { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jl-sun { translate: -50% 0; transition: opacity 400ms linear; }
+  .jl-dawn, .jl-stars { transition-duration: 400ms; }
+  .jl-count b { animation: jl-fade 900ms linear both; }
+  @keyframes jl-fade { from { opacity: 0; } 30% { opacity: 1; } to { opacity: 0; } }
+}

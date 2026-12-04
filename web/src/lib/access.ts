@@ -82,6 +82,15 @@ export function applies(t: { scope_type: string; scope_id: string }, p: Profile)
 export const DASHBOARD_ROLES = ['department_manager', 'acting_manager', 'department_director', 'integrated_operations',
   'integrated_operations_director', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'];
 
+/** Integrated Operations and every role above it can run joint onboarding (owner, 5 Dec 2026).
+    Same list as app.can_host_joint_onboarding() in migration 3500. */
+export const JOINT_HOST_ROLES = ['integrated_operations', 'integrated_operations_director', 'hr_admin', 'executive_council', 'managing_trustee'];
+
+export function useCanHostJointOnboarding(): boolean {
+  const profile = useProfile();
+  return profile.roles.some((r) => JOINT_HOST_ROLES.includes(r.roleCode));
+}
+
 export function useCanSeeDashboard(): boolean {
   const profile = useProfile();
   return profile.roles.some((r) => DASHBOARD_ROLES.includes(r.roleCode));
