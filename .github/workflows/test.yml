@@ -1,7 +1,7 @@
-# Runs the database test suite (tests/run_local.sh) on every push and pull request.
+# Runs the database test suite (tests/run_local.sh) and the website checks on every push and pull request.
 # Free on GitHub Actions; uses a throwaway PostgreSQL 17 (same major version as Supabase).
 # Synthetic data only. Never connects to the Supabase project.
-name: Database tests
+name: Tests
 
 on:
   push:
@@ -49,3 +49,34 @@ jobs:
           echo "$out" | grep -v '^PASS'
           echo "passed checks: $(echo "$out" | grep -c '^PASS')"
           echo "$out" | grep -q 'ALL TESTS PASSED'
+
+  # The website: TypeScript, then the UI check (every screen at phone and computer sizes, against
+  # a fake backend the script intercepts; never the Supabase project). Screenshots are kept for
+  # a week when it fails, so the broken screen can be seen from the run page.
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc -b
+      - name: Install Chromium for the UI check
+        run: npx playwright install --with-deps chromium
+      - name: UI check
+        run: npm run check:ui
+      - name: Keep screenshots of a failed UI check
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-check-output
+          path: web/ui-check-output/
+          retention-days: 7
