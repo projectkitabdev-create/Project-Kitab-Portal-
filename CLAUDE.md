@@ -3,7 +3,7 @@
 ## Roles
 - **Claude owns the NEW build:** Supabase (Postgres, Auth, RLS) + React + Vite website (`web/`) on Cloudflare Workers Static Assets, deployed with the `cf` CLI (`npm run deploy`) + GitHub. (Workers chosen over Pages on 2026-12-01: Cloudflare's current recommendation for new static sites; still free.) All tools must be free; never introduce anything that needs billing or a payment card.
 - **The OLD build (ChatGPT track: Google Apps Script + Firebase) is paused** (owner, 3 Dec 2026): this build is the one going forward. Its source stays outside the repo as a read-only feature reference.
-- **Neither build is live.** No production data or real users exist yet. Never use real member data; synthetic data only.
+- **The new build is in use by real management members** (approved by the owner). Never put real names, emails or other member data in migrations, scripts, tests, commits or chat; refer to accounts by member ID only. Tests and fixtures stay synthetic.
 
 ## Standing rule for every reply in this project
 Every time files are created or changed, end with an **implementation guide**:

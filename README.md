@@ -1,8 +1,8 @@
 # Project Kitab IT AM Portal: Postgres / Supabase draft
 
-**Status:** DRAFT. Not live and no real members: a **synthetic-data** draft runs on a free Supabase project
-(Mumbai) with the website on Cloudflare. All 15 migrations and the seed apply cleanly, and
-**378/378 permission and workflow checks pass** (`tests/run_local.sh`; `npm test` on Windows; GitHub Actions on every push).
+**Status:** in use by the management team. Real management members are signed in on the free Supabase project
+(Mumbai), with the website on Cloudflare. Tests and fixtures stay synthetic. All 39 migrations and the seed apply cleanly, and
+**1064/1064 permission and workflow checks pass** (`tests/run_local.sh`; `npm test` on Windows; GitHub Actions on every push).
 
 ## 1. What's in this folder
 
@@ -23,6 +23,8 @@
 | `supabase/migrations/…1300_hr_onboarding_review.sql` | HR review of completed onboarding (approve / request changes) |
 | `supabase/migrations/…1400_campaigns.sql` | Campaigns Division: campaigns, milestones, department deliverables, activity log; status follows D7 |
 | `supabase/migrations/…1500_member_registry_export.sql` | Read-only Member Registry export, guarded by a registry token (only its hash is stored) |
+| `supabase/migrations/…1600` to `…3900` | Department workspaces, drives, certificates and activity flags, the no-show list, issues and the Friday digest, requests, the workflow builder, practice area, leave and complaints, contribution, member card, official structure, intro and dashboard, joint onboarding, Division Director. Each is described in the PARITY.md change log |
+| `.github/workflows/backup.yml` | Nightly encrypted backup of the live database (free), which also keeps the free project from pausing. Setup and restore: `docs/BACKUP.md` |
 | `integrations/member-registry/MemberRegistrySync.gs` | Apps Script for the private registry Google Sheet: pulls the export hourly into "Master Registry" |
 | `integrations/friday-digest/FridayDigest.gs` | Apps Script that emails the issue digest to the board and Integrated Operations every Friday, 5 to 6 pm (migration 2400) |
 | `supabase/scripts/bootstrap_founding_council.sql` | The one-time script the owner fills in and runs in the SQL Editor (never commit the filled-in copy) |
@@ -122,7 +124,7 @@ cannot be called directly by users. The tests confirm all of this.
 3. *(Administration: role-template change requests done in migration 1000; invitation cancellation in migration 1100.)* *(Divisions, departments and onboarding template publishing: done in migration 0700.)*
 4. *(HR onboarding review: done in migration 1300. Integrated Operations and System Health: done in migration 0900.)*
 5. *(Member Registry: done in migration 1500. The Sheet pulls a token-guarded export; no service key leaves Supabase.)*
-6. **Firestore → Postgres import:** a one-time Apps Script export of every collection to JSON. Then a load script that keeps the existing IDs, maps `memberAccess` per D1/D2, writes history into `audit_log`, and produces a **reconciliation report** (row counts plus D1 exceptions) before cut-over.
+6. *(On hold: the old build is paused and held no live data, so there is nothing to import. Kept for reference in case the old track restarts.)* **Firestore → Postgres import:** a one-time Apps Script export of every collection to JSON. Then a load script that keeps the existing IDs, maps `memberAccess` per D1/D2, writes history into `audit_log`, and produces a **reconciliation report** (row counts plus D1 exceptions) before cut-over.
 7. *(CI: done. `.github/workflows/test.yml` runs the database tests (`tests/run_local.sh` on a throwaway PostgreSQL 17) and the website checks (TypeScript, then `npm run check:ui`) on every push and pull request, free on GitHub Actions. A failed UI check keeps its screenshots on the run page for 7 days.)*
 
 ## 7. Running it
@@ -133,7 +135,7 @@ PGHOST=/path/to/socket PGPORT=5432 PGUSER=postgres tests/run_local.sh
 ```
 
 **On Supabase:** the draft project is **Project Kitab Organisational Portal (Mumbai)**, ref `bmwvojumtvfrasimzfnc`,
-region `ap-south-1`, free plan; all 15 migrations and the seed are applied. The Supabase CLI is a pinned dev
+region `ap-south-1`, free plan; all 39 migrations and the seed are applied. The Supabase CLI is a pinned dev
 dependency (`npm install` once; pinned to 3.4.0 because Windows Smart App Control blocked a brand-new release).
 On Windows PowerShell use `npx.cmd` if scripts are blocked.
 ```bash
