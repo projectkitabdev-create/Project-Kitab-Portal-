@@ -29,7 +29,8 @@ const LOADERS: Record<string, Loader> = {
   '/records': page(() => import('../pages/Records'), (m) => m.RecordsPage),
   '/leaves': page(() => import('../pages/Leaves'), (m) => m.LeavesPage),
   '/complaints': page(() => import('../pages/Complaints'), (m) => m.ComplaintsPage),
-  '/contribution': page(() => import('../pages/Contribution'), (m) => m.ContributionPage)
+  '/contribution': page(() => import('../pages/Contribution'), (m) => m.ContributionPage),
+  '/verify': page(() => import('../pages/Verify'), (m) => m.VerifyPage)
 };
 
 /** Lazy components, made once per path so React keeps their state between renders. */

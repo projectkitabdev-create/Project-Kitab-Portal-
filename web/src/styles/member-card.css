@@ -1,0 +1,187 @@
+/* The member card on the Profile page (components/MemberCard.tsx). Two designs a member picks
+   between: Sun halo (.mc-sun, the default) and Torn sheet (.mc-torn). Both are one vertical stack:
+   the strap slot has its own strip, the footer follows the content, and nothing uses a negative
+   margin, so no element can run into another. Sizes are in cqw (1cqw = 1% of the card's width),
+   so the card on the page and the open card are the same layout at two sizes. */
+
+.mc-scope { --ratio: 0.63; --small-w: 264px; --big-w: min(400px, 86vw, calc(80dvh * 0.63)); --card-r: 18px; }
+
+/* ---------------------------------------------------------------- mechanics */
+.idc { all: unset; display: block; box-sizing: border-box; width: var(--small-w); max-width: calc(100vw - 32px);
+  perspective: 1000px; cursor: pointer; border-radius: var(--card-r); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.idc { position: relative; }
+.idc-hit { all: unset; position: absolute; inset: 0; z-index: 1; border-radius: var(--card-r); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.idc-hit:focus-visible { outline: 2px solid var(--teal); outline-offset: 6px; }
+.idc-tilt, .idc-flipper, .idc-face, .idc-glare { display: block; }
+.idc-tilt { position: relative; width: 100%; aspect-ratio: var(--ratio); transform-style: preserve-3d; will-change: transform; }
+.idc-flipper { position: absolute; inset: 0; transform-style: preserve-3d; }
+.idc-face { position: absolute; inset: 0; overflow: hidden; border-radius: var(--card-r); container-type: inline-size;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; text-align: left; font-family: var(--font-sans); }
+.idc-back { transform: rotateY(180deg); }
+/* The light that slides across the card as it tilts. Moved with a transform; its gradient never repaints. */
+.idc-glare { position: absolute; inset: -50%; z-index: 3; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 38%); mix-blend-mode: soft-light; }
+
+.idc-photo { position: relative; overflow: hidden; display: grid; place-items: center; }
+.idc-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.idc-initials { font-family: var(--font-display); font-weight: 600; line-height: 1; }
+
+/* The open card */
+.idc-dialog { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0;
+  border: 0; background: transparent; color: var(--ink); overflow: hidden; }
+.idc-dialog::backdrop { background: transparent; }
+.idc-scrim { position: absolute; inset: 0; background: rgb(2 10 16 / 0.74); backdrop-filter: blur(6px); opacity: 0; }
+.idc-stage { position: relative; height: 100%; display: grid; place-content: center; justify-items: center; gap: 22px;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); pointer-events: none; }
+.idc-stage > * { pointer-events: auto; }
+.idc-fly { width: var(--big-w); transform-origin: 0 0; perspective: 1400px; }
+.idc-big { all: unset; display: block; width: 100%; cursor: pointer; border-radius: var(--card-r); -webkit-tap-highlight-color: transparent; }
+.idc-controls { display: flex; gap: 10px; opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .idc-tilt { will-change: auto; }
+  .idc-big .idc-back { transform: none; }
+  .idc-big .idc-face { transition: opacity 200ms ease; }
+  .idc-big .idc-back, .idc-big.is-flipped .idc-front { opacity: 0; }
+  .idc-big.is-flipped .idc-back { opacity: 1; }
+  .idc-holo-film { will-change: auto; }
+}
+@media (prefers-reduced-transparency: reduce) { .idc-scrim { backdrop-filter: none; background: rgb(2 10 16 / 0.9); } }
+
+/* ------------------------------------------------------------- shared layout */
+.L { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 0 8cqw 7cqw; }
+.L > * { flex: none; }
+.L p { margin: 0; }
+.L-slot { height: 13cqw; display: grid; place-items: center; }
+.L-wm { display: block; align-self: center; width: 40cqw; height: auto; aspect-ratio: 640 / 180; }
+span.L-wm { background: currentColor; -webkit-mask: url(/brand/wordmark.png) center / contain no-repeat; mask: url(/brand/wordmark.png) center / contain no-repeat; }
+.L .idc-photo { align-self: center; }
+.L-name { font: 600 9.4cqw/1.04 var(--font-display); letter-spacing: -0.02em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.L .L-role { margin-top: 1.8cqw; font-size: 4.2cqw; font-weight: 700; text-align: center; }
+.L-depts { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2cqw 4cqw; margin-top: 2.6cqw; font-size: 3.8cqw; }
+.L-depts span { display: inline-flex; align-items: center; gap: 1.4cqw; }
+.L-depts span::before { content: ""; width: 2.6cqw; height: 2.6cqw; border-radius: 0.7cqw; background: var(--d); box-shadow: 0 0 0 0.3cqw rgb(0 0 0 / 0.2); }
+.L-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 4cqw;
+  padding-top: 3.2cqw; border-top: 0.35cqw solid var(--rule); font-size: 3.8cqw; line-height: 1.3; }
+.L-foot code, .L-head code { font: 700 3.8cqw/1 var(--font-mono); letter-spacing: 0.08em; }
+.L-id code { display: block; margin-bottom: 1.2cqw; }
+.L-tag, .L-tagline { font: 400 4.2cqw/1.7 "Homemade Apple", cursive; color: var(--tag); white-space: nowrap; }
+.L .L-tagline { margin-top: 2.2cqw; text-align: center; }
+
+/* Back */
+.L-head { display: flex; align-items: baseline; justify-content: space-between; gap: 3cqw; }
+.L-head b { font: 600 6.4cqw/1.1 var(--font-display); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.L-qr { display: block; align-self: center; width: 44cqw; height: 44cqw; background: #fff; padding: 2.4cqw; border-radius: 3cqw;
+  box-sizing: border-box; fill: #0b2234; box-shadow: 0 0 0 0.35cqw rgb(11 34 52 / 0.12); }
+.L .L-verify { margin-top: 2.4cqw; text-align: center; font-size: 3.8cqw; line-height: 1.35; }
+.L-verify b { display: block; font-size: 4.2cqw; }
+.L-credit { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 4.4cqw; border-block: 0.35cqw solid var(--rule); }
+.L-credit div { padding: 2.4cqw 0; text-align: center; font-size: 3.8cqw; line-height: 1.2; }
+.L-credit b { display: block; font: 600 7.6cqw/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--fig); margin-bottom: 0.8cqw; }
+.L-dl { display: grid; grid-template-columns: auto 1fr; gap: 1.1cqw 4cqw; margin: 4cqw 0 0; font-size: 3.8cqw; line-height: 1.3; }
+.L-dl dt { color: var(--soft); }
+.L-dl dd { margin: 0; font-weight: 700; }
+
+/* ----------------------------------------- material: what makes it a real card */
+/* The punched strap slot is a real hole: the face is masked, so whatever is behind the card shows through. */
+.idc-face { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 63 100' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H63V100H0Z M25.95 2.72H37.05A1.39 1.39 0 0 1 37.05 5.5H25.95A1.39 1.39 0 0 1 25.95 2.72Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 63 100' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H63V100H0Z M25.95 2.72H37.05A1.39 1.39 0 0 1 37.05 5.5H25.95A1.39 1.39 0 0 1 25.95 2.72Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.L-slot::before { content: ""; width: 22cqw; height: 4.4cqw; border-radius: 99px;
+  box-shadow: 0 0 0 0.55cqw rgb(0 0 0 / 0.28), 0 0.45cqw 0 0.55cqw rgb(255 255 255 / 0.16); }
+/* The mask also clips the face's own shadow, so the cast shadow sits on the layer that carries the face. */
+.idc > .idc-tilt, .idc-big .idc-flipper { border-radius: var(--card-r);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.25), 0 6px 12px -4px rgb(0 0 0 / 0.45), 0 26px 48px -18px rgb(0 0 0 / 0.7); }
+/* Laminate: fine grain over the print, a soft sheen, an edge that catches light. Below the moving glare. */
+.idc-face::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  background:
+    linear-gradient(118deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0) 28%, rgb(255 255 255 / 0) 62%, rgb(255 255 255 / 0.07) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay; opacity: var(--grain, 0.5);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1.5px 0 rgb(255 255 255 / 0.32), inset 0 -2px 0 rgb(0 0 0 / 0.22); }
+/* Photos are printed onto the card: slightly flatter and warmer than the screen image */
+.L .idc-photo img { filter: saturate(0.88) contrast(1.06) sepia(0.06); }
+/* The hologram seal: a rainbow film that slides with the tilt, the emblem pressed into it */
+.L-seal { position: relative; flex: none; width: 11cqw; height: 11cqw; border-radius: 50%; overflow: hidden; isolation: isolate;
+  box-shadow: inset 0 0 0 0.35cqw rgb(255 255 255 / 0.55), 0 0.25cqw 0.6cqw rgb(0 0 0 / 0.3); }
+.idc-holo-film { position: absolute; inset: -120%; will-change: transform;
+  background: repeating-linear-gradient(118deg, #ffc9e0 0%, #bfeaff 3%, #c8ffd0 6%, #fff1b8 9%, #dccbff 12%, #ffc9e0 15%); }
+.L-seal-mark { position: absolute; inset: 1.7cqw; background: rgb(20 40 60 / 0.55); mix-blend-mode: multiply;
+  -webkit-mask: url(/brand/emblem.png) center / contain no-repeat; mask: url(/brand/emblem.png) center / contain no-repeat; }
+
+/* ---------------------------------------------------------------- Sun halo */
+/* The Instagram highlight covers: the member's photo is the sun, a ring of foil rays around it on a
+   teal sky printed with a jaali lattice, the details below on paper. */
+.mc-sun.idc-face { --grain: 0.6; background: #f7f3e8; color: #0b2234; --rule: rgb(11 34 52 / 0.16); --soft: #4f6470; --tag: #0f5a6b; --fig: #0b2234; }
+.mc-sun .L { padding: 0; }
+.l3-sky { --jaali: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%2399d3de' stroke-opacity='.26' stroke-width='.75'%3E%3Cpath d='M10 0L20 10L10 20L0 10Z'/%3E%3Cpath d='M10 5.5L14.5 10L10 14.5L5.5 10Z' stroke-opacity='.14'/%3E%3C/g%3E%3Ccircle cx='10' cy='10' r='.9' fill='%23bfe6ee' fill-opacity='.3'/%3E%3C/svg%3E");
+  display: flex; flex-direction: column; align-items: center; padding: 0 8cqw 5cqw; color: #fff;
+  background: var(--jaali) center top / 5cqw 5cqw, #0e4b5b; }
+.mc-sun.idc-front .l3-sky { background: radial-gradient(circle at 50% 61%, #0e4b5b 0 27cqw, rgb(14 75 91 / 0) 46cqw), var(--jaali) center top / 5cqw 5cqw, #0e4b5b; }
+.l3-sky .L-slot { align-self: stretch; }
+.l3-sky .L-wm { width: 30cqw; }
+.l3-sun { position: relative; width: 62cqw; aspect-ratio: 1; margin-top: 3cqw; display: grid; place-items: center; }
+.l3-rays { position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+  -webkit-mask: repeating-conic-gradient(#000 0 5deg, transparent 5deg 15deg), radial-gradient(closest-side, transparent 80%, #000 81%); -webkit-mask-composite: source-in;
+  mask: repeating-conic-gradient(#000 0 5deg, transparent 5deg 15deg), radial-gradient(closest-side, transparent 80%, #000 81%); mask-composite: intersect; }
+/* Hot-foil gold: a metallic film that slides with the tilt, so the rays catch the light */
+.l3-gold { inset: -60%; background: linear-gradient(118deg, #8d6214 0%, #e9c25a 18%, #fff3c2 26%, #d8a838 36%, #7e560f 50%, #e7bd52 66%, #fff0b8 74%, #b98a2a 86%, #8d6214 100%); }
+.l3-sun .idc-photo { width: 46cqw; aspect-ratio: 1; border-radius: 50%; border: 1.2cqw solid #d4a33a; background: #135d6f; box-sizing: border-box; }
+.l3-sun .idc-initials { font-size: 15cqw; color: rgb(255 255 255 / 0.6); }
+.l3-paper { flex: 1 1 auto; display: flex; flex-direction: column; padding: 5cqw 8cqw 6.4cqw; }
+.l3-paper > * { flex: none; }
+.mc-sun .L-role { color: #0f5a6b; }
+.mc-sun .L-depts { color: #33434d; }
+.mc-sun .L-foot span, .mc-sun .L-verify, .mc-sun .L-credit div { color: var(--soft); }
+.mc-sun .L-verify b { color: #0b2234; }
+.mc-sun.idc-back .l3-sky { padding-bottom: 4.4cqw; }
+.mc-sun.idc-back .L-head { align-self: stretch; }
+.mc-sun.idc-back .L-head code { color: rgb(255 255 255 / 0.7); }
+.mc-sun.idc-back .L-qr { width: 40cqw; height: 40cqw; }
+.mc-sun.idc-back .L-foot { justify-content: center; }
+
+/* -------------------------------------------------------------- Torn sheet */
+/* The awareness posts: a torn sheet of paper on teal sunburst rays, the details printed on it in navy. */
+.mc-torn.idc-face { --grain: 0.55; background: #0c4352; color: #0b2234; --rule: rgb(11 34 52 / 0.2); --soft: #4f6470; --tag: #0f5a6b; --fig: #0b2234; }
+.mc-torn.idc-face::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% 58%, #0f5263 0 7deg, #0a3b48 7deg 14deg); }
+.mc-torn .L { padding: 0 6cqw 6cqw; }
+.l2-wrap { position: relative; flex: 1 1 auto; display: flex; }
+/* Paper: cream stock with fibres, its edges roughened by the SVG filter #pk-card-rough. */
+.l2-wrap::before { content: ""; position: absolute; inset: 0; background-color: #f6f1e3; background-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27240%27 height=%27240%27%3E%3Cfilter id=%27f%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.035 .5%27 numOctaves=%272%27 seed=%274%27/%3E%3CfeColorMatrix values=%270 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .42  0 0 0 .22 0%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23f)%27/%3E%3C/svg%3E");
+  filter: url(#pk-card-rough) drop-shadow(0 1.1cqw 1.4cqw rgb(0 0 0 / 0.45)); }
+.l2-sheet { position: relative; flex: 1; display: flex; flex-direction: column; padding: 7cqw 7cqw 6.4cqw; }
+.l2-sheet > * { flex: none; }
+.l2-sheet .L-wm { width: 38cqw; color: #0b2234; }
+.mc-torn.idc-front .idc-photo { width: 52cqw; aspect-ratio: 1; margin-top: 4.4cqw; border-radius: 1.4cqw; background: #e2dccb; }
+.mc-torn.idc-front .idc-initials { font-size: 18cqw; color: #8a8571; }
+.mc-torn.idc-front .L-name { margin-top: 4.4cqw; }
+.mc-torn .L-role { color: #0f5a6b; }
+.mc-torn .L-depts { color: #33434d; }
+.mc-torn.idc-front .L-foot { border-top-style: dashed; }
+.mc-torn .L-foot span, .mc-torn .L-verify, .mc-torn .L-credit div { color: var(--soft); }
+.mc-torn .L-verify b { color: #0b2234; }
+.mc-torn.idc-back .L-qr { width: 42cqw; height: 42cqw; }
+.mc-torn.idc-back .L-foot b { font-size: 3.8cqw; overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------ Profile page */
+.mc-layout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-6, 32px); align-items: start; }
+@media (max-width: 720px) { .mc-layout { grid-template-columns: minmax(0, 1fr); justify-items: center; } }
+.mc-controls { display: grid; gap: var(--sp-4, 16px); align-content: start; width: 100%; max-width: 420px; }
+.mc-controls h3 { margin: 0 0 var(--sp-2, 8px); font-size: 1rem; }
+.mc-photo-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mc-ask { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-raised); }
+.mc-ask-head { display: flex; gap: 12px; align-items: center; }
+.mc-ask-head img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; flex: none; }
+.mc-ask fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mc-ask legend { font-weight: 700; margin-bottom: 4px; padding: 0; }
+.mc-ask label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.mc-ask label input { margin-top: 4px; }
+.mc-ask label small { display: block; color: var(--ink-muted, var(--ink-subtle)); }
+
+/* ------------------------------------------------------------ Verify page */
+.verify { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.verify h2 { margin: 4px 0 12px; }
+.verify-photo { width: 128px; height: 128px; border-radius: 50%; object-fit: cover; flex: none; }
+.verify-state { margin: 0; font-weight: 700; color: var(--danger); }
+.verify-state.is-current { color: var(--success, var(--teal)); }

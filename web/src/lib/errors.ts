@@ -151,7 +151,17 @@ const MESSAGES: Record<string, string> = {
   WORKFLOW_REASON_REQUIRED: 'Give a reason of at least 10 characters.',
   WORKFLOW_NOT_OPEN: 'This proposal is already approved or withdrawn.',
   VOLUNTEERING_PROGRAMME_NOT_INITIALISED: 'HR hasn’t launched the Volunteering Hours Programme yet, so hours can’t be added.',
-  VOLUNTEERING_PRE_LAUNCH_USE_LEGACY: 'This drive was before the hours programme launched. Hours from it go through a legacy claim.'
+  VOLUNTEERING_PRE_LAUNCH_USE_LEGACY: 'This drive was before the hours programme launched. Hours from it go through a legacy claim.',
+  CARD_STYLE_INVALID: 'Choose Sun halo or Torn sheet.',
+  PHOTO_TYPE_INVALID: 'Choose a JPG, PNG or WebP photo.',
+  PHOTO_UNREADABLE: 'That photo couldn’t be opened. Try another one.',
+  PHOTO_TOO_LARGE: 'That photo is still over 2 MB after shrinking it. Try another one.',
+  PHOTO_UPLOAD_FAILED: 'The photo didn’t upload. Check your connection and try again.',
+  PHOTO_PATH_INVALID: 'The photo couldn’t be saved. Try again.',
+  PHOTO_NOT_UPLOADED: 'The photo didn’t finish uploading. Try again.',
+  PHOTO_VISIBILITY_INVALID: 'Choose who can see your photo.',
+  PHOTO_NOT_SET: 'Add a photo first.',
+  MEMBER_OUT_OF_SCOPE: 'You can only check members you already look after.'
 };
 
 export function messageFor(error: unknown, fallback = 'Something went wrong. Please try again.'): string {

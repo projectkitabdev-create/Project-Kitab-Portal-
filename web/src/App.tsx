@@ -42,6 +42,7 @@ function usePrefetchOnIntent() {
 /** Routes only for screens this member may use (same rule as the menu); others fall to "not found". */
 function WorkspaceRoutes() {
   const allowed = useNavItems().filter((i) => i.show && PAGES[i.to] && i.to !== '/inbox' && i.to !== '/profile');
+  const Verify = PAGES['/verify'];
   usePrefetchOnIntent();
   const Inbox = PAGES['/inbox'];
   const Profile = PAGES['/profile'];
@@ -51,6 +52,7 @@ function WorkspaceRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/inbox" element={<Inbox />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/verify/:memberId" element={<Verify />} />
         {allowed.map((i) => { const Page = PAGES[i.to]; return <Route key={i.to} path={i.to} element={<Page />} />; })}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

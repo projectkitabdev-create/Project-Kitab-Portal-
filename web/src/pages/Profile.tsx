@@ -1,12 +1,151 @@
+import { useEffect, useRef, useState } from 'react';
 import { useProfile } from '../lib/session';
 import { ROLE_LABELS, TIER_LABELS } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
+import { departmentColour } from '../lib/departmentColours';
+import { useLoad } from '../lib/data';
+import { loadContribution } from '../lib/contribution';
+import {
+  CARD_STYLES, loadMyCard, photoUrl, preparePhoto, removePhoto, savePhoto, setCardStyle, setPhotoVisibility,
+  type CardStyle, type MyCard, type PhotoVisibility
+} from '../lib/card';
+import { messageFor } from '../lib/errors';
+import { MemberCard, type CardFaceData } from '../components/MemberCard';
+import { Notice, ViewSwitch } from '../components/Ui';
+
+type NoticeState = { kind: 'ok' | 'error'; text: string } | null;
+
+const VISIBILITY: { value: PhotoVisibility; label: string; hint: string }[] = [
+  { value: 'members', label: 'Other members', hint: 'Anyone signed in to the portal can see it.' },
+  { value: 'only_me', label: 'Only me', hint: 'Only you see it. Others see your initials.' }
+];
+
+/** The card's design, photo and who can see the photo. */
+function CardPanel({ memberId, card, onChange }: { memberId: string; card: MyCard; onChange: (next: Partial<MyCard>) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [notice, setNotice] = useState<NoticeState>(null);
+  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<{ blob: Blob; preview: string } | null>(null);
+  const [choice, setChoice] = useState<PhotoVisibility | null>(null);
+
+  useEffect(() => () => { if (pending) URL.revokeObjectURL(pending.preview); }, [pending]);
+
+  const run = async (work: () => Promise<void>, ok: string) => {
+    setBusy(true);
+    try { await work(); setNotice({ kind: 'ok', text: ok }); }
+    catch (e) { setNotice({ kind: 'error', text: messageFor(e, 'That didn’t save. Please try again.') }); }
+    finally { setBusy(false); }
+  };
+
+  const pickStyle = (style: CardStyle) => {
+    if (style === card.style) return;
+    const before = card.style;
+    onChange({ style });   // show it at once; put it back if the save fails
+    setCardStyle(style).catch((e) => { onChange({ style: before }); setNotice({ kind: 'error', text: messageFor(e) }); });
+  };
+
+  const picked = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const blob = await preparePhoto(file);
+      setPending({ blob, preview: URL.createObjectURL(blob) }); setChoice(null); setNotice(null);
+    } catch (e) { setNotice({ kind: 'error', text: messageFor(e) }); }
+  };
+
+  const save = () => run(async () => {
+    if (!pending || !choice) return;
+    const path = await savePhoto(memberId, pending.blob, choice);
+    onChange({ photoPath: path, photoVisibility: choice });
+    setPending(null);
+  }, 'Photo saved');
+
+  return (
+    <div className="mc-controls">
+      <div>
+        <h3>Card design</h3>
+        <ViewSwitch label="Card design" value={card.style} options={CARD_STYLES} onChange={pickStyle} />
+      </div>
+
+      <div>
+        <h3>Photo</h3>
+        {pending ? (
+          <div className="mc-ask">
+            <div className="mc-ask-head"><img src={pending.preview} alt="Your new photo" /><span>This is how your photo will be cropped.</span></div>
+            <fieldset>
+              <legend>Who can see your photo?</legend>
+              {VISIBILITY.map((v) => (
+                <label key={v.value}>
+                  <input type="radio" name="photo-visibility" value={v.value} checked={choice === v.value} onChange={() => setChoice(v.value)} />
+                  <span>{v.label}<small>{v.hint}</small></span>
+                </label>
+              ))}
+            </fieldset>
+            <div className="mc-photo-row">
+              <button type="button" className="btn btn-primary" disabled={!choice || busy} onClick={save}>{busy ? 'Saving…' : 'Save photo'}</button>
+              <button type="button" className="btn btn-text" disabled={busy} onClick={() => setPending(null)}>Cancel</button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="mc-photo-row">
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => input.current?.click()}>
+                {card.photoPath ? 'Change photo' : 'Add a photo'}
+              </button>
+              {card.photoPath && (
+                <button type="button" className="btn btn-text" disabled={busy}
+                  onClick={() => run(async () => { await removePhoto(); onChange({ photoPath: null, photoVisibility: 'only_me' }); }, 'Photo removed')}>
+                  Remove photo
+                </button>
+              )}
+            </div>
+            <p className="muted">JPG, PNG or WebP. It’s cropped to a square and shrunk before it’s uploaded.</p>
+            {card.photoPath && (
+              <ViewSwitch label="Who can see your photo" value={card.photoVisibility}
+                options={VISIBILITY.map(({ value, label }) => ({ value, label }))}
+                onChange={(v) => { if (v !== card.photoVisibility) run(async () => { await setPhotoVisibility(v); onChange({ photoVisibility: v }); }, v === 'members' ? 'Members can now see your photo' : 'Only you can see your photo now'); }} />
+            )}
+          </>
+        )}
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden
+          onChange={(e) => { void picked(e.target.files?.[0]); e.target.value = ''; }} />
+      </div>
+      <Notice notice={notice} />
+    </div>
+  );
+}
 
 export function ProfilePage() {
   const profile = useProfile();
   const { byId } = useDepartments();
   const m = profile.member;
   const appointed = profile.roles.filter((r) => r.roleCode !== 'regular_member');
+
+  const { data: loaded } = useLoad(loadMyCard, []);
+  const { data: contribution } = useLoad(loadContribution, []);
+  const [card, setCard] = useState<MyCard | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  useEffect(() => { if (loaded) setCard(loaded); }, [loaded]);
+  useEffect(() => {
+    let live = true;
+    void photoUrl(card?.photoPath ?? null).then((u) => { if (live) setPhoto(u); });
+    return () => { live = false; };
+  }, [card?.photoPath]);
+
+  const tier = m.tier ? TIER_LABELS[m.tier] ?? m.tier : null;
+  const faces: CardFaceData | null = card && {
+    style: card.style,
+    name: m.displayName,
+    memberId: m.memberId,
+    roleLine: m.memberType === 'appointed_role'
+      ? (appointed[0] ? ROLE_LABELS[appointed[0].roleCode] ?? appointed[0].roleCode : 'Appointed role')
+      : ['Volunteer', tier].filter(Boolean).join(' · '),
+    membershipLine: m.memberType === 'appointed_role' ? 'Appointed role' : ['Regular member', tier?.split(' · ')[0]].filter(Boolean).join(' · '),
+    departments: profile.departments.map((id) => ({ id, name: departmentName(byId, id), colour: departmentColour(byId, id) })),
+    memberSince: card.memberSince,
+    photoUrl: photo,
+    credit: contribution ? { hours: contribution.totals.hours, tasks: contribution.totals.tasks, certificates: contribution.totals.certificates } : null,
+    verifyUrl: `${window.location.origin}/verify/${encodeURIComponent(m.memberId)}`
+  };
 
   return (
     <div className="page">
@@ -15,6 +154,17 @@ export function ProfilePage() {
         <p className="page-context">My profile</p>
         <p className="lead">This is how Project Kitab currently records your membership. Only HR can change these details.</p>
       </header>
+
+      <section className="card" aria-labelledby="card-heading">
+        <h2 id="card-heading">Member card</h2>
+        <p className="muted">Open the card to turn it over. A coordinator can scan the code on the back to check your membership is current.</p>
+        {faces && card ? (
+          <div className="mc-layout">
+            <MemberCard data={faces} />
+            <CardPanel memberId={m.memberId} card={card} onChange={(next) => setCard((c) => c && { ...c, ...next })} />
+          </div>
+        ) : <p className="muted">Loading your card…</p>}
+      </section>
 
       <section className="card" aria-labelledby="membership-heading">
         <h2 id="membership-heading">Membership</h2>

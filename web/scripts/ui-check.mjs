@@ -304,6 +304,11 @@ RPCS.my_contribution = {
     { ref: 'TSK-0139', assignmentId: 'WA-9', title: 'Drive poster copy', departmentId: 'pr', approvedAt: ISO(24 * 9), reviewer: 'Synthetic Outreach Lead', note: null }]
 };
 
+// Member card (migration 3100): the member's own card settings, and a scanned card's check.
+RPCS.my_card = { style: 'sun_halo', photoPath: null, photoVisibility: 'only_me', memberSince: ISO(24 * 420) };
+RPCS.verify_member = { memberId: 'PK-MBR-SYNTH02', displayName: 'Synthetic Member', status: 'active', current: true,
+  memberType: 'regular_member', tier: 'tier_2', memberSince: ISO(24 * 300), departments: ['content_writing'], photoPath: null };
+
 function fakeJwt() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: '00000000-0000-0000-0000-000000000001', exp: Math.floor(NOW / 1000) + 3600, role: 'authenticated' })}.sig`;
@@ -435,6 +440,20 @@ const scenarios = [
   } },
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
+  // Member card: opens over the page, turns over, closes with Escape; the design switch saves.
+  { name: 'profile-card', path: '/profile', session: true, act: async (page, problems) => {
+    await page.getByRole('button', { name: /^Open your member card/ }).click(); await page.waitForTimeout(700);
+    if (!(await page.locator('dialog.idc-dialog[open]').count())) problems.push('the member card did not open');
+    await page.getByRole('button', { name: 'Show back' }).click(); await page.waitForTimeout(700);
+    if (!(await page.getByRole('button', { name: 'Show front' }).count())) problems.push('the card did not turn over');
+    if (!(await page.locator('.idc-big .L-qr path').count())) problems.push('the back has no verification code');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(800);
+    if (await page.locator('dialog.idc-dialog[open]').count()) problems.push('Escape did not close the card');
+    await page.getByRole('button', { name: 'Torn sheet' }).click(); await page.waitForTimeout(300);
+    if (!(await page.locator('.idc .mc-torn').count())) problems.push('the Torn sheet design did not show');
+    if (!(page.rpcCalls ?? []).some((c) => c.name === 'set_card_style' && c.body?.p_style === 'torn_sheet')) problems.push('the design choice was not saved');
+  } },
+  { name: 'verify', path: '/verify/PK-MBR-SYNTH02', session: true },
   { name: 'work', path: '/work', session: true },
   // Department workspace: lanes follow the department's own stages; a leader assigns with the
   // workflow's fields and changes the workflow; another department shows its own stages.
