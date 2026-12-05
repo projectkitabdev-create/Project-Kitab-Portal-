@@ -1,6 +1,6 @@
 ---
 name: Project Kitab · Member Portal
-description: The Kitab Desk. A calm, dark organisation workspace: a top bar with the main links, search and the inbox (a bottom bar on phones), aligned cards, a reference and a status in words on every record, and Kitab gold only for "do this" and "you did this".
+description: The Geometry Box. A calm organisation workspace built like a stamped-tin geometry box, in Kitab navy, gold and teal. Home is a bento of coloured lids (gold for the one thing to do, teal for the next seven days, navy for what you finished) over a pressed-in well of raised tiles. Four menu items per role, a reference and a status in words on every record, and Kitab gold only for "do this" and "you did this".
 colors:
   rail: "#0b2234"
   ground: "#071721"
@@ -18,6 +18,12 @@ colors:
   gold-soft: "rgba(245, 184, 0, 0.12)"
   teal: "#5fc0d4"
   teal-soft: "rgba(95, 192, 212, 0.12)"
+  lid-gold: "#f5b800"
+  lid-teal: "#5fc0d4"
+  lid-navy: "#0b2234"
+  lid-navy-night: "#05121b"
+  lid-ink: "#0b2234"
+  overdue: "#ff8a6b"
   st-todo: "#9fb3bf"
   st-doing: "#7cc4f2"
   st-review: "#b7a6f5"
@@ -33,6 +39,18 @@ colors:
   dept-7: "#f7b267"
   dept-8: "#e0a3f2"
 typography:
+  display-home:
+    fontFamily: "Bricolage Grotesque Variable, Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "clamp(56px, 7vw, 92px)"
+    fontWeight: 800
+    lineHeight: 0.92
+    letterSpacing: "-0.04em"
+  display-lid:
+    fontFamily: "Bricolage Grotesque Variable, Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "1.375rem"
+    fontWeight: 700
+    lineHeight: 1.15
+    letterSpacing: "-0.015em"
   page-title:
     fontFamily: "Newsreader Variable, Georgia, serif"
     fontSize: "1.875rem"
@@ -144,22 +162,59 @@ components:
     textColor: "{colors.gold-ink}"
     rounded: "{rounded.pill}"
     height: "18px"
+  lid:
+    backgroundColor: "{colors.lid-gold}"
+    textColor: "{colors.lid-ink}"
+    rounded: "30px"
+    padding: "24px 26px"
+  well:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.ink}"
+    rounded: "32px"
+    padding: "18px"
+  tile:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "20px"
+    padding: "12px 14px"
+    height: "76px"
+  socket:
+    backgroundColor: "#030c14"
+    rounded: "{rounded.pill}"
+    width: "48px"
+  coin:
+    backgroundColor: "{colors.gold}"
+    textColor: "{colors.lid-ink}"
+    rounded: "{rounded.pill}"
+    width: "42px"
 ---
 
 # Design System: Project Kitab · Member Portal
 
 ## Overview
 
-**The Kitab Desk.** The portal is the organisation's office: a calm, dark workspace where a member sees what is theirs to do, does it, and sees it counted. It replaces the "Darkroom Sheets" look (December 2026), which the owner found tasteless, cluttered and slow. The old Apps Script build is the reference for feel: plain, ordered, and clearly an organisation's tool.
+**The Geometry Box.** The portal is the organisation's office, built like the stamped-tin geometry box every Indian schoolchild carries: each kind of thing sits in its own compartment. A member sees what is theirs to do, does it, and sees it counted. It grew out of "The Kitab Desk" (Comp A, 3 December 2026), which kept the organisation's order but felt heavy: too many blocks, menus and counters. The old Apps Script build is still the reference for feel: plain, ordered, and clearly an organisation's tool.
 
 Two jobs shape every screen:
 
 1. **Track and audit.** Project Kitab is becoming a registered organisation. Every task, request, campaign, drive, issue and leave has a reference (`TSK-0142`), a status in words, an owner, a date and a history.
 2. **Make volunteers want to work in it.** Home leads with the person's own work, the reviewer's notes and the credit they earned. Gold appears when there is something to do and when something was done well.
 
-Mode: Operate. Restraint is the ambition: one sans for text, one serif for titles, aligned cards, no decoration that does not carry meaning. The one signature move is the **due slip**, a stamped library due date beside every task.
+Mode: Operate. Restraint is still the ambition: one sans for text, a display face for big titles only, no decoration that does not carry meaning. The material is the one indulgence, and it carries meaning: **raised** things can be pressed, **pressed-in** things hold other things. Two signature moves: the **due slip**, a stamped library due date beside every task, and the **coin**, which drops into this week's tray when you hand work in.
 
-The approved comp lives in `plans/comps/a-home.html` and `plans/comps/a-board.html` (Comp A, "The Desk", chosen on 3 December 2026). Two parts of Comp B ("The Agenda") were adopted on the owner's request the same day: the top navigation on wide screens, and Home as an agenda. This file describes the build as finished in rework Phase 8 (4 December 2026).
+The approved comp is `plans/comps/ux-d.html` (Comp D, "The Geometry Box", chosen by the owner on 5 December 2026, in Project Kitab's own colours). The build plan is `plans/comps/ux-build-plan.md`; its eight decisions were settled by the owner the same day and are written into this file. The build lands in steps: until the shell step (rail and floating tab bar) merges, today's top bar stays in use (see Layout), and pages not yet restyled keep the flat Desk look.
+
+## Principles
+
+These seven come from the UX critique of 5 December 2026 (`plans/comps/ux-critique.md`). Every screen is checked against them.
+
+1. **"What do I do now?" first.** The first block under the title answers it for this person's role, by name, with one button. If the answer is "nothing", say so and say what comes next ("You're clear. Next: Reading circle, Sat 6 Dec").
+2. **At most 3 primary actions per screen.** One is the primary button. The other two are secondary. Everything else goes in a ⋯ menu, a drawer or the record page.
+3. **Details live in drawers.** A list line holds a reference, a title, a status word, a date and one action. History, notes, fields, team load and settings open in a drawer (laptop) or a sheet (phone). The page never grows to show detail.
+4. **Counts only where you act on them.** A number appears only when clicking it leads to the thing to do: "3 to review", not "0 with reviewer". Zero is never shown as a counter; it becomes a sentence or disappears. Badges are for unread and waiting-on-you only.
+5. **Four primary menu items per persona.** Today and My work for everyone, then two role items. Everything else goes under More (phone) or the menu under your name (laptop), and is reachable from Ctrl K, which lists every page the person may open. (The critique allowed five; the owner chose four with comp D.)
+6. **Motion and sound only at moments that matter.** Allowed: finishing a task; an approval or a credit arriving; a milestone; opening and closing a drawer or sheet. Never on page load, on counters or on keyboard actions, and on lists only in the one exception under Motion. Every such moment has a reduced-motion form: a fade or a still state of the same meaning, with the sound off. Sound plays only after a deliberate action.
+7. **One memorable moment, earned.** The portal's "woah" is tied to the person's own progress, never to arrival. The same screen visited twice looks the same unless something was done. On Home that moment is the coin.
 
 ## Colors
 
@@ -175,6 +230,20 @@ The portal follows the clock in India: the day theme from 06:00 to 18:30, the ni
 ### Gold and teal
 - **Gold `#f5b800`** means only "do this" or "you did this": the page's one primary button, unread counts, the current user's own card on a board, and credit (approved work, milestones). It is never decoration, with one exception the owner approved on 4 December 2026: the gold foil sun and rays on the Sun halo member card, which is a printed object rather than interface.
 - **Teal `#5fc0d4`** is the system colour: links, the active navigation item, focus-adjacent selection and neutral progress bars.
+
+### Lids: the one named exception (owner decision 2, 5 December 2026)
+A **lid** is a large tinted container that groups one kind of thing. Lids are the only place a big area of colour is allowed, and each colour has exactly one meaning:
+
+| Lid | Colour | Means | Where |
+|---|---|---|---|
+| Gold lid | `lid-gold #f5b800` (gradient `#ffcd3a` to `#e8a900`) | the one thing to do now | Home's focus lid |
+| Teal lid | `lid-teal #5fc0d4` (gradient `#84d3e2` to `#42abc2`) | time: the next seven days | Home's days lid |
+| Navy lid (the tray) | `lid-navy #0b2234` by day, `#05121b` by night | what you have done | Home's week tray |
+
+- **Coral `#ff8a6b` (`--overdue`) is for overdue only**: the "Late" dimple, and nothing else. It is the same colour as the `dept-2` swatch, but as a fill it only ever means late.
+- Lids keep their colours in both themes: they are printed tin. Inside a gold or teal lid the ink is always daylight navy (`lid-ink #0b2234`, class `.daylit`); inside the navy tray it is always night ink (`.nightlit`).
+- Gold as a fill for buttons and coins keeps its meaning. The gold lid does not make gold decoration elsewhere acceptable.
+- A page gets a lid only when it has a clear "one thing". Lists go in wells, as tiles. Lids must not spread to every card.
 
 ### Status set
 Every status is shown as a dot plus a word, never colour alone:
@@ -192,13 +261,15 @@ Every status is shown as a dot plus a word, never colour alone:
 `dept-1` to `dept-8` appear only as an 8px rounded square beside a department's name. They never fill a card or a button.
 
 ### Named rules
-- **One gold button per view.** Everything else is secondary or ghost.
+- **One primary button per view.** Everything else is secondary or ghost. On a restyled page the primary button is navy by day and gold by night, so it never sinks into the gold lid.
 - **Colour never stands alone.** Status, lateness and selection always carry a word or a shape too.
+- **Lids are the only big colour.** Gold, teal and navy lids mean what the table above says, and coral means overdue. Nothing else is tinted.
 
 ## Typography
 
 - **Text:** Atkinson Hyperlegible Next, 15px/1.5, tabular figures. Chosen for readability on low-end Android phones.
-- **Titles:** Newsreader 500, sentence case. Page titles 30px (25px on phones), section titles 20px. Item titles inside cards use the text face at 16px bold, not the serif.
+- **Display (owner decision 1, 5 December 2026):** Bricolage Grotesque (variable, self-hosted, OFL), for **big titles only**: restyled page titles, lid titles and the date coin. Home's title is 800 at `clamp(56px, 7vw, 92px)` (48px on phones) with `-0.04em` tracking; lid titles are 700 at 22px (the focus lid's task title up to 44px). Only the latin subset is preloaded, so it fits the 4-second phone budget. It is never used for body text, labels, buttons or figures in tables.
+- **Titles:** Newsreader 500, sentence case, on pages not yet restyled; Newsreader stays for long reading (reports, handbook pages). Page titles 30px (25px on phones), section titles 20px. Item titles inside cards use the text face at 16px bold, not the serif.
 - **Figures:** big numbers (counters, the due slip day) use Newsreader 600 with tabular numerals.
 - **References:** `TSK-0142` is set in the system monospace (Cascadia Mono or Consolas), 12px bold, never wrapped.
 - **Tagline:** the handwritten "har haath mein kitab" in Homemade Apple, only in the footer, on sign-in and on the face of the member card (owner approved, 4 December 2026).
@@ -211,26 +282,52 @@ Every status is shown as a dot plus a word, never colour alone:
 
 ### Named rules
 - **Sentence case everywhere.** No tracked capitals, no typewriter legends.
-- **Two families only** for interface text. The tagline is a signature, not a voice.
+- **Two families only** for interface text: Atkinson for everything you read, Bricolage for the few big titles. Newsreader is for long reading. The tagline is a signature, not a voice.
+- **Nothing under 12px.** That includes weekday labels on dimples and the month on the date coin.
 
 ## Layout
 
-- **Shell (wide, 1200px and up):** one 64px top bar in the rail colour, its ends lined up with the page content (max 1240px). Left to right: the wordmark; the main links (Home, My work, the department board named for the department, Requests, Drives, an Organisation menu, Records); the search field (Ctrl K); the inbox bell with its unread count; and the person's name and role, which open a menu with their own pages and Sign out. The links never shrink: the search field gives up width first, and below 1440px it becomes an icon button.
-- **Shell (under 1200px):** a 56px top bar with the wordmark, bell and avatar, and a fixed bottom bar with Home, My work, Inbox (with its count) and More. More opens the grouped menu as a drawer.
+- **Shell, Geometry Box (shell step, after stream C merges):** on laptops (700px and wider) a 240px dark-tin **rail** on the left: the wordmark, the Ctrl K finder (a pressed-in field), the 4 links for the person's role (see Navigation), then the bell and you at the foot. The current link is a raised white pill. On phones a **floating tab bar**: a navy capsule 10px off the edges and above the safe-area inset, with Today, My work, Inbox and More; the current tab is a raised gold pill. The page is padded by the bar's height so it never covers the last tile.
+- **Shell until then (wide, 1200px and up):** one 64px top bar in the rail colour, its ends lined up with the page content (max 1240px). Left to right: the wordmark; the main links (Home, My work, the department board named for the department, Requests, Drives, an Organisation menu, Records); the search field (Ctrl K); the inbox bell with its unread count; and the person's name and role, which open a menu with their own pages and Sign out. The links never shrink: the search field gives up width first, and below 1440px it becomes an icon button.
+- **Shell until then (under 1200px):** a 56px top bar with the wordmark, bell and avatar, and a fixed bottom bar with Home, My work, Inbox (with its count) and More. More opens the grouped menu as a drawer.
 - **Page:** content max 1240px, 32px side padding (16px on phones). The page header is an eyebrow, the title, a one-line lead, and the page's actions at the right.
-- **Home:** a band with the date and departments, the greeting, a one-line summary ("You have 1 overdue task and 1 change request.") and four counters at the right. Then a two-column desk (`1fr 360px`): "Your agenda" on the left; This month, Recently credited and Onboarding on the right. The columns stack below 900px.
+- **Home: the bento box.** Max 1180px wide on the tin ground.
+  - **Head:** "Good evening, <first name>", then "Your work (n)" in the display face (the count in weight 300, `ink-2`), then one summary sentence that carries the counts, overdue in bold. At the right, the round **date coin** shows today in India (day in Bricolage 800, weekday and month at 13px; 112px, 76px on phones), with the full date in visually hidden text. There is no counter strip and no sky: the sky stays on the sign-in screen only (owner decision 4).
+  - **Bento:** a grid of `minmax(0, 7fr) minmax(0, 5fr)` with areas `"focus tray" "days tray" "rest rest"` and an 18px gap. On phones (under 700px) it is one column in the order **focus, days, rest, tray**, with a 14px gap.
+  - **focus:** the gold lid with the one thing to do now (the existing ranking: late, then sent back, then due date). It holds the page's only primary button. With nothing to do it says so ("Nothing in your box.") and what comes next.
+  - **days:** the teal lid with the next seven days as dimples, plus a coral "Late" dimple when anything is overdue, and a pip per item due. Tapping a dimple filters the well to that day (owner decision 6).
+  - **tray:** the navy tray with this week's finished work as gold coins in at least 5 sockets, then up to 3 lines naming the work and, once approved, the reviewer, so credit by name is kept.
+  - **rest:** the well with everything else as tiles under Due now, This week and Later, a link to "All my work", and "With your reviewer (n)" as one folded line at the foot, opened in place.
+  - "This month" is not on Home; it lives on `/contribution` only (owner decision 8). A fresh milestone is a tile at the top of the well; onboarding is a Due now tile until HR signs it off.
+  - Tiles and the focus button open the task in the drawer in place.
 - **Organisation pages:** summary tiles head each page; lists and tables follow; creating or editing opens a drawer instead of an inline form.
 - **Board:** a stage per column, each at least 216px wide, scrolling sideways when needed; team load and recently finished underneath.
 - Spacing follows a 4/8 rhythm. Gaps between cards are 16px (grids) or 24px (sections).
 
 ## Elevation & Depth
 
-Flat. Cards are separated by a 1px line and one step of the navy ramp, not by shadow. A shadow appears only on things that float over the page: the phone drawer, menus and the toast.
+Two materials, and depth always says what a thing does. Pages not yet restyled stay flat (a 1px line and one step of the navy ramp).
+
+- **Raised** things can be pressed or opened: lids, tiles, buttons, chips, the date coin, the current navigation item. They carry `--raise` (lids, the coin) or `--raise-sm` (tiles, buttons, chips): a 1px highlight on the top edge and a soft drop shadow.
+- **Pressed-in** things hold other things: wells, fields, segmented controls, sockets, empty dimples, quotes. They carry `--well`: an inner shadow from the top and a 1px highlight on the bottom edge.
+- **Pressables go down.** On `:active` a raised thing moves down 1px and swaps its raise for the well shadow, in 120ms. Under reduced motion it swaps the shadow only and does not move. A checked choice stays pressed in.
+- **No glow.** Shadows are tinted navy (`rgba(7, 23, 33, …)`) or black only, never gold, teal or coral. A ring (the selected wheel card, today's dimple) is a solid 2–3px line, not a blur.
+- **The tin.** The page ground and drawers carry `--tin`, a faint fractal-noise texture (an inline SVG data URI, no file to download), so the box reads as stamped metal. It never sits behind text inside a tile.
+- Lids keep their own ink in both themes (`.daylit`, `.nightlit`), and set every surface variable they use, so nothing from the page theme leaks in.
 
 ### Shadow vocabulary
-- `shadow-float`: `0 12px 32px rgba(0, 0, 0, 0.35)` for drawers, menus and toasts.
+| Token | Day | Night | For |
+|---|---|---|---|
+| `--raise` | highlight + `0 12px 24px -12px rgba(7,23,33,.42)` | highlight + `0 16px 28px -14px rgba(0,0,0,.85)` | lids, the date coin |
+| `--raise-sm` | highlight + `0 4px 8px -4px rgba(7,23,33,.32)` | highlight + `0 4px 8px -4px rgba(0,0,0,.7)` | tiles, buttons, chips |
+| `--well` | `inset 0 2px 6px rgba(7,23,33,.16)` + bottom highlight | `inset 0 2px 7px rgba(0,0,0,.55)` + bottom highlight | wells, fields, sockets |
+| `--shadow-float` | `0 12px 32px rgba(11,34,52,.16)` | `0 12px 32px rgba(0,0,0,.35)` | drawers, menus, toasts |
 
-## Shapes
+## Shapes (Geometry Box)
+
+Restyled surfaces are rounder: lids 30px (26px on phones), the well 32px (26px), tiles 20px, drawers 28px on their open side, fields and choices 14px, buttons and chips fully round, sockets, coins and dimples circles.
+
+## Shapes (pages not yet restyled)
 
 Radius 8px for controls (buttons, inputs, nav items, the due slip) and 12px for cards. Chips and badges are fully round. Avatars are circles.
 
@@ -252,15 +349,60 @@ A 52px box with a 1px border: the day in Newsreader 20px, the month below in sma
 44px, `ground` background, `line-strong` border, 8px radius. The label sits above in sans 14px bold; hints below in `ink-3`. Focus shows the standard focus ring.
 
 ### Navigation
-Top-bar links are sans 14px bold in `ink-2`, the full bar height tall; the current page turns `ink` with a 2px gold underline. Menus (Organisation, your own pages) drop from the bar as a `surface` panel with `shadow-float`; each entry has an icon, a bold label and a one-line hint. Escape or a click elsewhere closes a menu and returns focus to its button. On phones, the bottom bar's tabs are icon over label, and the Inbox tab carries a gold count badge.
+**Four items per persona** (principle 5). The shell picks the persona from what the person can do; when someone holds more than one role, the first match wins in this order:
+
+| Persona | How the shell knows | Rail and laptop links (4) |
+|---|---|---|
+| Council | `useCanSeeCouncil()` | Today, My work, Council, Board |
+| Integrated Operations | `useCanSeeOperations()` | Today, My work, Operations, Requests |
+| Department head (Division Directors count) | `useManagedDepartments().length > 0` | Today, My work, Board, Reviews (`/management`) |
+| Volunteer | default | Today, My work, Board, Drives |
+
+- The first item is called **Today**, not Home (owner decision 5).
+- On phones the tab bar keeps Today, My work, Inbox and More for everyone.
+- Everything else is under your name (laptop) or More (phone), grouped, and in Ctrl K. Every page a person could reach before stays reachable.
+- The inbox is the bell, with its unread count.
+- Visibility is a convenience only: the database enforces every permission.
+- The rail and floating tab bar arrive with the shell step (owner decision 7). Until then the top bar below stays.
+
+**Until the shell step:** top-bar links are sans 14px bold in `ink-2`, the full bar height tall; the current page turns `ink` with a 2px gold underline. Menus (Organisation, your own pages) drop from the bar as a `surface` panel with `shadow-float`; each entry has an icon, a bold label and a one-line hint. Escape or a click elsewhere closes a menu and returns focus to its button. On phones, the bottom bar's tabs are icon over label, and the Inbox tab carries a gold count badge.
 
 Phone chrome follows the phone's platform (`data-platform`, set by `theme-boot.js`); page content keeps the Desk look everywhere, and laptops are unchanged. **iPhone (Liquid Glass):** the top bar is a translucent material (blur 20px, saturate 180%) the page scrolls under; the tab bar floats as a capsule 10px above the home indicator with the selected tab in a glass lens; the More menu and bottom sheets are thicker glass with 28–32px corners. **Android (Material 3):** a solid top app bar with no divider; an 80px navigation bar on a tonal container with a 64×32 pill behind the selected icon and a pressed state layer; a 16px-cornered drawer; sheets with 28px corners and a 32×4 handle. Without backdrop-filter, with Reduce Transparency or with Increase Contrast, every bar is solid with a clear edge.
 
 ### Counters
-Two forms. **Summary tiles** head the organisation pages: a card with the label (13px `ink-2`), the figure (Newsreader 30px) and a hint (13px `ink-3`). **The Home strip** joins four counters in one bordered row (two by two on phones): the figure above a short label. Either way the whole counter links to what it counts, and an overdue counter takes the late colour on its figure (and border, on a tile).
+**Summary tiles** head the organisation pages: a card with the label (13px `ink-2`), the figure (Newsreader 30px) and a hint (13px `ink-3`). The whole tile links to what it counts, and an overdue tile takes the late colour on its figure and border. **Home has no counter strip**: its summary sentence carries the counts, and a zero is never shown as a counter (principle 4).
 
-### Agenda
-Home's list of everything assigned to the person, plus the drives they said they are going to, in date order. Groups: Overdue, Next two weeks (including change requests), Later, and Waiting on others. Each line holds the due slip, the title with its reference, department and priority, any reviewer note, a status chip ("5 days late", "Confirm you're coming") and one button. Only the first thing to do gets the gold button and a gold border; on phones the chip drops under the text and the button runs full width.
+### Lid
+A raised, tinted container for one kind of thing (`.lid` with `.lid--gold`, `.lid--teal` or `.lid--navy`). 30px corners (26px on phones), 24px × 26px padding (20px on phones), `--raise`, a gradient of its colour, and a title in the display face at 22px. Gold and teal lids are `.daylit`; the navy tray is `.nightlit`. Lid colours mean only what the Colours table says.
+- **Focus lid (gold):** a navy knob with the task's icon, the due slip, a status chip and when it is due; the task title in display 700 up to 44px; reference, department and priority; the reviewer's note on a white paper tag tilted −0.6°, clamped to 3 lines; then the page's primary button (at least 52px high) at the foot.
+- **Days lid (teal):** eight columns: Late (only when something is overdue) and the next seven days. Each is a weekday label (12px bold) over a **dimple**: pressed-in when nothing is due, raised white when something is, ringed in navy for today, raised coral for Late. Pips under a dimple, one per item due, show how many. A dimple with work is a button that filters the well to that day.
+- **Week tray (navy):** the title and "n this week", a pressed-in strip of at least 5 **sockets**, each holding a gold **disc** once something is finished, then up to 3 raised lines naming the work and the reviewer. With nothing yet it says "What you finish lands here as a coin."
+
+### Well
+A pressed-in compartment that holds a list (`.well`): `surface-2`, `--well`, 32px corners (26px on phones), 18px padding. Group headings inside are 13px bold `ink-3` (Due now, This week, Later). With nothing in it, one sentence says why ("Nothing else. The gold lid has all of it."). Fields, segmented controls and the wheel are wells too.
+
+### Tile
+One record in a well (`.tile`): a single button, at least 44px high (76px on Home), 20px corners, `--raise-sm`, presses in on `:active`. Left to right: the due slip; the title (15.5px bold) over a line with the reference, department and one detail; one status chip; a chevron. On phones the chip moves under the title. A tile opens the record in the drawer. It replaces Home's agenda line; the list never grows to show detail (principle 3).
+
+### Coin
+The signature moment for finished work (principles 6 and 7). When you **hand work in** (the submit succeeds) or confirm "I'm coming" to a drive, the tile presses in, a gold coin arcs from it into the next empty socket of the week tray, and the rows below close the gap. `coinToTray()` in `lib/motion.ts` plays it; it returns a Promise, and the page reloads its data only after it resolves, so the grid does not jump under the animation. The ghost tile and the coin live in a layer outside React. A reviewer's approval arrives later and is not a live moment: it shows as the reviewer's name on the tray line.
+
+| Element | Starts | Duration and curve | Motion |
+|---|---|---|---|
+| Source press | 0 | 110ms | translateY 1px, well shadow |
+| Tile ghost | 110ms | 200ms, `cubic-bezier(0.23,1,0.32,1)` | fades and drops 8px |
+| Coin | 110ms | 480ms | X on `cubic-bezier(0.33,0,0.3,1)`; Y lifts, then falls; spins to −220° |
+| Drop sound, disc, ring | 590ms (lands) | disc 220ms squash, ring 360ms | disc scale 1.25→0.92→1; ring 1→1.5, fading |
+| Rows below | 110ms | 280ms, `cubic-bezier(0.77,0,0.175,1)` | FLIP into the gap |
+| Reduced motion, or socket off screen | — | about 240ms | the disc fades in; no flight, no sound |
+
+- The `drop` sound is a short noise tick, two bright tones and a low knock. It plays only when sounds are on, and never under reduced motion.
+- A second hand-in within 8 seconds gets the coin without the sound.
+- Home plays the coin instead of the date-stamp slip, never both (`Notice` is told the page celebrates itself). Pages without a tray keep the slip.
+- The live region still says "Handed in: <title>".
+
+### Agenda (retired on Home)
+Home's agenda lines become tiles in the well (see Tile and Layout › Home). Pages not yet restyled keep their list lines.
 
 ### Drawer
 Creating, editing and reading a record's history happen in a right-hand drawer (`min(680px, 92vw)`, full height) over a dimmed page. It opens with a Close button and the form's heading, keeps focus inside, and returns focus to what opened it. A form in a drawer closes it when it succeeds and the page shows the result.
@@ -276,7 +418,9 @@ Every record shows its reference beside its status, as a four-digit sequence per
 
 ## Motion
 
-Snappy and quiet. Hover and press change colour only, in 120ms. The phone menu drawer slides in 200ms and the filter sheet moves in 450ms (Base UI's timing for a full-width sheet), both on the drawer curve `cubic-bezier(0.32, 0.72, 0, 1)`; a quick flick closes either one, and the sheet has no transition while the finger is down. Nothing animates on page load, on keyboard actions, or on data. Reduced motion removes the slide and keeps a short fade.
+Snappy and quiet. Hover changes colour only, in 120ms. On restyled surfaces a press moves the thing down 1px and swaps its raise for the well shadow (see Elevation), also in 120ms. The phone menu drawer slides in 200ms and the filter sheet moves in 450ms (Base UI's timing for a full-width sheet), both on the drawer curve `cubic-bezier(0.32, 0.72, 0, 1)`; a quick flick closes either one, and the sheet has no transition while the finger is down. Nothing animates on page load, on keyboard actions, or on data. Reduced motion removes the slide and keeps a short fade.
+
+**Don't animate lists, with one exception (owner decision 3).** After a coin, the rows below the tile that left close the gap with FLIP (280ms, `cubic-bezier(0.77,0,0.175,1)`), at most once per hand-in. Nothing else in a list moves: not on load, not on filter, not on sort. Under reduced motion the rows simply take their new places.
 
 ## Performance & Accessibility
 
@@ -298,5 +442,8 @@ Snappy and quiet. Hover and press change colour only, in 120ms. The phone menu d
 - Don't use gold for decoration, headings or borders that mean nothing.
 - Don't use capitals, typewriter legends, hatching, overlapping or stepped sheets.
 - Don't add leaderboards or rankings between volunteers.
-- Don't animate page entrances, counters or lists.
+- Don't animate page entrances, counters or lists (the one exception: rows closing the gap after a coin).
 - Don't put more than one primary button in a view.
+- Don't add glow: no coloured or blurred light around anything.
+- Don't tint a card that is not a lid, and don't use coral for anything but overdue.
+- Don't set body text, labels or buttons in the display face.
