@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
@@ -9,6 +10,9 @@ import { departmentColour } from '../lib/departmentColours';
 import { useNextStep } from '../lib/nextStep';
 import { freshMilestone, hoursText, loadContribution, markMilestoneSeen, type Contribution } from '../lib/contribution';
 import { applies } from '../lib/access';
+import { closeGap, coinToTray, onScreen, snapshotRows } from '../lib/motion';
+import { Notice } from '../components/Ui';
+import { OneTaskDrawer } from '../components/TaskPanel';
 
 type Assignment = { assignment_id: string; ref: string | null; member_id: string; department_id: string; title: string; status: string; priority: string | null; due_date: string | null; assigned_at: string };
 type MyDrive = { drive_id: string; kind: string; title: string; starts_at: string; ends_at: string; status: string; department_id: string };
@@ -80,6 +84,12 @@ function coinDay(today: string, at: string) {
  * everything else as tiles, with work waiting on a reviewer folded at its foot. Onboarding is a
  * tile until HR signs it off, and a new milestone is a tile until the member closes it.
  * Every read is the member's own rows through RLS; a read they cannot make shows empty.
+ *
+ * A task tile or the gold lid's button opens the task in a drawer. Handing it in closes the drawer,
+ * moves focus to the next tile (or the gold lid), and plays the coin into the tray; the data
+ * reloads once the coin has landed, and the live region says "Handed in: <title>". When the tray
+ * is scrolled out of sight (a low tile on a short laptop screen), a coin would land unseen, so the
+ * usual stamped slip plays instead.
  */
 export function HomePage() {
   const profile = useProfile();
@@ -90,7 +100,7 @@ export function HomePage() {
   const me = profile.member.memberId;
   const seesWork = can('work.read.self');
 
-  const { data } = useLoad(async () => {
+  const { data, reload } = useLoad(async () => {
     const [assignments, submissions, contribution, templates, items, done, runs, rsvps] = await Promise.all([
       seesWork ? soft(rows<Assignment>(supabase.from('work_assignments').select('assignment_id, ref, member_id, department_id, title, status, priority, due_date, assigned_at').eq('member_id', me))) : Promise.resolve([] as Assignment[]),
       seesWork ? soft(rows<Submission>(supabase.from('work_submissions').select('assignment_id, member_id, review_status, review_note, submitted_at, reviewed_at, revision_number').eq('member_id', me).order('revision_number', { ascending: false }))) : Promise.resolve([] as Submission[]),
@@ -111,6 +121,51 @@ export function HomePage() {
   }, [me, seesWork]);
 
   const today = now.day;
+
+  // The task drawer, and the hand-in that plays the coin.
+  const [opened, setOpened] = useState<{ id: string; from: 'focus' | 'tile' } | null>(null);
+  const [said, setSaid] = useState<{ kind: 'ok'; text: string; coin: boolean } | null>(null);
+  const wellRef = useRef<HTMLElement>(null);
+  const afterRender = useRef<(() => void) | null>(null);
+  useEffect(() => { const f = afterRender.current; afterRender.current = null; f?.(); }, [data]);
+  /** A plain click opens the drawer; Ctrl, Cmd or a middle click still opens My work in a new tab. */
+  const openFrom = (id: string, from: 'focus' | 'tile') => (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    setOpened({ id, from });
+  };
+  async function handIn(x: { assignment_id: string; title: string }) {
+    const from = opened?.from ?? 'tile';
+    const well = wellRef.current;
+    const source = from === 'focus' ? document.querySelector<HTMLElement>('.home .box-focus')
+      : well?.querySelector<HTMLElement>(`[data-flip="${CSS.escape(x.assignment_id)}"] .tile`) ?? null;
+    const sockets = [...document.querySelectorAll<HTMLElement>('.home .box-tray .socket')];
+    const socket = sockets.find((el) => !el.querySelector('.disc')) ?? sockets[sockets.length - 1] ?? null;
+    // Focus goes to the next tile (or the one before), else to the gold lid's button.
+    const tiles = [...(well?.querySelectorAll<HTMLElement>('a.tile') ?? [])].filter((t) => t.getClientRects().length > 0);
+    const at = source ? tiles.indexOf(source) : -1;
+    const next = at >= 0 ? tiles[at + 1] ?? tiles[at - 1] ?? null : null;
+    const lidButton = () => document.querySelector<HTMLElement>('.home .box-focus .btn-primary');
+    const before = snapshotRows(well);
+    // Clear the last message, so the same title handed in twice is announced twice.
+    flushSync(() => { setOpened(null); setSaid(null); });
+    (next ?? lidButton())?.focus({ preventScroll: true });
+    const seen = onScreen(socket);
+    const release = seen ? await coinToTray(source, socket) : () => undefined;
+    // Once the reload has rendered: drop the stand-in disc, close the gap, settle focus, announce.
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      release();
+      closeGap(wellRef.current, before);
+      if (!next || !next.isConnected) lidButton()?.focus({ preventScroll: true });
+      setSaid({ kind: 'ok', text: `Handed in: ${x.title}`, coin: seen });
+    };
+    afterRender.current = finish;
+    await reload();
+    requestAnimationFrame(finish);   // a reload that failed renders nothing new
+  }
   const a = data?.assignments ?? [];
   const open = a.filter((x) => OPEN.includes(x.status));
   const isLate = (x: Assignment) => !!x.due_date && x.status !== 'submitted' && daysFrom(today, x.due_date) < 0;
@@ -228,7 +283,8 @@ export function HomePage() {
               <p className="box-note"><b>Reviewer:</b> “{latestSub(top.assignment_id)!.review_note}”</p>
             )}
             <div className="box-focus-act">
-              <Link className="btn btn-primary" to={`/work?task=${encodeURIComponent(top.assignment_id)}`} aria-label={`${VERB[top.status]}: ${top.title}`}>{VERB[top.status]}</Link>
+              <Link className="btn btn-primary" to={`/work?task=${encodeURIComponent(top.assignment_id)}`} aria-label={`${VERB[top.status]}: ${top.title}`}
+                onClick={openFrom(top.assignment_id, 'focus')}>{VERB[top.status]}</Link>
             </div>
           </section>
         ) : (
@@ -282,7 +338,7 @@ export function HomePage() {
         </section>
 
         {/* The well: everything else, as tiles. */}
-        <section className="well box-rest" aria-labelledby="rest-heading">
+        <section ref={wellRef} className="well box-rest" aria-labelledby="rest-heading">
           <div className="box-rest-head">
             <h2 id="rest-heading">{picked ? `Due: ${pickLabel}` : 'Also yours'}</h2>
             {picked ? <button type="button" className="btn btn-text btn-sm" onClick={() => setPick(null)}>Show everything</button>
@@ -311,7 +367,7 @@ export function HomePage() {
                         <span className={`status-pill box-pill ${onb.next ? 'st-doing' : 'st-review'}`}>{onb.next ? 'In progress' : 'With HR'}</span>{ICON.chev}
                       </Link></li>
                     )}
-                    {g.lines.map((l) => <li key={l.key}><Tile l={l} today={today} dept={dept}
+                    {g.lines.map((l) => <li key={l.key} data-flip={l.key}><Tile l={l} today={today} dept={dept} onOpen={openFrom(l.key, 'tile')}
                       note={l.kind === 'task' && l.x.status === 'changes_requested' ? latestSub(l.x.assignment_id)?.review_note ?? null : null} /></li>)}
                   </ul>
                 </section>
@@ -324,13 +380,16 @@ export function HomePage() {
               <details className="box-fold">
                 <summary>With your reviewer ({waiting.length})</summary>
                 <ul className="box-tiles">
-                  {waiting.map((x) => <li key={x.assignment_id}><Tile l={{ kind: 'task', key: x.assignment_id, date: x.due_date, late: false, x }} today={today} dept={dept} note={null} /></li>)}
+                  {waiting.map((x) => <li key={x.assignment_id} data-flip={x.assignment_id}><Tile l={{ kind: 'task', key: x.assignment_id, date: x.due_date, late: false, x }} today={today} dept={dept} note={null}
+                    onOpen={openFrom(x.assignment_id, 'tile')} /></li>)}
                 </ul>
               </details>
             )}
           </>}
         </section>
       </div>
+      <Notice notice={said} celebratesItself={said?.coin !== false} />
+      {opened && <OneTaskDrawer id={opened.id} me={me} onClose={() => setOpened(null)} onSubmitted={(x) => void handIn(x)} />}
     </div>
   );
 }
@@ -376,8 +435,8 @@ function DayCell({ label, num, n, name, today, late, pressed, onPick }: {
   );
 }
 
-/** One record in the well: a single raised control that opens the work or the drive. */
-function Tile({ l, today, dept, note }: { l: Line; today: string; dept: (id: string) => ReactNode; note: string | null }) {
+/** One record in the well: a single raised control that opens the work (in the drawer) or the drive. */
+function Tile({ l, today, dept, note, onOpen }: { l: Line; today: string; dept: (id: string) => ReactNode; note: string | null; onOpen: (e: MouseEvent) => void }) {
   if (l.kind === 'drive') {
     const d = l.d;
     const confirmNow = !l.confirmed && Date.parse(d.starts_at) - Date.now() <= 48 * 3600e3;
@@ -394,7 +453,7 @@ function Tile({ l, today, dept, note }: { l: Line; today: string; dept: (id: str
   }
   const x = l.x;
   return (
-    <Link className="tile" to={`/work?task=${encodeURIComponent(x.assignment_id)}`}>
+    <Link className="tile" to={`/work?task=${encodeURIComponent(x.assignment_id)}`} onClick={onOpen}>
       <DueSlip date={x.due_date} today={today} late={l.late} />
       <span className="box-t"><b>{x.title}</b>
         <span className="box-sub">{x.ref && <span className="ref">{x.ref}</span>}{dept(x.department_id)}
