@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom';
 import { useProfile } from '../lib/session';
+import { inGroup, type RoleGroup } from '../lib/access';
 import { useNavItems } from '../components/AppShell';
 import { PageHeader } from '../components/Ui';
 
 type Step = { to: string; title: string; what: string; practice?: string };
 /** roles: who the section is for (any of them); none means everyone. */
-type Section = { id: string; title: string; lead: string; roles?: string[]; steps: Step[] };
+/* A section shows to members in one of its groups (role groups, migration 4100) or holding one of its roles
+   (single offices that are not a group). With neither, it shows to everyone. */
+type Section = { id: string; title: string; lead: string; groups?: RoleGroup[]; roles?: string[]; steps: Step[] };
 
 /**
  * Getting started: a short tour of the portal, built from the pages this person can actually open,
@@ -20,7 +23,7 @@ const SECTIONS: Section[] = [
     { to: '/drives', title: 'Drives', what: 'Say you’re going, confirm two days before, and see your hours after.',
       practice: 'Say you’re going to the practice reading circle, then pull out.' }
   ] },
-  { id: 'heads', title: 'Department heads', lead: 'Running your department.', roles: ['department_director', 'division_director', 'department_manager', 'acting_manager'], steps: [
+  { id: 'heads', title: 'Department heads', lead: 'Running your department.', groups: ['department_head'], steps: [
     { to: '/workspace', title: 'Workspace', what: 'Your department’s board: who is doing what, at which stage, and what is waiting for you.' },
     { to: '/management', title: 'Department management', what: 'Assign tasks, review submissions, and see who needs a follow-up.',
       practice: 'Review the practice blog post: approve it, or ask for changes with a note.' },
@@ -37,7 +40,7 @@ const SECTIONS: Section[] = [
     { to: '/members', title: 'Members', what: 'Invite people, review onboarding and change departments.' },
     { to: '/operations', title: 'Operations', what: 'What needs attention across the organisation today.' }
   ] },
-  { id: 'board', title: 'Executive Council and Managing Trustees', lead: 'Decisions that come to the board.', roles: ['executive_council', 'managing_trustee'], steps: [
+  { id: 'board', title: 'Executive Council and Managing Trustees', lead: 'Decisions that come to the board.', groups: ['board'], steps: [
     { to: '/issues', title: 'Board issues', what: 'Tag each escalation as allowed or unauthorised, then settle it. The Friday digest sums up the week.',
       practice: 'Tag “a sponsor offered to pay for banners”, then settle it with an outcome.' },
     { to: '/council', title: 'Council', what: 'Appointments, votes, policy and decisions, with every approval on record.' }
@@ -49,7 +52,7 @@ export function GuidePage() {
   const visible = new Set(useNavItems().filter((n) => n.show).map((n) => n.to));
   const practice = profile.departments.some((d) => d.startsWith('practice_'));
   const mine = new Set(profile.roles.map((r) => r.roleCode));
-  const sections = SECTIONS.filter((s) => !s.roles || s.roles.some((r) => mine.has(r))).map((s) => ({ ...s, steps: s.steps.filter((x) => visible.has(x.to)) })).filter((s) => s.steps.length > 0);
+  const sections = SECTIONS.filter((s) => (!s.roles && !s.groups) || s.roles?.some((r) => mine.has(r)) || s.groups?.some((g) => inGroup(profile, g))).map((s) => ({ ...s, steps: s.steps.filter((x) => visible.has(x.to)) })).filter((s) => s.steps.length > 0);
 
   return (
     <div className="page">

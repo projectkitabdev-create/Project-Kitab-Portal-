@@ -14,6 +14,9 @@ export type Profile = {
   };
   departments: string[];
   roles: { roleCode: string; departmentId: string | null }[];
+  /** Role groups the member's roles give (migration 4100). Read them through inGroup() in access.ts.
+      Optional only because a profile saved by an older version of the site may not have them. */
+  groups?: { group: string; departmentId: string | null }[];
   capabilities: { code: string; departmentId: string | null }[];
   unreadNotifications: number;
 };

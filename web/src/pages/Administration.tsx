@@ -10,21 +10,21 @@ import { StructureEditor, slugify, type Department, type Division } from './Admi
 type Template = { template_id: string; scope_type: string; scope_id: string; title: string; description: string; version: number; status: string; updated_at: string };
 type Item = { template_id: string; item_id: string; title: string; description: string; required: boolean; estimated_minutes: number; sort_order: number };
 type Action = ReturnType<typeof useAction>;
-type Data = { divisions: Division[]; departments: Department[]; templates: Template[]; items: Item[] };
-
-const ROLE_SCOPES = ['department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'];
+/** roleScopes: roles an onboarding template may be scoped to, from the onboarding_template_role group (migration 4100). */
+type Data = { divisions: Division[]; departments: Department[]; templates: Template[]; items: Item[]; roleScopes: string[] };
 
 export function AdministrationPage() {
   const { can } = useSession();
   const canManage = can('hr.members.manage');
   const { data, error, loading, reload } = useLoad<Data>(async () => {
-    const [divisions, departments, templates, items] = await Promise.all([
+    const [divisions, departments, templates, items, scopes] = await Promise.all([
       rows<Division>(supabase.from('divisions').select('division_id, name, grouping_type, status, sort_order').order('sort_order').order('name')),
       rows<Department>(supabase.from('departments').select('department_id, division_id, name, description, status, sort_order').order('sort_order').order('name')),
       rows<Template>(supabase.from('onboarding_templates').select('template_id, scope_type, scope_id, title, description, version, status, updated_at').order('title')),
-      rows<Item>(supabase.from('onboarding_template_items').select('template_id, item_id, title, description, required, estimated_minutes, sort_order').order('sort_order'))
+      rows<Item>(supabase.from('onboarding_template_items').select('template_id, item_id, title, description, required, estimated_minutes, sort_order').order('sort_order')),
+      rows<{ role_code: string }>(supabase.from('role_groups').select('role_code').eq('group_code', 'onboarding_template_role').order('role_code'))
     ]);
-    return { divisions, departments, templates, items };
+    return { divisions, departments, templates, items, roleScopes: scopes.map((s) => s.role_code) };
   }, []);
   const action = useAction(reload);
 
@@ -126,7 +126,7 @@ function TemplateForm({ data, action }: { data: Data; action: Action }) {
   const scopeIds: [string, string][] = scopeType === 'organisation' ? [['project_kitab', 'Everyone (Project Kitab)']]
     : scopeType === 'department' ? activeDepts.map((d) => [d.department_id, d.name])
     : scopeType === 'tier' ? Object.entries(TIER_LABELS)
-    : ROLE_SCOPES.map((r) => [r, roleLabel(r)]);
+    : data.roleScopes.map((r) => [r, roleLabel(r)]);
   const update = (i: number, patch: Partial<Step>) => setSteps(steps.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
   async function submit(e: React.FormEvent) {
@@ -148,7 +148,7 @@ function TemplateForm({ data, action }: { data: Data; action: Action }) {
           <Field label="Applies to">
             <select value={scopeType} onChange={(e) => {
               const t = e.target.value;
-              const first = t === 'organisation' ? 'project_kitab' : t === 'department' ? activeDepts[0]?.department_id ?? '' : t === 'tier' ? 'tier_1' : ROLE_SCOPES[0];
+              const first = t === 'organisation' ? 'project_kitab' : t === 'department' ? activeDepts[0]?.department_id ?? '' : t === 'tier' ? 'tier_1' : data.roleScopes[0] ?? '';
               load(t, first);
             }}>
               <option value="organisation">Everyone</option><option value="department">A department</option>

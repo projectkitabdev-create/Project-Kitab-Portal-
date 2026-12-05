@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { useProfile } from '../lib/session';
+import { groupDepartments } from '../lib/access';
 import { formatDate, rows, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
@@ -17,7 +18,6 @@ export type DeptRequest = {
 };
 
 const HOUR = 3_600_000;
-const HEAD_ROLES = ['department_director', 'division_director', 'department_manager', 'acting_manager'];
 const KIND: Record<Kind, { label: string; hint: string }> = {
   copy: { label: 'Copy', hint: 'Captions, carousel text, press-release edits' },
   design: { label: 'Design', hint: 'Posts, posters, decks, certificates' },
@@ -30,7 +30,7 @@ const STATUS: Record<Status, string> = { sent: 'Waiting for a reply', accepted: 
 function useRequestRights() {
   const profile = useProfile();
   const mine = profile.departments;
-  const heads = [...new Set(profile.roles.filter((r) => HEAD_ROLES.includes(r.roleCode) && r.departmentId).map((r) => r.departmentId!))];
+  const heads = groupDepartments(profile, 'department_head');
   const sendFrom = [...new Set([...mine, ...heads])];
   return { me: profile.member.memberId, mine: sendFrom, heads };
 }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { useProfile } from '../lib/session';
+import { groupDepartments, inGroup } from '../lib/access';
 import { formatDate, rows, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
@@ -30,7 +31,6 @@ const CATEGORY: Record<Category, { label: string; hint: string }> = {
   reputation_safety: { label: 'Reputation or safety', hint: 'A media issue, a partner complaint that could go public, someone’s safety' }
 };
 const BOARD_CATEGORIES: Category[] = ['money', 'legal', 'reputation_safety'];
-const HEAD_ROLES = ['department_director', 'division_director', 'department_manager', 'acting_manager'];
 const ISSUE_COLUMNS = 'ref, issue_id, department_id, category, title, details, level, status, raised_by_member_id, raised_at, went_direct_to_board, level_entered_at, first_response_at, board_tag, settled_at, outcome';
 
 function useIssueRights() {
@@ -38,10 +38,10 @@ function useIssueRights() {
   const { byId } = useDepartments();
   const roles = profile.roles;
   const has = (code: string) => roles.some((r) => r.roleCode === code);
-  const heads = [...new Set(roles.filter((r) => HEAD_ROLES.includes(r.roleCode) && r.departmentId).map((r) => r.departmentId!))];
+  const heads = groupDepartments(profile, 'department_head');
   const io = has('integrated_operations');
   const ioDirector = has('integrated_operations_director');
-  const board = has('executive_council') || has('managing_trustee');
+  const board = inGroup(profile, 'board');
   const anyDept = io || board || has('hr_admin');
   const raiseIn = anyDept ? Object.keys(byId).filter((d) => byId[d]?.status !== 'inactive') : heads;
   const handles = (i: Issue) => i.status === 'open' && (i.level === 'department' ? heads.includes(i.department_id) : i.level === 'operations' ? io && !ioDirector : i.level === 'io_director' ? ioDirector : board);

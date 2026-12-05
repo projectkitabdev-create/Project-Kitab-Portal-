@@ -57,6 +57,30 @@ const PROFILE = {
   ],
   unreadNotifications: 2
 };
+// Role groups (migration 4100): the same rows as public.role_groups. my_profile returns the groups the
+// scenario's roles give, as the real api.my_profile does.
+const ROLE_GROUPS = {
+  department_head: ['department_director', 'division_director', 'department_manager', 'acting_manager'],
+  board: ['executive_council', 'managing_trustee'],
+  issue_handler: ['department_director', 'division_director', 'department_manager', 'acting_manager', 'integrated_operations',
+    'integrated_operations_director', 'executive_council', 'managing_trustee', 'hr_admin'],
+  leave_viewer: ['department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations',
+    'integrated_operations_director', 'hr_admin', 'executive_council', 'managing_trustee'],
+  dashboard: ['department_manager', 'acting_manager', 'department_director', 'division_director', 'integrated_operations',
+    'integrated_operations_director', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'],
+  practice_leader: ['department_director', 'division_director', 'department_manager', 'acting_manager', 'hr_admin', 'integrated_operations',
+    'integrated_operations_director', 'campaigns_leadership', 'executive_council', 'managing_trustee'],
+  joint_host: ['integrated_operations', 'integrated_operations_director', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'],
+  workflow_designer: ['department_director', 'division_director', 'department_manager', 'acting_manager', 'integrated_operations',
+    'executive_council', 'managing_trustee', 'hr_admin'],
+  onboarding_template_role: ['department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations',
+    'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'],
+  council_reviewed_volunteering: ['integrated_operations', 'executive_council'],
+  no_show_protected: ['integrated_operations', 'campaigns_leadership', 'executive_council'],
+  digest_recipient: ['executive_council', 'managing_trustee', 'integrated_operations', 'integrated_operations_director']
+};
+const groupsFor = (roles) => Object.entries(ROLE_GROUPS).flatMap(([group, codes]) =>
+  [...new Set(roles.filter((r) => codes.includes(r.roleCode)).map((r) => r.departmentId))].map((departmentId) => ({ group, departmentId })));
 const DEPARTMENTS = [
   { department_id: 'content_writing', name: 'Content Writing', division_id: 'multimedia', status: 'active' },
   { department_id: 'pr', name: 'PR and Outreach', division_id: 'outreach', status: 'active' }
@@ -352,12 +376,17 @@ const SESSION = {
 };
 
 // roles: extra role rows for one scenario (e.g. a department head), on top of the Council member's.
-async function mockBackend(page, { member = true, empty = [], roles = [], departments = [] } = {}) {
+// refuse: { rpcName: 'CODE' } makes those calls fail as the server would (e.g. RATE_LIMITED, migration 4101).
+async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], refuse = {} } = {}) {
   await page.route('https://uicheckmock.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
     const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
     if (url.pathname.endsWith('/rpc/claim_invitation')) return json({ ok: true, linked: false });
-    if (url.pathname.endsWith('/rpc/my_profile')) return json(member ? { ...PROFILE, roles: [...PROFILE.roles, ...roles], departments: [...PROFILE.departments, ...departments] } : { ok: false, code: 'NOT_PROVISIONED' });
+    if (url.pathname.endsWith('/rpc/my_profile')) return json(member ? { ...PROFILE, roles: [...PROFILE.roles, ...roles], groups: groupsFor([...PROFILE.roles, ...roles]), departments: [...PROFILE.departments, ...departments] } : { ok: false, code: 'NOT_PROVISIONED' });
+    if (url.pathname.endsWith('/rest/v1/role_groups')) {
+      const g = (url.searchParams.get('group_code') ?? '').replace(/^eq\./, '');
+      return json((ROLE_GROUPS[g] ?? []).slice().sort().map((role_code) => ({ group_code: g, role_code })));
+    }
     if (url.pathname.endsWith('/rpc/mark_notification_read')) return json({ ok: true, updated: 1 });
     if (url.pathname.endsWith('/rpc/mark_all_notifications_read')) return json({ ok: true, updated: 2 });
     if (url.pathname.endsWith('/rest/v1/departments')) return json(DEPARTMENTS);
@@ -368,6 +397,8 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
     const rpcName = (url.pathname.match(/\/rpc\/([a-z_]+)$/) || [])[1];
     if (rpcName) {
       (page.rpcCalls ??= []).push({ name: rpcName, body: route.request().postDataJSON() });
+      if (refuse[rpcName]) return route.fulfill({ status: 400, contentType: 'application/json',
+        body: JSON.stringify({ code: 'P0001', message: refuse[rpcName], details: null, hint: null }) });
       return json(rpcName in RPCS ? RPCS[rpcName] : { ok: true });
     }
     const table = (url.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
@@ -1257,6 +1288,17 @@ const scenarios = [
     const f = (page.rpcCalls ?? []).find((x) => x.name === 'file_complaint');
     if (f?.body.p_category !== 'harassment' || f?.body.p_against_member_id !== 'PK-MBR-SYNTH03') problems.push(`filing sent ${JSON.stringify(f?.body)}`);
   } },
+  // Rate limits (migration 4101): a refused call shows the plain message, never the code.
+  { name: 'rate-limited', path: '/complaints', session: true, wait: 1200, refuse: { file_complaint: 'RATE_LIMITED' }, act: async (page, problems) => {
+    await page.getByRole('button', { name: 'File a complaint' }).click();
+    await page.getByLabel('Harassment').check();
+    await page.getByLabel('Title (5 to 120 characters)').fill('Messages late at night');
+    await page.getByLabel(/What happened/).fill('Repeated messages after I asked them to stop.');
+    await page.getByRole('button', { name: 'File complaint' }).click(); await page.waitForTimeout(400);
+    const text = (await page.locator('main').textContent()) ?? '';
+    if (!text.includes('You’ve done this a lot today. Try again later or ask HR.')) problems.push('the rate-limit message is not shown');
+    if (text.includes('RATE_LIMITED')) problems.push('the raw RATE_LIMITED code is shown');
+  } },
   { name: 'records-leave', path: '/records?kind=leave', session: true, wait: 1200, act: async (page, problems) => {
     const n = await page.locator('.records-table tbody tr').count();
     if (n !== 3) problems.push(`Records lists ${n} leaves, expected 3`);
@@ -1329,7 +1371,7 @@ for (const vp of viewports) {
     await page.addInitScript((t) => localStorage.setItem('pk-theme', t), THEME);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [] });
+    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], refuse: s.refuse ?? {} });
     if (s.session) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
       if (s.init) await page.addInitScript(s.init);
