@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
@@ -9,11 +10,14 @@ import { departmentColour } from '../lib/departmentColours';
 import { useNextStep } from '../lib/nextStep';
 import { freshMilestone, hoursText, loadContribution, markMilestoneSeen, type Contribution } from '../lib/contribution';
 import { applies } from '../lib/access';
+import { closeGap, coinToTray, onScreen, snapshotRows } from '../lib/motion';
+import { Notice } from '../components/Ui';
+import { OneTaskDrawer } from '../components/TaskPanel';
 
 type Assignment = { assignment_id: string; ref: string | null; member_id: string; department_id: string; title: string; status: string; priority: string | null; due_date: string | null; assigned_at: string };
 type MyDrive = { drive_id: string; kind: string; title: string; starts_at: string; ends_at: string; status: string; department_id: string };
 type MyRsvp = { drive_id: string; member_id: string; status: string; confirmed_at: string | null };
-/** One line of the agenda: a task, or a drive the member said they are going to. */
+/** One thing in the box: a task, or a drive the member said they are going to. */
 type Line =
   | { kind: 'task'; key: string; date: string | null; late: boolean; x: Assignment }
   | { kind: 'drive'; key: string; date: string; late: false; d: MyDrive; confirmed: boolean };
@@ -21,6 +25,8 @@ type Submission = { assignment_id: string; member_id: string; review_status: str
 type OnbTemplate = { template_id: string; scope_type: string; scope_id: string };
 type OnbItem = { template_id: string; item_id: string; title: string; required: boolean; sort_order: number };
 type OnbRun = { member_id: string; status: string; review_status: string };
+/** A coin in the week tray: work handed in, or a drive confirmed, in the last seven days. */
+type Coin = { key: string; at: string; title: string; detail: string };
 
 const OPEN = ['assigned', 'in_progress', 'changes_requested', 'submitted'];
 const VERB: Record<string, string> = { changes_requested: 'Resume', in_progress: 'Continue', assigned: 'Start', submitted: 'View' };
@@ -28,6 +34,7 @@ const STATE: Record<string, { text: string; key: string }> = {
   changes_requested: { text: 'Changes requested', key: 'changes' }, in_progress: { text: 'In progress', key: 'doing' },
   assigned: { text: 'Not started', key: 'todo' }, submitted: { text: 'With your reviewer', key: 'review' }
 };
+const SOCKETS = 5;
 
 /** A read that may be closed to this member: an empty list instead of a broken Home. */
 const soft = <T,>(p: Promise<T[]>) => p.catch(() => [] as T[]);
@@ -36,80 +43,53 @@ const soft = <T,>(p: Promise<T[]>) => p.catch(() => [] as T[]);
 function indiaNow() {
   const now = new Date();
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: 'numeric', month: 'numeric', hourCycle: 'h23' }).formatToParts(now);
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(now);
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
-  return { day, hour: get('hour') + get('minute') / 60, month: get('month') };
+  return { day, hour: get('hour') + get('minute') / 60 };
 }
 function useIndiaNow() {
   const [now, setNow] = useState(indiaNow);
   useEffect(() => { const id = window.setInterval(() => setNow(indiaNow()), 5 * 60 * 1000); return () => window.clearInterval(id); }, []);
   return now;
 }
-// ---------------------------------------------------------------- the sky window (from the first Home)
-type Phase = 'dawn' | 'day' | 'dusk' | 'night';
-type Season = 'monsoon' | 'festive' | 'winter' | 'summer';
-const phaseOf = (h: number): Phase => (h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 16.5 ? 'day' : h >= 16.5 && h < 19.3 ? 'dusk' : 'night');
-const seasonOf = (m: number): Season => (m >= 6 && m <= 9 ? 'monsoon' : m === 10 || m === 11 ? 'festive' : m === 12 || m <= 2 ? 'winter' : 'summer');
-const PHASE_LABEL: Record<Phase, string> = { dawn: 'Dawn', day: 'Daytime', dusk: 'Dusk', night: 'Night' };
-const SEASON_LABEL: Record<Season, string> = { monsoon: 'Monsoon', festive: 'Festival season', winter: 'Winter', summer: 'Summer' };
-
-/** A fixed pseudo-random sequence, so the skyline and stars are the same on every visit. */
-function seeded(seed: number) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-const SKYLINE = (() => {
-  const rnd = seeded(7); const spines: { x: number; w: number; h: number; win: number[] }[] = [];
-  let x = 0;
-  while (x < 1220) {
-    const w = 16 + Math.floor(rnd() * 22); const h = 34 + Math.floor(rnd() * 90); const win: number[] = [];
-    if (rnd() > 0.35) for (let y = 160 - h + 10; y < 150; y += 16 + Math.floor(rnd() * 10)) if (rnd() > 0.45) win.push(y);
-    spines.push({ x, w, h, win }); x += w;
-  }
-  return spines;
-})();
-const STARS = (() => { const rnd = seeded(3); return Array.from({ length: 46 }, () => ({ l: rnd() * 100, t: rnd() * 100, d: rnd() * 3 })); })();
-
-/** The sky follows the time of day and the season in India, over a skyline made of books. */
-function HomeSky({ hour, season }: { hour: number; season: Season }) {
-  const sun = hour >= 5 && hour < 19.3;
-  const t = sun ? (hour - 5) / 14.3 : ((hour < 5 ? hour + 24 : hour) - 19.3) / 9.7;
-  const top = 70 - Math.sin(Math.PI * t) * 52;
-  return (
-    <div className="scene" aria-hidden="true">
-      <div className="sky" />
-      <div className="stars">{STARS.map((s, i) => <i key={i} style={{ left: `${s.l}%`, top: `${s.t}%`, animationDelay: `${s.d}s` }} />)}</div>
-      <span className="celestial" style={{ ['--arc' as string]: t.toFixed(3), top: `${top}%` }} />
-      <svg className="skyline" viewBox="0 0 1200 160" preserveAspectRatio="xMidYMax slice">
-        {SKYLINE.map((b) => (
-          <g key={b.x}>
-            <rect className="spine" x={b.x} y={160 - b.h} width={b.w - 2} height={b.h} rx="2" />
-            <rect className="band" x={b.x + 2} y={160 - b.h + 6} width={b.w - 6} height="2" />
-            {b.win.map((y) => <rect key={y} className="win" x={b.x + b.w / 2 - 3} y={y} width="4" height="6" rx="1" />)}
-          </g>
-        ))}
-      </svg>
-      {season === 'monsoon' && <div className="rain" />}
-      {season === 'festive' && <div className="diyas">{Array.from({ length: 9 }, (_, i) => <span key={i} className="diya" style={{ left: `${6 + i * 11}%`, animationDelay: `${i * 0.13}s` }} />)}</div>}
-    </div>
-  );
-}
 
 const greeting = (h: number) => (h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 16.5 ? 'Good afternoon' : 'Good evening');
 
 const dayNumber = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 864e5;
 const daysFrom = (today: string, iso: string) => dayNumber(iso.slice(0, 10)) - dayNumber(today);
-const shortDate = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso.slice(0, 10) + 'T00:00:00Z'));
-const longToday = (iso: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
+const addDays = (iso: string, n: number) => new Date((dayNumber(iso) + n) * 864e5).toISOString().slice(0, 10);
+const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-IN', { ...o, timeZone: 'UTC' }).format(new Date(iso.slice(0, 10) + 'T00:00:00Z'));
+const longToday = (iso: string) => fmt(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const indiaDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(iso));
 const indiaClock = (iso: string) => new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(iso));
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const monthName = (ym: string) => new Intl.DateTimeFormat('en-IN', { month: 'long', timeZone: 'UTC' }).format(new Date(ym + '-01T00:00:00Z'));
+/** "3 days late", "Today", "Tomorrow", "Tue 15 Dec", or "No date". */
+function whenText(today: string, iso: string | null) {
+  if (!iso) return 'No date';
+  const d = daysFrom(today, iso);
+  return d < 0 ? `${plural(-d, 'day', 'days')} late` : d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : fmt(iso, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+/** When a coin was earned, as a short day: "Today", "Yesterday" or the weekday. */
+function coinDay(today: string, at: string) {
+  const d = daysFrom(today, indiaDay(at));
+  return d === 0 ? 'Today' : d === -1 ? 'Yesterday' : fmt(indiaDay(at), { weekday: 'long' });
+}
 
 /**
- * Home: "Your agenda" (Comp B). A band with the date, the greeting, one sentence on what needs
- * attention and four counts that each open their list; then everything assigned to the member in
- * date order, grouped as overdue, the next two weeks, later, and waiting on others, with the drives
- * they said they are going to; beside it this month against last month, the credit they have earned,
- * and onboarding until it is done. The first thing to do carries the page's only gold button.
+ * Home, "The Geometry Box" (comp D, DESIGN.md › Layout › Home). The head says how much is in the
+ * box, with today's date on a coin. Under it, a bento: the gold lid holds the one thing to do now
+ * (late work first, then work sent back, then by due date) with the page's only primary button;
+ * the teal lid shows the next seven days, and pressing a day shows only that day in the well; the
+ * navy tray keeps what was handed in or confirmed in the last seven days as coins; the well holds
+ * everything else as tiles, with work waiting on a reviewer folded at its foot. Onboarding is a
+ * tile until HR signs it off, and a new milestone is a tile until the member closes it.
  * Every read is the member's own rows through RLS; a read they cannot make shows empty.
+ *
+ * A task tile or the gold lid's button opens the task in a drawer. Handing it in closes the drawer,
+ * moves focus to the next tile (or the gold lid), and plays the coin into the tray; the data
+ * reloads once the coin has landed, and the live region says "Handed in: <title>". When the tray
+ * is scrolled out of sight (a low tile on a short laptop screen), a coin would land unseen, so the
+ * usual stamped slip plays instead.
  */
 export function HomePage() {
   const profile = useProfile();
@@ -118,10 +98,9 @@ export function HomePage() {
   const now = useIndiaNow();
   const fallback = useNextStep();
   const me = profile.member.memberId;
-  const unread = profile.unreadNotifications;
   const seesWork = can('work.read.self');
 
-  const { data } = useLoad(async () => {
+  const { data, reload } = useLoad(async () => {
     const [assignments, submissions, contribution, templates, items, done, runs, rsvps] = await Promise.all([
       seesWork ? soft(rows<Assignment>(supabase.from('work_assignments').select('assignment_id, ref, member_id, department_id, title, status, priority, due_date, assigned_at').eq('member_id', me))) : Promise.resolve([] as Assignment[]),
       seesWork ? soft(rows<Submission>(supabase.from('work_submissions').select('assignment_id, member_id, review_status, review_note, submitted_at, reviewed_at, revision_number').eq('member_id', me).order('revision_number', { ascending: false }))) : Promise.resolve([] as Submission[]),
@@ -134,69 +113,120 @@ export function HomePage() {
     ]);
     const mine = <T extends { member_id: string }>(list: T[]) => list.filter((x) => x.member_id === me);
     const going = mine(rsvps).filter((r) => r.status === 'going');
-    const drives = going.length ? await soft(rows<MyDrive>(supabase.from('drives').select('drive_id, kind, title, starts_at, ends_at, status, department_id')
-      .in('drive_id', going.map((r) => r.drive_id)).gte('ends_at', new Date().toISOString()))) : [];
+    const allDrives = going.length ? await soft(rows<MyDrive>(supabase.from('drives').select('drive_id, kind, title, starts_at, ends_at, status, department_id')
+      .in('drive_id', going.map((r) => r.drive_id)))) : [];
     return { assignments: mine(assignments), submissions: mine(submissions), contribution, templates, items, done, run: mine(runs)[0] ?? null,
-      rsvps: going, drives: drives.filter((d) => d.status === 'open' && going.some((r) => r.drive_id === d.drive_id) && Date.parse(d.ends_at) > Date.now()) };
+      rsvps: going, allDrives,
+      drives: allDrives.filter((d) => d.status === 'open' && going.some((r) => r.drive_id === d.drive_id) && Date.parse(d.ends_at) > Date.now()) };
   }, [me, seesWork]);
 
   const today = now.day;
+
+  // The task drawer, and the hand-in that plays the coin.
+  const [opened, setOpened] = useState<{ id: string; from: 'focus' | 'tile' } | null>(null);
+  const [said, setSaid] = useState<{ kind: 'ok'; text: string; coin: boolean } | null>(null);
+  const wellRef = useRef<HTMLElement>(null);
+  const afterRender = useRef<(() => void) | null>(null);
+  useEffect(() => { const f = afterRender.current; afterRender.current = null; f?.(); }, [data]);
+  /** A plain click opens the drawer; Ctrl, Cmd or a middle click still opens My work in a new tab. */
+  const openFrom = (id: string, from: 'focus' | 'tile') => (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    setOpened({ id, from });
+  };
+  async function handIn(x: { assignment_id: string; title: string }) {
+    const from = opened?.from ?? 'tile';
+    const well = wellRef.current;
+    const source = from === 'focus' ? document.querySelector<HTMLElement>('.home .box-focus')
+      : well?.querySelector<HTMLElement>(`[data-flip="${CSS.escape(x.assignment_id)}"] .tile`) ?? null;
+    const sockets = [...document.querySelectorAll<HTMLElement>('.home .box-tray .socket')];
+    const socket = sockets.find((el) => !el.querySelector('.disc')) ?? sockets[sockets.length - 1] ?? null;
+    // Focus goes to the next tile (or the one before), else to the gold lid's button.
+    const tiles = [...(well?.querySelectorAll<HTMLElement>('a.tile') ?? [])].filter((t) => t.getClientRects().length > 0);
+    const at = source ? tiles.indexOf(source) : -1;
+    const next = at >= 0 ? tiles[at + 1] ?? tiles[at - 1] ?? null : null;
+    const lidButton = () => document.querySelector<HTMLElement>('.home .box-focus .btn-primary');
+    const before = snapshotRows(well);
+    // Clear the last message, so the same title handed in twice is announced twice.
+    flushSync(() => { setOpened(null); setSaid(null); });
+    (next ?? lidButton())?.focus({ preventScroll: true });
+    const seen = onScreen(socket);
+    const release = seen ? await coinToTray(source, socket) : () => undefined;
+    // Once the reload has rendered: drop the stand-in disc, close the gap, settle focus, announce.
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      release();
+      closeGap(wellRef.current, before);
+      if (!next || !next.isConnected) lidButton()?.focus({ preventScroll: true });
+      setSaid({ kind: 'ok', text: `Handed in: ${x.title}`, coin: seen });
+    };
+    afterRender.current = finish;
+    await reload();
+    requestAnimationFrame(finish);   // a reload that failed renders nothing new
+  }
   const a = data?.assignments ?? [];
   const open = a.filter((x) => OPEN.includes(x.status));
   const isLate = (x: Assignment) => !!x.due_date && x.status !== 'submitted' && daysFrom(today, x.due_date) < 0;
-  const overdue = open.filter(isLate).sort((x, y) => x.due_date!.localeCompare(y.due_date!));
-  const dueWeek = open.filter((x) => x.status !== 'submitted' && x.due_date && daysFrom(today, x.due_date) >= 0 && daysFrom(today, x.due_date) <= 7)
-    .sort((x, y) => x.due_date!.localeCompare(y.due_date!));
+  const overdue = open.filter(isLate);
   const waiting = open.filter((x) => x.status === 'submitted');
   const sentBack = open.filter((x) => x.status === 'changes_requested');
   const latestSub = (id: string) => data?.submissions.find((s) => s.assignment_id === id);
 
-  // The first thing to do: late work first, then work sent back, then by due date.
+  // The one thing to do now: late work first, then work sent back, then by due date.
   const rank = (x: Assignment) => (isLate(x) ? 0 : x.status === 'changes_requested' ? 1 : 2);
   const todo = open.filter((x) => x.status !== 'submitted')
     .sort((x, y) => rank(x) - rank(y) || (x.due_date ?? '9999').localeCompare(y.due_date ?? '9999') || x.assigned_at.localeCompare(y.assigned_at));
   const top = todo[0];
 
-  // The agenda: tasks and drives in date order, grouped.
+  // Everything in the box: tasks and the drives the member is going to, in date order.
   const lines: Line[] = [
     ...todo.map((x): Line => ({ kind: 'task', key: x.assignment_id, date: x.due_date, late: isLate(x), x })),
     ...(data?.drives ?? []).map((d): Line => ({ kind: 'drive', key: d.drive_id, date: indiaDay(d.starts_at), late: false, d,
       confirmed: !!data?.rsvps.find((r) => r.drive_id === d.drive_id)?.confirmed_at }))
   ].sort((x, y) => (x.date ?? '9999').localeCompare(y.date ?? '9999'));
-  const soon = (l: Line) => !l.late && ((l.date !== null && daysFrom(today, l.date) <= 14) || (l.kind === 'task' && l.x.status === 'changes_requested'));
+
+  // The next seven days, plus Late. Pressing a day shows only that day in the well (decision 6).
+  const [pick, setPick] = useState<string | null>(null);
+  const lateLines = lines.filter((l) => l.late);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+  const onDay = (iso: string) => lines.filter((l) => !l.late && l.date === iso);
+  const dueThisWeek = lines.filter((l) => !l.late && l.date !== null && daysFrom(today, l.date) >= 0 && daysFrom(today, l.date) <= 6).length;
+  const picked = pick === 'late' ? lateLines : pick ? onDay(pick) : null;
+
+  // The well: everything except the one on the gold lid, as Due now, This week and Later.
+  const rest = (picked ?? lines).filter((l) => !(l.kind === 'task' && l.x === top));
+  const daysTo = (l: Line) => (l.date ? daysFrom(today, l.date) : 99);
   const groups = [
-    { id: 'late', title: 'Overdue', lines: lines.filter((l) => l.late) },
-    { id: 'soon', title: 'Next two weeks', lines: lines.filter(soon) },
-    { id: 'later', title: 'Later', lines: lines.filter((l) => !l.late && !soon(l)) },
-    { id: 'waiting', title: 'Waiting on others', lines: waiting.map((x): Line => ({ kind: 'task', key: x.assignment_id, date: x.due_date, late: false, x })) }
-  ].filter((g) => g.lines.length > 0);
-
-  // One sentence on what needs attention.
-  const summary = !seesWork ? 'Your role has no assigned work. Your Inbox has what is addressed to you.'
-    : open.length === 0 ? 'Nothing is assigned to you right now. New work from your head arrives in your Inbox.'
-    : overdue.length || sentBack.length
-      ? `You have ${[overdue.length && plural(overdue.length, 'overdue task', 'overdue tasks'), sentBack.length && plural(sentBack.length, 'change request', 'change requests')].filter(Boolean).join(' and ')}.${overdue.length ? '' : ' Everything else is on time.'}`
-      : dueWeek.length ? `${plural(dueWeek.length, 'task is', 'tasks are')} due this week. Nothing is late.` : 'Nothing is late or due this week.';
-
-  // This month against last month, from the member's own record (approved work only).
-  const c = data?.contribution ?? null;
-  const months = c?.months ?? [];
-  const cur = months[months.length - 1], prev = months[months.length - 2];
-  const lastMonth = prev?.month ?? today.slice(0, 7);
-  const month = [
-    { label: 'Tasks approved', now: cur?.tasks ?? 0, before: prev?.tasks ?? 0, text: (n: number) => String(n), gold: true },
-    { label: 'Hours credited', now: Number(cur?.hours ?? 0), before: Number(prev?.hours ?? 0), text: hoursText, gold: false },
-    { label: 'Drives attended', now: cur?.drives ?? 0, before: prev?.drives ?? 0, text: (n: number) => String(n), gold: false }
+    { id: 'now', title: 'Due now', lines: rest.filter((l) => l.late || daysTo(l) <= 1) },
+    { id: 'week', title: 'This week', lines: rest.filter((l) => !l.late && daysTo(l) > 1 && daysTo(l) <= 7) },
+    { id: 'later', title: 'Later', lines: rest.filter((l) => !l.late && daysTo(l) > 7) }
   ];
 
-  // Credit by name: approved work with who approved it and their note, and milestones reached, newest first.
-  const credit = [
-    ...(c?.credits ?? []).map((w) => ({
-      key: `w-${w.assignmentId}`, at: w.approvedAt, kind: 'work' as const, title: w.title, ref: w.ref,
-      by: w.reviewer, note: w.note })),
-    ...(c?.milestones ?? []).map((m) => ({
-      key: `m-${m.level}`, at: m.reachedAt, kind: 'milestone' as const, title: `Milestone: ${m.title}`, ref: null, by: null, note: null }))
-  ].sort((x, y) => y.at.localeCompare(x.at)).slice(0, 4);
+  // One sentence on what needs attention; overdue in bold.
+  const summary: ReactNode = !seesWork ? 'Your role has no assigned work. Your Inbox has what is addressed to you.'
+    : open.length === 0 ? 'Nothing is assigned to you right now. New work from your head arrives in your Inbox.'
+    : overdue.length || sentBack.length
+      ? <>You have {overdue.length > 0 && <b>{plural(overdue.length, 'overdue task', 'overdue tasks')}</b>}{overdue.length > 0 && sentBack.length > 0 && ' and '}{sentBack.length > 0 && plural(sentBack.length, 'change request', 'change requests')}.{overdue.length ? '' : ' Everything else is on time.'}</>
+      : dueThisWeek ? `${plural(dueThisWeek, 'thing is', 'things are')} due this week. Nothing is late.` : 'Nothing is late or due this week.';
+
+  // The week tray: work handed in (and not sent back since) and drives confirmed, in the last seven days.
+  const c = data?.contribution ?? null;
+  const weekAgo = Date.now() - 7 * 864e5;
+  const coins: Coin[] = [
+    ...a.flatMap((x): Coin[] => {
+      const s = latestSub(x.assignment_id);
+      if (!s || s.review_status === 'changes_requested' || Date.parse(s.submitted_at) < weekAgo) return [];
+      const credit = c?.credits.find((w) => w.assignmentId === x.assignment_id);
+      const detail = s.review_status === 'approved' ? `Approved${credit?.reviewer ? ` by ${credit.reviewer}` : ''}` : 'With your reviewer';
+      return [{ key: `w-${x.assignment_id}`, at: s.submitted_at, title: x.title, detail }];
+    }),
+    ...(data?.rsvps ?? []).flatMap((r): Coin[] => {
+      const d = data?.allDrives.find((v) => v.drive_id === r.drive_id);
+      return d && r.confirmed_at && Date.parse(r.confirmed_at) >= weekAgo ? [{ key: `d-${r.drive_id}`, at: r.confirmed_at, title: d.title, detail: 'You confirmed you’re coming' }] : [];
+    })
+  ].sort((x, y) => y.at.localeCompare(x.at));
 
   // The rare moment: a milestone reached in the last fortnight, until the member closes it.
   const [closedLevel, setClosedLevel] = useState<number | null>(null);
@@ -216,185 +246,221 @@ export function HomePage() {
 
   // One short line, whatever the number of departments: the primary one first, then a count.
   const primary = profile.member.primaryDepartmentId;
-  const depts = [...profile.departments].sort((a, b) => Number(b === primary) - Number(a === primary));
+  const depts = [...profile.departments].sort((x, y) => Number(y === primary) - Number(x === primary));
   const deptLine = depts.length <= 2 ? depts.map((d) => departmentName(byId, d)).join(', ')
     : `${departmentName(byId, depts[0])} and ${depts.length - 1} other departments`;
   const ready = !!data;
+  const dept = (id: string) => <span className="dept" style={{ '--c': departmentColour(byId, id) } as CSSProperties}>{departmentName(byId, id)}</span>;
+  const pickLabel = pick === 'late' ? 'Late' : pick ? fmt(pick, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 
   return (
     <div className="page page-wide home">
-      <header className="home-band" aria-labelledby="welcome-heading">
-        <div className="home-window" data-phase={phaseOf(now.hour)}>
-          <HomeSky hour={now.hour} season={seasonOf(now.month)} />
-          <span className="scene-note">{PHASE_LABEL[phaseOf(now.hour)]} · {SEASON_LABEL[seasonOf(now.month)]} in India</span>
-          <div className="home-band-text">
-          <p className="eyebrow">{longToday(today)}{deptLine ? ` · ${deptLine}` : ''}</p>
-          <h1 id="welcome-heading">{greeting(now.hour)}, {firstName(profile.member.displayName)}</h1>
-          <p className="home-summary">{ready ? summary : ' '}</p>
-          </div>
-        </div>
-        <nav className="kpi-strip" aria-label="Your numbers">
-          <Kpi to="/work" label="Overdue" n={overdue.length} ready={ready} alert={overdue.length > 0} />
-          <Kpi to="/work" label="Due this week" n={dueWeek.length} ready={ready} />
-          <Kpi to="/work" label="With reviewer" n={waiting.length} ready={ready} />
-          <Kpi to="/inbox" label="Unread" n={unread} ready />
-        </nav>
+      <header className="box-head">
+        <p className="box-hello">{greeting(now.hour)}, {firstName(profile.member.displayName)}{deptLine ? <span className="box-depts"> · {deptLine}</span> : null}</p>
+        <h1 id="welcome-heading">Your work{ready && <span className="box-n"> ({lines.length})</span>}</h1>
+        <p className="home-summary">{ready ? summary : ' '}</p>
+        <div className="coin-date" aria-hidden="true"><b>{+today.slice(8, 10)}</b><span>{fmt(today, { weekday: 'short', month: 'short' })}</span></div>
+        <p className="visually-hidden">Today is {longToday(today)}.</p>
       </header>
 
-      {showMoment && (
-        <section className="milestone-moment" aria-labelledby="moment-heading">
-          <span className="milestone-seal" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />
-            </svg>
-          </span>
-          <div>
-            <p className="milestone-eyebrow">Milestone {showMoment.level} reached</p>
-            <h2 id="moment-heading">{showMoment.title}</h2>
-            <p>{hoursText(showMoment.hours)} of approved volunteering. Thank you for every one of them. You can ask HR for the certificate from your record.</p>
-          </div>
-          <div className="milestone-actions">
-            <Link className="btn btn-secondary btn-sm" to="/contribution">See your record</Link>
-            <button type="button" className="btn btn-text btn-sm" onClick={() => { markMilestoneSeen(me, showMoment.level); setClosedLevel(showMoment.level); }}>Close</button>
-          </div>
-        </section>
-      )}
-
-      <div className="desk-grid">
-        <section className="agenda" aria-labelledby="agenda-heading">
-          <div className="card-header">
-            <h2 id="agenda-heading">Your agenda</h2>
-            {seesWork && <Link to="/work">All my work ({open.length})</Link>}
-          </div>
-          <p className="subtle">Everything assigned to you, in date order. Drives you said you’re going to are included.</p>
-          {!ready ? <p className="subtle">Loading your agenda…</p>
-            : groups.length === 0 ? (
-              <div className="agenda-empty">
-                <p className="muted empty-line">{summary}</p>
-                <Link className="btn btn-primary" to={fallback.to}>{fallback.action}</Link>
-              </div>
-            ) : groups.map((g) => (
-              <section key={g.id} className={`agenda-group is-${g.id}`} aria-labelledby={`agenda-${g.id}`}>
-                <h3 id={`agenda-${g.id}`}>{g.title} <span className="agenda-n">{g.lines.length}</span></h3>
-                <ul className="agenda-list">
-                  {g.lines.map((l) => <AgendaItem key={l.key} l={l} today={today} first={l.kind === 'task' && l.x === top}
-                    note={l.kind === 'task' && l.x.status === 'changes_requested' ? latestSub(l.x.assignment_id)?.review_note ?? null : null} />)}
-                </ul>
-              </section>
-            ))}
-        </section>
-
-        <div className="desk-col">
-          <section className="card" aria-labelledby="month-heading">
-            <div className="card-header">
-              <h2 id="month-heading">This month</h2>
-              <span className="subtle">vs {monthName(lastMonth)}</span>
+      <div className="bento">
+        {/* The gold lid: the one thing to do now. */}
+        {top ? (
+          <section className="lid lid--gold daylit box-focus" aria-labelledby="focus-heading">
+            <div className="box-focus-top">
+              <span className="box-knob" aria-hidden="true">{ICON.work}</span>
+              <TaskState x={top} today={today} late={isLate(top)} />
+              <span className="box-focus-when"><DueSlip date={top.due_date} today={today} late={isLate(top)} /></span>
             </div>
-            <dl className="month-rows">
-              {month.map((m) => (
-                <div key={m.label} className="month-row">
-                  <dt>{m.label}</dt>
-                  <dd><b>{ready ? m.text(m.now) : '–'}</b> <span className="subtle">{ready ? `was ${m.text(m.before)}` : ''}</span></dd>
-                  <span className={`bar${m.gold ? ' gold' : ''}`} aria-hidden="true"><i style={{ width: `${Math.round(100 * m.now / Math.max(m.now, m.before, 1))}%` }} /></span>
-                </div>
-              ))}
-            </dl>
-            <Link to="/contribution">Your full record</Link>
-          </section>
-
-          <section className="card" aria-labelledby="credit-heading">
-            <div className="card-header">
-              <h2 id="credit-heading">Recently credited</h2>
-              {credit.length > 0 && <Link to="/contribution">All of it</Link>}
-            </div>
-            {credit.length === 0 ? (
-              <p className="muted empty-line">When a reviewer approves your work or you reach a volunteering milestone, it shows here.</p>
-            ) : (
-              <ul className="credit">
-                {credit.map((c) => (
-                  <li key={c.key}>
-                    <span className="credit-seal" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                        {c.kind === 'work' ? <path d="M5 12.5l4.2 4.2L19 7" /> : <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />}
-                      </svg>
-                    </span>
-                    <p><strong>{c.title}</strong> <span className="subtle">{c.kind === 'work' ? `${c.ref} · approved${c.by ? ` by ${c.by}` : ''}` : 'reached'} {shortDate(c.at)}</span>
-                      {c.note && <q>{c.note}</q>}</p>
-                  </li>
-                ))}
-              </ul>
+            <h2 id="focus-heading">{top.title}</h2>
+            <p className="box-focus-meta">
+              {top.ref && <span className="ref">{top.ref}</span>}
+              {dept(top.department_id)}
+              <span>{isLate(top) ? `Due ${fmt(top.due_date!, { weekday: 'short', day: 'numeric', month: 'short' })}` : whenText(today, top.due_date)}</span>
+              {top.priority === 'high' && <span className="box-flag">High priority</span>}
+            </p>
+            {top.status === 'changes_requested' && latestSub(top.assignment_id)?.review_note && (
+              <p className="box-note"><b>Reviewer:</b> “{latestSub(top.assignment_id)!.review_note}”</p>
             )}
+            <div className="box-focus-act">
+              <Link className="btn btn-primary" to={`/work?task=${encodeURIComponent(top.assignment_id)}`} aria-label={`${VERB[top.status]}: ${top.title}`}
+                onClick={openFrom(top.assignment_id, 'focus')}>{VERB[top.status]}</Link>
+            </div>
           </section>
+        ) : (
+          <section className="lid lid--gold daylit box-focus is-clear" aria-labelledby="focus-heading">
+            <span className="box-knob" aria-hidden="true">{ICON.check}</span>
+            <h2 id="focus-heading">{ready ? 'Nothing in your box.' : 'Opening your box…'}</h2>
+            {ready && <>
+              <p>{seesWork ? 'When someone gives you work, it lands on this lid first.' : 'Your role has no assigned work.'}</p>
+              <div className="box-focus-act"><Link className="btn btn-primary" to={fallback.to}>{fallback.action}</Link></div>
+            </>}
+          </section>
+        )}
 
-          {onb && (
-            <section className="card" aria-labelledby="onb-heading">
-              <div className="card-header">
-                <h2 id="onb-heading">Onboarding</h2>
-                <span className="subtle">{onb.done} of {onb.total}</span>
-              </div>
-              <span className="bar gold" aria-hidden="true"><i style={{ width: `${Math.round(100 * onb.done / onb.total)}%` }} /></span>
-              <p className="subtle onb-next">{onb.next ? <>Next: {onb.next}. <Link to="/onboarding">Continue</Link></> : 'Waiting for HR to sign it off.'}</p>
-            </section>
+        {/* The navy tray: what was handed in this week, as coins in sockets. */}
+        <section className="lid lid--navy nightlit box-tray" aria-labelledby="tray-heading">
+          <div className="box-lid-head">
+            <h2 id="tray-heading">This week</h2>
+            <span>{coins.length} done{coins.length > SOCKETS ? ` · ${coins.length - SOCKETS} more` : ''}</span>
+          </div>
+          <ol className="sockets" aria-label={`${plural(coins.length, 'thing', 'things')} finished in the last seven days`}>
+            {Array.from({ length: SOCKETS }, (_, i) => {
+              const coin = coins.slice(0, SOCKETS).reverse()[i];
+              return <li key={i} className="socket" data-slot={coin?.key}>{coin && <><span className="disc">{ICON.check}</span><span className="disc-ring" /></>}</li>;
+            })}
+          </ol>
+          {coins.length ? (
+            <ol className="box-done">
+              {coins.slice(0, 3).map((k) => <li key={k.key}><b>{k.title}</b><span>{coinDay(today, k.at)} · {k.detail}</span></li>)}
+            </ol>
+          ) : <p className="box-empty">{ready ? 'What you hand in lands here as a coin.' : ' '}</p>}
+          <Link className="box-more" to="/contribution">Your full record</Link>
+        </section>
+
+        {/* The teal lid: the next seven days. */}
+        <section className="lid lid--teal daylit box-days" aria-labelledby="days-heading">
+          <div className="box-lid-head">
+            <h2 id="days-heading">Next seven days</h2>
+            <span>{plural(dueThisWeek, 'thing', 'things')} due</span>
+          </div>
+          <ol>
+            <DayCell label="Late" num={lateLines.length ? String(lateLines.length) : '–'} n={lateLines.length} late
+              name={`Late: ${plural(lateLines.length, 'item', 'items')} overdue`} pressed={pick === 'late'} onPick={() => setPick(pick === 'late' ? null : 'late')} />
+            {week.map((iso, i) => {
+              const n = onDay(iso).length;
+              const wd = i === 0 ? 'Today' : fmt(iso, { weekday: 'short' });
+              return <DayCell key={iso} label={wd} num={String(+iso.slice(8, 10))} n={n} today={i === 0}
+                name={`${i === 0 ? 'Today' : fmt(iso, { weekday: 'long' })} ${+iso.slice(8, 10)}: ${n ? `${plural(n, 'item', 'items')} due` : 'nothing due'}`}
+                pressed={pick === iso} onPick={() => setPick(pick === iso ? null : iso)} />;
+            })}
+          </ol>
+        </section>
+
+        {/* The well: everything else, as tiles. */}
+        <section ref={wellRef} className="well box-rest" aria-labelledby="rest-heading">
+          <div className="box-rest-head">
+            <h2 id="rest-heading">{picked ? `Due: ${pickLabel}` : 'Also yours'}</h2>
+            {picked ? <button type="button" className="btn btn-text btn-sm" onClick={() => setPick(null)}>Show everything</button>
+              : seesWork && <Link to="/work">All my work ({open.length})</Link>}
+          </div>
+          {showMoment && !picked && (
+            <div className="box-moment">
+              <span className="box-seal" aria-hidden="true">{ICON.star}</span>
+              <span className="box-t"><b>Milestone {showMoment.level}: {showMoment.title}</b>
+                <span className="box-sub">{hoursText(showMoment.hours)} of approved volunteering. Thank you. <Link to="/contribution">See your record</Link></span></span>
+              <button type="button" className="btn btn-text btn-sm" onClick={() => { markMilestoneSeen(me, showMoment.level); setClosedLevel(showMoment.level); }}>Close</button>
+            </div>
           )}
-        </div>
+          {!ready ? <p className="box-empty">Loading your work…</p> : <>
+            {groups.map((g) => {
+              // Onboarding is a Due now tile until HR signs it off.
+              const withOnb = g.id === 'now' && !!onb && !picked;
+              return (g.lines.length > 0 || withOnb) && (
+                <section key={g.id} aria-labelledby={`rest-${g.id}`}>
+                  <h3 id={`rest-${g.id}`}>{g.title}</h3>
+                  <ul className="box-tiles">
+                    {withOnb && onb && (
+                      <li><Link className="tile" to="/onboarding">
+                        <span className="due"><b>{onb.done}</b><span>of {onb.total}</span></span>
+                        <span className="box-t"><b>Onboarding</b><span className="box-sub">{onb.next ? `Next: ${onb.next}` : 'Waiting for HR to sign it off.'}</span></span>
+                        <span className={`status-pill box-pill ${onb.next ? 'st-doing' : 'st-review'}`}>{onb.next ? 'In progress' : 'With HR'}</span>{ICON.chev}
+                      </Link></li>
+                    )}
+                    {g.lines.map((l) => <li key={l.key} data-flip={l.key}><Tile l={l} today={today} dept={dept} onOpen={openFrom(l.key, 'tile')}
+                      note={l.kind === 'task' && l.x.status === 'changes_requested' ? latestSub(l.x.assignment_id)?.review_note ?? null : null} /></li>)}
+                  </ul>
+                </section>
+              );
+            })}
+            {groups.every((g) => g.lines.length === 0) && !(onb && !picked) && (
+              <p className="box-empty">{picked ? (top && picked.some((l) => l.kind === 'task' && l.x === top) ? 'Nothing else. The gold lid has it.' : 'Nothing else is due that day.') : top ? 'Nothing else. The gold lid has all of it.' : 'Nothing else is waiting for you.'}</p>
+            )}
+            {waiting.length > 0 && !picked && (
+              <details className="box-fold">
+                <summary>With your reviewer ({waiting.length})</summary>
+                <ul className="box-tiles">
+                  {waiting.map((x) => <li key={x.assignment_id} data-flip={x.assignment_id}><Tile l={{ kind: 'task', key: x.assignment_id, date: x.due_date, late: false, x }} today={today} dept={dept} note={null}
+                    onOpen={openFrom(x.assignment_id, 'tile')} /></li>)}
+                </ul>
+              </details>
+            )}
+          </>}
+        </section>
       </div>
+      <Notice notice={said} celebratesItself={said?.coin !== false} />
+      {opened && <OneTaskDrawer id={opened.id} me={me} onClose={() => setOpened(null)} onSubmitted={(x) => void handIn(x)} />}
     </div>
   );
 }
 
-function Kpi({ to, label, n, ready, alert }: { to: string; label: string; n: number; ready: boolean; alert?: boolean }) {
+const svg = (d: ReactNode, w = 2.4) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+);
+const ICON = {
+  check: svg(<path d="M5 12.5l4.2 4.2L19 7" />, 2.6),
+  work: svg(<><rect x="4" y="5" width="16" height="15" rx="2.5" /><path d="M8 3v4M16 3v4M8 12h8M8 16h5" /></>, 2),
+  star: svg(<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />, 2),
+  chev: <svg className="box-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+};
+
+/** The due date as a small slip: the day number over the month, coral-edged when late. */
+function DueSlip({ date, today, late }: { date: string | null; today: string; late: boolean }) {
+  const days = date ? daysFrom(today, date) : null;
   return (
-    <Link className={`kpi${alert ? ' is-alert' : ''}`} to={to}>
-      <b>{ready ? n : '–'}</b>
-      <span>{label}</span>
-    </Link>
+    <span className={`due${late ? ' is-late' : days !== null && days <= 7 ? ' is-soon' : ''}`}>
+      {date ? <><b>{+date.slice(8, 10)}</b><span>{fmt(date, { month: 'short' })}</span></> : <><b>–</b><span>No date</span></>}
+    </span>
   );
 }
 
-function AgendaItem({ l, today, first, note }: { l: Line; today: string; first: boolean; note: string | null }) {
-  const { byId } = useDepartments();
-  const days = l.date ? daysFrom(today, l.date) : null;
-  const dateBlock = (
-    <span className={`due${l.late ? ' is-late' : days !== null && days <= 7 ? ' is-soon' : ''}`}>
-      {l.date ? <><b>{+l.date.slice(8, 10)}</b><span>{shortDate(l.date).replace(/^\d+\s*/, '')}</span></> : <><b>–</b><span>No date</span></>}
-    </span>
+function TaskState({ x, today, late }: { x: Assignment; today: string; late: boolean }) {
+  if (late) return <span className="status-pill st-late">{plural(-daysFrom(today, x.due_date!), 'day', 'days')} late</span>;
+  const st = STATE[x.status];
+  return <span className={`status-pill st-${st.key}`}>{st.text}</span>;
+}
+
+/** One day on the teal lid. A day with something due is a button that shows only that day in the well. */
+function DayCell({ label, num, n, name, today, late, pressed, onPick }: {
+  label: string; num: string; n: number; name: string; today?: boolean; late?: boolean; pressed: boolean; onPick: () => void;
+}) {
+  const cls = `dimple${late && n ? ' dimple--late' : n ? ' dimple--has' : ''}${today ? ' dimple--today' : ''}${pressed ? ' is-picked' : ''}`;
+  return (
+    <li>
+      <span className="dimple-day" aria-hidden="true">{label}</span>
+      {n ? <button type="button" className={cls} aria-pressed={pressed} aria-label={name} onClick={onPick}>{num}</button>
+        : <span className={cls} role="img" aria-label={name}>{num}</span>}
+      <span className="pips" aria-hidden="true">{Array.from({ length: Math.min(n, 3) }, (_, i) => <i key={i} />)}</span>
+    </li>
   );
+}
+
+/** One record in the well: a single raised control that opens the work (in the drawer) or the drive. */
+function Tile({ l, today, dept, note, onOpen }: { l: Line; today: string; dept: (id: string) => ReactNode; note: string | null; onOpen: (e: MouseEvent) => void }) {
   if (l.kind === 'drive') {
     const d = l.d;
     const confirmNow = !l.confirmed && Date.parse(d.starts_at) - Date.now() <= 48 * 3600e3;
+    const word = confirmNow ? 'Confirm you’re coming' : l.confirmed ? 'Going, confirmed' : 'Going';
     return (
-      <li className="agenda-item">
-        {dateBlock}
-        <div className="agenda-text">
-          <h4>{d.title}</h4>
-          <div className="queue-meta">
-            <span className="dept" style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}>{departmentName(byId, d.department_id)}</span>
-            <span className="subtle">{d.kind === 'event' ? 'Event' : 'Drive'} · {indiaClock(d.starts_at)} to {indiaClock(d.ends_at)}</span>
-          </div>
-        </div>
-        <span className={`status-pill ${confirmNow ? 'st-changes' : 'st-doing'}`}>{confirmNow ? 'Confirm you’re coming' : l.confirmed ? 'Going, confirmed' : 'Going'}</span>
-        <Link className="btn btn-secondary btn-sm" to="/drives" aria-label={`Details: ${d.title}`}>Details</Link>
-      </li>
+      <Link className="tile" to="/drives">
+        <DueSlip date={l.date} today={today} late={false} />
+        <span className="box-t"><b>{d.title}</b>
+          <span className="box-sub">{dept(d.department_id)}<span>{d.kind === 'event' ? 'Event' : 'Drive'} · {indiaClock(d.starts_at)} to {indiaClock(d.ends_at)}</span>
+            <span className={`status-pill box-pill-inline ${confirmNow ? 'st-changes' : 'st-doing'}`}>{word}</span></span></span>
+        <span className={`status-pill box-pill ${confirmNow ? 'st-changes' : 'st-doing'}`}>{word}</span>{ICON.chev}
+      </Link>
     );
   }
   const x = l.x;
-  const st = STATE[x.status];
   return (
-    <li className={`agenda-item${first ? ' is-first' : ''}`}>
-      {dateBlock}
-      <div className="agenda-text">
-        <h4>{x.title}</h4>
-        <div className="queue-meta">
-          {x.ref && <span className="ref">{x.ref}</span>}
-          <span className="dept" style={{ '--c': departmentColour(byId, x.department_id) } as CSSProperties}>{departmentName(byId, x.department_id)}</span>
-          {x.priority === 'high' && <span className="agenda-flag">High priority</span>}
-        </div>
-        {note && <p className="queue-note">Reviewer: “{note}”</p>}
-      </div>
-      {l.late ? <span className="status-pill st-late">{plural(-days!, 'day', 'days')} late</span>
-        : <span className={`status-pill st-${st.key}`}>{st.text}</span>}
-      <Link className={`btn ${first ? 'btn-primary' : 'btn-secondary'} btn-sm`} to={`/work?task=${encodeURIComponent(x.assignment_id)}`}
-        aria-label={`${VERB[x.status]}: ${x.title}`}>{VERB[x.status]}</Link>
-    </li>
+    <Link className="tile" to={`/work?task=${encodeURIComponent(x.assignment_id)}`} onClick={onOpen}>
+      <DueSlip date={x.due_date} today={today} late={l.late} />
+      <span className="box-t"><b>{x.title}</b>
+        <span className="box-sub">{x.ref && <span className="ref">{x.ref}</span>}{dept(x.department_id)}
+          {x.priority === 'high' && <span className="box-flag">High priority</span>}
+          <span className="box-pill-inline"><TaskState x={x} today={today} late={l.late} /></span></span>
+        {note && <span className="box-tile-note">Reviewer: “{note}”</span>}</span>
+      <span className="box-pill"><TaskState x={x} today={today} late={l.late} /></span>{ICON.chev}
+    </Link>
   );
 }

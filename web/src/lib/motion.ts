@@ -285,7 +285,8 @@ function token(el: Element, name: string): string {
   return getComputedStyle(el).getPropertyValue(name).trim();
 }
 
-function onScreen(el: Element | null): el is HTMLElement {
+/** True when the whole element is inside the window: where a coin can be seen to land. */
+export function onScreen(el: Element | null): el is HTMLElement {
   if (!el || !el.isConnected) return false;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
