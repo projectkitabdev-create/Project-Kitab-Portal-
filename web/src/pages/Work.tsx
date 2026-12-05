@@ -2,27 +2,17 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
-import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
+import { formatDate, humanize, rows, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
-import { formatDateTime } from '../lib/labels';
 import { reducedMotion } from '../lib/motion';
 import { popFeedback, tickFeedback } from '../lib/feedback';
-import { DataTable, Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
+import { DataTable, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
-import { RecordHistory } from '../components/RecordHistory';
-import { detailPairs, useWorkflows, type WorkflowStage, type Workflows } from '../lib/workflows';
+import { TaskPanel, dueText, statusLine, type Assignment, type Submission } from '../components/TaskPanel';
+import { useWorkflows } from '../lib/workflows';
 
-type Assignment = {
-  assignment_id: string; ref?: string; department_id: string; title: string; description: string; priority: string;
-  status: string; due_date: string | null; assigned_at: string; cancel_reason: string | null;
-  workflow_template_id: string | null; stage_id: string | null; details: Record<string, string> | null;
-};
-type Submission = {
-  submission_id: string; assignment_id: string; revision_number: number; note: string | null;
-  evidence_url: string | null; submitted_at: string; review_status: string; review_note: string | null;
-};
 type View = 'wheel' | 'list';
 
 const OPEN = ['assigned', 'in_progress', 'changes_requested', 'submitted'];
@@ -36,17 +26,6 @@ function byNext(a: Assignment, b: Assignment): number {
     || a.assigned_at.localeCompare(b.assigned_at);
 }
 
-const STATUS_LINE: Record<string, string> = {
-  changes_requested: 'Changes requested', in_progress: 'In progress', assigned: 'Not started', submitted: 'With your reviewer'
-};
-/** Where the task is: its stage while it's being worked on, otherwise its status. */
-function statusLine(a: Assignment, wf: Workflows): string {
-  if (a.status === 'in_progress') {
-    const stage = wf.stagesOf(a.workflow_template_id).find((s) => s.stage_id === a.stage_id);
-    if (stage) return stage.label;
-  }
-  return STATUS_LINE[a.status] ?? humanize(a.status);
-}
 const VERB: Record<string, string> = { changes_requested: 'Resume', in_progress: 'Continue', assigned: 'Start', submitted: 'View' };
 const GROUPS = [
   { status: 'changes_requested', label: 'Changes requested', key: 'changes' },
@@ -57,7 +36,6 @@ const GROUPS = [
 const todayIndia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 const isLate = (a: Assignment) => !!a.due_date && a.status !== 'submitted' && a.due_date < todayIndia();
 const monthShort = (iso: string) => new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'UTC' }).format(new Date(iso.slice(0, 10) + 'T00:00:00Z'));
-const dueText = (a: Assignment) => (a.due_date ? `Due ${formatDate(a.due_date)}` : 'No due date');
 
 /**
  * My work. Open assignments sit on a wheel: scroll, swipe or use the arrow keys; the one in the
@@ -107,7 +85,7 @@ export function WorkPage() {
   const openOne = taskId ? data!.assignments.find((x) => x.assignment_id === taskId) : undefined;
   const closeTask = () => setParams({});
   const taskView = (inDrawer: boolean) => openOne ? (
-    <TaskPage a={openOne} deptName={nameOf(openOne)} colour={colourOf(openOne)} submissions={subsOf(openOne)} workflows={workflows}
+    <TaskPanel a={openOne} deptName={nameOf(openOne)} colour={colourOf(openOne)} submissions={subsOf(openOne)} workflows={workflows}
       canStart={can('work.start.self')} canSubmit={can('work.submit.self')} action={action} onClose={inDrawer ? closeTask : undefined} />
   ) : (
     <EmptyState title="That task isn’t here">It may have been finished, cancelled or moved. <Link to="/work">Back to your tasks</Link></EmptyState>
@@ -120,7 +98,7 @@ export function WorkPage() {
       <div className="page">
         <Notice notice={action.notice} />
         {a ? (
-          <TaskPage a={a} deptName={nameOf(a)} colour={colourOf(a)} submissions={subsOf(a)} workflows={workflows}
+          <TaskPanel a={a} deptName={nameOf(a)} colour={colourOf(a)} submissions={subsOf(a)} workflows={workflows}
             canStart={can('work.start.self')} canSubmit={can('work.submit.self')} action={action} />
         ) : (
           <EmptyState title="That task isn’t here">It may have been finished, cancelled or moved. <Link to="/work">Back to your tasks</Link></EmptyState>
@@ -342,156 +320,5 @@ function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, lineOf, autoFo
         </button>
       </div>
     </div>
-  );
-}
-
-/** One assignment, opened from the wheel or the list: same actions as before, in its department's colour. */
-function TaskPage({ a, deptName, colour, submissions, workflows, canStart, canSubmit, action, onClose }: {
-  a: Assignment; deptName: string; colour: string; submissions: Submission[]; workflows: Workflows; canStart: boolean; canSubmit: boolean;
-  action: ReturnType<typeof useAction>; onClose?: () => void;
-}) {
-  const [note, setNote] = useState('');
-  const [url, setUrl] = useState('');
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [a.assignment_id]);
-  const latest = submissions[0];
-  const stages = workflows.stagesOf(a.workflow_template_id);
-  const template = workflows.templateOf(a.workflow_template_id);
-  const details = detailPairs(template, a.details);
-  const startable = canStart && stages.length === 0 && ['assigned', 'changes_requested'].includes(a.status);
-  const submittable = canSubmit && ['assigned', 'in_progress', 'changes_requested'].includes(a.status);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const ok = await action.run(() => rpc('submit_my_work', { p_assignment_id: a.assignment_id, p_note: note, p_evidence_url: url || null }),
-      'Submitted for review.');
-    if (ok) { setNote(''); setUrl(''); }
-  }
-
-  return (
-    <article className="task-page" style={{ '--c': colour } as CSSProperties}>
-      {onClose
-        ? <button type="button" className="btn btn-secondary drawer-close" onClick={onClose}>Close<span className="visually-hidden"> the task</span></button>
-        : <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">←</span> All tasks</Link>}
-      <header className="task-hero">
-        <p className="task-hero-dept">{deptName}{a.ref && <span className="ref">{a.ref}</span>}</p>
-        <h1 ref={headingRef} tabIndex={-1}>{a.title}</h1>
-        <p className="task-hero-meta">
-          <span>{statusLine(a, workflows)}</span>
-          <span>{dueText(a)}</span>
-          <span>Assigned {formatDate(a.assigned_at)}</span>
-          {a.priority !== 'normal' && <span>{humanize(a.priority)} priority</span>}
-        </p>
-      </header>
-      <section className="card task-body" aria-label="Assignment details">
-        {a.description && <p className="task-description">{a.description}</p>}
-        {details.length > 0 && (
-          <dl className="task-details">
-            {details.map((d) => <div key={d.label}><dt>{d.label}</dt><dd>{d.value}</dd></div>)}
-          </dl>
-        )}
-        {stages.length > 0 && <StageSteps a={a} stages={stages} canMove={canStart} action={action} />}
-        {latest?.review_note && (
-          <p className="quote"><strong>Reviewer note (revision {latest.revision_number}):</strong> {latest.review_note}</p>
-        )}
-        {a.status === 'submitted' && <p className="muted">Your work is with your reviewer. You’ll hear back in your Inbox.</p>}
-        {a.status !== 'submitted' && (
-          <Link className="btn btn-secondary focus-link" to={`/focus?task=${encodeURIComponent(a.assignment_id)}`}>
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="14" width="5" height="7" rx="2" /><rect x="16" y="14" width="5" height="7" rx="2" /></svg>
-            Focus on this task, with music
-          </Link>
-        )}
-        {startable && (
-          <div className="actions">
-            <button type="button" className="btn btn-secondary" disabled={action.busy}
-              onClick={() => void action.run(() => rpc('start_my_work', { p_assignment_id: a.assignment_id }), 'Marked as started.')}>
-              {a.status === 'changes_requested' ? 'Start the changes' : 'Start this task'}
-            </button>
-          </div>
-        )}
-        {submittable && (
-          <form className="form" onSubmit={(e) => void submit(e)}>
-            <h2 className="task-form-title">Send it for review</h2>
-            {template?.submit_note && <p className="task-rule">{template.submit_note}</p>}
-            <Field label="What did you do?">
-              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={1500} />
-            </Field>
-            <Field label="Evidence link (optional)" hint="Must start with https://">
-              <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} inputMode="url" />
-            </Field>
-            <button type="submit" className="btn btn-primary" disabled={action.busy || (!note.trim() && !url.trim())}>Submit for review</button>
-          </form>
-        )}
-        {submissions.length > 0 && (
-          <details>
-            <summary>{submissions.length} earlier {submissions.length === 1 ? 'submission' : 'submissions'}</summary>
-            <ul className="plain-list">
-              {submissions.map((s) => (
-                <li key={s.submission_id}>
-                  Revision {s.revision_number} · {formatDateTime(s.submitted_at)} · {humanize(s.review_status)}
-                  {s.note && <p>{s.note}</p>}
-                  {s.evidence_url && <a href={s.evidence_url} target="_blank" rel="noopener noreferrer">Evidence link</a>}
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-      </section>
-      <RecordHistory recordRef={a.ref ?? a.assignment_id} />
-    </article>
-  );
-}
-
-/**
- * The department's stages for this task, in order. The member moves their own task along
- * (Next / Back, or any step); moving starts the task. Review and approval happen after the
- * last stage, through Submit, exactly as before.
- */
-function StageSteps({ a, stages, canMove, action }: {
-  a: Assignment; stages: WorkflowStage[]; canMove: boolean; action: ReturnType<typeof useAction>;
-}) {
-  const at = Math.max(0, stages.findIndex((s) => s.stage_id === a.stage_id));
-  const movable = canMove && ['assigned', 'in_progress', 'changes_requested'].includes(a.status);
-  const started = a.status === 'in_progress';
-  const current = stages[at];
-  const move = (s: WorkflowStage, verb: string) => void action.run(
-    () => rpc('move_my_work_stage', { p_assignment_id: a.assignment_id, p_stage_id: s.stage_id }), `${verb}: ${s.label}.`);
-  const done = (i: number) => i < at || (i === at && a.status === 'submitted');
-  return (
-    <section className="stage-steps" aria-labelledby="stages-heading">
-      <h2 id="stages-heading" className="task-form-title">Stages</h2>
-      <ol className="stage-list">
-        {stages.map((s, i) => (
-          <li key={s.stage_id} className={`stage${i === at ? ' is-current' : ''}${done(i) ? ' is-done' : ''}`} aria-current={i === at ? 'step' : undefined}>
-            <span className="stage-dot" aria-hidden="true">{done(i) ? '✓' : i + 1}</span>
-            <span className="stage-label">{s.label}{done(i) && <span className="visually-hidden"> (done)</span>}</span>
-          </li>
-        ))}
-      </ol>
-      {current?.hint && a.status !== 'submitted' && <p className="muted stage-hint">{current.label}: {current.hint}</p>}
-      {movable && (
-        <div className="actions">
-          {!started ? (
-            <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => move(current, 'Started')}>
-              {a.status === 'changes_requested' ? 'Start the changes' : 'Start'}: {current.label}
-            </button>
-          ) : (
-            <>
-              {at < stages.length - 1 && (
-                <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => move(stages[at + 1], 'Moved to')}>
-                  Next: {stages[at + 1].label} <span aria-hidden="true">→</span>
-                </button>
-              )}
-              {at > 0 && (
-                <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => move(stages[at - 1], 'Moved back to')}>
-                  <span aria-hidden="true">←</span> Back to {stages[at - 1].label}
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      )}
-      {movable && started && at === stages.length - 1 && <p className="muted">Last stage. When it’s ready, send it for review below.</p>}
-    </section>
   );
 }

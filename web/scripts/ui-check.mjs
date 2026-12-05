@@ -38,8 +38,10 @@ const server = createServer(async (req, res) => {
     } else res.writeHead(200, { 'content-type': type }).end(body);
   } catch { res.writeHead(200, { 'content-type': 'text/html' }).end(await readFile(join(DIST, 'index.html'))); }
 });
-await new Promise((r) => server.listen(4319, '127.0.0.1', r));
-const BASE = 'http://127.0.0.1:4319';
+// UI_PORT lets two checkouts run their checks at the same time.
+const PORT = Number(process.env.UI_PORT) || 4319;
+await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${PORT}`;
 
 // --- synthetic backend ----------------------------------------------------
 const PROFILE = {
@@ -407,6 +409,73 @@ const measure = () => {
   return { problems, textCount: textEls.length, minFont };
 };
 
+// Hands in tasks from Home and checks the coin, focus and words after each.
+// Phone: two tiles from the well (the tray sits below them). Laptop: the gold lid twice (the tray
+// is beside it), then a low tile whose hand-in leaves the tray out of sight, so the slip plays.
+async function homeHandIn(page, problems, calm) {
+  const phone = page.viewportSize().width < 600;
+  const press = (loc) => (phone ? loc.tap({ timeout: 6000 }) : loc.click({ timeout: 6000 }));
+  // Count what the coin puts on screen: the flying coin, the ghost of the source, the stand-in disc; and the slip.
+  await page.evaluate(() => {
+    window.__fx = { coin: 0, ghost: 0, disc: 0, slip: 0, said: 0 };
+    // Each announcement adds a node to Home's live region.
+    new MutationObserver((list) => list.forEach((m) => { window.__fx.said += m.addedNodes.length; }))
+      .observe(document.querySelector('.home > [role="status"]'), { childList: true });
+    new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => {
+      if (!(n instanceof HTMLElement)) return;
+      if (n.querySelector?.('.coin-token')) window.__fx.coin += 1;
+      if (n.classList.contains('coin-ghost') && (n.classList.contains('tile') || n.classList.contains('box-focus'))) window.__fx.ghost += 1;
+      if (n.classList.contains('coin-ghost') && n.querySelector('.disc')) window.__fx.disc += 1;
+      if (n.classList.contains('fx-toast') || n.querySelector?.('.fx-slip')) window.__fx.slip += 1;
+    }))).observe(document.body, { childList: true, subtree: true });
+  });
+  const fx = () => page.evaluate(() => ({ ...window.__fx, drops: window.__drops }));
+  const handIn = async (from, title, next) => {
+    if (from === 'lid') await page.evaluate(() => window.scrollTo(0, 0));
+    await press(page.locator(from === 'lid' ? '.box-focus .btn-primary' : `.box-rest [data-flip="${from}"] a.tile`));
+    const drawer = page.locator('dialog.task-drawer[open]');
+    await drawer.locator('textarea').fill('A synthetic note on what was done.');
+    if (!((await drawer.locator('h1').textContent()) ?? '').includes(title)) problems.push(`the drawer does not show "${title}"`);
+    const said = await page.evaluate(() => window.__fx.said);
+    await press(drawer.getByRole('button', { name: 'Submit for review' }));
+    await page.waitForFunction(([t, n]) => window.__fx.said > n && document.querySelector('.home > [role="status"]')?.textContent?.includes(`Handed in: ${t}`), [title, said], { timeout: 6000 })
+      .catch(() => problems.push(`the live region did not say "Handed in: ${title}"`));
+    if (await page.locator('dialog.task-drawer[open]').count()) problems.push('the drawer is still open after the hand-in');
+    const focused = await page.evaluate(() => { const a = document.activeElement;
+      return a?.closest('[data-flip]')?.getAttribute('data-flip') ?? (a?.closest('.box-focus') && a.classList.contains('btn-primary') ? 'lid' : a?.className ?? ''); });
+    if (focused !== next) problems.push(`after handing in "${title}", focus is on "${focused}", not ${next}`);
+    if (await page.locator('.coin-ghost').count()) problems.push('the coin left its stand-ins behind');
+    return fx();
+  };
+  const TITLE = { lid: 'Proofread the volunteer handbook', 'WA-1': 'Draft the December newsletter', 'WA-3': 'Write three captions for the book drive' };
+  const [one, two] = phone ? ['WA-1', 'WA-3'] : ['lid', 'lid'];
+  const first = await handIn(one, TITLE[one], phone ? 'WA-3' : 'lid');
+  if (calm) {
+    if (first.coin || first.ghost || first.drops) problems.push(`reduced motion still moved or sounded (${JSON.stringify(first)})`);
+    if (!first.disc) problems.push('under reduced motion the disc did not fade in');
+  } else {
+    if (first.coin !== 1 || first.ghost !== 1) problems.push(`the coin did not fly once from where it was handed in (${JSON.stringify(first)})`);
+    if (first.drops < 1) problems.push('the first coin made no sound');
+  }
+  if (first.slip) problems.push('the stamped slip played as well as the coin');
+  // A second hand-in within 8 seconds: it still lands, but quietly.
+  const second = await handIn(two, TITLE[two], phone ? 'WA-1' : 'lid');
+  if (!calm && second.coin !== 2) problems.push('the second coin did not fly');
+  if (second.disc < first.disc + 1) problems.push('the second coin did not land in the tray');
+  if (second.drops !== first.drops) problems.push('the second coin within 8 seconds made a sound');
+  if (second.slip) problems.push('the stamped slip played on the second hand-in');
+  let ids = phone ? 'WA-1,WA-3' : 'WA-4,WA-4';
+  if (!phone) {
+    // A low tile on a laptop: with the tray scrolled out of sight, the slip plays and no coin flies.
+    const third = await handIn('WA-1', TITLE['WA-1'], 'WA-3');
+    if (third.coin !== second.coin || third.disc !== second.disc) problems.push('a coin played with the tray out of sight');
+    if (!calm && third.slip < 1) problems.push('the slip did not play with the tray out of sight');
+    ids += ',WA-1';
+  }
+  const sent = (page.rpcCalls ?? []).filter((c) => c.name === 'submit_my_work').map((c) => c.body?.p_assignment_id).join(',');
+  if (sent !== ids) problems.push(`submit_my_work was called for "${sent}", expected "${ids}"`);
+}
+
 // --- scenarios --------------------------------------------------------------
 const scenarios = [
   { name: 'sign-in', path: '/', session: false },
@@ -475,6 +544,20 @@ const scenarios = [
     if (spill) problems.push(`${spill} parts of the box overflow their edges`);
     if (!((await page.locator('.box-tray').textContent()) ?? '').includes('more')) problems.push('a full tray does not say how many more');
   } },
+  // Handing work in from Home (step 3): a tile opens the task in the drawer; Submit closes it, focus
+  // moves to the next tile, the coin flies into the tray with the drop sound, and the live region
+  // says "Handed in: …" with no slip. A second hand-in within 8 seconds still works, silently.
+  { name: 'home-handin', path: '/', session: true, wait: 1200, init: () => {
+    window.__drops = 0;   // the drop sound is the only one made of noise (lib/sound.ts)
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { window.__drops += 1; return start.apply(this, a); };
+  }, act: async (page, problems) => homeHandIn(page, problems, false) },
+  // The same under reduced motion: no flight, no ghost and no sound; the disc only fades in.
+  { name: 'home-handin-calm', path: '/', session: true, wait: 1200, init: () => {
+    window.__drops = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { window.__drops += 1; return start.apply(this, a); };
+  }, act: async (page, problems) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await homeHandIn(page, problems, true); } },
   // Navigation. Wide screens: one row across the top (Home, My work, the department, Requests,
   // Drives, an Organisation menu, Records), the rest under your name; no sidebar. Ctrl K opens the
   // page finder. Phones: the bottom bar, and More opens the grouped menu as a drawer.
