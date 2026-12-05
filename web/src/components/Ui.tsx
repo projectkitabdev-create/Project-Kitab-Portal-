@@ -54,12 +54,21 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
  * Outcome of the last action. Screen readers hear it through the live region.
  * Success is shown as the stamped slip (it flies from where the person tapped);
  * an error stays on the page, next to the work, and shakes once so it is noticed.
+ * A page that plays its own moment (Home's coin, lib/motion.ts coinToTray) passes
+ * `celebratesItself`: the slip is skipped, so the moment never plays twice, and the live
+ * region still announces the outcome.
  */
-export function Notice({ notice }: { notice: { kind: 'ok' | 'error'; text: string } | null }) {
+export function Notice({ notice, celebratesItself = false }: {
+  notice: { kind: 'ok' | 'error'; text: string } | null;
+  celebratesItself?: boolean;
+}) {
   const errorRef = useRef<HTMLParagraphElement>(null);
+  // Read through a ref, so changing it never replays a notice that was already shown.
+  const selfRef = useRef(celebratesItself);
+  selfRef.current = celebratesItself;
   useEffect(() => {
     if (!notice) return;
-    if (notice.kind === 'ok') celebrate(notice.text);
+    if (notice.kind === 'ok') { if (!selfRef.current) celebrate(notice.text); }
     else shake(errorRef.current);
   }, [notice]);
   return (

@@ -1,8 +1,26 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+/** Preloads the display face's latin file only (about 40 KB), so big titles paint in Bricolage
+    without waiting for the CSS; its other subsets stay on demand. Build only: the dev server
+    has no hashed file names. */
+function preloadDisplayFont(): Plugin {
+  return {
+    name: 'kitab-preload-display-font',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        const file = Object.keys(ctx.bundle ?? {}).find((f) => /bricolage-grotesque-latin-wght-normal-[^/]*\.woff2$/.test(f));
+        if (!file) return [];
+        return [{ tag: 'link', attrs: { rel: 'preload', href: `/${file}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' }];
+      }
+    }
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), preloadDisplayFont()],
   build: {
     outDir: 'dist',
     sourcemap: false,
