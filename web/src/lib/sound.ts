@@ -44,6 +44,19 @@ function tone(freq: number, { type = 'sine' as OscillatorType, at = 0, dur = 0.5
   o.connect(g).connect(out(a)); o.start(t); o.stop(t + dur + 0.05);
 }
 
+/** A short burst of filtered noise that dies away fast: the "tick" of something landing. */
+function noise({ at = 0, dur = 0.05, freq = 3400, gain = 0.05 } = {}) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + at;
+  const buf = a.createBuffer(1, Math.max(1, Math.floor(a.sampleRate * dur)), a.sampleRate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length) ** 3;
+  const src = a.createBufferSource(); src.buffer = buf;
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = freq;
+  const g = a.createGain(); g.gain.value = gain;
+  src.connect(lp).connect(g).connect(out(a)); src.start(t);
+}
+
 let lastChoir = 0;
 
 export const sounds = {
@@ -68,6 +81,15 @@ export const sounds = {
   cardHover() { const now = Date.now(); if (now - lastChoir < 6000) return; lastChoir = now; sounds.choir(2.6); },
   /** Someone arrived: two soft bell notes. */
   join() { tone(784, { dur: 0.35, gain: 0.03 }); tone(1175, { at: 0.06, dur: 0.4, gain: 0.022 }); },
+  /** A coin dropping into its socket in the week tray (lib/motion.ts coinToTray): a noise tick,
+      two bright tones and a low knock. Off with the other sounds, and never under reduced motion
+      (coinToTray does not call it then). */
+  drop() {
+    noise({ dur: 0.05, freq: 3400, gain: 0.05 });
+    tone(1568, { type: 'triangle', dur: 0.22, gain: 0.03, attack: 0.004 });
+    tone(2093, { at: 0.035, dur: 0.45, gain: 0.02, attack: 0.004 });
+    tone(180, { dur: 0.08, gain: 0.045, attack: 0.004 });
+  },
   /** One count of a countdown; the last count is higher. */
   tick(last = false) { tone(last ? 660 : 520, { type: 'triangle', dur: 0.18, gain: 0.035 }); },
   /** A soft, choir-like "aah": a major chord of detuned voices, slow in, slow out. */
