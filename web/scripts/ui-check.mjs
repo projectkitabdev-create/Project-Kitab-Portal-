@@ -321,7 +321,8 @@ RPCS.my_contribution = {
   certificates: [{ level: 1, title: 'Certificate of Participation', status: 'requested', requestedAt: ISO(20), dispatchedAt: null }],
   credits: [
     { ref: 'TSK-0142', assignmentId: 'WA-3', title: 'Monsoon reading list', departmentId: 'content_writing', approvedAt: ISO(5), reviewer: 'Synthetic Manager', note: 'Thank you, the age bands are spot on.' },
-    { ref: 'TSK-0139', assignmentId: 'WA-9', title: 'Drive poster copy', departmentId: 'pr', approvedAt: ISO(24 * 9), reviewer: 'Synthetic Outreach Lead', note: null }]
+    { ref: 'TSK-0139', assignmentId: 'WA-9', title: 'Drive poster copy', departmentId: 'pr', approvedAt: ISO(24 * 9), reviewer: 'Synthetic Outreach Lead', note: null },
+    { ref: 'TSK-0138', assignmentId: 'WA-5', title: 'Thank-you note to partner school', departmentId: 'pr', approvedAt: ISO(100), reviewer: 'Synthetic Outreach Lead', note: 'Warm and on time. Sending it as written.' }]
 };
 
 // Joint onboarding (migration 3500): no lobby waiting by default, so every other screen opens the portal.
@@ -352,7 +353,7 @@ const SESSION = {
 };
 
 // roles: extra role rows for one scenario (e.g. a department head), on top of the Council member's.
-async function mockBackend(page, { member = true, empty = [], roles = [], departments = [] } = {}) {
+async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], tables = {} } = {}) {
   await page.route('https://uicheckmock.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
     const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
@@ -372,6 +373,7 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
     }
     const table = (url.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
     if (table && empty.includes(table)) return json([], { 'content-range': '*/0' });
+    if (table && tables[table]) return json(tables[table], { 'content-range': '0-' + (tables[table].length - 1) + '/*' });
     if (table && TABLES[table]) return json(TABLES[table], { 'content-range': '0-' + (TABLES[table].length - 1) + '/*' });
     return json({});
   });
@@ -409,22 +411,69 @@ const measure = () => {
 const scenarios = [
   { name: 'sign-in', path: '/', session: false },
   { name: 'not-member', path: '/', session: true, member: false },
-  // Home, "Your agenda": the band's sentence and counts, the date groups, drives included, and one gold button.
+  // Home, "The Geometry Box" (comp D): the head and date coin, the one thing on the gold lid with the
+  // page's only primary button, the bento areas, the week tray's sockets, the well, and a day filter.
   { name: 'home', path: '/', session: true, wait: 1200, act: async (page, problems) => {
     const summary = ((await page.locator('.home-summary').textContent()) ?? '').trim();
     if (summary !== 'You have 1 overdue task and 1 change request.') problems.push(`the summary reads "${summary}"`);
-    const kpis = ((await page.getByRole('navigation', { name: 'Your numbers' }).textContent()) ?? '').replace(/\s+/g, ' ');
-    if (!/1\s*Overdue/.test(kpis) || !/Unread/.test(kpis)) problems.push(`the counts read "${kpis}"`);
-    const groups = await page.locator('.agenda-group > h3').allTextContents();
-    const want = ['Overdue 1', 'Next two weeks 2', 'Later 1'];
-    if (groups.map((g) => g.replace(/\s+/g, ' ').trim()).join('|') !== want.join('|')) problems.push(`groups are ${JSON.stringify(groups)}`);
-    const late = page.locator('.agenda-group.is-late .agenda-item').first();
-    if (!((await late.textContent()) ?? '').includes('TSK-0143')) problems.push('the overdue task does not show its reference');
-    if (!(await late.locator('.btn-primary').count())) problems.push('the first thing to do is not the gold button');
-    if ((await page.locator('.home .btn-primary').count()) !== 1) problems.push('Home has more than one gold button');
-    const soon = (await page.getByRole('region', { name: /Next two weeks/ }).textContent()) ?? '';
-    if (!soon.includes('Reading circle at the community library') || !soon.includes('Confirm you’re coming')) problems.push('the drive is missing from the agenda');
-    if (!soon.includes('Tighten') && !soon.includes('Reviewer:')) problems.push('the reviewer note is missing on the sent-back task');
+    if (!/^Your work/.test(((await page.locator('main h1').textContent()) ?? '').trim())) problems.push('the title is not "Your work"');
+    const day = String(Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()).slice(8, 10)));
+    if (((await page.locator('.coin-date b').textContent()) ?? '').trim() !== day) problems.push('the date coin does not show today in India');
+    const focus = page.locator('.box-focus');
+    const lid = (await focus.textContent()) ?? '';
+    if (!lid.includes('TSK-0143') || !lid.includes('late')) problems.push('the gold lid does not hold the overdue task with its reference');
+    if ((await focus.locator('.btn-primary').count()) !== 1) problems.push('the one thing to do does not carry the primary button');
+    if ((await page.locator('.home .btn-primary').count()) !== 1) problems.push('Home has more than one primary button');
+    // The bento: four areas side by side on a laptop; one column on a phone, in the order focus, days, rest, tray.
+    const areas = await page.evaluate(() => ['.box-focus', '.box-days', '.box-rest', '.box-tray'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { q, x: Math.round(r.left), y: Math.round(r.top) }; }));
+    if (page.viewportSize().width >= 700) {
+      if (new Set(areas.map((a) => a.x)).size < 2) problems.push('the bento is not side by side');
+    } else {
+      const order = [...areas].sort((a, b) => a.y - b.y).map((a) => a.q).join(' ');
+      if (order !== '.box-focus .box-days .box-rest .box-tray' || new Set(areas.map((a) => a.x)).size !== 1) problems.push(`the phone column reads ${order}`);
+    }
+    // The tray: five sockets, none clipped.
+    const sockets = await page.evaluate(() => { const t = document.querySelector('.box-tray .sockets').getBoundingClientRect();
+      return [...document.querySelectorAll('.box-tray .socket')].map((s) => { const r = s.getBoundingClientRect(); return r.width >= 24 && r.left >= t.left - 0.5 && r.right <= t.right + 0.5; }); });
+    if (sockets.length < 5 || sockets.some((ok) => !ok)) problems.push(`the tray shows ${sockets.filter(Boolean).length} whole sockets of ${sockets.length}`);
+    // The well: the drive, the sent-back task with the reviewer's note, onboarding as a Due now tile.
+    const well = (await page.locator('.box-rest').textContent()) ?? '';
+    if (!well.includes('Reading circle at the community library') || !well.includes('Confirm you’re coming')) problems.push('the drive is missing from the well');
+    if (!well.includes('Reviewer: “Please add the event dates.”')) problems.push('the reviewer note is missing on the sent-back task');
+    if (!well.includes('Onboarding')) problems.push('onboarding is not a tile until HR signs it off');
+    if (/This month|Recently credited|Your agenda/.test((await page.locator('main').textContent()) ?? '')) problems.push('the old desk is still on Home');
+    // Pressing a day shows only that day in the well; Show everything brings the rest back.
+    const dimple = page.locator('.box-days button.dimple--has').first();
+    if (!(await dimple.count())) { problems.push('no day with something due can be pressed'); return; }
+    await dimple.click();
+    const one = (await page.locator('.box-rest').textContent()) ?? '';
+    if (!one.includes('Reading circle at the community library') || one.includes('Write three captions')) problems.push('pressing a day did not show only that day');
+    if ((await dimple.getAttribute('aria-pressed')) !== 'true') problems.push('the pressed day does not say it is pressed');
+    await page.getByRole('button', { name: 'Show everything' }).click();
+    if (!((await page.locator('.box-rest').textContent()) ?? '').includes('Write three captions')) problems.push('Show everything did not bring the rest back');
+  } },
+  // Home with nothing assigned: the gold lid says so and still carries the one primary button.
+  { name: 'home-empty', path: '/', session: true, wait: 1200, empty: ['work_assignments', 'work_submissions', 'drive_rsvps', 'onboarding_template_items'], act: async (page, problems) => {
+    if (!((await page.locator('.box-focus').textContent()) ?? '').includes('Nothing in your box.')) problems.push('the empty gold lid does not say the box is empty');
+    if ((await page.locator('.home .btn-primary').count()) !== 1) problems.push('the empty Home does not have exactly one primary button');
+    if ((await page.locator('.box-tray .socket').count()) !== 5 || (await page.locator('.box-tray .disc').count()) !== 0) problems.push('the empty tray is not five empty sockets');
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    if (wide) problems.push('the empty Home scrolls sideways');
+  } },
+  // Home at its worst: very long titles and unbroken words, many things due on one day, a full tray.
+  { name: 'home-worst', path: '/', session: true, wait: 1200, tables: {
+    work_assignments: Array.from({ length: 9 }, (_, i) => ({ assignment_id: `WX-${i}`, ref: `TSK-09${i}0`, member_id: 'PK-MBR-SYNTH01', department_id: i % 2 ? 'pr' : 'content_writing',
+      title: i === 0 ? 'Supercalifragilisticexpialidocious-community-library-reading-programme-volunteer-handbook-revision' : `A very long synthetic task title that keeps going to see how the tile wraps its words, number ${i}`,
+      status: i === 0 ? 'changes_requested' : i < 7 ? 'assigned' : 'submitted', priority: i === 1 ? 'high' : 'normal',
+      due_date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(Date.now() + (i < 5 ? 2 : 20) * 864e5)), assigned_at: ISO(40 + i) })),
+    work_submissions: Array.from({ length: 9 }, (_, i) => ({ assignment_id: `WX-${i}`, member_id: 'PK-MBR-SYNTH01', revision_number: 1, submitted_at: ISO(5 + i),
+      review_status: i === 0 ? 'changes_requested' : 'pending_review', review_note: i === 0 ? 'A reviewer note that is long enough to need three lines on a phone, with an unbroken-word-like-this-one-that-never-ends.' : null }))
+  }, act: async (page, problems) => {
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    if (wide) problems.push('the worst case scrolls sideways');
+    const spill = await page.evaluate(() => [...document.querySelectorAll('.box-focus, .box-rest .tile, .box-tray, .box-days')].filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    if (spill) problems.push(`${spill} parts of the box overflow their edges`);
+    if (!((await page.locator('.box-tray').textContent()) ?? '').includes('more')) problems.push('a full tray does not say how many more');
   } },
   // Navigation. Wide screens: one row across the top (Home, My work, the department, Requests,
   // Drives, an Organisation menu, Records), the rest under your name; no sidebar. Ctrl K opens the
@@ -1263,18 +1312,18 @@ const scenarios = [
     const head = (await page.locator('.records-table thead').textContent()) ?? '';
     if (!head.includes('Member') || !head.includes('Until')) problems.push(`leave columns read "${head}"`);
   } },
-  // Home credits by name, compares this month with last, and shows a new milestone until it is closed.
+  // Home credits by name in the week tray, and shows a new milestone as a tile until it is closed.
   { name: 'home-credit', path: '/', session: true, wait: 1200, act: async (page, problems) => {
-    const month = (await page.getByRole('region', { name: 'This month' }).textContent().catch(() => '')) ?? '';
-    if (!month.includes('4 h') || !month.includes('was 6.5 h')) problems.push(`This month reads "${month}"`);
-    const credit = (await page.getByRole('region', { name: 'Recently credited' }).textContent().catch(() => '')) ?? '';
-    if (!credit.includes('TSK-0142') || !credit.includes('approved by Synthetic Manager') || !credit.includes('the age bands are spot on')) problems.push('the credit does not name the reviewer');
-    const moment = page.locator('.milestone-moment');
+    const tray = (await page.locator('.box-tray').textContent()) ?? '';
+    if (!tray.includes('Thank-you note to partner school') || !tray.includes('Approved by Synthetic Outreach Lead')) problems.push(`the tray does not name the reviewer: "${tray}"`);
+    if ((await page.locator('.box-tray .disc').count()) !== 3) problems.push(`the tray holds ${await page.locator('.box-tray .disc').count()} coins, expected 3`);
+    if (tray.includes('Draft the December newsletter')) problems.push('work sent back is still a coin in the tray');
+    const moment = page.locator('.box-moment');
     if (!(await moment.count()) || !((await moment.textContent()) ?? '').includes('Certificate of Participation')) { problems.push('the new milestone is not shown'); return; }
     await moment.getByRole('button', { name: 'Close' }).click();
     if (await moment.count()) problems.push('closing the milestone did not hide it');
     await page.reload(); await page.waitForTimeout(1200);
-    if (await page.locator('.milestone-moment').count()) problems.push('a closed milestone came back after a reload');
+    if (await page.locator('.box-moment').count()) problems.push('a closed milestone came back after a reload');
   } },
   { name: 'contribution', path: '/contribution', session: true, wait: 1200, act: async (page, problems) => {
     const totals = (await page.getByRole('region', { name: 'All time' }).textContent().catch(() => '')) ?? '';
@@ -1329,7 +1378,7 @@ for (const vp of viewports) {
     await page.addInitScript((t) => localStorage.setItem('pk-theme', t), THEME);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [] });
+    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {} });
     if (s.session) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
       if (s.init) await page.addInitScript(s.init);
