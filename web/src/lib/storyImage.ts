@@ -282,7 +282,7 @@ export async function renderStoryImage(d: StoryCard, includePhoto: boolean): Pro
     ctx.fillStyle = '#ffffff'; ctx.font = `600 52px ${DISPLAY}`;
     ctx.fillText('Proud member of Project Kitab', W / 2, cy + ch + 110);
     ctx.fillStyle = '#9fd3de'; ctx.font = `400 36px ${SANS}`;
-    ctx.fillText('Every hand, a book.', W / 2, cy + ch + 170);
+    ctx.fillText('Har Haath Mein Kitab', W / 2, cy + ch + 170);
     return new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'));
   };
 

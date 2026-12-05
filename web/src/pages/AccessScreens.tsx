@@ -24,8 +24,7 @@ export function SignInScreen({ notice }: { notice?: string }) {
           You’ve signed out. See you soon, {firstName(farewell)}.
         </p>
       ) : null}
-      <h1>{farewell ? 'Sign in again' : 'Every hand, a book.'}</h1>
-      {!farewell && <p className="page-context">Member portal</p>}
+      <h1>{farewell ? 'Sign in again' : 'Member portal'}</h1>
       {!farewell && <p className="tagline signin-tagline" lang="hi-Latn">har haath mein kitab</p>}
       <p className="lead">Sign in with the Google account linked to your Project Kitab membership.</p>
       <button
