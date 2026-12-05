@@ -1,0 +1,102 @@
+# Daily encrypted backup of the live portal database, free on GitHub Actions.
+#
+# Why: the Supabase free plan has no downloadable backups and pauses a project after about a week
+# without activity. This job does both jobs for free: it dumps the database every night (which also
+# counts as activity, so the project never pauses) and keeps 30 days of encrypted copies.
+#
+# The repository is PUBLIC, so nothing unencrypted ever leaves the runner: the dump is encrypted with
+# AES-256 (gpg, symmetric) before it is uploaded as a workflow artifact. Without the passphrase the
+# file is useless. Restore steps: docs/BACKUP.md.
+#
+# Needs two repository secrets (Settings -> Secrets and variables -> Actions), added by the owner:
+#   SUPABASE_DB_URL     the Session pooler connection string (Supabase -> Connect -> Session pooler)
+#   BACKUP_PASSPHRASE   a long passphrase, also kept in the owner's password manager
+# Optional, for an extra keep-alive ping through the public API:
+#   SUPABASE_URL, SUPABASE_ANON_KEY  (the same public values the website uses)
+name: Backup
+
+on:
+  schedule:
+    - cron: '0 21 * * *'   # 21:00 UTC = 02:30 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the secrets are set
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::error::Add the SUPABASE_DB_URL and BACKUP_PASSPHRASE repository secrets (see docs/BACKUP.md)."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo apt-get install -y -q curl ca-certificates
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Dump and encrypt
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stamp=$(date -u +%Y-%m-%dT%H%MZ)
+          work=$(mktemp -d)
+          # 1. The portal's own schemas: structure and data.
+          pg_dump "$DB_URL" --format=custom --no-owner --no-privileges \
+            --schema=public --schema=app --schema=api \
+            --file="$work/portal.dump"
+          # 2. Sign-in links (who each Google account is) and photo records: data only.
+          #    The photo files themselves live in Storage, not in the database.
+          pg_dump "$DB_URL" --format=custom --data-only --no-owner --no-privileges \
+            --table=auth.users --table=auth.identities \
+            --table=storage.buckets --table=storage.objects \
+            --file="$work/auth_storage.dump"
+          tar -C "$work" -cf "$work/kitab-backup-$stamp.tar" portal.dump auth_storage.dump
+          mkdir -p out
+          gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 \
+            --output "out/kitab-backup-$stamp.tar.gpg" "$work/kitab-backup-$stamp.tar" <<< "$PASSPHRASE"
+          rm -rf "$work"
+          ls -l out
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+
+      - name: Keep the project awake
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_ANON_KEY")
+            echo "API ping: HTTP $code"
+          else
+            echo "No API ping secrets set; the database dump above already counts as activity."
+          fi
+
+      - name: Upload the encrypted backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: kitab-backup-${{ env.STAMP }}
+          path: out/*.tar.gpg
+          retention-days: 30
+          if-no-files-found: error

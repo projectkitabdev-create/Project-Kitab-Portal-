@@ -1373,3 +1373,117 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .joint-steps li::marker { font-weight: 700; color: var(--ink-muted); }
 .joint-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-4); }
 @media (max-width: 599.98px) { .joint-actions > .btn { flex: 1 1 100%; } }
+
+/* =============================================================================
+   The Geometry Box (comp D, DESIGN.md: Lids, Elevation, Components › Lid, Well, Tile, Coin).
+   Primitives only: no page uses them yet, so nothing changes until a page opts in.
+   Raised things (lids, tiles, the date coin) can be pressed or opened; pressed-in things
+   (wells, sockets, empty dimples) hold things. Shadows come from tokens.css and are navy or
+   black only: no glow. Text here is never under 12px.
+   ========================================================================== */
+
+/* Lid ink: lids are printed tin and keep their own ink in both themes. Every surface variable
+   a child might read is set here too (including --surface-2), so the page theme never leaks
+   into a lid: a due slip on the gold lid stays daylight in Night. */
+.daylit {
+  --ink: var(--lid-ink); --ink-muted: #1f3a4a; --ink-subtle: #2a4554;
+  --surface: #fbfdfe; --surface-raised: #edf2f5; --surface-hover: #dde7ed;
+  --surface-2: #edf2f5; --surface-3: #dde7ed; --sheet: #fbfdfe; --canvas: #fbfdfe;
+  --line: rgba(11, 34, 52, 0.13); --line-strong: rgba(11, 34, 52, 0.26); --rule: rgba(11, 34, 52, 0.13);
+  --link: var(--lid-ink); --teal: var(--lid-ink); --teal-soft: rgba(11, 34, 52, 0.07);
+  --gold-text: #6b4c00; --gold-edge: var(--lid-ink);
+  --st-todo: #3f5260; --st-doing: #0f5288; --st-review: #4f3aa3; --st-changes: #7d4300; --st-done: #22602a; --st-late: #9c1f16;
+  --hi: rgba(255, 255, 255, 0.55);
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px var(--lid-ink);
+  color: var(--ink);
+}
+.nightlit {
+  --ink: #eaf2f6; --ink-muted: #c4d3db; --ink-subtle: #a9bcc7;
+  --surface: #1a3d54; --surface-raised: #143246; --surface-hover: #1f4862;
+  --surface-2: #143246; --surface-3: #1a3d54; --sheet: #1a3d54; --canvas: #0b2234;
+  --line: rgba(234, 242, 246, 0.08); --line-strong: rgba(234, 242, 246, 0.17); --rule: rgba(234, 242, 246, 0.08);
+  --link: #5fc0d4; --teal: #5fc0d4; --teal-soft: rgba(95, 192, 212, 0.12);
+  --gold-text: var(--gold); --gold-edge: var(--gold);
+  --st-todo: #9fb3bf; --st-doing: #7cc4f2; --st-review: #b7a6f5; --st-changes: #f7b267; --st-done: #8fd18a; --st-late: #ff9c8a;
+  --hi: rgba(255, 255, 255, 0.08);
+  --focus-ring: 0 0 0 2px #0b2234, 0 0 0 4px #5fc0d4;
+  color: var(--ink);
+}
+
+/* Lid: a raised, tinted compartment for one kind of thing. Gold = the one thing to do,
+   teal = time, navy = done (DESIGN.md, Colours › Lids). */
+.lid { position: relative; border-radius: 30px; padding: 24px 26px; box-shadow: var(--raise); }
+.lid h2, .lid .lid-title { margin: 0; font: 700 22px/1.15 var(--display); letter-spacing: -0.015em; }
+.lid--gold { background: var(--lid-gold-face); }
+.lid--teal { background: var(--lid-teal-face); }
+.lid--navy { background: var(--lid-navy-face); }
+@media (max-width: 699.98px) { .lid { border-radius: 26px; padding: 20px; } }
+
+/* Well: a pressed-in compartment that holds a list of tiles. */
+.well { border-radius: 32px; padding: 18px; background: var(--surface-2); box-shadow: var(--well); }
+.well h3 { margin: 14px 8px 8px; font-family: var(--font-sans); font-size: var(--fs-13); font-weight: 700; color: var(--ink-subtle); }
+.well h3:first-of-type { margin-top: 2px; }
+@media (max-width: 699.98px) { .well { border-radius: 26px; padding: 12px; } }
+
+/* Tile: one record in a well, a single raised button that presses in. */
+.tile {
+  width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 14px; min-height: var(--target);
+  border: 0; border-radius: 20px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--surface-2)));
+  box-shadow: var(--raise-sm);
+  transition: transform var(--t-quick) var(--ease-out), box-shadow var(--t-quick) var(--ease-out), background-color var(--t-quick) ease;
+}
+@media (hover: hover) and (pointer: fine) { .tile:hover { background: linear-gradient(180deg, var(--surface), var(--surface-3)); } }
+.tile:focus-visible { box-shadow: var(--raise-sm), var(--focus-ring); }
+@media (max-width: 699.98px) { .tile { gap: 12px; padding: 12px; } }
+
+/* Pressables go down: 1px and the well shadow on :active (DESIGN.md, Elevation). A checked
+   choice stays pressed in. .pressable opts any other raised control into the same press. */
+.pressable { box-shadow: var(--raise-sm); transition: transform var(--t-quick) var(--ease-out), box-shadow var(--t-quick) var(--ease-out); }
+.tile:active, .pressable:active, .pressable[aria-pressed="true"], .pressable:has(input:checked) { transform: translateY(1px); box-shadow: var(--well); }
+.pressable[aria-pressed="true"], .pressable:has(input:checked) { transform: none; }
+
+/* Week tray: a pressed-in strip of sockets; finished work sits in them as gold discs. */
+.sockets { list-style: none; margin: 0; padding: 14px; display: flex; gap: 8px; justify-content: space-between; min-width: 0; border-radius: 999px;
+  background: var(--socket-strip); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
+.socket { position: relative; flex: 0 1 48px; min-width: 0; aspect-ratio: 1; border-radius: 50%;
+  background: var(--socket-hole); box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.06); }
+.disc { position: absolute; inset: 3px; border-radius: 50%; display: grid; place-items: center; color: var(--lid-ink);
+  background: var(--coin-face); box-shadow: var(--coin-edge), 0 2px 3px rgba(0, 0, 0, 0.6); }
+.disc svg { width: 20px; height: 20px; }
+/* The ring that spreads when a coin lands: a solid line, never a blur. */
+.disc-ring { position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--lid-gold); opacity: 0; pointer-events: none; }
+@media (max-width: 699.98px) { .sockets { padding: 10px 12px; } .socket { flex-basis: 40px; } }
+
+/* The flying coin, in the fx layer outside React (lib/motion.ts coinToTray). */
+.coin-token { position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--lid-ink);
+  background: var(--coin-face); box-shadow: var(--coin-edge), 0 10px 18px -6px rgba(0, 0, 0, 0.55); }
+.coin-token svg { width: 19px; height: 19px; }
+.coin-ghost { position: fixed; margin: 0; pointer-events: none; }
+
+/* Days lid: the next seven days as dimples; pressed-in when nothing is due, raised when
+   something is, ringed for today, coral for Late (overdue only). */
+.dimple { width: 100%; max-width: 52px; aspect-ratio: 1; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  font: 700 17px/1 var(--display); color: var(--lid-ink); background: var(--dimple-empty);
+  box-shadow: inset 0 2px 5px rgba(10, 70, 90, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.45); }
+.dimple--has { background: var(--dimple-face); box-shadow: inset 0 1px 0 #ffffff, 0 1px 1px rgba(10, 60, 80, 0.25), 0 6px 10px -5px rgba(10, 60, 80, 0.55); cursor: pointer; }
+.dimple--today { box-shadow: inset 0 1px 0 #ffffff, 0 1px 1px rgba(10, 60, 80, 0.25), 0 6px 10px -5px rgba(10, 60, 80, 0.55), 0 0 0 2.5px var(--lid-ink); }
+.dimple--late { background: var(--overdue-face); font-size: 15px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4), 0 6px 10px -5px rgba(0, 0, 0, 0.6); cursor: pointer; }
+.dimple--has:active, .dimple--late:active { transform: translateY(1px); box-shadow: inset 0 2px 5px rgba(10, 70, 90, 0.35); }
+.dimple-day { font-size: var(--fs-12); font-weight: 700; color: var(--ink-muted); }
+.pips { display: flex; gap: 3px; min-height: 6px; }
+.pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--lid-ink); }
+@media (max-width: 699.98px) { .dimple { font-size: 15px; } }
+
+/* The date coin: today in India, a raised round medal beside Home's title. */
+.coin-date { width: 112px; height: 112px; border-radius: 50%; display: grid; place-content: center; text-align: center; flex: none;
+  background: radial-gradient(circle at 35% 30%, var(--surface), var(--surface-3));
+  box-shadow: var(--raise), inset 0 0 0 6px var(--surface-2), inset 0 0 0 7px var(--line-strong); }
+.coin-date b { font: 800 44px/0.9 var(--display); letter-spacing: -0.03em; }
+.coin-date span { font-size: var(--fs-13); font-weight: 700; color: var(--ink-subtle); }
+@media (max-width: 699.98px) { .coin-date { width: 76px; height: 76px; } .coin-date b { font-size: 30px; } .coin-date span { font-size: var(--fs-12); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tile, .pressable { transition: box-shadow var(--t-quick) var(--ease-out); }
+  .tile:active, .pressable:active, .dimple--has:active, .dimple--late:active { transform: none; }
+}

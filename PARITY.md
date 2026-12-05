@@ -11,7 +11,7 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | HR: departments, tier, status, onboarding review | HR.gs | ✅ (onboarding review: migration 1300, Members screen) |
 | Cancel an unclaimed invitation | Administration.gs (apiAdminCancelMemberInvitation) | ✅ migrations 1100 + 1200, Members screen · confirmed against Administration.gs |
 | My Work / Department Management | MyWork.gs, DepartmentManagement.gs | ✅ incl. new cancel |
-| Onboarding member progress | Onboarding.gs | ✅ (template publishing ⬜) |
+| Onboarding member progress | Onboarding.gs | ✅ (template publishing: migration 0700) |
 | Volunteering: submission + credit rules, late bands, daily cap, module bonus, review routing, legacy window and claims, certificates, fraud removal | Volunteering.gs | ✅ migration 0800, Volunteering screen + HR panel |
 | Executive Council: policy, appointments, revocation, votes | ExecutiveCouncil.gs | ✅ |
 | Notifications inbox | Notifications.gs | ✅ |
