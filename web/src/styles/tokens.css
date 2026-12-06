@@ -133,7 +133,7 @@
 
   /* Type */
   --font-sans: "Atkinson Hyperlegible Next Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;   /* titles and big figures */
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;   /* titles and big figures */
   --font-serif: var(--font-display);
   --font-label: var(--font-sans);   /* old typewriter legends now use the text face */
   --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;   /* references only */

@@ -1,0 +1,23 @@
+/* Phone-ready pieces: the offline banner, the page error card and the Notifications card on
+   Profile. Kept apart from app.css so they read as one feature. */
+
+/* Offline banner: sticks under the top bar; the empty slot takes no space. */
+.offline-slot { position: sticky; top: calc(var(--topbar-height) + env(safe-area-inset-top, 0px)); z-index: 25; }
+@media (max-width: 1199.98px) { .offline-slot { top: 56px; } }
+.offline-banner {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line);
+  background: var(--surface-raised); color: var(--ink); font-size: var(--fs-14);
+}
+.offline-banner p { margin: 0; flex: 1; min-width: 0; }
+.offline-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--warning); }
+
+/* A page that failed: the shell stays, this card takes the page's place. */
+.page-error { max-width: 36rem; }
+.page-error p { color: var(--ink-subtle); }
+
+/* Profile → Notifications */
+.push-card .push-status { margin: 0 0 var(--sp-3); }
+.push-card .push-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.push-card ol { margin: var(--sp-2) 0 0; padding-left: 1.25rem; }
+.push-card ol li + li { margin-top: var(--sp-1); }

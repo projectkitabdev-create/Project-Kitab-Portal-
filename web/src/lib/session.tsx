@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from '@supabase/supabase-js';
 import { api, isConfigured, supabase } from './supabase';
 import { codeOf, messageFor } from './errors';
+import { clearOfflineCache, isNetworkFailure, readProfile, saveProfile, setCacheOwner } from './offline';
+import { resyncPush, turnOffPush } from './push';
 
 export type Profile = {
   member: {
@@ -62,9 +64,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setState({ status: 'not-member', email: session.user.email ?? '', message: messageFor(data?.code ?? 'NOT_PROVISIONED') });
         return;
       }
+      setCacheOwner((data as Profile).member.memberId);
+      void saveProfile(session.user.id, data);
       setState({ status: 'ready', session, profile: data as Profile });
+      void resyncPush();
     } catch (error) {
       loadingFor.current = null;
+      // No connection: open with the profile saved last time, so saved pages can be read.
+      const saved = isNetworkFailure(error) ? await readProfile<Profile>(session.user.id) : null;
+      if (saved) {
+        setCacheOwner(saved.member.memberId);
+        const retry = () => { window.removeEventListener('online', retry); void loadMember(session); };
+        window.addEventListener('online', retry);
+        setState({ status: 'ready', session, profile: saved });
+        return;
+      }
       setState({ status: 'error', message: messageFor(error, 'We could not verify your membership.') });
     }
   }, []);
@@ -80,6 +94,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (event === 'SIGNED_OUT' || !session) {
+        setCacheOwner(null);
+        void clearOfflineCache();
         loadingFor.current = null;
         setState({ status: 'signed-out' });
       } else if (event === 'SIGNED_IN') {
@@ -100,7 +116,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    try { await supabase.auth.signOut(); } finally {
+    try {
+      // A shared phone must not keep showing this member's notifications after they leave.
+      await Promise.race([turnOffPush().catch(() => undefined), new Promise((r) => setTimeout(r, 2500))]);
+      await clearOfflineCache();
+      await supabase.auth.signOut();
+    } finally {
       // Full reload clears every cached screen and dataset from memory (audit SEC-006).
       window.location.replace('/');
     }

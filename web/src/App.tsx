@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession } from './lib/session';
 import { AppShell } from './components/AppShell';
 import { CenterPanel, LoadingPanel, SkeletonList } from './components/States';
@@ -12,6 +12,8 @@ import { ConfigMissingScreen, ErrorScreen, NotMemberScreen, SignInScreen } from 
 import { HomePage } from './pages/Home';
 import { PAGES, prefetch } from './lib/routes';
 import { useNavItems } from './components/AppShell';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { LiveNotifications } from './lib/liveNotifications';
 
 // Shown once per member, so its code and styles load only when it is needed.
 const PortalIntro = lazy(() => import('./components/intro/PortalIntro').then((m) => ({ default: m.PortalIntro })));
@@ -61,17 +63,20 @@ function WorkspaceRoutes() {
   usePrefetchOnIntent();
   const Inbox = PAGES['/inbox'];
   const Profile = PAGES['/profile'];
+  const { pathname } = useLocation();
   return (
-    <Suspense fallback={<div className="page page-wait"><SkeletonList label="Opening the page" /></div>}>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/inbox" element={<Inbox />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/verify/:memberId" element={<Verify />} />
-        {allowed.map((i) => { const Page = PAGES[i.to]; return <Route key={i.to} path={i.to} element={<Page />} />; })}
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </Suspense>
+    <ErrorBoundary key={pathname}>
+      <Suspense fallback={<div className="page page-wait"><SkeletonList label="Opening the page" /></div>}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/inbox" element={<Inbox />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/verify/:memberId" element={<Verify />} />
+          {allowed.map((i) => { const Page = PAGES[i.to]; return <Route key={i.to} path={i.to} element={<Page />} />; })}
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
@@ -145,6 +150,7 @@ function IntroGate() {
   }
   return (
     <AppShell>
+      <LiveNotifications />
       <WorkspaceRoutes />
     </AppShell>
   );

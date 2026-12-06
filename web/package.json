@@ -14,13 +14,15 @@
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
-    "@fontsource-variable/newsreader": "^5.3.0",
     "@fontsource/homemade-apple": "^5.3.0",
+    "@fontsource/newsreader": "^5.3.0",
     "@supabase/supabase-js": "^2.120.0",
+    "idb-keyval": "^6.3.0",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.7",
+    "vite-plugin-pwa": "^2.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
@@ -30,5 +32,8 @@
     "playwright": "^1.65.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.70.0"
   }
 }

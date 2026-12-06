@@ -5,6 +5,8 @@ import { useSession } from '../lib/session';
 import { messageFor } from '../lib/errors';
 import { formatDateTime } from '../lib/labels';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { NOTIFICATIONS_CHANGED } from '../lib/liveNotifications';
+import { isNetworkFailure, markStale, readSaved, saveRead, useOnRetry } from '../lib/offline';
 
 type Notification = {
   notification_id: string;
@@ -48,22 +50,42 @@ export function InboxPage() {
   }, [setUnread]);
 
   // Newest first, paged: the database returns exactly the latest items (fixes the old "random 60").
-  const load = useCallback(async (offset: number) => {
-    setLoading(true);
+  // The first page is kept on the device, so the inbox still opens offline.
+  const [staleId] = useState(() => Symbol('inbox'));
+  const [stale, setStale] = useState(false);
+  const load = useCallback(async (offset: number, quiet = false) => {
+    if (!quiet) setLoading(true);
     setError('');
     const { data, error: err } = await supabase
       .from('notifications')
       .select('notification_id, module, title, body, action_view, priority, is_read, created_at')
       .order('created_at', { ascending: false })
       .range(offset, offset + PAGE_SIZE - 1);
-    if (err) { setError(messageFor(err, 'Your inbox could not be loaded.')); setLoading(false); return; }
+    if (err) {
+      const saved = offset === 0 && isNetworkFailure(err) ? await readSaved<Notification[]>('inbox') : null;
+      if (saved) { setItems(saved.data); setHasMore(false); setStale(true); markStale(staleId, saved.savedAt); }
+      else if (!quiet) setError(messageFor(err, 'Your inbox could not be loaded.'));
+      setLoading(false);
+      return;
+    }
     const rows = (data ?? []) as Notification[];
+    if (offset === 0) { void saveRead('inbox', rows); setStale(false); markStale(staleId, null); }
     setItems((prev) => (offset === 0 ? rows : [...prev, ...rows]));
     setHasMore(rows.length === PAGE_SIZE);
     setLoading(false);
   }, []);
 
   useEffect(() => { void load(0); void refreshUnread(); }, [load, refreshUnread]);
+  useEffect(() => () => markStale(staleId, null), [staleId]);
+  const retry = useCallback(() => { void load(0); }, [load]);
+  useOnRetry(retry, stale);
+  // A new or changed notification (Realtime, lib/liveNotifications.ts): refresh the first
+  // page in place, without a loading flash.
+  useEffect(() => {
+    const onChange = () => { void load(0, true); };
+    window.addEventListener(NOTIFICATIONS_CHANGED, onChange);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED, onChange);
+  }, [load]);
 
   async function markRead(id: string) {
     setBusy(true);

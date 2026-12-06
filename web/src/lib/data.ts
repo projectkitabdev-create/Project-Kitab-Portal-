@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './supabase';
 import { messageFor } from './errors';
+import { OFFLINE_WRITE_MESSAGE, hashKey, isNetworkFailure, markStale, readSaved, saveRead, useOnRetry } from './offline';
 
 /**
  * Calls an api.* workflow function (the ONLY write path). Server errors arrive as stable
@@ -19,38 +20,71 @@ export async function rows<T>(query: PromiseLike<{ data: unknown; error: { messa
   return (data ?? []) as T[];
 }
 
-/** Loads data for a screen; `reload` re-runs it after an action. Stale responses are ignored. */
-export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
+type LoadOptions = {
+  /** Where the last good result is kept for offline use. Default: the page's path, the
+      loader's source and the deps. Pass false for data that must never be kept on the
+      device (complaints, for example). */
+  cacheKey?: string | false;
+};
+
+/**
+ * Loads data for a screen; `reload` re-runs it after an action. Stale responses are ignored.
+ * When the network fails, the last good result for this member is returned instead, with
+ * `stale` set and `savedAt` the time it was saved (see lib/offline.ts).
+ */
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[], options: LoadOptions = {}) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const seq = useRef(0);
+  const id = useRef(Symbol('load'));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const run = useCallback(load, deps);
+  const { cacheKey } = options;
   const reload = useCallback(async () => {
     const mine = ++seq.current;
+    let key: string | null = null;
+    if (cacheKey !== false) {
+      // The loader's source tells two loads on one page apart.
+      try { key = cacheKey ?? `${window.location.pathname}|${hashKey(run.toString())}|${JSON.stringify(deps)}`; } catch { key = null; }
+    }
     setLoading(true);
     try {
       const result = await run();
-      if (mine === seq.current) { setData(result); setError(''); }
+      if (mine === seq.current) { setData(result); setError(''); setSavedAt(null); markStale(id.current, null); }
+      if (key) void saveRead(key, result);
     } catch (e) {
-      if (mine === seq.current) setError(messageFor(e, 'This page could not be loaded.'));
+      if (mine !== seq.current) return;
+      const saved = key && isNetworkFailure(e) ? await readSaved<T>(key) : null;
+      if (mine !== seq.current) return;
+      if (saved) { setData(saved.data); setError(''); setSavedAt(saved.savedAt); markStale(id.current, saved.savedAt); }
+      else setError(messageFor(e, 'This page could not be loaded.'));
     } finally {
       if (mine === seq.current) setLoading(false);
     }
-  }, [run]);
+    // deps are already in `run`; the key reads them as they were when `run` was made.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run, cacheKey]);
   useEffect(() => { void reload(); }, [reload]);
-  return { data, error, loading, reload };
+  useEffect(() => { const me = id.current; return () => markStale(me, null); }, []);
+  useOnRetry(reload, savedAt !== null);
+  return { data, error, loading, reload, stale: savedAt !== null, savedAt };
 }
 
 /**
  * Runs one action at a time and reports the outcome in a polite live region.
- * `run` returns true on success so forms can clear themselves.
+ * `run` returns true on success so forms can clear themselves. Offline, nothing is sent:
+ * writes are never queued, because the server decides every one of them.
  */
 export function useAction(after?: () => Promise<void> | void) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const run = useCallback(async (action: () => Promise<unknown>, success: string): Promise<boolean> => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setNotice({ kind: 'error', text: OFFLINE_WRITE_MESSAGE });
+      return false;
+    }
     setBusy(true);
     setNotice(null);
     try {

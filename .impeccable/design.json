@@ -580,7 +580,7 @@
       "refersTo": "card",
       "description": "Home counters: a label, a figure and what it counts; the whole card opens it.",
       "html": "<a class=\"ds-tile\" href=\"#\"><span class=\"ds-tile-label\">Inbox</span><span class=\"ds-tile-num\">2</span><span class=\"ds-tile-sub\">unread updates</span></a>",
-      "css": ".ds-tile { display: grid; gap: 4px; width: 200px; padding: 20px; border: 1px solid #234055; border-radius: 12px; background: #0f2635; color: #eaf2f6; text-decoration: none; font-family: \"Atkinson Hyperlegible Next Variable\", system-ui, sans-serif; transition: background-color 120ms ease-out; } .ds-tile:hover { background: #143246; } .ds-tile-label { color: #b9cad3; font-size: 14px; } .ds-tile-num { font: 600 30px/1 \"Newsreader Variable\", Georgia, serif; font-variant-numeric: tabular-nums; } .ds-tile-sub { color: #87a0ad; font-size: 13px; }"
+      "css": ".ds-tile { display: grid; gap: 4px; width: 200px; padding: 20px; border: 1px solid #234055; border-radius: 12px; background: #0f2635; color: #eaf2f6; text-decoration: none; font-family: \"Atkinson Hyperlegible Next Variable\", system-ui, sans-serif; transition: background-color 120ms ease-out; } .ds-tile:hover { background: #143246; } .ds-tile-label { color: #b9cad3; font-size: 14px; } .ds-tile-num { font: 600 30px/1 \"Newsreader\", Georgia, serif; font-variant-numeric: tabular-nums; } .ds-tile-sub { color: #87a0ad; font-size: 13px; }"
     },
     {
       "name": "Board Card",
@@ -596,7 +596,7 @@
       "refersTo": "due-slip",
       "description": "Signature: a stamped library due date beside every task.",
       "html": "<span class=\"ds-due\"><b>15</b><span>Dec</span></span> <span class=\"ds-due ds-late\"><b>28</b><span>Nov</span></span>",
-      "css": ".ds-due { display: inline-block; width: 52px; padding: 5px 0 6px; border: 1px solid #2f5670; border-radius: 8px; text-align: center; line-height: 1; color: #eaf2f6; font-family: \"Atkinson Hyperlegible Next Variable\", system-ui, sans-serif; } .ds-due b { display: block; font: 600 20px/1 \"Newsreader Variable\", Georgia, serif; } .ds-due span { display: block; margin-top: 3px; font-size: 12px; font-weight: 700; color: #87a0ad; } .ds-late { border-color: rgba(255,156,138,.6); color: #ff9c8a; } .ds-late span { color: #ff9c8a; }"
+      "css": ".ds-due { display: inline-block; width: 52px; padding: 5px 0 6px; border: 1px solid #2f5670; border-radius: 8px; text-align: center; line-height: 1; color: #eaf2f6; font-family: \"Atkinson Hyperlegible Next Variable\", system-ui, sans-serif; } .ds-due b { display: block; font: 600 20px/1 \"Newsreader\", Georgia, serif; } .ds-due span { display: block; margin-top: 3px; font-size: 12px; font-weight: 700; color: #87a0ad; } .ds-late { border-color: rgba(255,156,138,.6); color: #ff9c8a; } .ds-late span { color: #ff9c8a; }"
     }
   ],
   "narrative": {

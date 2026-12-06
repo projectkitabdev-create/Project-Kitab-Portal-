@@ -23,7 +23,7 @@ const AXE = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 const DIST = resolve('dist-uicheck');
 const OUT = resolve('ui-check-output');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
 // --- static server with SPA fallback --------------------------------------
 const server = createServer(async (req, res) => {
@@ -368,6 +368,12 @@ RPCS.my_card = { style: 'sun_halo', photoPath: null, photoVisibility: 'only_me',
 RPCS.verify_member = { memberId: 'PK-MBR-SYNTH02', displayName: 'Synthetic Member', status: 'active', current: true,
   memberType: 'regular_member', tier: 'tier_2', memberSince: ISO(24 * 300), departments: ['content_writing'], photoPath: null };
 
+// Push notifications (migrations 4000-4001): this device's subscription and the test push.
+RPCS.save_push_subscription = { ok: true, devices: 1 };
+RPCS.remove_push_subscription = { ok: true, removed: 1 };
+RPCS.send_test_push = { ok: true };
+TABLES.push_subscriptions = [];
+
 function fakeJwt() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: '00000000-0000-0000-0000-000000000001', exp: Math.floor(NOW / 1000) + 3600, role: 'authenticated' })}.sig`;
@@ -385,6 +391,8 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
     const url = new URL(route.request().url());
     // A stalled call never answers, so the screen stays on its loading state.
     if (stall.some((n) => url.pathname.endsWith(`/rpc/${n}`))) return;
+    // page.mockOffline: the network is gone, as on a train (the offline scenarios set it).
+    if (page.mockOffline) return route.abort('internetdisconnected');
     const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
     if (url.pathname.endsWith('/rpc/claim_invitation')) return json({ ok: true, linked: false });
     if (url.pathname.endsWith('/rpc/my_profile')) return json(member ? { ...PROFILE, roles: [...PROFILE.roles, ...roles], groups: groupsFor([...PROFILE.roles, ...roles]), departments: [...PROFILE.departments, ...departments] } : { ok: false, code: 'NOT_PROVISIONED' });
@@ -1499,6 +1507,61 @@ const scenarios = [
     const csv = await readFile(await download.path(), 'utf8');
     if (!csv.includes('TSK-0142 Monsoon reading list') || !csv.includes('Synthetic Manager') || !csv.includes('Certificate')) problems.push('the download is missing approvals or certificates');
   } },
+  // Offline (phone-ready, stream B). A page seen once still opens with no connection: the saved
+  // copy, and one banner saying when it was saved. Writes are refused with a plain sentence.
+  { name: 'offline', path: '/leaves', session: true, act: async (page, problems) => {
+    if (!(await page.getByText('LVE-0012').count())) { problems.push('the leave list did not load online'); return; }
+    await page.waitForTimeout(300);   // the saved copy is written after the page shows
+    await page.evaluate(() => { history.pushState({}, '', '/'); dispatchEvent(new PopStateEvent('popstate')); }); await page.waitForTimeout(500);
+    page.mockOffline = true; await page.context().setOffline(true);
+    await page.goBack(); await page.waitForTimeout(900);
+    if (!(await page.getByText('LVE-0012').count())) problems.push('offline, the saved leave list did not show');
+    const banner = ((await page.locator('.offline-banner').textContent()) ?? '').replace(/\s+/g, ' ');
+    if (!/Offline · showing what you saw at \d{1,2}:\d{2}/i.test(banner)) problems.push(`the offline banner reads "${banner}"`);
+    if (!(await page.locator('.offline-slot[role="status"][aria-live="polite"]').count())) problems.push('the banner is not a polite live region');
+    // Complaints are confidential: never kept on the device.
+    await page.evaluate(() => { history.pushState({}, '', '/complaints'); dispatchEvent(new PopStateEvent('popstate')); }); await page.waitForTimeout(900);
+    if (await page.getByText('Synthetic Member').count()) problems.push('complaints were shown from a saved copy');
+    // Back online: Retry fetches fresh data and the banner goes.
+    await page.goBack(); await page.waitForTimeout(600);
+    page.mockOffline = false; await page.context().setOffline(false); await page.waitForTimeout(200);
+    const retry = page.getByRole('button', { name: 'Retry' });
+    if (await retry.count()) { await retry.click(); await page.waitForTimeout(800); }
+    if (await page.locator('.offline-banner').count()) problems.push('the banner stayed after coming back online');
+  } },
+  { name: 'offline-write', path: '/profile', session: true, act: async (page, problems) => {
+    const on = page.getByRole('button', { name: 'Turn on for this device' });
+    if (!(await on.count())) { problems.push('the Notifications card has no Turn on button'); return; }
+    page.mockOffline = true; await page.context().setOffline(true); await page.waitForTimeout(200);
+    await on.click(); await page.waitForTimeout(400);
+    const text = (await page.locator('.push-card').textContent()) ?? '';
+    if (!text.includes('You’re offline. This needs a connection; nothing was sent.')) problems.push('an offline write did not say nothing was sent');
+    if ((page.rpcCalls ?? []).some((c) => c.name === 'save_push_subscription')) problems.push('an offline write reached the server');
+  } },
+  // Installable: a manifest with 192 and 512 icons, and a service worker that takes control.
+  { name: 'pwa', path: '/', session: false, sw: true, act: async (page, problems) => {
+    const manifest = await page.evaluate(async () => {
+      const href = document.querySelector('link[rel="manifest"]')?.getAttribute('href');
+      return href ? (await fetch(href)).json() : null;
+    });
+    if (!manifest) { problems.push('no web app manifest'); return; }
+    for (const size of ['192x192', '512x512']) if (!manifest.icons?.some((i) => i.sizes === size)) problems.push(`the manifest has no ${size} icon`);
+    if (!manifest.icons?.some((i) => i.purpose === 'maskable')) problems.push('the manifest has no maskable icon');
+    if (manifest.display !== 'standalone') problems.push(`the manifest display is ${manifest.display}`);
+    const sw = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then((r) => Boolean(r.active)), new Promise((r) => setTimeout(() => r(false), 8000))]));
+    if (!sw) problems.push('the service worker did not become active');
+    if (!(await page.locator('link[rel="preload"][as="font"]').count())) problems.push('the body font is not preloaded');
+  } },
+  // A page that fails to load keeps the shell and offers Reload (after one quiet reload).
+  { name: 'page-error', path: '/', session: true, act: async (page, problems) => {
+    await page.route(/\/assets\/Focus-[\w-]+\.js$/, (route) => route.abort('failed'));
+    await page.evaluate(() => { history.pushState({}, '', '/focus'); dispatchEvent(new PopStateEvent('popstate')); });
+    await page.waitForTimeout(4000);
+    if (!page.url().endsWith('/focus')) problems.push(`the failed page went to ${page.url()}`);
+    if (!(await page.getByRole('heading', { name: 'This page didn’t open' }).count())) problems.push('no error card after the page failed');
+    if (!(await page.getByRole('button', { name: 'Reload' }).count())) problems.push('the error card has no Reload button');
+    if (!(await page.locator('header.topbar').count())) problems.push('the shell went away with the page');
+  } },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];
 // UI_PHONE=1: a low-end Android phone (360px, CPU slowed 4x, Slow 4G). Each screen reports how long
@@ -1534,7 +1597,9 @@ for (const vp of viewports) {
   for (const s of scenarios.filter((x) => !process.env.UI_ONLY || process.env.UI_ONLY.split(',').includes(x.name))) {
     // Phone widths get a real touch screen, so taps go through the same path as on a phone.
     const touch = vp.w < 600;
-    const context = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
+    // Service workers only where a scenario checks them: elsewhere the precache download would
+    // compete with the screen being measured.
+    const context = await browser.newContext({ serviceWorkers: s.sw ? 'allow' : 'block', viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
     const page = await context.newPage();
     // UI_THEME=light checks the day theme; otherwise dark. Pinned, so a run's result never depends on the clock.
     await page.addInitScript((t) => localStorage.setItem('pk-theme', t), THEME);

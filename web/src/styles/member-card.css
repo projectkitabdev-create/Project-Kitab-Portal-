@@ -1,3 +1,6 @@
+/* The handwritten face for the card's tagline loads with the card, not on every first visit. */
+@import '@fontsource/homemade-apple/400.css';
+
 /* The member card on the Profile page (components/MemberCard.tsx). Two designs a member picks
    between: Sun halo (.mc-sun, the default) and Torn sheet (.mc-torn). Both are one vertical stack:
    the strap slot has its own strip, the footer follows the content, and nothing uses a negative

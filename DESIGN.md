@@ -52,12 +52,12 @@ typography:
     lineHeight: 1.15
     letterSpacing: "-0.015em"
   page-title:
-    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontFamily: "Newsreader, Georgia, serif"
     fontSize: "1.875rem"
     fontWeight: 500
     lineHeight: 1.15
   section-title:
-    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontFamily: "Newsreader, Georgia, serif"
     fontSize: "1.25rem"
     fontWeight: 500
     lineHeight: 1.25
@@ -77,7 +77,7 @@ typography:
     fontWeight: 400
     lineHeight: 1.4
   figure:
-    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontFamily: "Newsreader, Georgia, serif"
     fontSize: "1.875rem"
     fontWeight: 600
     lineHeight: 1
