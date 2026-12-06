@@ -2,8 +2,8 @@
    Profile. Kept apart from app.css so they read as one feature. */
 
 /* Offline banner: sticks under the top bar; the empty slot takes no space. */
-.offline-slot { position: sticky; top: calc(var(--topbar-height) + env(safe-area-inset-top, 0px)); z-index: 25; }
-@media (max-width: 1199.98px) { .offline-slot { top: 56px; } }
+.offline-slot { position: sticky; top: 0; z-index: 25; }
+@media (max-width: 699.98px) { .offline-slot { top: calc(56px + env(safe-area-inset-top, 0px)); } }
 .offline-banner {
   display: flex; align-items: center; gap: var(--sp-3);
   padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line);
