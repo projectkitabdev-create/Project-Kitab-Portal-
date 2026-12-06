@@ -200,7 +200,13 @@ const MESSAGES: Record<string, string> = {
   JOINT_SESSION_NOT_FOUND: 'That joint onboarding link isn’t valid. Ask the person who sent it for a new one.',
   JOINT_SESSION_CLOSED: 'That joint onboarding session has already ended.',
   JOINT_SESSION_EMPTY: 'Nobody has joined yet. Send the link, then start when people are here.',
-  INTRO_STOP_INVALID: 'That stop of the intro could not be saved. Reload the page and try again.'
+  INTRO_STOP_INVALID: 'That stop of the intro could not be saved. Reload the page and try again.',
+  PUSH_ENDPOINT_INVALID: 'This browser’s notification service isn’t supported. Try Chrome, Edge, Firefox or Safari.',
+  PUSH_KEYS_INVALID: 'Notifications couldn’t be set up on this device. Reload the page and try again.',
+  PUSH_NOT_SUBSCRIBED: 'Turn notifications on for this device first.',
+  PUSH_TEST_TOO_SOON: 'A test was just sent. Wait a minute before sending another.',
+  PUSH_PERMISSION_DENIED: 'Notifications are blocked for this site. Allow them in your browser’s site settings, then try again.',
+  PUSH_PERMISSION_DISMISSED: 'Notifications weren’t allowed. Press the button again and choose Allow.'
 };
 
 /** A plain sentence for a code that has no message of its own, picked from what kind of code it is. */

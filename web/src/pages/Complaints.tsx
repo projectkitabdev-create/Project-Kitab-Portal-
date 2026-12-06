@@ -31,7 +31,7 @@ const EVENT: Record<ComplaintEvent['kind'], string> = { filed: 'Filed', review_s
  */
 export function ComplaintsPage() {
   const [filing, setFiling] = useState(false);
-  const { data, error, loading, reload } = useLoad(() => rpc<Complaints>('complaints'), []);
+  const { data, error, loading, reload } = useLoad(() => rpc<Complaints>('complaints'), [], { cacheKey: false });  // confidential: never kept offline
   const action = useAction(reload);
 
   if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
@@ -158,7 +158,7 @@ function HandledCard({ complaint: c, action }: { complaint: Handled; action: Ret
 }
 
 function FileForm({ action, onDone }: { action: ReturnType<typeof useAction>; onDone: () => void }) {
-  const { data: people } = useLoad(() => rpc<Person[]>('complaint_people'), []);
+  const { data: people } = useLoad(() => rpc<Person[]>('complaint_people'), [], { cacheKey: false });
   const [category, setCategory] = useState<Category>('conduct');
   const [against, setAgainst] = useState('');
   const [title, setTitle] = useState('');

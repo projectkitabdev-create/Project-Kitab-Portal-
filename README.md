@@ -157,3 +157,21 @@ const { data: inbox } = await supabase.from('notifications')       // newest fir
 const { error } = await supabase.schema('api').rpc('submit_my_work',
   { p_assignment_id: id, p_note: note, p_evidence_url: url });     // error.message = stable code
 ```
+
+## Push notifications (one-off owner setup)
+
+Migrations 20261206004000-4001 store each device's push subscription and hand every new
+notification to the Edge Function `supabase/functions/send-push`, which sends only the title and
+the page to open. All of it is free-tier (Edge Functions, pg_net, Vault, Realtime). Until the steps
+below are done, the Profile card says notifications are not switched on yet and nothing is sent.
+
+1. Apply the migrations (`npx.cmd supabase db push`).
+2. From the repository root: `node supabase/scripts/push_setup.mjs --site https://<portal address>`.
+   It makes the VAPID keys and the shared secret, stores them as Edge Function secrets, puts the
+   public key in `web/.env.local`, and writes a Vault script to your temp folder. It prints no secret.
+3. Open the Vault script it names, run it once in Supabase → SQL Editor, then delete the file.
+4. `npx.cmd supabase functions deploy send-push --no-verify-jwt` (the database proves itself with
+   the shared secret, not a sign-in token).
+5. `npm.cmd run deploy`, then Profile → Notifications → Turn on for this device → Send a test.
+
+Running the setup script again needs `--rotate` and makes every device turn notifications on again.

@@ -10,3 +10,12 @@
 # browsers may keep them for a year without asking again.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The service worker and its push handler must be checked on every visit, or a deploy could
+# keep old members on an old version for a day.
+/sw.js
+  Cache-Control: no-cache
+/push-sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache

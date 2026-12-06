@@ -10,6 +10,7 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanHostJointOnboarding, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments } from '../lib/access';
 import { NavIcon } from './NavIcon';
 import { ThemePicker } from './ThemePicker';
+import { OfflineBanner } from './OfflineBanner';
 
 export type NavGroup = 'today' | 'department' | 'you' | 'organisation';
 type NavItem = { to: string; label: string; hint: string; icon: string; group: NavGroup; badge?: number; show: boolean };
@@ -399,6 +400,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </NavMenu>
           </div>
         </header>
+        <OfflineBanner />
         <main id="main" ref={mainRef} className="main" tabIndex={-1}>
           <div>{children}</div>
         </main>
