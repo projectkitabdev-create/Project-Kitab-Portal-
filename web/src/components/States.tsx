@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
+import { SignInSky } from './Sky';
 
-/** Full-screen panel used before the app shell exists (sign-in, loading, access). */
-export function CenterPanel({ children, label }: { children: ReactNode; label: string }) {
+/** Full-screen panel used before the app shell exists (sign-in, loading, access). The sign-in
+    screen stands in front of the sky (owner decision 4); the others keep the faint emblem. */
+export function CenterPanel({ children, label, sky }: { children: ReactNode; label: string; sky?: boolean }) {
   return (
-    <main className="center-screen" aria-label={label}>
-      <img className="watermark" src="/brand/emblem.png" alt="" aria-hidden="true" width={720} height={720} />
+    <main className={sky ? 'center-screen center-screen--sky' : 'center-screen'} aria-label={label}>
+      {sky ? <SignInSky /> : <img className="watermark" src="/brand/emblem.png" alt="" aria-hidden="true" width={720} height={720} />}
       <div className="panel">
         <img className="wordmark" src="/brand/wordmark.png" alt="Project Kitab" width={200} height={56} />
         {children}
@@ -18,10 +20,22 @@ export function LoadingPanel({ title, detail }: { title: string; detail: string 
     <CenterPanel label={title}>
       <div role="status" aria-live="polite">
         <h1>{title}</h1>
-        <div className="spinner" aria-hidden="true" />
+        <BoxLoader />
         <p className="lead">{detail}</p>
       </div>
     </CenterPanel>
+  );
+}
+
+/** The loading animation: gold coins drop one by one into a small tray and lift out again, the
+    same coins finished work becomes on Home. Under reduced motion they only fade in and out. */
+export function BoxLoader() {
+  return (
+    <div className="box-loader" aria-hidden="true">
+      <span className="bl-socket"><i /></span>
+      <span className="bl-socket"><i /></span>
+      <span className="bl-socket"><i /></span>
+    </div>
   );
 }
 

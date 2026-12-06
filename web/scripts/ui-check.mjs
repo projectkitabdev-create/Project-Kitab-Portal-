@@ -355,9 +355,11 @@ const SESSION = {
 };
 
 // roles: extra role rows for one scenario (e.g. a department head), on top of the Council member's.
-async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], tables = {}, rpcs = {} } = {}) {
+async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], tables = {}, rpcs = {}, stall = [] } = {}) {
   await page.route('https://uicheckmock.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
+    // A stalled call never answers, so the screen stays on its loading state.
+    if (stall.some((n) => url.pathname.endsWith(`/rpc/${n}`))) return;
     const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
     if (url.pathname.endsWith('/rpc/claim_invitation')) return json({ ok: true, linked: false });
     if (url.pathname.endsWith('/rpc/my_profile')) return json(member ? { ...PROFILE, roles: [...PROFILE.roles, ...roles], departments: [...PROFILE.departments, ...departments] } : { ok: false, code: 'NOT_PROVISIONED' });
@@ -476,9 +478,42 @@ async function homeHandIn(page, problems, calm) {
   if (sent !== ids) problems.push(`submit_my_work was called for "${sent}", expected "${ids}"`);
 }
 
+async function signInSky(page, problems, phase, season) {
+  const scene = page.locator('.center-screen--sky .scene');
+  if (!(await scene.count())) return problems.push('the sign-in screen has no sky');
+  const got = await scene.evaluate((el) => ({ phase: el.dataset.phase, season: el.dataset.season }));
+  if (got.phase !== phase || got.season !== season) problems.push(`the sky shows ${got.phase} in ${got.season}, expected ${phase} in ${season}`);
+  if (await page.locator('.center-screen .watermark').count()) problems.push('the emblem watermark still shows behind the sky');
+  if ((await page.locator('.scene .celestial--moon').count()) !== (phase === 'night' ? 1 : 0)) problems.push('the moon and sun are mixed up');
+  if ((await page.locator('.scene .rain').count()) !== (season === 'monsoon' ? 1 : 0)) problems.push('rain does not match the season');
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('.scene')).length);
+  if (moving) problems.push(`${moving} animation(s) run in the sky; it is a still picture`);
+  const glow = await page.evaluate(() => [...document.querySelectorAll('.scene *')].filter((e) => getComputedStyle(e).boxShadow !== 'none').length);
+  if (glow) problems.push(`${glow} element(s) in the sky carry a shadow (no glow)`);
+  if (!(await page.getByRole('button', { name: 'Continue with Google' }).isVisible())) problems.push('the sign-in button is not visible over the sky');
+}
+
+// The loading screen: its title, three coins in the tray, moving (or only fading under reduced motion).
+async function boxLoader(page, problems, calm) {
+  const status = page.locator('.center-screen [role="status"]');
+  if (((await status.locator('h1').textContent()) ?? '').trim() !== 'Connecting your workspace') problems.push('the loading title is missing');
+  if ((await status.locator('.box-loader .bl-socket i').count()) !== 3) problems.push('the tray does not hold three coins');
+  if (await page.locator('.spinner').count()) problems.push('the old spinner still shows');
+  const names = await page.evaluate(() => [...new Set(document.getAnimations().filter((a) => a.effect?.target?.closest?.('.box-loader')).map((a) => a.animationName))]);
+  const want = calm ? 'bl-fade' : 'bl-coin';
+  if (names.length !== 1 || names[0] !== want) problems.push(`the coins run ${JSON.stringify(names)}, expected ${want}`);
+}
+
 // --- scenarios --------------------------------------------------------------
 const scenarios = [
-  { name: 'sign-in', path: '/', session: false },
+  // Sign-in stands in front of India's sky (owner decision 4): the phase and season follow the pinned
+  // clock, the picture is still and the emblem watermark is gone. Three clocks: night, midday, monsoon dusk.
+  { name: 'sign-in', path: '/', session: false, clock: '2026-12-06T16:30:00Z', act: (page, problems) => signInSky(page, problems, 'night', 'winter') },
+  { name: 'sign-in-day', path: '/', session: false, clock: '2026-12-06T06:30:00Z', act: (page, problems) => signInSky(page, problems, 'day', 'winter') },
+  { name: 'sign-in-monsoon', path: '/', session: false, clock: '2026-07-15T12:30:00Z', act: (page, problems) => signInSky(page, problems, 'dusk', 'monsoon') },
+  // The loading screen while the membership check is still out: the coin tray plays under its title.
+  { name: 'loading', path: '/', session: true, stall: ['my_profile'], act: (page, problems) => boxLoader(page, problems, false) },
+  { name: 'loading-calm', path: '/', session: true, stall: ['my_profile'], calm: true, act: (page, problems) => boxLoader(page, problems, true) },
   { name: 'not-member', path: '/', session: true, member: false },
   // Home, "The Geometry Box" (comp D): the head and date coin, the one thing on the gold lid with the
   // page's only primary button, the bento areas, the week tray's sockets, the well, and a day filter.
@@ -1463,7 +1498,7 @@ for (const vp of viewports) {
     await page.addInitScript((t) => localStorage.setItem('pk-theme', t), THEME);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {}, rpcs: s.rpcs ?? {} });
+    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {}, rpcs: s.rpcs ?? {}, stall: s.stall ?? [] });
     if (s.session) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
       if (s.init) await page.addInitScript(s.init);
@@ -1475,6 +1510,9 @@ for (const vp of viewports) {
       await cdp.send('Network.enable');
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
     }
+    // A scenario may pin the clock (the sign-in sky follows the hour and season in India).
+    if (s.clock) await page.clock.setFixedTime(new Date(s.clock));
+    if (s.calm) await page.emulateMedia({ reducedMotion: 'reduce' });
     const t0 = Date.now();
     await page.goto(BASE + s.path);
     if (PHONE) {

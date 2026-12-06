@@ -10,9 +10,27 @@
     <link rel="icon" type="image/png" href="/brand/favicon.png" />
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
     <title>Project Kitab · Member Portal</title>
+    <!-- The boot screen: shown from the first byte until the app has loaded, so a slow phone sees the
+         wordmark and the coin tray at once instead of a blank page. React replaces it on its first
+         render. It copies the BoxLoader in styles/app.css; inline because the stylesheet is not here yet. -->
+    <style>
+      body { margin: 0; background: #071721; }
+      :root[data-theme="light"] body { background: #f3f6f8; }
+      .boot { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 22px; font: 600 14px/1.4 system-ui, sans-serif; color: #b9c8d0; }
+      :root[data-theme="light"] .boot { color: #3c5260; }
+      .boot p { margin: 0; }
+      .boot .box-loader { display: inline-flex; gap: 10px; padding: 9px 12px; border-radius: 999px; background: #061420; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7); }
+      .boot .bl-socket { position: relative; width: 30px; height: 30px; border-radius: 50%; background: #030c14; box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9); }
+      .boot .bl-socket i { position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe07a, #f5b800 60%, #d99d00); opacity: 0; animation: boot-coin 2.1s cubic-bezier(0.33, 0, 0.3, 1) infinite both; }
+      .boot .bl-socket:nth-child(2) i { animation-delay: 0.22s; }
+      .boot .bl-socket:nth-child(3) i { animation-delay: 0.44s; }
+      @keyframes boot-coin { 0% { opacity: 0; transform: translateY(-30px) rotate(-120deg); } 8% { opacity: 1; } 20% { transform: translateY(0) scale(1.18, 0.84); } 30%, 70% { opacity: 1; transform: translateY(0) scale(1); } 86%, 100% { opacity: 0; transform: translateY(-14px) scale(0.7); } }
+      @keyframes boot-fade { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .boot .bl-socket i { animation-name: boot-fade; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot" role="status"><img src="/brand/wordmark.png" alt="Project Kitab" width="180" height="51" /><div class="box-loader" aria-hidden="true"><span class="bl-socket"><i></i></span><span class="bl-socket"><i></i></span><span class="bl-socket"><i></i></span></div><p>Opening the portal…</p></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
