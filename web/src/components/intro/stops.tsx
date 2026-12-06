@@ -23,7 +23,7 @@ const Mock = ({ where, children }: { where: string; children: ReactNode }) => (
 function HomePractice({ who, done }: { who: Who; done: () => void }) {
   const [started, setStarted] = useState(false);
   return (
-    <Mock where="Home · practice">
+    <Mock where="Today · practice">
       <p className="pi-h">Good morning, {who.first}</p>
       <p className="pi-sub">You have 1 overdue task.</p>
       <div className="pi-row is-late">
@@ -85,7 +85,7 @@ function TeamPractice({ who, done }: { who: Who; done: () => void }) {
         ))}
       </div>
       <p className="pi-sub">{PEOPLE.map(([, n, k]) => `${n} has ${k === 0 ? 'no' : k} open ${k === 1 ? 'task' : 'tasks'}`).join(' · ')}</p>
-      {picked && <p className="pi-done">Assigned to {picked}. They will see it on their Home.</p>}
+      {picked && <p className="pi-done">Assigned to {picked}. They will see it on their Today page.</p>}
     </Mock>
   );
 }
@@ -191,8 +191,8 @@ export function stopsFor(who: Who, can: { work: boolean; team: boolean; dashboar
   const all: (Stop | false)[] = [
     { id: 'welcome', kicker: 'Welcome', title: `${who.first}, step through.`,
       body: 'This is your way into Project Kitab\'s portal. It takes about five minutes and you only do it once. Every stop shows you one part, and you try it yourself on a practice screen: nothing you press here changes real work.' },
-    { id: 'home', kicker: 'Home', title: 'Your day starts here.',
-      body: 'Home lists everything assigned to you, by date: what is overdue, what is due in the next two weeks, and what comes later. One button on each row does the next thing.',
+    { id: 'home', kicker: 'Today', title: 'Your day starts here.',
+      body: 'Today lists everything assigned to you, by date: what is overdue, what is due in the next two weeks, and what comes later. One button on each row does the next thing.',
       task: 'Press Continue on the overdue task.', Practice: HomePractice },
     can.work && { id: 'my_work', kicker: 'My work', title: 'Finish it, then send it for review.',
       body: 'Every task moves through the same steps: To do, In progress, With reviewer, Approved. When you send work for review, your reviewer is told straight away.',

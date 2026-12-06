@@ -59,6 +59,21 @@ const PROFILE = {
   ],
   unreadNotifications: 2
 };
+// The shell's personas (DESIGN.md, Navigation): the same synthetic member holding one role each.
+const SELF = ['work.read.self', 'work.start.self', 'work.submit.self', 'onboarding.read.self', 'volunteer.hours.read.self', 'volunteer.hours.submit.self'];
+const asPersona = (roleCode, extra = [], memberType = 'regular_member', departmentId = null) => ({
+  ...PROFILE,
+  member: { ...PROFILE.member, displayName: 'Synthetic Member', memberType, tier: memberType === 'regular_member' ? 'member' : null },
+  roles: [{ roleCode: 'regular_member', departmentId: null }, ...(roleCode ? [{ roleCode, departmentId }] : [])],
+  capabilities: [...SELF.map((code) => ({ code, departmentId: null })), ...extra],
+  unreadNotifications: 2
+});
+const PERSONAS = {
+  volunteer: asPersona(null),
+  head: asPersona('department_manager', [{ code: 'work.read.department', departmentId: 'content_writing' }, { code: 'work.assign.department', departmentId: 'content_writing' }], 'appointed_role', 'content_writing'),
+  operations: asPersona('integrated_operations', ['operations.read.all', 'operations.analytics.read'].map((code) => ({ code, departmentId: null })), 'appointed_role')
+};
+
 // Role groups (migration 4100): the same rows as public.role_groups. my_profile returns the groups the
 // scenario's roles give, as the real api.my_profile does.
 const ROLE_GROUPS = {
@@ -386,7 +401,7 @@ const SESSION = {
 
 // roles: extra role rows for one scenario (e.g. a department head), on top of the Council member's.
 // refuse: { rpcName: 'CODE' } makes those calls fail as the server would (e.g. RATE_LIMITED, migration 4101).
-async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], tables = {}, rpcs = {}, stall = [], refuse = {} } = {}) {
+async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], tables = {}, rpcs = {}, stall = [], refuse = {}, profile = PROFILE } = {}) {
   await page.route('https://uicheckmock.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
     // A stalled call never answers, so the screen stays on its loading state.
@@ -395,7 +410,7 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
     if (page.mockOffline) return route.abort('internetdisconnected');
     const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
     if (url.pathname.endsWith('/rpc/claim_invitation')) return json({ ok: true, linked: false });
-    if (url.pathname.endsWith('/rpc/my_profile')) return json(member ? { ...PROFILE, roles: [...PROFILE.roles, ...roles], groups: groupsFor([...PROFILE.roles, ...roles]), departments: [...PROFILE.departments, ...departments] } : { ok: false, code: 'NOT_PROVISIONED' });
+    if (url.pathname.endsWith('/rpc/my_profile')) return json(member ? { ...profile, roles: [...profile.roles, ...roles], groups: groupsFor([...profile.roles, ...roles]), departments: [...profile.departments, ...departments] } : { ok: false, code: 'NOT_PROVISIONED' });
     if (url.pathname.endsWith('/rest/v1/role_groups')) {
       const g = (url.searchParams.get('group_code') ?? '').replace(/^eq\./, '');
       return json((ROLE_GROUPS[g] ?? []).slice().sort().map((role_code) => ({ group_code: g, role_code })));
@@ -517,6 +532,54 @@ async function homeHandIn(page, problems, calm) {
   if (sent !== ids) problems.push(`submit_my_work was called for "${sent}", expected "${ids}"`);
 }
 
+// The shell for one persona. Laptop: the rail's four links, then every page the person may open is
+// reachable from the rail, the bell or the menu under their name (compared with Ctrl K's full list);
+// Escape closes that menu and returns focus; it stays open for axe. Phone: the floating tab bar.
+async function shellNav(page, problems, rail) {
+  if (page.viewportSize().width < 700) {
+    const tabs = (await page.locator('.tabbar .tab').allTextContents()).map((t) => t.replace(/\d+|,|unread/g, '').trim());
+    if (tabs.join('|') !== 'Today|My work|Inbox|More') problems.push(`the tab bar reads ${tabs.join(', ')}`);
+    if (((await page.locator('.tabbar .tab[aria-current="page"]').textContent()) ?? '').trim() !== 'Today') problems.push('Today is not the current tab');
+    const bar = await page.locator('.tabbar').boundingBox();
+    const vw = page.viewportSize();
+    if (!bar || bar.x < 9 || vw.width - (bar.x + bar.width) < 9 || vw.height - (bar.y + bar.height) < 9) problems.push('the tab bar does not float 10px off the edges');
+    const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.shell-body')).paddingBottom));
+    if (bar && pad < bar.height + 10) problems.push(`the page is padded ${pad}px, so the tab bar covers the last tile`);
+    await page.locator('.tabbar button.tab').click(); await page.waitForTimeout(300);
+    if (!(await page.locator('.sidebar.is-open').count())) problems.push('More did not open the menu');
+    if (await page.locator('.sidebar .rail-nav').isVisible()) problems.push('the rail links show in the phone menu');
+    return;
+  }
+  if (!(await page.locator('.sidebar').isVisible())) problems.push('the rail does not show');
+  if (await page.locator('header.topbar').isVisible()) problems.push('the phone top bar shows on a laptop');
+  if (await page.locator('.tabbar').isVisible()) problems.push('the tab bar shows on a laptop');
+  const links = (await page.getByRole('navigation', { name: 'Main' }).getByRole('link').allTextContents()).map((t) => t.trim());
+  if (links.join('|') !== rail.join('|')) problems.push(`the rail reads ${links.join(', ')}, expected ${rail.join(', ')}`);
+  if (((await page.locator('.rail-link[aria-current="page"]').textContent()) ?? '').trim() !== 'Today') problems.push('Today is not the current rail link');
+  // Every page in Ctrl K is reachable without it.
+  await page.keyboard.press('Control+k'); await page.waitForTimeout(150);
+  const finder = page.getByRole('dialog', { name: 'Go to a page' });
+  if (!(await finder.isVisible())) { problems.push('Ctrl K did not open the page finder'); return; }
+  const all = await finder.locator('a.finder-item').evaluateAll((as) => as.map((a) => new URL(a.href).pathname));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  const you = page.getByRole('button', { name: /^Your menu: / });
+  await you.click(); await page.waitForTimeout(200);
+  const reach = await page.evaluate(() => [...document.querySelectorAll('.rail-nav a, .rail-bell, #menu-you a')].map((a) => new URL(a.href).pathname));
+  const missing = all.filter((x) => !reach.includes(x));
+  if (missing.length) problems.push(`not reachable from the rail or your menu: ${missing.join(', ')}`);
+  if (!((await page.locator('#menu-you').textContent()) ?? '').includes('Sign out')) problems.push('your menu has no Sign out');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  if (await page.locator('#menu-you').count()) problems.push('Escape did not close your menu');
+  if (!(await you.evaluate((e) => e === document.activeElement))) problems.push('focus did not return to your menu button');
+  // A link in the menu goes there, and the menu button is marked while you are on its page.
+  await you.click(); await page.locator('#menu-you .menu-link', { hasText: 'My profile' }).click(); await page.waitForTimeout(500);
+  if (!page.url().endsWith('/profile')) problems.push(`the menu link went to ${page.url()}`);
+  if (!(await page.locator('.rail-foot .menu-button.is-current').count())) problems.push('your menu is not marked while on My profile');
+  await page.screenshot({ path: join(OUT, `nav-${rail[2].toLowerCase()}-rail.png`) });
+  await you.click(); await page.waitForTimeout(200);   // left open, so axe checks the open menu
+  await page.screenshot({ path: join(OUT, `nav-${rail[2].toLowerCase()}-menu.png`) });
+}
+
 async function signInSky(page, problems, phase, season) {
   const scene = page.locator('.center-screen--sky .scene');
   if (!(await scene.count())) return problems.push('the sign-in screen has no sky');
@@ -632,50 +695,12 @@ const scenarios = [
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) { window.__drops += 1; return start.apply(this, a); };
   }, act: async (page, problems) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await homeHandIn(page, problems, true); } },
-  // Navigation. Wide screens: one row across the top (Home, My work, the department, Requests,
-  // Drives, an Organisation menu, Records), the rest under your name; no sidebar. Ctrl K opens the
-  // page finder. Phones: the bottom bar, and More opens the grouped menu as a drawer.
-  { name: 'nav', path: '/', session: true, act: async (page, problems) => {
-    if (page.viewportSize().width < 1200) {
-      const tabs = await page.locator('.tabbar .tab').allTextContents();
-      if (tabs.length !== 4) problems.push(`the phone bar has ${tabs.length} tabs`);
-      await page.locator('.tabbar button.tab').click(); await page.waitForTimeout(300);
-      if (!(await page.locator('.sidebar.is-open').count())) problems.push('More did not open the menu');
-      const groups = await page.locator('.sidebar .nav-group-label').allTextContents();
-      if (groups.join('|') !== 'Me|Your department|Help and profile') problems.push(`menu groups are ${groups.join(', ')}`);
-      return;
-    }
-    if (await page.locator('.sidebar').isVisible()) problems.push('the sidebar shows on a wide screen');
-    const top = (await page.getByRole('navigation', { name: 'Main' }).textContent()) ?? '';
-    for (const want of ['Home', 'My work', 'Requests', 'Drives', 'Organisation', 'Records']) if (!top.includes(want)) problems.push(`the top bar has no ${want}`);
-    if (top.includes('Focus') || top.includes('Inbox')) problems.push('the top bar holds Focus or Inbox');
-    await page.keyboard.press('Control+k'); await page.waitForTimeout(150);
-    const finder = page.getByRole('dialog', { name: 'Go to a page' });
-    if (!(await finder.isVisible())) problems.push('Ctrl K did not open the page finder');
-    else {
-      await page.keyboard.type('inbox'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
-      if (!page.url().endsWith('/inbox')) problems.push(`the finder went to ${page.url()}`);
-      await page.goto(page.url().replace(/\/inbox$/, '/')); await page.waitForTimeout(400);
-    }
-    // The Organisation menu opens, Escape closes it and returns focus, and a link in it goes there.
-    const org = page.getByRole('button', { name: 'Organisation pages' });
-    await org.click(); await page.waitForTimeout(200);
-    const orgLinks = await page.locator('#menu-organisation .menu-link').count();
-    if (!orgLinks) problems.push('the Organisation menu shows no links');
-    await page.screenshot({ path: join(OUT, 'nav-menu-1440.png') });
-    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
-    if (await page.locator('#menu-organisation').count()) problems.push('Escape did not close the Organisation menu');
-    if (!(await org.evaluate((e) => e === document.activeElement))) problems.push('focus did not return to the Organisation button');
-    await org.click(); await page.locator('#menu-organisation .menu-link', { hasText: 'Campaigns' }).click(); await page.waitForTimeout(400);
-    if (!page.url().endsWith('/campaigns')) problems.push(`the menu link went to ${page.url()}`);
-    if (!(await page.locator('.menu-button.is-current').count())) problems.push('Organisation is not marked while on Campaigns');
-    // Under your name: your own pages and Sign out.
-    await page.getByRole('button', { name: /^Your menu: / }).click(); await page.waitForTimeout(200);
-    const you = (await page.locator('#menu-you').textContent()) ?? '';
-    for (const want of ['My profile', 'Leave', 'Focus', 'Sign out']) if (!you.includes(want)) problems.push(`your menu has no ${want}`);
-    await page.mouse.click(700, 600); await page.waitForTimeout(150);
-    if (await page.locator('#menu-you').count()) problems.push('a click elsewhere did not close your menu');
-  } },
+  // Navigation, the Geometry Box shell: four rail links per persona on laptops, everything else under
+  // your name and in Ctrl K; on phones the floating tab bar (Today, My work, Inbox, More).
+  { name: 'nav', path: '/', session: true, act: (page, problems) => shellNav(page, problems, ['Today', 'My work', 'Council', 'Board']) },
+  { name: 'nav-volunteer', path: '/', session: true, profile: PERSONAS.volunteer, act: (page, problems) => shellNav(page, problems, ['Today', 'My work', 'Board', 'Drives']) },
+  { name: 'nav-head', path: '/', session: true, profile: PERSONAS.head, act: (page, problems) => shellNav(page, problems, ['Today', 'My work', 'Board', 'Reviews']) },
+  { name: 'nav-operations', path: '/', session: true, profile: PERSONAS.operations, act: (page, problems) => shellNav(page, problems, ['Today', 'My work', 'Operations', 'Requests']) },
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
   // Member card: opens over the page, turns over, closes with Escape; the design switch saves.
@@ -1396,14 +1421,14 @@ const scenarios = [
     if (!page.url().includes('kind=issue')) problems.push('the Issues choice is not kept in the address');
   } },
   // Pages load on demand: Home does not ship the Drives code, and pointing at the Drives link fetches it before the click.
-  { name: 'prefetch', path: '/', session: true, act: async (page, problems) => {
-    if (page.viewportSize().width < 1200) return;
+  { name: 'prefetch', path: '/', session: true, profile: PERSONAS.volunteer, act: async (page, problems) => {
+    if (page.viewportSize().width < 700) return;
     const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.endsWith('.js')));
     if (scripts.some((n) => /\/Drives-[\w-]+\.js$/.test(n))) problems.push('Home already loaded the Drives page code');
     const fetched = page.waitForRequest((r) => /\/Drives-[\w-]+\.js$/.test(r.url()), { timeout: 3000 }).then(() => true).catch(() => false);
-    await page.locator('.topnav a', { hasText: 'Drives' }).first().hover();
+    await page.locator('.rail-nav a', { hasText: 'Drives' }).first().hover();
     if (!(await fetched)) problems.push('pointing at Drives did not fetch its code');
-    await page.locator('.topnav a', { hasText: 'Drives' }).first().click();
+    await page.locator('.rail-nav a', { hasText: 'Drives' }).first().click();
     await page.getByRole('heading', { level: 1, name: 'Drives' }).waitFor({ timeout: 3000 }).catch(() => problems.push('Drives did not open'));
   } },
   // Ctrl K finds a record by its reference and opens its history from any page.
@@ -1560,7 +1585,7 @@ const scenarios = [
     if (!page.url().endsWith('/focus')) problems.push(`the failed page went to ${page.url()}`);
     if (!(await page.getByRole('heading', { name: 'This page didn’t open' }).count())) problems.push('no error card after the page failed');
     if (!(await page.getByRole('button', { name: 'Reload' }).count())) problems.push('the error card has no Reload button');
-    if (!(await page.locator('header.topbar').count())) problems.push('the shell went away with the page');
+    if (!(await page.locator('.sidebar').count())) problems.push('the shell went away with the page');
   } },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];
@@ -1605,7 +1630,7 @@ for (const vp of viewports) {
     await page.addInitScript((t) => localStorage.setItem('pk-theme', t), THEME);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {}, rpcs: s.rpcs ?? {}, stall: s.stall ?? [], refuse: s.refuse ?? {} });
+    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {}, rpcs: s.rpcs ?? {}, stall: s.stall ?? [], refuse: s.refuse ?? {}, profile: s.profile ?? PROFILE });
     if (s.session) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
       if (s.init) await page.addInitScript(s.init);
