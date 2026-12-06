@@ -80,3 +80,52 @@ jobs:
           name: ui-check-output
           path: web/ui-check-output/
           retention-days: 7
+
+  # End-to-end: the built website against the REAL api.* functions on a throwaway LOCAL Supabase
+  # stack (Docker on the runner, `supabase start`: migrations + supabase/seed.sql), with the
+  # synthetic fixture tests/e2e/fixture.sql and five personas signed in by email/password, which
+  # supabase/config.jsonc turns on for this local stack only. Never connects to the live project.
+  # Playwright's report and traces are kept for a week when it fails.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - name: Install the pinned Supabase CLI
+        run: npm ci
+      - name: Start local Supabase (applies migrations and seed.sql)
+        run: npm run e2e:start
+      - name: Install website packages
+        working-directory: web
+        run: npm ci
+      - name: Create the personas and load the fixture
+        working-directory: web
+        run: npm run e2e:prepare
+      - name: Build the website against the local API
+        working-directory: web
+        run: npm run e2e:build
+      - name: Install Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end specs
+        working-directory: web
+        run: npm run e2e
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            web/e2e-report/
+            web/e2e-results/
+          retention-days: 7
+      - name: Database log of a failed run
+        if: failure()
+        run: docker logs supabase_db_kitab-portal-local 2>&1 | tail -n 200 || true

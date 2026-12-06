@@ -47,7 +47,10 @@
 | `tests/99_rate_limits.sql` | Rate limits: allowed up to the limit, then `RATE_LIMITED`; per member, per action, rolling window, owner scripts exempt |
 | `tests/run_local.sh` | Builds a throwaway database, applies everything, and runs the checks |
 | `tests/run_windows.sh` | `npm test` on Windows: runs `tests/run_local.sh` against the local PostgreSQL 17 |
-| `.github/workflows/test.yml` | Runs the whole suite on GitHub Actions (PostgreSQL 17) on every push and pull request |
+| `.github/workflows/test.yml` | Runs the whole suite on GitHub Actions (PostgreSQL 17) on every push and pull request, plus the website checks and the end-to-end tests |
+| `supabase/config.jsonc` | **Local only:** settings for the throwaway Docker stack the end-to-end tests use (turns on email/password sign-in). Never push it to the live project |
+| `tests/e2e/fixture.sql` | Synthetic departments and the five end-to-end personas (local stack only) |
+| `web/e2e/` | Playwright end-to-end specs and their setup script (§7, "End-to-end tests") |
 | `web/` | The website (React + Vite), hosted on Cloudflare Workers Static Assets. See `web/README.md` |
 | `cloudflare.config.ts` | Cloudflare settings for `cf deploy` (Worker `kitab-portal`, single-page-app routing) |
 
@@ -140,7 +143,7 @@ bootstrap, owner scripts) are not limited. To change a limit, write a new migrat
 4. *(HR onboarding review: done in migration 1300. Integrated Operations and System Health: done in migration 0900.)*
 5. *(Member Registry: done in migration 1500. The Sheet pulls a token-guarded export; no service key leaves Supabase.)*
 6. *(On hold: the old build is paused and held no live data, so there is nothing to import. Kept for reference in case the old track restarts.)* **Firestore → Postgres import:** a one-time Apps Script export of every collection to JSON. Then a load script that keeps the existing IDs, maps `memberAccess` per D1/D2, writes history into `audit_log`, and produces a **reconciliation report** (row counts plus D1 exceptions) before cut-over.
-7. *(CI: done. `.github/workflows/test.yml` runs the database tests (`tests/run_local.sh` on a throwaway PostgreSQL 17) and the website checks (TypeScript, then `npm run check:ui`) on every push and pull request, free on GitHub Actions. A failed UI check keeps its screenshots on the run page for 7 days.)*
+7. *(CI: done. `.github/workflows/test.yml` runs the database tests (`tests/run_local.sh` on a throwaway PostgreSQL 17) and the website checks (TypeScript, then `npm run check:ui`) on every push and pull request, free on GitHub Actions. A failed UI check keeps its screenshots on the run page for 7 days. The `e2e` job runs the built website against the real `api.*` functions on a local Supabase stack; see §7.)*
 
 ## 7. Running it
 
@@ -148,6 +151,52 @@ bootstrap, owner scripts) are not limited. To change a limit, write a new migrat
 ```bash
 PGHOST=/path/to/socket PGPORT=5432 PGUSER=postgres tests/run_local.sh
 ```
+
+### End-to-end tests
+
+The SQL tests check each `api.*` function on its own, and `npm run check:ui` checks every screen against a
+fake backend. Neither notices when the website and the functions drift apart (a renamed parameter, a changed
+error code, a policy that hides a row the screen needs). The end-to-end tests do: Playwright drives the **built
+website** against the **real functions** on a throwaway **local** Supabase stack in Docker.
+
+- **What runs:** `npx supabase start` applies every migration and `supabase/seed.sql`. `web/e2e/prepare.mjs` creates
+  five synthetic accounts through the local Auth admin API, loads `tests/e2e/fixture.sql`, and writes the local
+  address and public key to `web/.env.e2e`. The site is built against that address and the specs in `web/e2e/` run.
+- **Personas** (all `@example.org`, synthetic): volunteer (Content Writing member), department head (Department
+  Director of Content Writing and of PR and Outreach), HR, IO (Integrated Operations), Council.
+- **Flows covered:** every persona signs in and opens their main screen; assign → submit → approve work; log
+  volunteering hours and have them approved; raise an issue, send it up the ladder and settle it; send a request
+  to another department and accept it; ask for leave and have HR approve it; the notification appears in the
+  Inbox. Push subscriptions and the offline banner join once those features land.
+- **Sign-in:** the live site signs in with Google only. The local stack also allows email/password
+  (`supabase/config.jsonc`), and each spec signs in that way with a fresh random password that `prepare.mjs` sets on
+  every run (kept in the git-ignored `web/e2e/.state.json`).
+- **Never the live project:** `prepare.mjs` refuses any API address that isn't `127.0.0.1`/`localhost`.
+  **Never run `supabase config push`**: `supabase/config.jsonc` describes the local test stack only, and pushing it
+  would turn on email/password sign-in for real members. If any CLI command (`link`, `db push`) offers to update the remote project's settings from this file, answer **no**.
+- **CI:** the `e2e` job in `.github/workflows/test.yml`, on every push and pull request (free: Docker is on GitHub's
+  runners). A failed run keeps Playwright's report and traces on the run page for 7 days (`e2e-report`).
+
+**On Windows, locally (needs Docker Desktop, free for personal use):** from the repo root, once Docker is running:
+```powershell
+npm ci
+```
+```powershell
+npm --prefix web ci
+```
+```powershell
+npm --prefix web exec playwright install chromium
+```
+```powershell
+npm run e2e:start
+```
+```powershell
+npm run e2e
+```
+`npm run e2e` prepares the stack, builds `web/dist-e2e` and runs the specs; `npm --prefix web exec playwright test -- --ui`
+opens them step by step. To start again from a clean database, `npm run e2e:reset` (local only: it re-applies the
+migrations and seed), then `npm run e2e` again. `npm run e2e:stop` removes the stack and its data. Without Docker,
+the end-to-end tests run in CI only.
 
 **On Supabase:** the draft project is **Project Kitab Organisational Portal (Mumbai)**, ref `bmwvojumtvfrasimzfnc`,
 region `ap-south-1`, free plan; all 39 migrations and the seed are applied. The Supabase CLI is a pinned dev
