@@ -355,7 +355,7 @@ const SESSION = {
 };
 
 // roles: extra role rows for one scenario (e.g. a department head), on top of the Council member's.
-async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], tables = {} } = {}) {
+async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], tables = {}, rpcs = {} } = {}) {
   await page.route('https://uicheckmock.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
     const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
@@ -371,7 +371,7 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
     const rpcName = (url.pathname.match(/\/rpc\/([a-z_]+)$/) || [])[1];
     if (rpcName) {
       (page.rpcCalls ??= []).push({ name: rpcName, body: route.request().postDataJSON() });
-      return json(rpcName in RPCS ? RPCS[rpcName] : { ok: true });
+      return json(rpcName in rpcs ? rpcs[rpcName] : rpcName in RPCS ? RPCS[rpcName] : { ok: true });
     }
     const table = (url.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
     if (table && empty.includes(table)) return json([], { 'content-range': '*/0' });
@@ -1183,8 +1183,10 @@ const scenarios = [
     await page.getByRole('button', { name: 'Start together' }).click(); await page.waitForTimeout(500);
     if (!(await page.locator('.jl-count b').count())) problems.push('no countdown after Start together');
   } },
-  // Joint onboarding, member: opening the link joins the session and waits in the lobby.
-  { name: 'joint-join', path: '/join/JNT-SYNTH12345', session: true, wait: 1500, act: async (page, problems) => {
+  // Joint onboarding, member: opening the link joins the session and waits in the lobby. The
+  // lobby re-reads the session every few seconds; it must keep answering with the member's view
+  // (on a slow phone the first re-read lands before the checks run).
+  { name: 'joint-join', path: '/join/JNT-SYNTH12345', session: true, wait: 1500, rpcs: { joint_session_state: RPCS.joint_session_join }, act: async (page, problems) => {
     const call = (page.rpcCalls ?? []).find((c) => c.name === 'joint_session_join');
     if (call?.body.p_session_id !== 'JNT-SYNTH12345') problems.push(`join sent ${JSON.stringify(call?.body)}`);
     if (!(await page.getByRole('heading', { name: /You’re in, Meera/ }).count())) problems.push('the member panel is missing');
@@ -1461,7 +1463,7 @@ for (const vp of viewports) {
     await page.addInitScript((t) => localStorage.setItem('pk-theme', t), THEME);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {} });
+    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {}, rpcs: s.rpcs ?? {} });
     if (s.session) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
       if (s.init) await page.addInitScript(s.init);
@@ -1476,7 +1478,9 @@ for (const vp of viewports) {
     const t0 = Date.now();
     await page.goto(BASE + s.path);
     if (PHONE) {
-      await page.locator('main h1, .center-panel h1').first().waitFor({ timeout: 15000 }).catch(() => {});
+      // Ready when the page's title shows: any visible h1, since some screens put it outside main
+      // (the intro overlay, the joint lobby). On 5 Dec 2026 the narrower main h1 selector waited 15 s on those.
+      await page.locator('h1:visible').first().waitFor({ timeout: 15000 }).catch(() => {});
       readyMs = Date.now() - t0;
     }
     await page.waitForTimeout(s.wait ?? 700);   // screens that load several tables at once need longer to settle

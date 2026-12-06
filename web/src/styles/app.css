@@ -880,7 +880,8 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 @media (max-width: 599.98px) {
   .focus-room { min-height: calc(100dvh - 120px); border-radius: var(--radius-md); }
   .focus-top { padding: var(--sp-2) var(--sp-2) 0; }
-  .focus-title { display: none; }
+  /* No room for the word on a phone, but it stays the page's heading for screen readers. */
+  .focus-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
   .focus-link { justify-self: stretch; }
 }
 @media (prefers-reduced-motion: reduce) { .dial-value, .focus-play { transition: none; } .focus-done { animation: none; } }
