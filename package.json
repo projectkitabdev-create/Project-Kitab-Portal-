@@ -6,7 +6,11 @@
   "scripts": {
     "test": "bash tests/run_windows.sh",
     "build": "npm --prefix web run build",
-    "deploy": "npm --prefix web run build && cf deploy web/dist"
+    "deploy": "npm --prefix web run build && cf deploy web/dist",
+    "e2e:start": "supabase start -x imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor,edge-runtime,realtime",
+    "e2e:reset": "supabase db reset",
+    "e2e:stop": "supabase stop --no-backup",
+    "e2e": "npm --prefix web run e2e:prepare && npm --prefix web run e2e:build && npm --prefix web run e2e"
   },
   "devDependencies": {
     "supabase": "3.4.0"

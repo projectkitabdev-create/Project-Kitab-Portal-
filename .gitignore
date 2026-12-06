@@ -17,3 +17,8 @@ web/ui-check-output/
 # Cloudflare cf CLI build output, and the local preview launcher
 .cloudflare/
 .claude/launch.json
+# End-to-end tests (web/e2e): local build, run output, and the throwaway local-stack settings
+web/dist-e2e/
+web/e2e-report/
+web/e2e-results/
+web/e2e/.state.json

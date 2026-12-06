@@ -8,7 +8,10 @@
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc -p tsconfig.json",
-    "check:ui": "vite build --mode uicheck --outDir dist-uicheck && node scripts/ui-check.mjs"
+    "check:ui": "vite build --mode uicheck --outDir dist-uicheck && node scripts/ui-check.mjs",
+    "e2e:prepare": "node e2e/prepare.mjs",
+    "e2e:build": "vite build --mode e2e --outDir dist-e2e",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -22,6 +25,7 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
