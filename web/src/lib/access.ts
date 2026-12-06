@@ -57,13 +57,42 @@ export function useCanSeeCampaigns(): boolean {
     && can('campaigns.read.all');
 }
 
-/** Department managers and everyone above see every member's leave (decision R6, 3 Dec 2026). */
-export const LEAVE_VIEWERS = ['department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations',
-  'integrated_operations_director', 'hr_admin', 'executive_council', 'managing_trustee'];
+/* Role groups (migration 4100). Which roles belong to which group lives in the database
+   (public.role_groups); api.my_profile returns the member's groups, so the site keeps no
+   role lists of its own. A new role joins a group by a migration that inserts a row. */
+export type RoleGroup = 'department_head' | 'board' | 'issue_handler' | 'leave_viewer' | 'dashboard' | 'practice_leader'
+  | 'joint_host' | 'workflow_designer' | 'onboarding_template_role' | 'council_reviewed_volunteering' | 'no_show_protected'
+  | 'digest_recipient';
 
+/** Plain names for the groups, for anywhere the site has to name one. */
+export const GROUP_LABELS: Record<RoleGroup, string> = {
+  department_head: 'Department head',
+  board: 'Board (Executive Council or Managing Trustee)',
+  issue_handler: 'Handles issues',
+  leave_viewer: 'Sees everyone’s leave',
+  dashboard: 'Sees the organisation dashboard',
+  practice_leader: 'Leads in the practice area',
+  joint_host: 'Hosts joint onboarding',
+  workflow_designer: 'Designs or approves workflows',
+  onboarding_template_role: 'Can have its own onboarding template',
+  council_reviewed_volunteering: 'Volunteering reviewed by the Council',
+  no_show_protected: 'No-show entries managed by the Council',
+  digest_recipient: 'Gets the Friday issues digest'
+};
+
+/** Does this member hold a role in the group (in this department, when one is given)? */
+export function inGroup(profile: Profile, group: RoleGroup, departmentId?: string): boolean {
+  return (profile.groups ?? []).some((g) => g.group === group && (departmentId === undefined || g.departmentId === departmentId));
+}
+
+/** Departments where this member holds a role in a department-scoped group such as department_head. */
+export function groupDepartments(profile: Profile, group: RoleGroup): string[] {
+  return [...new Set((profile.groups ?? []).filter((g) => g.group === group && g.departmentId).map((g) => g.departmentId!))];
+}
+
+/** Department managers and everyone above see every member's leave (decision R6, 3 Dec 2026). */
 export function useCanSeeAllLeaves() {
-  const profile = useProfile();
-  return profile.roles.some((r) => LEAVE_VIEWERS.includes(r.roleCode));
+  return inGroup(useProfile(), 'leave_viewer');
 }
 
 /** Same rule as app.member_onboarding_templates: which templates apply to this member. */
@@ -77,21 +106,24 @@ export function applies(t: { scope_type: string; scope_id: string }, p: Profile)
   }
 }
 
-/** Department managers and everyone above them see the organisation dashboard (owner, 4 Dec 2026).
-    Same list as app.can_see_dashboard() in migration 3400. */
-export const DASHBOARD_ROLES = ['department_manager', 'acting_manager', 'department_director', 'division_director', 'integrated_operations',
-  'integrated_operations_director', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'];
-
 /** Integrated Operations and every role above it can run joint onboarding (owner, 5 Dec 2026).
-    Same list as app.can_host_joint_onboarding() in migration 3500. */
-export const JOINT_HOST_ROLES = ['integrated_operations', 'integrated_operations_director', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'];
-
+    Same group as app.can_host_joint_onboarding(). */
 export function useCanHostJointOnboarding(): boolean {
-  const profile = useProfile();
-  return profile.roles.some((r) => JOINT_HOST_ROLES.includes(r.roleCode));
+  return inGroup(useProfile(), 'joint_host');
 }
 
+/** Department managers and everyone above them see the organisation dashboard (owner, 4 Dec 2026).
+    Same group as app.can_see_dashboard(). */
 export function useCanSeeDashboard(): boolean {
-  const profile = useProfile();
-  return profile.roles.some((r) => DASHBOARD_ROLES.includes(r.roleCode));
+  return inGroup(useProfile(), 'dashboard');
+}
+
+/** Workflows page: department heads design; HR, Integrated Operations and the board approve. */
+export function useCanSeeWorkflows(): boolean {
+  return inGroup(useProfile(), 'workflow_designer');
+}
+
+/** Issues page: every rung of the escalation ladder, plus HR. */
+export function useCanSeeIssues(): boolean {
+  return inGroup(useProfile(), 'issue_handler');
 }

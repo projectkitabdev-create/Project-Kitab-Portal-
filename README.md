@@ -24,6 +24,9 @@
 | `supabase/migrations/…1400_campaigns.sql` | Campaigns Division: campaigns, milestones, department deliverables, activity log; status follows D7 |
 | `supabase/migrations/…1500_member_registry_export.sql` | Read-only Member Registry export, guarded by a registry token (only its hash is stored) |
 | `supabase/migrations/…1600` to `…3900` | Department workspaces, drives, certificates and activity flags, the no-show list, issues and the Friday digest, requests, the workflow builder, practice area, leave and complaints, contribution, member card, official structure, intro and dashboard, joint onboarding, Division Director. Each is described in the PARITY.md change log |
+| `supabase/migrations/…4100_role_groups.sql` | Role groups: `public.role_groups(group_code, role_code)` names who belongs to each multi-role rule (department heads, leave viewers, dashboard, …); `app.has_role_group`, `app.role_group_roles`; `api.my_profile` returns `groups` |
+| `supabase/migrations/…4101_rate_limits.sql` | Per-member rate limits: `public.rate_hits` and `app.rate_limit(action, max, window)`, which raises `RATE_LIMITED` |
+| `supabase/migrations/…4102_role_groups_and_rate_limits.sql` | **Generated** by `supabase/scripts/gen_role_groups.mjs`: every hard-coded role list becomes a group lookup, and every `api.*` write calls `app.rate_limit` |
 | `.github/workflows/backup.yml` | Nightly encrypted backup of the live database (free), which also keeps the free project from pausing. Setup and restore: `docs/BACKUP.md` |
 | `integrations/member-registry/MemberRegistrySync.gs` | Apps Script for the private registry Google Sheet: pulls the export hourly into "Master Registry" |
 | `integrations/friday-digest/FridayDigest.gs` | Apps Script that emails the issue digest to the board and Integrated Operations every Friday, 5 to 6 pm (migration 2400) |
@@ -40,6 +43,8 @@
 | `tests/80_hr_onboarding_review.sql` | 15 checks for migration 1300 |
 | `tests/90_campaigns.sql` | 37 checks for migration 1400 |
 | `tests/95_member_registry.sql` | 23 checks for migration 1500 |
+| `tests/99_role_groups.sql` | Every group, and every function that had a role list, gives the old answer for every role |
+| `tests/99_rate_limits.sql` | Rate limits: allowed up to the limit, then `RATE_LIMITED`; per member, per action, rolling window, owner scripts exempt |
 | `tests/run_local.sh` | Builds a throwaway database, applies everything, and runs the checks |
 | `tests/run_windows.sh` | `npm test` on Windows: runs `tests/run_local.sh` against the local PostgreSQL 17 |
 | `.github/workflows/test.yml` | Runs the whole suite on GitHub Actions (PostgreSQL 17) on every push and pull request |
@@ -55,6 +60,16 @@ permission, locks the rows it changes, writes the change, appends an audit row a
 notifications. If any step fails, nothing is saved. Anonymous users can access nothing.
 Mutating helpers (`app.audit`, `app.notify`, `app.apply_appointment`, `app.reopen_onboarding`)
 cannot be called directly by users. The tests confirm all of this.
+
+**Adding a role.** Rules that apply to several roles (department heads, who sees leave, who sees the dashboard, who hosts joint
+onboarding, …) read **role groups** (`public.role_groups`, migration 4100), not lists in the code. A new role needs one new
+migration that adds it to `role_definitions`/`role_capabilities` (as migration 3700 did) and inserts a `role_groups` row for each
+group it should join. No function or page changes. The groups and what each one decides are listed in migration 4100.
+
+**Rate limits.** Every `api.*` write counts against a per-member limit (migration 4101): complaints 5 a day, issues 10, requests 20,
+leave 5, volunteering entries 30, invitations 40, card photos 10, joint sessions 5, card changes 30 an hour, and any other write
+300 an hour. Past the limit the call fails with `RATE_LIMITED` and nothing is saved. Calls with no signed-in member (the founding
+bootstrap, owner scripts) are not limited. To change a limit, write a new migration that re-creates that function.
 
 ## 3. Firestore collection → table mapping
 

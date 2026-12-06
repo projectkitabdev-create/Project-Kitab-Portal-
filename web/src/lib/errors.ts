@@ -11,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   GOOGLE_VERIFIED_EMAIL_REQUIRED: 'Please sign in with a verified Google account.',
   INVITATION_PROFILE_INVALID: 'Your invitation could not be linked. Ask HR to issue a new one.',
   INVITATION_DEPARTMENT_UNAVAILABLE: 'A department in your invitation is no longer active. Ask HR to update it.',
+  RATE_LIMITED: 'You’ve done this a lot today. Try again later or ask HR.',
   NOTIFICATION_NOT_FOUND: 'That notification is no longer available.',
   WORK_DETAIL_REQUIRED: 'Fill in every field this department’s workflow asks for.',
   WORK_DETAIL_OPTION_INVALID: 'Choose one of the listed options.',
