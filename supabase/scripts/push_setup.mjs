@@ -48,7 +48,7 @@ const sharedSecret = b64url(randomBytes(32));
 const secretsFile = join(tmpdir(), `kitab-push-secrets-${process.pid}.env`);
 writeFileSync(secretsFile, `VAPID_KEYS='${JSON.stringify(vapid)}'\nPUSH_SHARED_SECRET=${sharedSecret}\nPUSH_CONTACT=${site.replace(/\/$/, '')}\n`, { mode: 0o600 });
 try {
-  execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['supabase', 'secrets', 'set', '--env-file', process.platform === 'win32' ? `"${secretsFile}"` : secretsFile],
+  execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['supabase', 'secrets', 'set', '--yes', '--env-file', process.platform === 'win32' ? `"${secretsFile}"` : secretsFile],
     { stdio: ['ignore', 'ignore', 'inherit'], shell: process.platform === 'win32' });
 } finally {
   rmSync(secretsFile, { force: true });
