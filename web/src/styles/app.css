@@ -142,12 +142,61 @@ strong { font-weight: 700; }
 .notice-info { background: var(--surface-raised); color: var(--ink); border-color: var(--line-strong); }
 .notice-ok { background: var(--success-surface); color: var(--ink); border-color: var(--success); }
 
-.spinner {
-  width: 28px; height: 28px; margin: var(--sp-5) 0; border-radius: 50%;
-  border: 3px solid var(--line); border-top-color: var(--teal); animation: spin 0.9s linear infinite;
+/* The loading animation (BoxLoader): three coins drop one by one into a small navy tray, sit, and
+   lift out again, then the next round starts. It is a loading state, not a page-load flourish, and
+   it uses transform and opacity only. No glow: the coin's shadow is a short dark drop. */
+.box-loader { display: inline-flex; gap: 10px; margin: var(--sp-5) 0; padding: 9px 12px; border-radius: 999px;
+  background: var(--socket-strip); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
+.bl-socket { position: relative; width: 30px; height: 30px; border-radius: 50%; background: var(--socket-hole);
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.06); }
+.bl-socket i { position: absolute; inset: 3px; border-radius: 50%; background: var(--coin-face); box-shadow: var(--coin-edge), 0 2px 3px rgba(0, 0, 0, 0.6);
+  opacity: 0; animation: bl-coin 2.1s cubic-bezier(0.33, 0, 0.3, 1) infinite both; }
+.bl-socket:nth-child(2) i { animation-delay: 0.22s; }
+.bl-socket:nth-child(3) i { animation-delay: 0.44s; }
+@keyframes bl-coin {
+  0% { opacity: 0; transform: translateY(-30px) rotate(-120deg); }
+  8% { opacity: 1; }
+  20% { transform: translateY(0) rotate(0) scale(1.18, 0.84); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  30% { transform: translateY(0) scale(1); }
+  70% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  86%, 100% { opacity: 0; transform: translateY(-14px) scale(0.7); }
 }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+@keyframes bl-fade { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bl-socket i { animation-name: bl-fade; animation-timing-function: ease-in-out; } }
+
+/* The sign-in sky (components/Sky.tsx, owner decision 4): the screen stands in front of India's sky
+   at this hour and season, over a skyline of book spines. The sky is a picture, so its colours are
+   fixed in both themes; the panel in front keeps the theme. A still picture: nothing moves, nothing glows. */
+.center-screen--sky { background: #061a2b; }
+.center-screen--sky > .panel { z-index: 1; box-shadow: 0 18px 40px -18px rgba(3, 12, 21, 0.7); }
+.scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.sky { position: absolute; inset: 0; }
+[data-phase="dawn"] .sky { background: linear-gradient(180deg, #0f3f4d 0%, #17707f 60%, #b98f3a 100%); }
+[data-phase="day"] .sky { background: linear-gradient(180deg, #0f4f5f 0%, #17707f 60%, #208398 100%); }
+[data-phase="dusk"] .sky { background: linear-gradient(180deg, #0b2f3b 0%, #17556a 55%, #a6702c 100%); }
+[data-phase="night"] .sky { background: linear-gradient(180deg, #030f1a 0%, #061a2b 60%, #0b2f3b 100%); }
+.stars { position: absolute; inset: 0 0 35% 0; opacity: 0; }
+[data-phase="night"] .stars { opacity: 0.9; }
+[data-phase="dawn"] .stars, [data-phase="dusk"] .stars { opacity: 0.3; }
+.stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #ffffff; }
+.stars i:nth-child(3n) { opacity: 0.5; }
+.celestial { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #ffd85a, #f5b800 70%); }
+/* The moon: a pale disc cut to a crescent by a mask. */
+.celestial--moon { background: radial-gradient(circle at 38% 38%, #ffffff, #c9e0e0 75%); }
+.celestial--moon { -webkit-mask: radial-gradient(circle at 78% 30%, transparent 46%, #000 47%); mask: radial-gradient(circle at 78% 30%, transparent 46%, #000 47%); }
+.skyline { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: clamp(110px, min(26svh, 40vw), 230px); }
+.skyline .spine { fill: #061a2b; }
+.skyline .band { fill: rgba(108, 198, 212, 0.22); }
+.skyline .win { fill: rgba(242, 194, 0, 0); }
+[data-phase="dusk"] .skyline .win, [data-phase="night"] .skyline .win { fill: rgba(255, 216, 61, 0.85); }
+.rain { position: absolute; inset: 0; opacity: 0.25;
+  background-image: repeating-linear-gradient(105deg, transparent 0 14px, rgba(201, 224, 224, 0.5) 14px 15px, transparent 15px 34px); }
+.diyas { position: absolute; left: 0; right: 0; bottom: 8px; height: 14px; }
+.diya { position: absolute; bottom: 0; width: 8px; height: 10px; border-radius: 50% 50% 40% 40%; background: #ffcd3a; }
+.scene-note { position: absolute; top: var(--sp-3); right: var(--sp-4); padding: 2px var(--sp-2); border-radius: var(--radius-pill);
+  font-size: var(--fs-12); font-weight: 600; color: #dbe9ec; background: rgba(6, 26, 43, 0.8); }
+@media (max-width: 599.98px) { .celestial { width: 40px; height: 40px; margin: -20px 0 0 -20px; } }
 
 /* App shell ================================================================ */
 /* Wide screens (1200px and up): one row of navigation across the top and no sidebar, so pages get

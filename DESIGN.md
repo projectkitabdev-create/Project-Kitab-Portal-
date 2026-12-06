@@ -401,6 +401,12 @@ The signature moment for finished work (principles 6 and 7). When you **hand wor
 - Home plays the coin instead of the date-stamp slip, never both (`Notice` is told the page celebrates itself). Pages without a tray keep the slip.
 - The live region still says "Handed in: <title>".
 
+### Sign-in sky
+The sign-in screen stands in front of India's sky at this hour and season (owner decision 4; `components/Sky.tsx`): dawn, daytime, dusk or night over a skyline of book spines, a sun or a crescent moon placed along its arc, stars at night, lit windows after dusk, rain in the monsoon and diyas in the festival season. A small note at the top right names it ("Night · Winter in India"). The sky is a picture, so its colours are the same in both themes; the panel in front keeps the theme. It is a still picture: nothing in it moves and nothing glows. The other centred screens (loading, access) keep the faint emblem.
+
+### Loading
+While the portal connects, the loading panel shows its title, then a small navy tray in which three gold coins drop one by one, sit and lift out again (`BoxLoader`, 2.1s a round): the same coins finished work becomes on Home. It is a status, not a page-load flourish, so it may move; it uses transform and opacity only, and no glow. Under reduced motion the coins only fade in and out. Before the app's code has arrived, `index.html` shows the wordmark and the same tray ("Opening the portal…") so a slow phone never sees a blank page; React replaces it on its first render. The boot screen has no title, so the 4-second budget still measures the real title.
+
 ### Agenda (retired on Home)
 Home's agenda lines become tiles in the well (see Tile and Layout › Home). Pages not yet restyled keep their list lines.
 
@@ -418,7 +424,7 @@ Every record shows its reference beside its status, as a four-digit sequence per
 
 ## Motion
 
-Snappy and quiet. Hover changes colour only, in 120ms. On restyled surfaces a press moves the thing down 1px and swaps its raise for the well shadow (see Elevation), also in 120ms. The phone menu drawer slides in 200ms and the filter sheet moves in 450ms (Base UI's timing for a full-width sheet), both on the drawer curve `cubic-bezier(0.32, 0.72, 0, 1)`; a quick flick closes either one, and the sheet has no transition while the finger is down. Nothing animates on page load, on keyboard actions, or on data. Reduced motion removes the slide and keeps a short fade.
+Snappy and quiet. Hover changes colour only, in 120ms. On restyled surfaces a press moves the thing down 1px and swaps its raise for the well shadow (see Elevation), also in 120ms. The phone menu drawer slides in 200ms and the filter sheet moves in 450ms (Base UI's timing for a full-width sheet), both on the drawer curve `cubic-bezier(0.32, 0.72, 0, 1)`; a quick flick closes either one, and the sheet has no transition while the finger is down. Nothing animates on page load, on keyboard actions, or on data; the loading tray (see Components › Loading) is a status, not decoration. Reduced motion removes the slide and keeps a short fade.
 
 **Don't animate lists, with one exception (owner decision 3).** After a coin, the rows below the tile that left close the gap with FLIP (280ms, `cubic-bezier(0.77,0,0.175,1)`), at most once per hand-in. Nothing else in a list moves: not on load, not on filter, not on sort. Under reduced motion the rows simply take their new places.
 

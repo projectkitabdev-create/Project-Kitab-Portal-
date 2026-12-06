@@ -17,7 +17,7 @@ export function SignInScreen({ notice }: { notice?: string }) {
   const [busy, setBusy] = useState(false);
   const farewell = useFarewell();
   return (
-    <CenterPanel label="Sign in">
+    <CenterPanel label="Sign in" sky>
       {farewell ? (
         <p className="farewell" role="status">
           <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeWidth="2.5" /><path d="M13 20.5l4.6 4.6L27.5 15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
