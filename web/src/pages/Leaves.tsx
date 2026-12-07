@@ -32,7 +32,7 @@ export function LeavesPage() {
   const { data, error, loading, reload } = useLoad(() => rpc<Leave[]>('leaves'), []);
   const action = useAction(reload);
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   const list = data ?? [];
   const now = today();
   const mine = list.filter((l) => l.mine);
@@ -42,7 +42,7 @@ export function LeavesPage() {
   const card = (l: Leave) => <li key={l.leave_id}><LeaveCard leave={l} action={action} onOpen={() => setOpenRef(l.ref)} /></li>;
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="Time away" title="Leave"
         action={!asking ? <button type="button" className="btn btn-primary" onClick={() => setAsking(true)}>Ask for leave</button> : undefined}
         lead={all ? 'Ask for time away, and see who is away across the organisation. HR approves or declines each request.'

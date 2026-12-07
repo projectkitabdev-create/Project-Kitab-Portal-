@@ -29,7 +29,7 @@ export function OperationsPage() {
   const s = data?.summary;
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="The organisation" title="Operations"
         lead="Work across every department: what is open, waiting for review, overdue and delivered. The snapshot names no members; the follow-up lists below do, so someone can reach them."
         action={(

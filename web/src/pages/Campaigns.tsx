@@ -45,8 +45,8 @@ export function CampaignsPage() {
   const [form, setForm] = useState<{ kind: 'new' } | { kind: 'edit'; id: string } | null>(null);
   const closeForm = () => setForm(null);
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page"><SkeletonList label="Loading campaigns" /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (loading && !data) return <div className="page box"><SkeletonList label="Loading campaigns" /></div>;
   const d = data!;
   const today = new Date().toISOString().slice(0, 10);
   const count = (s: string) => d.campaigns.filter((c) => c.status === s).length;
@@ -58,7 +58,7 @@ export function CampaignsPage() {
   const editing = form?.kind === 'edit' ? d.campaigns.find((c) => c.campaign_id === form.id) : undefined;
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="The organisation" title="Campaigns"
         lead="Each campaign with its milestones and the deliverables departments owe it. Personal tasks stay in My work."
         action={manage ? <button type="button" className="btn btn-primary" onClick={() => setForm({ kind: 'new' })}>New campaign</button> : undefined} />

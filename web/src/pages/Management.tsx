@@ -21,7 +21,7 @@ export function ManagementPage() {
   const dept = depts.includes(chosen) ? chosen : depts[0] ?? '';
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="Department management" title="Your departments" lead="Assign work, review submissions and see who is in each department." />
       {depts.length > 1 && (
         <div className="card">

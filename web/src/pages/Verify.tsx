@@ -25,7 +25,7 @@ export function VerifyPage() {
     ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(data.memberSince)) : '—';
 
   return (
-    <div className="page">
+    <div className="page box">
       <header className="page-header">
         <h1>Check a member card</h1>
         <p className="page-context">Verification</p>

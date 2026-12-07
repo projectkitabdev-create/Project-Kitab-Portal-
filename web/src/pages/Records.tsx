@@ -74,7 +74,7 @@ export function RecordsPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="Records" title="Records and history"
         lead="Every task, request, issue, campaign and leave you can see, by reference. Open one for its full history, or export the list for an audit." />
 

@@ -1641,3 +1641,34 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .page.box .wheel-action { border: 0; border-radius: 24px; box-shadow: var(--raise-sm);
   background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--surface-2))); }
 @media (max-width: 699.98px) { .page.box .wheel-wrap { border-radius: 24px; } }
+
+/* The drive desk in the box: each step sits in a well, its number is a raised tile, and the
+   register's people are raised slabs inside it. */
+.page.box .drive-step { border: 0; border-radius: 28px; background: var(--surface-2); box-shadow: var(--well); }
+.page.box .drive-step::before { border: 0; border-radius: 12px; box-shadow: var(--raise-sm);
+  background: linear-gradient(180deg, var(--surface-3), var(--surface-2)); }
+.page.box .drive-step.is-done::before { background: var(--z9); color: var(--z1); }
+.page.box .drive-step h2 { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -0.015em; }
+.page.box .register-row { border: 0; border-radius: 20px; box-shadow: var(--raise-sm);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--surface-2))); }
+@media (max-width: 699.98px) { .page.box .drive-step { border-radius: 24px; } }
+
+/* Onboarding's book is a raised slab; the Guide's stops are raised slabs that press down like buttons. */
+.page.box .book { border: 0; border-radius: 28px; box-shadow: var(--raise); }
+.page.box .guide-step { border: 0; border-radius: 20px; box-shadow: var(--raise-sm);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--surface-2))); }
+.page.box .guide-step:focus-visible { box-shadow: var(--raise-sm), var(--focus-ring); }
+.page.box .guide-step:active { box-shadow: var(--well); transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .page.box .guide-step:active { transform: none; } }
+@media (max-width: 699.98px) { .page.box .book { border-radius: 24px; } }
+
+/* The department board in the box: each lane is a well, each task a raised card. A card keeps its
+   gold (yours) or late border, so those still read without colour alone changing. */
+.page.box .lane { border: 0; border-radius: 24px; background: var(--surface-2); box-shadow: var(--well); }
+.page.box .lane-head h3 { font-family: var(--display); font-weight: 700; font-size: 16px; }
+.page.box .bcard { border-color: transparent; border-radius: 16px; box-shadow: var(--raise-sm);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--surface-2))); }
+.page.box .bcard-mine { border-color: var(--gold-line); }
+.page.box .bcard.is-late { border-color: var(--danger-line); }
+.page.box a.bcard:active { box-shadow: var(--well); transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .page.box a.bcard:active { transform: none; } }
