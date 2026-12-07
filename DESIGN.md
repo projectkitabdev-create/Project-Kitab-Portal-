@@ -381,6 +381,16 @@ A pressed-in compartment that holds a list (`.well`): `surface-2`, `--well`, 32p
 ### Tile
 One record in a well (`.tile`): a single button, at least 44px high (76px on Home), 20px corners, `--raise-sm`, presses in on `:active`. Left to right: the due slip; the title (15.5px bold) over a line with the reference, department and one detail; one status chip; a chevron. On phones the chip moves under the title. A tile opens the record in the drawer. It replaces Home's agenda line; the list never grows to show detail (principle 3).
 
+### Box pages
+An ordinary page joins the Geometry Box with `.page.box` (pages without it keep the flat Desk look until their batch lands). The same materials as Home, without lids:
+- **Title** in the display face, 800 at `clamp(36px, 4.4vw, 56px)`; section headings in display 700 at 22px. Record titles inside slabs stay in the text face (16px bold).
+- **Sections** (`.card`) are wells: `surface-2`, `--well`, 28px corners (24px on phones), no border.
+- **Records** (request cards, inbox updates, issues) are raised slabs: 20px corners, `--raise-sm`, no border. An unread update carries a 3px gold edge on its left.
+- **Summary tiles** are raised; a tile that links presses down.
+- **Buttons and chips** are fully round and raised and press down; a pressed or chosen one sits in the well shadow with a teal edge. The primary button is navy by day and gold by night.
+- **Fields and quotes** are pressed in, with 14px corners; fields keep their 1px border so their edge meets 3:1.
+- **My work's wheel** (kept by the owner): the wheel is a well, its cards raised slabs, the chosen card a step lighter with a solid 2px gold ring.
+
 ### Coin
 The signature moment for finished work (principles 6 and 7). When you **hand work in** (the submit succeeds) or confirm "I'm coming" to a drive, the tile presses in, a gold coin arcs from it into the next empty socket of the week tray, and the rows below close the gap. `coinToTray()` in `lib/motion.ts` plays it; it returns a Promise, and the page reloads its data only after it resolves, so the grid does not jump under the animation. The ghost tile and the coin live in a layer outside React. A reviewer's approval arrives later and is not a live moment: it shows as the reviewer's name on the tray line.
 

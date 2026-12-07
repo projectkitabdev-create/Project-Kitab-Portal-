@@ -1569,3 +1569,75 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
   .box-pill-inline { display: inline-flex; }
 }
 @media (prefers-reduced-motion: reduce) { .box-focus .btn-primary:active { transform: none; } }
+
+/* ---- Box pages (comp D, batches 2 and 3). A page joins the Geometry Box with class "box" on its
+   .page; pages without it keep the flat Desk look. Same rules as Home: sections are pressed-in
+   wells, records inside them are raised slabs, controls are raised and press down, fields are
+   pressed in. Big titles only in the display face; no glow; nothing tinted but lids. */
+.page.box .page-header h1 { font: 800 clamp(36px, 4.4vw, 56px)/1 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
+.page.box .page-header .page-context { margin: 6px 0 0; font-weight: 700; color: var(--ink-muted); }
+.page.box .section-title, .page.box h2:not(.task-group-title) { font: 700 22px/1.15 var(--display); letter-spacing: -0.015em; }
+/* Record titles inside slabs stay in the text face. */
+.page.box :is(.inbox-item, .item-list > .card, .issue) h2 { font: 700 var(--fs-16)/1.3 var(--font-sans); letter-spacing: 0; }
+
+/* Sections: wells. */
+.page.box .card { border: 0; border-radius: 28px; padding: 22px 24px; background: var(--surface-2); box-shadow: var(--well); }
+@media (max-width: 699.98px) { .page.box .card { border-radius: 24px; padding: 18px 16px; } }
+
+/* Records: raised slabs, in a well or on the ground. */
+.page.box .item-list > .card, .page.box .inbox-item, .page.box .issue {
+  border: 0; border-radius: 20px; padding: 18px 20px; box-shadow: var(--raise-sm);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--surface-2)));
+}
+@media (max-width: 699.98px) { .page.box .item-list > .card, .page.box .inbox-item, .page.box .issue { padding: 16px; } }
+.page.box .issue.is-settled { background: var(--surface-2); box-shadow: var(--well); }
+.page.box .issue-head h3 { font: 700 var(--fs-16)/1.3 var(--font-sans); }
+.page.box .inbox-list { gap: 10px; padding: 14px; border: 0; border-radius: 28px; overflow: visible; background: var(--surface-2); box-shadow: var(--well); }
+.page.box .inbox-item { border-top: 0; }
+.page.box .inbox-item.is-unread { box-shadow: var(--raise-sm), inset 3px 0 0 var(--gold-edge); }
+@media (max-width: 699.98px) { .page.box .inbox-list { padding: 10px; border-radius: 24px; } }
+
+/* Summary tiles: raised, and pressable when they link. */
+.page.box .stat { border: 0; border-radius: 20px; box-shadow: var(--raise-sm);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--surface-2))); }
+.page.box .stat.is-alert { box-shadow: var(--raise-sm), inset 0 0 0 1.5px color-mix(in srgb, var(--st-late) 60%, transparent); }
+.page.box a.stat { transition: transform var(--t-quick) var(--ease-out), box-shadow var(--t-quick) var(--ease-out); }
+.page.box a.stat:active { transform: translateY(1px); box-shadow: var(--well); }
+
+/* Controls: round, raised, and they press down. The primary is navy by day and gold by night. */
+.page.box .btn:not(.btn-text) { border-radius: 999px; }
+.page.box .btn-primary, .page.box .btn-secondary { box-shadow: var(--raise-sm); transition: transform var(--t-quick) var(--ease-out), box-shadow var(--t-quick) var(--ease-out), background-color var(--t-quick) var(--ease-out); }
+.page.box .btn-secondary { border-color: transparent; background: linear-gradient(180deg, var(--surface-3), var(--surface-2)); }
+.page.box .btn-primary:not([disabled]):active, .page.box .btn-secondary:not([disabled]):active { transform: translateY(1px); box-shadow: var(--well); }
+.page.box .btn-secondary[aria-pressed="true"] { box-shadow: var(--well); border-color: var(--teal); }
+.page.box .btn-primary[disabled] { box-shadow: none; }
+:root[data-theme="light"] .page.box .btn-primary:not([disabled]) { background: var(--lid-ink); border-color: var(--lid-ink); color: #ffffff; }
+@media (hover: hover) and (pointer: fine) { :root[data-theme="light"] .page.box .btn-primary:not([disabled]):hover { background: #143246; border-color: #143246; } }
+.page.box .chip { border-color: transparent; box-shadow: var(--raise-sm); background: linear-gradient(180deg, var(--surface-3), var(--surface-2)); }
+.page.box .chip[aria-pressed="true"] { box-shadow: var(--well); background: var(--surface-2); border-color: var(--teal); }
+.page.box .chip .subtle { color: var(--ink-muted); }
+
+/* Fields and quotes: pressed in. */
+.page.box :is(input[type=text], input[type=email], input[type=url], input[type=number], input[type=date], input[type=datetime-local], input[type=search], select, textarea) {
+  border-radius: 14px; box-shadow: var(--well); }
+.page.box :is(input, select, textarea):focus-visible { box-shadow: var(--well), var(--focus-ring); }
+.page.box .quote { border: 0; border-radius: 14px; box-shadow: var(--well); }
+.page.box .notice { border-radius: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page.box .btn:active, .page.box a.stat:active { transform: none; }
+}
+
+/* My work's wheel in the box (owner kept the wheel; restyle only): the wheel is a well, its cards
+   raised slabs, and the chosen card carries a solid gold ring, never a blur. */
+.page.box .wheel-wrap { border: 0; border-radius: 28px; background: var(--surface-2); box-shadow: var(--well); }
+.page.box .wheel-wrap::before { background: linear-gradient(var(--surface-2), transparent); }
+.page.box .wheel-wrap::after { background: linear-gradient(transparent, var(--surface-2)); }
+.page.box .wheel-slot { border-radius: 22px; }
+.page.box .wcard { border: 0; border-radius: 20px; box-shadow: var(--raise-sm);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--surface-2))); }
+.page.box .wcard.is-centered { outline: 0; background: var(--surface-3); box-shadow: var(--raise), inset 0 0 0 2px var(--gold-edge); }
+.page.box .wcard-title, .page.box .wheel-now strong { font-family: var(--display); font-weight: 700; letter-spacing: -0.015em; }
+.page.box .wheel-action { border: 0; border-radius: 24px; box-shadow: var(--raise-sm);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 70%, var(--surface-2))); }
+@media (max-width: 699.98px) { .page.box .wheel-wrap { border-radius: 24px; } }

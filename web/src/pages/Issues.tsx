@@ -76,7 +76,7 @@ export function IssuesPage() {
   }, []);
   const action = useAction(reload);
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   const now = Date.now();
   const open = [...(data?.open ?? [])].sort((a, b) => a.raised_at.localeCompare(b.raised_at));
   const mine = open.filter(rights.handles);
@@ -88,7 +88,7 @@ export function IssuesPage() {
   );
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="The organisation" title="Issues and the escalation ladder"
         action={rights.raiseIn.length > 0 && !raising ? <button type="button" className="btn btn-primary" onClick={() => setRaising(true)}>Raise an issue</button> : undefined}
         lead="Settle issues at the lowest level that can. Reply within 24 hours; settle, or send up with a recommendation, within 48. Only money, legal and safety issues go straight to the board." />

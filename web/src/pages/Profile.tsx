@@ -177,7 +177,7 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="page">
+    <div className="page box">
       <header className="page-header">
         <h1>{m.displayName}</h1>
         <p className="page-context">My profile</p>

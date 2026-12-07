@@ -60,7 +60,7 @@ export function RequestsPage() {
   }, []);
   const action = useAction(reload);
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   const now = Date.now();
   const all = data?.list ?? [];
   const open = (r: DeptRequest) => r.status === 'sent' || r.status === 'accepted' || r.status === 'returned';
@@ -82,7 +82,7 @@ export function RequestsPage() {
   );
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="Your department" title="Requests between departments"
         action={rights.mine.length > 0 && !sending ? <button type="button" className="btn btn-primary" onClick={() => setSending(true)}>New request</button> : undefined}
         lead="Ask another department for copy, design, volunteers or a partner introduction here, not in a private message, so every request has an owner, a date and a record. The receiving department replies within 1 working day." />
