@@ -15,8 +15,11 @@
 //  - Owners with no active portal account are skipped and listed in the review sheet.
 //  - Tasks that still have more than one portal owner are held back until the portal supports
 //    multiple assignees (pass --multi once it does; until then they are only reported).
-//  - The assigner is the old "Wing Director / Accountable" when that is someone else, otherwise a
-//    head of the task's department, otherwise a head of Campaigns, otherwise an Executive Council member.
+//  - Every task is assigned through the Campaigns department (owner, 7 Dec 2026); the old wing is
+//    kept as text in the description.
+//  - The assigner is a head of Campaigns other than the assignee: the old "Wing Director /
+//    Accountable" when that person is one, otherwise the longest-serving one; an Executive Council
+//    member only if Campaigns has no other head.
 //  - Open tasks (to do, changes requested) send one portal notification; finished ones stay silent.
 //  - Running it again skips tasks already imported (each carries its old task ID in its description).
 
@@ -81,16 +84,6 @@ function matchPeople(text) {
 }
 
 // ---------------------------------------------------------------- map fields
-const DEPARTMENTS = [
-  [/board/i, 'executive_council'],
-  [/campaign lead|creative director|cross.?functional|coordination/i, 'campaigns'],
-  [/content writing/i, 'content_writing'],
-  [/graphic/i, 'graphic_design'],
-  [/social media/i, 'social_media_marketing'],
-  [/pr\b|outreach/i, 'pr_outreach'],
-  [/volunteer/i, 'volunteer_management'],
-];
-const department = (s) => DEPARTMENTS.find(([re]) => re.test(String(s ?? '')))?.[1] ?? 'campaigns';
 const priority = (s) => (/p1/i.test(s ?? '') ? 'high' : /p3/i.test(s ?? '') ? 'low' : 'normal');
 const status = (s) => {
   const v = String(s ?? '').toLowerCase();
@@ -111,7 +104,7 @@ const rows = tasks.map((t, i) => {
     campaign: String(t['Campaign / Workstream ID'] ?? '').trim(),
     title: String(t['Task / Deliverable']).trim().replace(/\s+/g, ' ').slice(0, 160),
     detail: String(t['Task Description'] ?? '').trim(),
-    department: department(t['Department / Wing']),
+    wing: String(t['Department / Wing'] ?? '').replace(/\s+/g, ' ').trim().slice(0, 80),
     priority: priority(t['Priority']),
     status: status(t['Status']),
     due: isoDay(t['Due Date']),
@@ -124,7 +117,7 @@ const rows = tasks.map((t, i) => {
 
 // ---------------------------------------------------------------- SQL
 const payload = rows.map((r) => ({
-  n: r.n, old_id: r.oldId, campaign: r.campaign, title: r.title, detail: r.detail, department: r.department,
+  n: r.n, old_id: r.oldId, campaign: r.campaign, title: r.title, detail: r.detail, wing: r.wing,
   priority: r.priority, status: r.status, due: r.due, link: r.link,
   owners: r.owners.map((o) => o.emails), accountable: r.accountable.flatMap((a) => a.emails),
 }));
@@ -135,7 +128,7 @@ create temp table import_result (n int, old_id text, member_id text, outcome tex
 do $do$
 declare
   r jsonb; owner jsonb; v_member text; v_portal text[]; v_dept text; v_assigner text; v_template text; v_stage text;
-  v_id text; v_desc text; v_marker text; v_status text; v_multi boolean := ${multi ? 'true' : 'false'}; v_apply boolean := ${apply ? 'true' : 'false'};
+  v_id text; v_desc text; v_marker text; v_status text; v_known int; v_multi boolean := ${multi ? 'true' : 'false'}; v_apply boolean := ${apply ? 'true' : 'false'};
 begin
   for r in select * from jsonb_array_elements($${tag}$${JSON.stringify(payload)}$${tag}$::jsonb) loop
     -- Portal members among the owners (one entry per person; a person may have two emails).
@@ -154,8 +147,18 @@ begin
       end if;
       continue;
     end if;
-    if array_length(v_portal, 1) > 1 and not v_multi then
-      insert into import_result select (r->>'n')::int, r->>'old_id', x, 'held: several owners (waits for multiple assignees)', null from unnest(v_portal) x;
+    -- Owners with any portal account (also inactive or invited) decide whether a task is shared,
+    -- so a task is not handed to one owner just because another's account is not active.
+    select count(distinct o.ord) into v_known
+      from jsonb_array_elements(r -> 'owners') with ordinality o(emails, ord)
+     where exists (select 1 from public.members m where m.email_lower in (select jsonb_array_elements_text(o.emails)));
+    if (array_length(v_portal, 1) > 1 or v_known > 1) and not v_multi then
+      insert into import_result
+      select (r->>'n')::int, r->>'old_id', x,
+             case when exists (select 1 from public.work_assignments
+                                where member_id = x and position('[Campaign Operations ' || (r->>'old_id') || ']' in description) > 0)
+                  then 'skipped: already imported' else 'held: several owners (waits for multiple assignees)' end, null
+        from unnest(v_portal) x;
       continue;
     end if;
     v_marker := '[Campaign Operations ' || (r->>'old_id') || ']';
@@ -164,26 +167,15 @@ begin
         insert into import_result values ((r->>'n')::int, r->>'old_id', v_member, 'skipped: already imported', null);
         continue;
       end if;
-      -- Department: the task's own if the member belongs to it, else the member's first department.
-      select md.department_id into v_dept from public.member_departments md
-        join public.departments d on d.department_id = md.department_id and d.status = 'active'
-       where md.member_id = v_member
-       order by (md.department_id = r->>'department') desc, md.assigned_at, md.department_id limit 1;
-      if v_dept is null then
-        insert into import_result values ((r->>'n')::int, r->>'old_id', v_member, 'skipped: member has no department', null);
-        continue;
-      end if;
-      -- Assigner: accountable person, else a head of the department, else a head of Campaigns, else a Council member.
+      -- Every task goes through Campaigns; its heads review it.
+      v_dept := 'campaigns';
+      -- Assigner: a head of Campaigns other than the assignee (the accountable person first),
+      -- else a Council member.
       v_assigner := coalesce(
-        (select m.member_id from public.members m
-          where m.email_lower in (select jsonb_array_elements_text(r -> 'accountable')) and m.status = 'active' and m.member_id <> v_member
-          order by m.member_id limit 1),
         (select ra.member_id from public.role_assignments ra join public.members m on m.member_id = ra.member_id and m.status = 'active'
           join public.role_groups g on g.group_code = 'department_head' and g.role_code = ra.role_code
-          where ra.revoked_at is null and ra.department_id = v_dept and ra.member_id <> v_member order by ra.granted_at limit 1),
-        (select ra.member_id from public.role_assignments ra join public.members m on m.member_id = ra.member_id and m.status = 'active'
-          join public.role_groups g on g.group_code = 'department_head' and g.role_code = ra.role_code
-          where ra.revoked_at is null and ra.department_id = 'campaigns' and ra.member_id <> v_member order by ra.granted_at limit 1),
+          where ra.revoked_at is null and ra.department_id = v_dept and ra.member_id <> v_member
+          order by (m.email_lower in (select jsonb_array_elements_text(r -> 'accountable'))) desc, ra.granted_at limit 1),
         (select ra.member_id from public.role_assignments ra join public.members m on m.member_id = ra.member_id and m.status = 'active'
           where ra.revoked_at is null and ra.role_code = 'executive_council' and ra.member_id <> v_member order by ra.granted_at limit 1));
       if v_assigner is null then
@@ -196,7 +188,8 @@ begin
        order by case when v_status = 'approved' then -sort_order else sort_order end limit 1;
       v_desc := left(nullif(r->>'detail', ''), 1000);
       v_desc := coalesce(v_desc || E'\\n\\n', '') || 'Brought over from Campaign Operations'
-                || coalesce(', campaign ' || nullif(r->>'campaign', ''), '') || '. ' || v_marker;
+                || coalesce(', campaign ' || nullif(r->>'campaign', ''), '')
+                || coalesce(', wing ' || nullif(r->>'wing', ''), '') || '. ' || v_marker;
       insert into public.work_assignments (member_id, department_id, title, description, priority, status, due_date,
                                            assigned_by_member_id, started_at, submission_count, cancelled_at,
                                            cancelled_by_member_id, cancel_reason, workflow_template_id, stage_id, details)
