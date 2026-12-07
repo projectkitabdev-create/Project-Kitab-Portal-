@@ -57,7 +57,7 @@ Built on Supabase Realtime (free tier: 200 concurrent connections, 2 million mes
 the push notifications that are already live.
 
 **Decided (7 Dec 2026), audit:** HR can open a conversation for audit; audit reports can be read by
-the Executive Council and no one else. (Open: confirm this reading.)
+the Executive Council and no one else. (Confirmed by the owner, 7 Dec 2026.)
 
 - Messages are never hard-deleted; a deleted message is hidden and kept. Edits keep the earlier
   text.
