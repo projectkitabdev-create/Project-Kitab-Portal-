@@ -35,8 +35,13 @@ years old, so heavy invite sending is unlikely to be flagged.
 - Hooks: schedule a meeting (team, department, Council), drive days, joint onboarding, optional task
   due dates.
 
-Open: whether the admin account is a Gmail or a Google Workspace account (it changes daily invite
-limits and whether Meet recording is available).
+**Decided (7 Dec 2026):** the admin account is a plain Gmail account. So:
+
+- Meet links still work: the Calendar API can attach one to any event.
+- Meet's own recording and transcripts are not available, so the notetaker (section 3) is the only
+  way to get minutes.
+- Gmail caps how many invites one account can send a day. The portal sends invites in batches and
+  falls back to the ICS feed and a portal notification if Google refuses.
 
 ## 2. Messaging
 
@@ -91,12 +96,16 @@ with "Move to…" instead of dragging. Deadlines can go to Google Calendar (sect
 
 **Decided (7 Dec 2026):** wanted, and it needs a field volunteer portal, to be mapped out first.
 
+**Decided (7 Dec 2026):** field volunteers have no portal account today. They are records in the
+volunteer management (VM) part of the PR department's database, not portal members.
+
 To map out:
 
-- Who field volunteers are: portal members, or people with no portal account.
-- Free sign-in options: Google sign-in (as today), or a coordinator-led check-in where the site
-  coordinator scans or ticks volunteers and the volunteer needs no account. SMS codes are not free,
-  so phone-number sign-in is out.
+- Default path: a coordinator-led check-in. The site coordinator (a portal member) ticks or scans
+  volunteers in and out, and the volunteer needs no account. SMS codes are not free, so phone-number
+  sign-in is out.
+- Later, optionally: let a field volunteer sign in with Google to see their own hours, linked to
+  their VM record.
 - What a field volunteer sees: today's site and shift, check in, check out, their hours.
 - Check-in by QR (the member card already carries one) turns arrival and departure into volunteering
   hours for review, with no manual logging.
@@ -108,7 +117,8 @@ no-shows are flagged (the no-show list already exists).
 
 ### Book ledger
 
-**Decided (7 Dec 2026):** part of the PR department's database, together with VM. Books received
+**Decided (7 Dec 2026):** part of the PR department's database, together with volunteer management
+(VM: field volunteer records, see above). Books received
 from donors, held per place, given out per drive; "books in hands" becomes a real count.
 
 ## 6. The rest
@@ -138,7 +148,9 @@ and a share card for Instagram.
 
 **Decided (7 Dec 2026):** no separate public page; the website already exists. The portal publishes
 aggregate numbers only (books given, sites, volunteers, no personal data) as a small public endpoint
-or embed that projectkitab.org shows. Open: which platform the website runs on.
+or embed that projectkitab.org shows. The website is most likely hosted on Hostinger (owner to
+confirm with its developer); the embed will be a short HTML snippet that works on Hostinger's site
+builder or WordPress.
 
 ### Feedback forms
 
