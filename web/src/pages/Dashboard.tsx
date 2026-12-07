@@ -46,7 +46,7 @@ export function DashboardPage() {
   const departmentNames = new Map((data?.departments ?? []).map((d) => [d.departmentId, d.name]));
 
   return (
-    <div className="page dashboard">
+    <div className="page box dashboard">
       <PageHeader eyebrow="The organisation" title="Dashboard"
         lead="Every department in numbers: people, work, volunteering, drives, requests and campaigns. It names nobody; open a department's own pages to follow something up." />
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} />

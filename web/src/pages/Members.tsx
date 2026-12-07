@@ -42,8 +42,8 @@ export function MembersPage() {
   const [editing, setEditing] = useState('');
   const [inviting, setInviting] = useState(false);
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page"><SkeletonList label="Loading members" /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (loading && !data) return <div className="page box"><SkeletonList label="Loading members" /></div>;
   const d = data!;
   const rolesOf = (id: string) => d.roles.filter((r) => r.member_id === id && r.role_code !== 'regular_member')
     .map((r) => roleLabel(r.role_code) + (r.department_id ? ` (${departmentName(byId, r.department_id)})` : '')).join(', ');
@@ -62,7 +62,7 @@ export function MembersPage() {
   const soon = Date.now() + 7 * 86400000;
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="The organisation" title="Members"
         lead="Invite members and keep their departments, status and tier up to date. Every change needs a reason and is audited."
         action={canManage ? <button type="button" className="btn btn-primary" onClick={() => setInviting(true)}>Invite a member</button> : undefined} />

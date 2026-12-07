@@ -18,7 +18,7 @@ export function ContributionPage() {
   const { byId } = useDepartments();
   const { data, error, loading, reload } = useLoad(loadContribution, []);
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
 
   function download(c: Contribution) {
     const name = profile.member.displayName;

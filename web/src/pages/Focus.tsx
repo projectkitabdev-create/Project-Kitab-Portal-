@@ -181,7 +181,7 @@ export function FocusPage() {
   const back = task ? { to: `/work?task=${encodeURIComponent(task.assignment_id)}`, label: 'Back to the task' } : { to: '/', label: 'Back home' };
 
   return (
-    <div className="page page-wide">
+    <div className="page box page-wide">
       <section ref={roomRef} className="focus-room" data-theme="dark" data-mood={prefs.mood} style={{ '--accent': accent } as CSSProperties} aria-labelledby="focus-heading">
         <canvas ref={canvasRef} className="focus-scene" aria-hidden="true" />
         <p className="visually-hidden" aria-live="polite">{announce}</p>

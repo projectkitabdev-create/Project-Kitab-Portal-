@@ -59,8 +59,8 @@ export function CouncilPage() {
   const [form, setForm] = useState<'resolution' | 'appointment' | null>(appointTarget ? 'appointment' : null);
   const closeForm = () => { setForm(null); if (params.has('appoint')) setParams({}, { replace: true }); };
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page"><SkeletonList label="Loading the Council centre" /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (loading && !data) return <div className="page box"><SkeletonList label="Loading the Council centre" /></div>;
   const d = data!;
   const nameOf = (id: string | null) => (id && d.members.find((m) => m.member_id === id)?.display_name) || id || '—';
   const openVotes = d.decisions.filter((x) => x.status === 'open_for_vote');
@@ -70,7 +70,7 @@ export function CouncilPage() {
   const policy = d.policies[0];
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="The organisation" title="Council"
         lead="Governance policy, appointments and revocations, and Council resolutions. Every decision needs a written note and is audited."
         action={voter ? <button type="button" className="btn btn-primary" onClick={() => setForm('resolution')}>Raise a resolution</button> : undefined} />

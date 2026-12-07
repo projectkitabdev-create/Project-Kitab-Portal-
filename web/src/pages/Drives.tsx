@@ -76,7 +76,7 @@ function DriveList() {
   }, [me]);
   const action = useAction(reload);
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   const now = Date.now();
   const all = [...(data?.drives ?? [])].sort((x, y) => x.starts_at.localeCompare(y.starts_at));
   const upcoming = all.filter((d) => d.status !== 'completed' && new Date(d.ends_at).getTime() > now && !(d.status === 'cancelled' && !data?.rsvps.some((r) => r.drive_id === d.drive_id)));
@@ -96,7 +96,7 @@ function DriveList() {
   );
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="On the ground" title="Drives and events"
         action={planIn.length > 0 ? <button type="button" className="btn btn-primary" onClick={() => setPlanning(true)}>Plan a drive</button> : undefined}
         lead="Say you’re going, confirm in the last two days, and mark your arrival with the POC. Your hours are added from the attendance register." />
@@ -336,10 +336,10 @@ function DriveDesk({ driveId }: { driveId: string }) {
   const action = useAction(reload);
   const back = <Link className="btn btn-text" to="/drives">Back to all drives</Link>;
 
-  if (error && !data) return <div className="page">{back}<ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page"><SkeletonList label="Loading the drive" /></div>;
+  if (error && !data) return <div className="page box">{back}<ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (loading && !data) return <div className="page box"><SkeletonList label="Loading the drive" /></div>;
   const d = data!.drive;
-  if (!d || !manages(d)) return <div className="page">{back}<EmptyState title="Drive not found">Only a drive’s POC and its department’s leaders can run it.</EmptyState></div>;
+  if (!d || !manages(d)) return <div className="page box">{back}<EmptyState title="Drive not found">Only a drive’s POC and its department’s leaders can run it.</EmptyState></div>;
 
   const now = Date.now();
   const start = new Date(d.starts_at).getTime();
@@ -354,7 +354,7 @@ function DriveDesk({ driveId }: { driveId: string }) {
   const confirmed = going.filter((r) => r.confirmed_at).length;
 
   return (
-    <div className="page drive-desk" style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}>
+    <div className="page box drive-desk" style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}>
       {back}
       <PageHeader eyebrow={departmentName(byId, d.department_id)} title={d.title}
         lead={`${weekday(d.starts_at)}, ${clock(d.starts_at)} to ${clock(d.ends_at)} · ${d.location}`} />

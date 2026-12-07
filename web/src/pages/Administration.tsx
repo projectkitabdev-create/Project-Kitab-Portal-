@@ -28,12 +28,12 @@ export function AdministrationPage() {
   }, []);
   const action = useAction(reload);
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page"><SkeletonList label="Loading administration" /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (loading && !data) return <div className="page box"><SkeletonList label="Loading administration" /></div>;
   const d = data!;
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="The organisation" title="Administration"
         lead="Divisions, departments, onboarding templates and role templates. Every change needs a reason and is recorded." />
       <Notice notice={action.notice} />

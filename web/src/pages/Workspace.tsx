@@ -37,7 +37,7 @@ export function WorkspacePage() {
   const dept = depts.includes(wanted) ? wanted : (mine.find((d) => depts.includes(d)) ?? depts[0] ?? '');
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="Your department" title={dept ? `${departmentName(byId, dept)} board` : 'Board'}
         lead="Every task moves through your department’s own stages, then to a reviewer. Open one of yours to move it along." />
       {depts.length > 1 && (

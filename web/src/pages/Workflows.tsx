@@ -38,7 +38,7 @@ export function WorkflowsPage() {
   const action = useAction(reload);
   const [editing, setEditing] = useState<Proposal | 'new' | null>(null);
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   const all = data?.proposals ?? [];
   const pending = all.filter((p) => p.status === 'pending');
   const returned = all.filter((p) => p.status === 'returned');
@@ -57,7 +57,7 @@ export function WorkflowsPage() {
   );
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="Workflows" title="Workflow builder"
         lead="Department managers and the roles above them design the stages a department’s tasks go through. A workflow takes effect only after both Human Resources and Integrated Operations approve it, so HR can update its policies first." />
       <Notice notice={action.notice} />

@@ -51,8 +51,8 @@ export function OnboardingPage() {
     window.setTimeout(() => document.getElementById('onboarding-view')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 0);
   };
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page"><SkeletonList label="Loading your induction" /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (loading && !data) return <div className="page box"><SkeletonList label="Loading your induction" /></div>;
 
   // Organisation chapters first, then department, tier and role chapters.
   const order = ['organisation', 'department', 'tier', 'role'];
@@ -77,7 +77,7 @@ export function OnboardingPage() {
     value ? (completed + 1 === required.length ? 'Last stamp collected. Your induction has gone to HR for review.' : 'Stamped.') : 'Stamp removed.');
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="Onboarding" title="Your First Chapter"
         lead="Every member starts here. Read each page and collect a stamp for every required step. When your passport is full, HR reviews your induction." />
       {mine.length > 0 && (

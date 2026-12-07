@@ -34,12 +34,12 @@ export function ComplaintsPage() {
   const { data, error, loading, reload } = useLoad(() => rpc<Complaints>('complaints'), [], { cacheKey: false });  // confidential: never kept offline
   const action = useAction(reload);
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   const open = (data?.handled ?? []).filter((c) => c.status !== 'closed');
   const closed = (data?.handled ?? []).filter((c) => c.status === 'closed');
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="In confidence" title="Complaints"
         action={!filing ? <button type="button" className="btn btn-primary" onClick={() => setFiling(true)}>File a complaint</button> : undefined}
         lead="Only HR reads a complaint. If it is about someone in HR, the Executive Council and the other HR members handle it instead, and the person named never sees it." />

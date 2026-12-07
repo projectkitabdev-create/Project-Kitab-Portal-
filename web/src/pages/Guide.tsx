@@ -55,7 +55,7 @@ export function GuidePage() {
   const sections = SECTIONS.filter((s) => (!s.roles && !s.groups) || s.roles?.some((r) => mine.has(r)) || s.groups?.some((g) => inGroup(profile, g))).map((s) => ({ ...s, steps: s.steps.filter((x) => visible.has(x.to)) })).filter((s) => s.steps.length > 0);
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="Getting started" title="Find your way around"
         lead="A short tour of the pages you can use. Each part opens the real page." />
       {practice && (
