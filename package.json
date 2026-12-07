@@ -13,6 +13,7 @@
     "e2e": "npm --prefix web run e2e:prepare && npm --prefix web run e2e:build && npm --prefix web run e2e"
   },
   "devDependencies": {
+    "exceljs": "^4.4.0",
     "supabase": "3.4.0"
   }
 }
