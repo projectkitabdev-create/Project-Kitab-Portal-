@@ -10,7 +10,8 @@ test('volunteer sends a request to another department', async ({ as }) => {
   await open(page, '/requests');
   await page.getByRole('button', { name: 'New request' }).click();
   const form = page.locator('section').filter({ has: page.getByRole('heading', { name: 'New request' }) });
-  await form.getByLabel(/^To( |$)/).selectOption('pr');
+  // By role, not label text: the label wraps the select, so its text also holds the chosen option.
+  await form.getByRole('combobox', { name: 'To', exact: true }).selectOption('pr');
   await form.getByRole('radio', { name: /^Copy/ }).check();
   await form.getByLabel('Title (5 to 120 characters)').fill(title);
   await form.getByLabel('Brief (20+ characters)').fill('Five captions for the reading drive launch post, in English (synthetic).');
