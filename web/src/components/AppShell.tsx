@@ -42,7 +42,7 @@ export function useNavItems(): NavItem[] {
   const workflows = useCanSeeWorkflows();
   const issues = useCanSeeIssues();
   return [
-    { to: '/', label: 'Home', hint: 'Your next step', icon: 'home', group: 'today', show: true },
+    { to: '/', label: 'Today', hint: 'Your next step', icon: 'home', group: 'today', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', icon: 'inbox', group: 'today', badge: profile.unreadNotifications, show: true },
     { to: '/work', label: 'My work', hint: 'Assignments and submissions', icon: 'work', group: 'today', show: can('work.read.self') },
     { to: '/workspace', label: 'Board', hint: 'Your department’s board', icon: 'workspace', group: 'department', show: can('work.read.self') },
@@ -70,8 +70,23 @@ export function useNavItems(): NavItem[] {
   ];
 }
 
-/** Wide screens: these sit in the top bar; the organisation pages go under one menu and the rest under your name. */
-const TOP_LINKS = ['/', '/work', '/workspace', '/requests', '/drives'];
+export type Persona = 'council' | 'operations' | 'head' | 'volunteer';
+
+/** The four rail links for each persona (DESIGN.md, Navigation; owner decision: four, not five). */
+export const RAIL_LINKS: Record<Persona, string[]> = {
+  council: ['/', '/work', '/council', '/workspace'],
+  operations: ['/', '/work', '/operations', '/requests'],
+  head: ['/', '/work', '/workspace', '/management'],
+  volunteer: ['/', '/work', '/workspace', '/drives']
+};
+
+/** Who the shell is laid out for. With more than one role, the first match wins in this order. */
+export function usePersona(): Persona {
+  const council = useCanSeeCouncil();
+  const operations = useCanSeeOperations();
+  const managed = useManagedDepartments();
+  return council ? 'council' : operations ? 'operations' : managed.length > 0 ? 'head' : 'volunteer';
+}
 
 /**
  * A disclosure menu in the top bar (a button that shows a panel of links), as the site
@@ -79,7 +94,7 @@ const TOP_LINKS = ['/', '/work', '/workspace', '/requests', '/drives'];
  * following a link closes it.
  */
 function NavMenu({ id, current, align, label, button, children }: {
-  id: string; current?: boolean; align?: 'end'; label?: string; button: ReactNode; children: ReactNode;
+  id: string; current?: boolean; align?: 'end' | 'up'; label?: string; button: ReactNode; children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -103,7 +118,7 @@ function NavMenu({ id, current, align, label, button, children }: {
         <svg className="nav-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 10l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {open && (
-        <div id={id} className={`menu-panel${align === 'end' ? ' is-end' : ''}`}
+        <div id={id} className={`menu-panel${align ? ` is-${align}` : ''}`}
           onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setOpen(false); }}>
           {children}
         </div>
@@ -112,9 +127,9 @@ function NavMenu({ id, current, align, label, button, children }: {
   );
 }
 
-function MenuLinks({ items }: { items: NavItem[] }) {
+function MenuLinks({ items, label }: { items: NavItem[]; label?: string }) {
   return (
-    <ul className="menu-list">
+    <ul className="menu-list" aria-label={label}>
       {items.map((i) => (
         <li key={i.to}>
           <NavLink className="menu-link" to={i.to}>
@@ -218,13 +233,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const unread = profile.unreadNotifications;
   const workTab = items.find((i) => i.to === '/work') ?? items.find((i) => i.to === '/profile');
 
-  // Wide screens: the top bar's links, the Organisation menu and the menu under your name.
-  const topLinks = TOP_LINKS.map((to) => items.find((i) => i.to === to)).filter((i): i is NavItem => !!i);
-  const orgItems = items.filter((i) => i.group === 'organisation' && i.to !== '/records');
-  const records = items.find((i) => i.to === '/records');
-  const yourItems = items.filter((i) => !TOP_LINKS.includes(i.to) && i.to !== '/inbox' && i.group !== 'organisation');
-  const topLabel = (i: NavItem) => (i.to === '/workspace' && primaryDept && profile.departments.length === 1 ? departmentName(byId, primaryDept) : i.label);
-  const onOrgPage = orgItems.some((i) => location.pathname.startsWith(i.to));
+  // Laptops (700px and up): the rail holds the persona's four links; everything else is under
+  // your name at the rail's foot, grouped, and every page is in Ctrl K.
+  const persona = usePersona();
+  const railTo = RAIL_LINKS[persona];
+  const railLinks = railTo.map((to) => items.find((i) => i.to === to)).filter((i): i is NavItem => !!i);
+  const yourItems = items.filter((i) => !railTo.includes(i.to) && i.to !== '/inbox');
+  const yourGroups = GROUP_ORDER.map((g) => ({ g, items: yourItems.filter((i) => i.group === g) })).filter((x) => x.items.length);
+  // The board is named for the department when there is one; Department management is Reviews in the rail.
+  const railLabel = (i: NavItem) => (i.to === '/workspace' && primaryDept && profile.departments.length === 1 ? departmentName(byId, primaryDept) : i.to === '/management' ? 'Reviews' : i.label);
+  const onYourPage = yourItems.some((i) => (i.to === '/' ? location.pathname === '/' : location.pathname.startsWith(i.to)));
 
   // Organisation stays folded until opened (remembered), and always opens while you are on one
   // of its pages, so the current page is never hidden.
@@ -319,7 +337,44 @@ export function AppShell({ children }: { children: ReactNode }) {
           <small>IT AM portal</small>
         </div>
 
-        <nav aria-label="Primary">
+        {/* Laptop rail: find, the four links, then the bell and you at the foot. */}
+        <button type="button" className="find-button wide-only" onClick={() => setFinderOpen(true)} aria-keyshortcuts="Control+K" title="Find a page or record (Ctrl K)">
+          <NavIcon name="search" /><span>Find…</span><kbd>Ctrl K</kbd>
+        </button>
+        <nav className="rail-nav wide-only" aria-label="Main">
+          <ul className="nav-list">
+            {railLinks.map((i) => (
+              <li key={i.to}>
+                <NavLink to={i.to} end={i.to === '/'} className="nav-link rail-link" title={i.hint}>
+                  <NavIcon name={i.icon} />
+                  <span className="nav-text"><span className="nav-label">{railLabel(i)}</span></span>
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="rail-foot wide-only">
+          <Link className="icon-button rail-bell" to="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox">
+            <NavIcon name="bell" />
+            {unread > 0 && <span className="badge" aria-hidden="true">{unreadText}</span>}
+          </Link>
+          <NavMenu id="menu-you" align="up" current={onYourPage}
+            button={<span className="user-chip"><span className="visually-hidden">Your menu: </span><span className="avatar" aria-hidden="true">{initials(profile.member.displayName)}</span>
+              <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span></span>}>
+            {yourGroups.map(({ g, items: list }) => (
+              <div key={g} className="menu-group">
+                <p className="menu-group-label">{groupLabel(g)}</p>
+                <MenuLinks items={list} label={groupLabel(g)} />
+              </div>
+            ))}
+            <div className="menu-foot">
+              <ThemePicker />
+              <button type="button" className="menu-link" onClick={handleSignOut}><NavIcon name="signout" /><span className="menu-label">Sign out</span></button>
+            </div>
+          </NavMenu>
+        </div>
+
+        <nav className="drawer-nav compact-only" aria-label="Primary">
           {groups.map(({ g, items: list }) => {
             const foldable = g === 'organisation';
             const open = !foldable || orgOpen || inOrg;
@@ -350,7 +405,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="sidebar-footer">
+        <div className="sidebar-footer compact-only">
           <ThemePicker />
           <button type="button" className="sidebar-action sign-out" onClick={handleSignOut}>
             <NavIcon name="signout" />
@@ -361,46 +416,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="shell-body">
-        <header className="topbar">
-          <Link className="topbar-brand" to="/" aria-label="Project Kitab, home">
+        <header className="topbar compact-only">
+          <Link className="topbar-brand" to="/" aria-label="Project Kitab, Today">
             <img src="/brand/wordmark.png" alt="" width={107} height={30} />
           </Link>
-          <nav className="topnav wide-only" aria-label="Main">
-            {topLinks.map((i) => (
-              <NavLink key={i.to} to={i.to} end={i.to === '/'} className="topnav-link" title={i.hint}>
-                <span className="topnav-label">{topLabel(i)}</span>
-              </NavLink>
-            ))}
-            {orgItems.length > 0 && (
-              <NavMenu id="menu-organisation" current={onOrgPage} label="Organisation pages" button={<span>Organisation</span>}>
-                <MenuLinks items={orgItems} />
-              </NavMenu>
-            )}
-            {records && <NavLink to={records.to} className="topnav-link" title={records.hint}>{records.label}</NavLink>}
-          </nav>
-          <button type="button" className="find-button" onClick={() => setFinderOpen(true)} aria-keyshortcuts="Control+K" title="Find a page or record (Ctrl K)">
-            <NavIcon name="search" /><span>Find a page or record…</span><kbd>Ctrl K</kbd>
-          </button>
           <Link className="icon-button" to="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox">
             <NavIcon name="bell" />
             {unread > 0 && <span className="badge" aria-hidden="true">{unreadText}</span>}
           </Link>
-          <Link className="user-chip compact-only" to="/profile">
+          <Link className="user-chip" to="/profile">
             <span className="visually-hidden">My profile: </span>
             <span className="avatar" aria-hidden="true">{initials(profile.member.displayName)}</span>
             <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span>
           </Link>
-          <div className="wide-only">
-            <NavMenu id="menu-you" align="end" current={yourItems.some((i) => location.pathname.startsWith(i.to))}
-              button={<span className="user-chip"><span className="visually-hidden">Your menu: </span><span className="avatar" aria-hidden="true">{initials(profile.member.displayName)}</span>
-                <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span></span>}>
-              <MenuLinks items={yourItems} />
-              <div className="menu-foot">
-                <ThemePicker />
-                <button type="button" className="menu-link" onClick={handleSignOut}><NavIcon name="signout" /><span className="menu-label">Sign out</span></button>
-              </div>
-            </NavMenu>
-          </div>
         </header>
         <OfflineBanner />
         <main id="main" ref={mainRef} className="main" tabIndex={-1}>
@@ -409,9 +437,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <footer className="site-footer"><span>Project Kitab ·</span><span className="tagline" lang="hi-Latn">har haath mein kitab</span></footer>
       </div>
 
-      {/* Phone: the four places people go most; More opens the full menu. */}
+      {/* Phone: a floating capsule with the four places people go most; More opens the full menu. */}
       <nav className="tabbar" aria-label="Quick">
-        <NavLink className="tab" to="/" end><NavIcon name="home" />Home</NavLink>
+        <NavLink className="tab" to="/" end><NavIcon name="home" />Today</NavLink>
         {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{workTab.label}</NavLink>}
         <NavLink className="tab" to="/inbox">
           <NavIcon name="inbox" />Inbox{unread > 0 && <><span className="visually-hidden">, </span><span className="badge">{unreadText}</span><span className="visually-hidden"> unread</span></>}
