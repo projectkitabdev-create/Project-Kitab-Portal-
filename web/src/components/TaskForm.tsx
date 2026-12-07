@@ -13,7 +13,7 @@ export type RosterRow = { member_id: string; display_name: string; member_type: 
 export function AssignTaskForm({ dept, roster, template, action, quiet = false, onDone }: {
   dept: string; roster: RosterRow[]; template: WorkflowTemplate | undefined; action: ReturnType<typeof useAction>; quiet?: boolean; onDone?: () => void;
 }) {
-  const [assignee, setAssignee] = useState('');
+  const [assignees, setAssignees] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [due, setDue] = useState('');
@@ -24,11 +24,12 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const filled = Object.fromEntries(fields.map((f) => [f.name, details[f.name] ?? '']).filter(([, v]) => v !== ''));
-    const ok = await action.run(() => rpc('assign_department_task', {
-      p_department_id: dept, p_assignee: assignee || roster[0]?.member_id, p_title: title, p_description: description,
-      p_due_date: due || null, p_priority: priority, p_details: filled
-    }), 'Task assigned.');
-    if (ok) { setTitle(''); setDescription(''); setDue(''); setDetails({}); onDone?.(); }
+    const common = { p_department_id: dept, p_title: title, p_description: description, p_due_date: due || null, p_priority: priority, p_details: filled };
+    // One person: a normal task. Several: a shared task, where each keeps their own progress.
+    const ok = assignees.length > 1
+      ? await action.run(() => rpc('assign_shared_task', { ...common, p_assignees: assignees }), `Task shared with ${assignees.length} people.`)
+      : await action.run(() => rpc('assign_department_task', { ...common, p_assignee: assignees[0] }), 'Task assigned.');
+    if (ok) { setAssignees([]); setTitle(''); setDescription(''); setDue(''); setDetails({}); onDone?.(); }
   }
 
   return (
@@ -37,11 +38,17 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
       {template && <p className="muted">New tasks follow the <strong>{template.name}</strong> workflow.</p>}
       {roster.length === 0 ? <p className="muted">No one in this department can receive work yet.</p> : (
         <form className="form" onSubmit={(e) => void submit(e)}>
-          <Field label="Member">
-            <select value={assignee || roster[0].member_id} onChange={(e) => setAssignee(e.target.value)}>
-              {roster.map((r) => <option key={r.member_id} value={r.member_id}>{r.display_name}</option>)}
-            </select>
-          </Field>
+          <fieldset className="checkbox-group">
+            <legend className="field-label">Members (pick 2 or more to share it; each keeps their own progress)</legend>
+            {roster.map((r) => (
+              <label key={r.member_id} className="check-row">
+                <input type="checkbox" checked={assignees.includes(r.member_id)}
+                  disabled={!assignees.includes(r.member_id) && assignees.length >= 10}
+                  onChange={(e) => setAssignees((s) => (e.target.checked ? [...s, r.member_id] : s.filter((x) => x !== r.member_id)))} />
+                <span>{r.display_name}</span>
+              </label>
+            ))}
+          </fieldset>
           <Field label="Title"><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} minLength={4} maxLength={160} required /></Field>
           <Field label="Description"><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} minLength={8} maxLength={1200} required /></Field>
           {fields.length > 0 && (
@@ -73,7 +80,9 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
               </select>
             </Field>
           </div>
-          <button type="submit" className={`btn ${quiet ? 'btn-secondary' : 'btn-primary'}`} disabled={action.busy}>Assign</button>
+          <button type="submit" className={`btn ${quiet ? 'btn-secondary' : 'btn-primary'}`} disabled={action.busy || assignees.length === 0}>
+            {assignees.length > 1 ? `Assign to ${assignees.length} people` : 'Assign'}
+          </button>
         </form>
       )}
     </section>

@@ -777,6 +777,8 @@ const scenarios = [
     // Assign with the workflow's fields: Format is required, the empty publish date is left out.
     await press(page.getByRole('button', { name: 'Assign a task' }), 'open assign');
     if (!(await page.locator('dialog.task-drawer[open]').count())) problems.push('Assign a task did not open a dialog');
+    // One member ticked: a normal task (several would make it a shared task).
+    await page.locator('dialog.task-drawer[open] fieldset.checkbox-group input[type=checkbox]').first().check();
     await page.getByLabel('Title').fill('Carousel on reading habits');
     await page.getByLabel('Description').fill('Six slides on daily reading habits for children.');
     await page.getByLabel('Format').selectOption('Carousel copy');

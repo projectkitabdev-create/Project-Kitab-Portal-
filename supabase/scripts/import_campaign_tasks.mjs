@@ -13,8 +13,9 @@
 //
 // Rules (owner decisions, 7 Dec 2026):
 //  - Owners with no active portal account are skipped and listed in the review sheet.
-//  - Tasks that still have more than one portal owner are held back until the portal supports
-//    multiple assignees (pass --multi once it does; until then they are only reported).
+//  - Tasks with more than one owner who has a portal account are held unless --multi is passed.
+//    With --multi they become shared tasks (migration 4200): one copy per active owner, linked
+//    by a shared reference, each with its own progress.
 //  - Every task is assigned through the Campaigns department (owner, 7 Dec 2026); the old wing is
 //    kept as text in the description.
 //  - The assigner is a head of Campaigns other than the assignee: the old "Wing Director /
@@ -128,7 +129,7 @@ create temp table import_result (n int, old_id text, member_id text, outcome tex
 do $do$
 declare
   r jsonb; owner jsonb; v_member text; v_portal text[]; v_dept text; v_assigner text; v_template text; v_stage text;
-  v_id text; v_desc text; v_marker text; v_status text; v_known int; v_multi boolean := ${multi ? 'true' : 'false'}; v_apply boolean := ${apply ? 'true' : 'false'};
+  v_id text; v_desc text; v_marker text; v_status text; v_known int; v_shared text; v_multi boolean := ${multi ? 'true' : 'false'}; v_apply boolean := ${apply ? 'true' : 'false'};
 begin
   for r in select * from jsonb_array_elements($${tag}$${JSON.stringify(payload)}$${tag}$::jsonb) loop
     -- Portal members among the owners (one entry per person; a person may have two emails).
@@ -162,6 +163,13 @@ begin
       continue;
     end if;
     v_marker := '[Campaign Operations ' || (r->>'old_id') || ']';
+    -- A task with several owners becomes one shared task (each keeps their own progress); a rerun
+    -- joins the copies already imported.
+    v_shared := null;
+    if array_length(v_portal, 1) > 1 then
+      v_shared := coalesce((select shared_ref from public.work_assignments
+                             where position(v_marker in description) > 0 and shared_ref is not null limit 1), app.new_id('WS-', 12));
+    end if;
     foreach v_member in array v_portal loop
       if exists (select 1 from public.work_assignments where member_id = v_member and position(v_marker in description) > 0) then
         insert into import_result values ((r->>'n')::int, r->>'old_id', v_member, 'skipped: already imported', null);
@@ -192,7 +200,7 @@ begin
                 || coalesce(', wing ' || nullif(r->>'wing', ''), '') || '. ' || v_marker;
       insert into public.work_assignments (member_id, department_id, title, description, priority, status, due_date,
                                            assigned_by_member_id, started_at, submission_count, cancelled_at,
-                                           cancelled_by_member_id, cancel_reason, workflow_template_id, stage_id, details)
+                                           cancelled_by_member_id, cancel_reason, workflow_template_id, stage_id, details, shared_ref)
       values (v_member, v_dept, r->>'title', left(v_desc, 1200), r->>'priority', v_status, (r->>'due')::date,
               v_assigner,
               case when v_status in ('approved', 'changes_requested') then now() end,
@@ -200,7 +208,7 @@ begin
               case when v_status = 'cancelled' then now() end,
               case when v_status = 'cancelled' then v_assigner end,
               case when v_status = 'cancelled' then 'Cancelled in Campaign Operations.' end,
-              v_template, v_stage, '{}'::jsonb)
+              v_template, v_stage, '{}'::jsonb, v_shared)
       returning assignment_id into v_id;
       if v_status in ('approved', 'changes_requested') then
         insert into public.work_submissions (assignment_id, member_id, department_id, revision_number, note, evidence_url,

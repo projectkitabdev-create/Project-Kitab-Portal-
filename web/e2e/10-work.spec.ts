@@ -9,7 +9,7 @@ test('head assigns a task to the volunteer', async ({ as }) => {
   await open(page, '/management');
   await page.getByRole('combobox', { name: /^Department/ }).selectOption('content_writing');
   const form = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Assign a task' }) });
-  await form.getByLabel('Member').selectOption({ label: PERSONAS.volunteer.name });
+  await form.getByRole('checkbox', { name: PERSONAS.volunteer.name, exact: true }).check();
   await form.getByLabel('Title').fill(title);
   await form.getByLabel('Description').fill('Prepare the reading list for next week (synthetic e2e task).');
   await form.getByRole('button', { name: 'Assign', exact: true }).click();
