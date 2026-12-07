@@ -54,7 +54,7 @@ export function WorkPage() {
   const { data, error, loading, reload } = useLoad(async () => {
     const [assignments, submissions] = await Promise.all([
       rows<Assignment>(supabase.from('work_assignments')
-        .select('assignment_id, ref, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason, workflow_template_id, stage_id, details')
+        .select('assignment_id, ref, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason, workflow_template_id, stage_id, details, shared_ref')
         .eq('member_id', me).order('assigned_at', { ascending: false })),
       rows<Submission>(supabase.from('work_submissions')
         .select('submission_id, assignment_id, revision_number, note, evidence_url, submitted_at, review_status, review_note')

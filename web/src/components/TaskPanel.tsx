@@ -16,6 +16,8 @@ export type Assignment = {
   assignment_id: string; ref?: string; department_id: string; title: string; description: string; priority: string;
   status: string; due_date: string | null; assigned_at: string; cancel_reason: string | null;
   workflow_template_id: string | null; stage_id: string | null; details: Record<string, string> | null;
+  /** Set when the task is shared: the other members' copies carry the same value. */
+  shared_ref?: string | null;
 };
 export type Submission = {
   submission_id: string; assignment_id: string; revision_number: number; note: string | null;
@@ -37,6 +39,26 @@ export function statusLine(a: Assignment, wf: Workflows): string {
   return STATUS_LINE[a.status] ?? humanize(a.status);
 }
 export const dueText = (a: Assignment) => (a.due_date ? `Due ${formatDate(a.due_date)}` : 'No due date');
+
+type Peer = { member_id: string; display_name: string; status: string; stage_id: string | null };
+
+/** A shared task: who else has it and how far each of them is. Each person's progress is their own. */
+function SharedWith({ a, workflows }: { a: Assignment; workflows: Workflows }) {
+  const { data } = useLoad(() => rpc<Peer[]>('shared_task_peers', { p_assignment_id: a.assignment_id }), [a.assignment_id]);
+  if (!data || data.length === 0) return null;
+  return (
+    <div className="task-shared">
+      <h2 className="task-form-title">Shared with {data.length === 1 ? '1 other person' : `${data.length} others`}</h2>
+      <ul className="plain-list">
+        {data.map((p) => (
+          <li key={p.member_id}>
+            {p.display_name} · {p.status === 'submitted' ? 'Sent for review' : statusLine({ ...a, status: p.status, stage_id: p.stage_id }, workflows)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 /**
  * One assignment, opened from the wheel or the list on My work, or from a tile on Home: same
@@ -87,6 +109,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
             {details.map((d) => <div key={d.label}><dt>{d.label}</dt><dd>{d.value}</dd></div>)}
           </dl>
         )}
+        {a.shared_ref && <SharedWith a={a} workflows={workflows} />}
         {stages.length > 0 && <StageSteps a={a} stages={stages} canMove={canStart} action={action} />}
         {latest?.review_note && (
           <p className="quote"><strong>Reviewer note (revision {latest.revision_number}):</strong> {latest.review_note}</p>
@@ -208,7 +231,7 @@ export function OneTaskDrawer({ id, me, onClose, onSubmitted }: {
   const { data, error, loading, reload } = useLoad(async () => {
     const [assignments, submissions] = await Promise.all([
       rows<Assignment & { member_id: string }>(supabase.from('work_assignments')
-        .select('assignment_id, ref, member_id, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason, workflow_template_id, stage_id, details')
+        .select('assignment_id, ref, member_id, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason, workflow_template_id, stage_id, details, shared_ref')
         .eq('member_id', me).eq('assignment_id', id)),
       rows<Submission & { member_id: string }>(supabase.from('work_submissions')
         .select('submission_id, assignment_id, member_id, revision_number, note, evidence_url, submitted_at, review_status, review_note')
