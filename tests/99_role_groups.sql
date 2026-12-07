@@ -28,8 +28,10 @@ insert into test.old_lists values
   ('no_show_protected', array['integrated_operations', 'campaigns_leadership', 'executive_council']),
   ('digest_recipient', array['executive_council', 'managing_trustee', 'integrated_operations', 'integrated_operations_director']);
 
--- 1. The table holds exactly the old lists, no more and no fewer.
-select test.ok((select count(*) from public.role_groups) = (select sum(cardinality(roles)) from test.old_lists)
+-- 1. The table holds exactly the old lists, no more and no fewer. Groups added later for new
+--    features (the kpi_* groups of migration 4300) had no old list and are tested with their feature.
+select test.ok((select count(*) from public.role_groups where group_code in (select group_code from test.old_lists))
+                 = (select sum(cardinality(roles)) from test.old_lists)
                and not exists (select 1 from test.old_lists o, unnest(o.roles) r
                                 where not exists (select 1 from public.role_groups g where g.group_code = o.group_code and g.role_code = r)),
                'role groups: every group holds exactly its old list');
@@ -109,10 +111,10 @@ begin
          'department_director', 'division_director', 'department_manager', 'acting_manager')) then
       raise exception 'FAIL: can_manage_no_show_list for %', r.role_code; end if;
 
-    -- api.my_profile.groups lists exactly the member's groups, with the department for department roles.
+    -- api.my_profile.groups lists exactly the member's groups (every row of public.role_groups for the role), with the department for department roles.
     v_profile := api.my_profile();
     if (select coalesce(array_agg(g ->> 'group' order by g ->> 'group'), '{}') from jsonb_array_elements(v_profile -> 'groups') g)
-       is distinct from (select coalesce(array_agg(group_code order by group_code), '{}') from test.old_lists where r.role_code = any (roles)) then
+       is distinct from (select coalesce(array_agg(distinct group_code order by group_code), '{}') from public.role_groups where role_code = r.role_code) then
       raise exception 'FAIL: my_profile groups for %: %', r.role_code, v_profile -> 'groups'; end if;
     if exists (select 1 from jsonb_array_elements(v_profile -> 'groups') g
                 where (g ->> 'departmentId') is distinct from case when r.scope_kind = 'department' then 'rg_one' end) then

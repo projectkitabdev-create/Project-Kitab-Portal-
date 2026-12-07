@@ -94,7 +94,16 @@ const ROLE_GROUPS = {
     'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee'],
   council_reviewed_volunteering: ['integrated_operations', 'executive_council'],
   no_show_protected: ['integrated_operations', 'campaigns_leadership', 'executive_council'],
-  digest_recipient: ['executive_council', 'managing_trustee', 'integrated_operations', 'integrated_operations_director']
+  digest_recipient: ['executive_council', 'managing_trustee', 'integrated_operations', 'integrated_operations_director'],
+  // Feature F (migration 4300).
+  kpi_holder: ['department_manager', 'acting_manager', 'department_director', 'division_director', 'hr_admin', 'integrated_operations',
+    'integrated_operations_director', 'campaigns_leadership', 'executive_council', 'managing_trustee'],
+  kpi_reviewed_by_head: ['hr_admin'],
+  kpi_reviewed_by_io_director: ['integrated_operations'],
+  kpi_io_director: ['integrated_operations_director'],
+  kpi_reviewed_by_director: ['department_manager', 'acting_manager'],
+  kpi_director: ['department_director', 'division_director'],
+  kpi_report_reader: ['hr_admin', 'executive_council', 'managing_trustee']
 };
 const groupsFor = (roles) => Object.entries(ROLE_GROUPS).flatMap(([group, codes]) =>
   [...new Set(roles.filter((r) => codes.includes(r.roleCode)).map((r) => r.departmentId))].map((departmentId) => ({ group, departmentId })));
@@ -983,6 +992,64 @@ const scenarios = [
     const propose = (page.rpcCalls ?? []).find((c) => c.name === 'propose_workflow');
     const b = propose?.body ?? {};
     if (b.p_department_id !== 'content_writing' || b.p_stages?.[1]?.label !== 'Draft' || b.p_fields?.[0]?.options?.[1] !== 'Parents') problems.push(`proposing sent ${JSON.stringify(b)}`);
+  } },
+  // Feature F: the Council member's own KPI, a manager's KPIs to mark, a department report to review,
+  // and a standing KPI HR proposed waiting for the Council.
+  { name: 'reports', path: '/reports', session: true, wait: 1500, rpcs: {
+    kpi_board: [
+      { item_id: 'KPI-1', member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', role_code: 'executive_council', department_id: null,
+        kpi_id: 'KPD-1', title: 'Board issues answered quickly', target: 'Most board issues answered within a day', kind: 'counted',
+        metric_code: 'issues_first_response_24h_pct', comparator: '>=', threshold: 80, live_value: 92.5, suggested: 'met',
+        holder_done_at: null, holder_link: null, holder_note: null, mark: null, mark_reason: null, marked_at: null, fix_text: null,
+        fix_due: null, fix_assignment_id: null, is_mine: true, can_mark: false, locked: false },
+      { item_id: 'KPI-2', member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager', role_code: 'department_manager', department_id: 'content_writing',
+        kpi_id: 'KPD-2', title: 'Reviews within 48 hours', target: 'Nine in ten submissions reviewed within 48 hours', kind: 'counted',
+        metric_code: 'reviews_48h_pct', comparator: '>=', threshold: 90, live_value: 61, suggested: 'missed',
+        holder_done_at: null, holder_link: null, holder_note: 'Two reviewers were away.', mark: null, mark_reason: null, marked_at: null,
+        fix_text: null, fix_due: null, fix_assignment_id: null, is_mine: false, can_mark: true, locked: true },
+      { item_id: 'KPI-3', member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager', role_code: 'department_manager', department_id: 'content_writing',
+        kpi_id: null, title: 'Style guide refreshed', target: 'Publish the new style guide', kind: 'checked', metric_code: null,
+        comparator: null, threshold: null, live_value: null, suggested: null, holder_done_at: '2026-12-03T10:00:00Z',
+        holder_link: 'https://example.org/style', holder_note: null, mark: 'met', mark_reason: 'Published on time.', marked_at: '2026-12-04T10:00:00Z',
+        fix_text: null, fix_due: null, fix_assignment_id: null, is_mine: false, can_mark: false, locked: true }
+    ],
+    kpi_reviewees: [{ member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager', role_code: 'department_manager', department_id: 'content_writing' }],
+    monthly_reports_list: [{
+      report_id: 'MR-1', department_id: 'content_writing', period: '2026-12-01', author_member_id: 'PK-MBR-SYNTH07', author_name: 'Synthetic Manager',
+      author_role: 'department_manager', numbers: { tasks_assigned: 14, tasks_approved: 11, tasks_overdue: 2, reviews_48h_pct: 61, hours_approved: 42.5 },
+      kpis: [{ itemId: 'KPI-3', title: 'Style guide refreshed', kind: 'checked', value: null, done: true, note: null }],
+      issues_line: 'One reviewer short until mid-month.', focus: 'Clear the review backlog.', due_on: '2027-01-04', sent_at: '2027-01-02T09:00:00Z',
+      reviewed_at: null, reviewer_name: null, review_note: null, is_mine: false, can_review: true
+    }]
+  }, tables: {
+    kpi_definitions: [{ kpi_id: 'KPD-9', holder_role: 'department_manager', department_id: null, title: 'Tasks have deadlines',
+      target: 'Every task carries a deadline', kind: 'counted', metric_code: 'tasks_with_deadline_pct', comparator: '>=', threshold: 95,
+      status: 'proposed', proposed_by_member_id: 'PK-MBR-SYNTH02', proposed_at: '2026-12-01T09:00:00Z', decision_note: null }]
+  }, act: async (page, problems) => {
+    const mine = (await page.getByRole('region', { name: /Your KPIs for/ }).textContent().catch(() => '')) ?? '';
+    if (!mine.includes('Board issues answered quickly') || !mine.includes('92.5%') || !mine.includes('Met')) problems.push(`own KPI wrong: ${mine.slice(0, 120)}`);
+    if (mine.includes('Reviews within 48 hours')) problems.push('someone else’s KPI shown under My KPIs');
+    await page.getByRole('button', { name: /^To review/ }).click();
+    const card = (await page.getByRole('region', { name: /Synthetic Manager/ }).textContent().catch(() => '')) ?? '';
+    if (!card.includes('61%') || !card.includes('Two reviewers were away') || !card.includes('Published on time.')) problems.push(`review card wrong: ${card.slice(0, 160)}`);
+    await page.getByRole('button', { name: 'Mark Met or Missed' }).click();
+    await page.getByLabel('One-line reason').fill('Reviews slipped while two reviewers were away.');
+    await page.getByLabel('The fix').fill('Add a second reviewer for the backlog.');
+    await page.getByRole('button', { name: 'Save the mark' }).click();
+    await page.getByText('Marked Missed; the fix is now a task.').first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => problems.push('no confirmation after marking'));
+    const mark = (page.rpcCalls ?? []).find((c) => c.name === 'mark_kpi')?.body ?? {};
+    if (mark.p_item_id !== 'KPI-2' || mark.p_mark !== 'missed' || mark.p_fix_owner !== 'PK-MBR-SYNTH07' || !mark.p_fix_due) problems.push(`marking sent ${JSON.stringify(mark)}`);
+    await page.getByRole('group', { name: 'Section' }).getByRole('button', { name: 'Reports' }).click();
+    const report = (await page.getByRole('region', { name: /report,/ }).textContent().catch(() => '')) ?? '';
+    if (!report.includes('One reviewer short') || !report.includes('Clear the review backlog') || !report.includes('on time')) problems.push(`report wrong: ${report.slice(0, 160)}`);
+    await page.getByLabel('Review note').fill('Backlog plan agreed.');
+    await page.getByRole('button', { name: 'Send review' }).click();
+    const review = (page.rpcCalls ?? []).find((c) => c.name === 'review_monthly_report')?.body ?? {};
+    if (review.p_report_id !== 'MR-1' || review.p_note !== 'Backlog plan agreed.') problems.push(`review sent ${JSON.stringify(review)}`);
+    await page.getByRole('button', { name: 'Standing KPIs' }).click();
+    await page.getByRole('button', { name: 'Approve' }).click();
+    const decide = (page.rpcCalls ?? []).find((c) => c.name === 'decide_kpi')?.body ?? {};
+    if (decide.p_kpi_id !== 'KPD-9' || decide.p_approve !== true) problems.push(`approving sent ${JSON.stringify(decide)}`);
   } },
   // Feature E: the ladder, a board issue to tag, an overdue issue elsewhere, a settled one and the digest.
   { name: 'issues', path: '/issues', session: true, wait: 1500, act: async (page, problems) => {

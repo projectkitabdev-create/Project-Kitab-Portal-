@@ -62,7 +62,8 @@ export function useCanSeeCampaigns(): boolean {
    role lists of its own. A new role joins a group by a migration that inserts a row. */
 export type RoleGroup = 'department_head' | 'board' | 'issue_handler' | 'leave_viewer' | 'dashboard' | 'practice_leader'
   | 'joint_host' | 'workflow_designer' | 'onboarding_template_role' | 'council_reviewed_volunteering' | 'no_show_protected'
-  | 'digest_recipient';
+  | 'digest_recipient' | 'kpi_holder' | 'kpi_reviewed_by_head' | 'kpi_reviewed_by_director' | 'kpi_director'
+  | 'kpi_reviewed_by_io_director' | 'kpi_io_director' | 'kpi_report_reader';
 
 /** Plain names for the groups, for anywhere the site has to name one. */
 export const GROUP_LABELS: Record<RoleGroup, string> = {
@@ -77,7 +78,14 @@ export const GROUP_LABELS: Record<RoleGroup, string> = {
   onboarding_template_role: 'Can have its own onboarding template',
   council_reviewed_volunteering: 'Volunteering reviewed by the Council',
   no_show_protected: 'No-show entries managed by the Council',
-  digest_recipient: 'Gets the Friday issues digest'
+  digest_recipient: 'Gets the Friday issues digest',
+  kpi_holder: 'Has monthly KPIs',
+  kpi_reviewed_by_head: 'KPIs reviewed by their department head',
+  kpi_reviewed_by_director: 'KPIs reviewed by their director',
+  kpi_director: 'Reviews managers’ KPIs and reports',
+  kpi_reviewed_by_io_director: 'KPIs reviewed by the IO Director',
+  kpi_io_director: 'Reviews Integrated Operations KPIs',
+  kpi_report_reader: 'Reads every department report'
 };
 
 /** Does this member hold a role in the group (in this department, when one is given)? */
@@ -121,6 +129,11 @@ export function useCanSeeDashboard(): boolean {
 /** Workflows page: department heads design; HR, Integrated Operations and the board approve. */
 export function useCanSeeWorkflows(): boolean {
   return inGroup(useProfile(), 'workflow_designer');
+}
+
+/** Reports page: everyone with a monthly KPI set (every appointed role; migration 4300). */
+export function useCanSeeReports(): boolean {
+  return inGroup(useProfile(), 'kpi_holder');
 }
 
 /** Issues page: every rung of the escalation ladder, plus HR. */

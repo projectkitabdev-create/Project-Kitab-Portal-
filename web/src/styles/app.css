@@ -1672,3 +1672,39 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .page.box .bcard.is-late { border-color: var(--danger-line); }
 .page.box a.bcard:active { box-shadow: var(--well); transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) { .page.box a.bcard:active { transform: none; } }
+
+/* Reports: monthly KPIs and department reports (feature F, migration 4300). */
+.reports-bar { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; justify-content: space-between; margin-bottom: var(--sp-3); }
+.month-line { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; margin: 0 0 var(--sp-4); font-size: var(--fs-14); color: var(--ink-muted); }
+.badge-soft {
+  display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--sp-2); border-radius: var(--radius-pill);
+  background: var(--gold-soft); color: var(--gold-text); border: 1px solid var(--gold-line); font-size: var(--fs-12); font-weight: 700;
+}
+.kpi-grid { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); margin-bottom: var(--sp-4); }
+.kpi-tile {
+  display: grid; gap: var(--sp-2); align-content: start; padding: var(--sp-4); border-radius: var(--radius-lg);
+  background: var(--surface); border: 1px solid var(--line);
+}
+.kpi-tile.is-met { border-color: color-mix(in srgb, var(--st-done) 45%, transparent); }
+.kpi-tile.is-missed { border-color: color-mix(in srgb, var(--st-late) 45%, transparent); }
+.kpi-head { display: grid; gap: 4px; }
+.kpi-head h3 { margin: 0; font-size: var(--fs-16); line-height: 1.3; }
+.kpi-kind { font-size: var(--fs-12); color: var(--ink-subtle); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); margin: 0; font-size: var(--fs-13); color: var(--ink-muted); }
+.kpi-n { font: 600 var(--fs-30)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--ink); }
+.kpi-tile.is-met .kpi-n { color: var(--st-done); }
+.kpi-tile.is-missed .kpi-n { color: var(--st-late); }
+.kpi-note { margin: 0; font-size: var(--fs-14); color: var(--ink-muted); overflow-wrap: anywhere; }
+.kpi-mark { margin: 0; font-size: var(--fs-14); line-height: 1.45; overflow-wrap: anywhere; }
+.kpi-form { margin-top: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.kpi-numbers { display: grid; gap: var(--sp-2) var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); margin: 0 0 var(--sp-3); }
+.kpi-numbers div { display: grid; gap: 2px; }
+.kpi-numbers dt { font-size: var(--fs-13); color: var(--ink-muted); }
+.kpi-numbers dd { margin: 0; font: 600 var(--fs-20)/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.report-card { display: grid; gap: var(--sp-3); }
+.report-kpis { margin: 0; padding-left: var(--sp-5); display: grid; gap: 4px; font-size: var(--fs-14); }
+.standing-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.standing-list > li { display: grid; gap: var(--sp-2); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--line); }
+.standing-list > li:last-child { border-bottom: 0; padding-bottom: 0; }
+.standing-list .actions { align-items: center; }
+.standing-list .actions input { flex: 1 1 220px; max-width: 360px; }

@@ -27,6 +27,7 @@ const PATHS: Record<string, string> = {
   joint: 'M3 20V11l4-3 4 3v9 M13 20V9l4-3 4 3v11 M2 20h20 M6 13h2 M16 12h2',
   operations: 'M4 17a8 8 0 0 1 16 0 M12 17l4-5',
   administration: 'M6 4v16 M12 4v16 M18 4v16 M4 9h4 M10 14h4 M16 7h4',
+  reports: 'M4 20V11 M10 20V5 M16 20v-6 M3 20h18 M19 4l-4 4-3-2-4 4',
   council: 'M3 9l9-5 9 5 M5 9v9 M10 9v9 M14 9v9 M19 9v9 M3 20h18',
   next: 'M5 12h13 M13 6l6 6-6 6',
   rail: 'M4 4h16v16H4z M9 4v16 M15 10l-2 2 2 2',
