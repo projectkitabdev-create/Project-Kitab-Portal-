@@ -111,7 +111,7 @@ export function InboxPage() {
   const shown = onlyUnread ? items.filter((n) => !n.is_read) : items;
 
   return (
-    <div className="page">
+    <div className="page box">
       <header className="page-header">
         <h1>Your updates</h1>
         <p className="page-context">Inbox</p>

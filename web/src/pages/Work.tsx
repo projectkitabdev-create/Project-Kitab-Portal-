@@ -75,8 +75,8 @@ export function WorkPage() {
   const wide = useWide();
   const openTask = useCallback((id: string) => { popFeedback(); setParams({ task: id }); if (!window.matchMedia(WIDE).matches) window.scrollTo({ top: 0 }); }, [setParams]);
 
-  if (error && !data) return <div className="page"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page"><SkeletonList label="Loading your assignments" /></div>;
+  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (loading && !data) return <div className="page box"><SkeletonList label="Loading your assignments" /></div>;
 
   const colourOf = (a: Assignment) => departmentColour(byId, a.department_id);
   const nameOf = (a: Assignment) => departmentName(byId, a.department_id);
@@ -95,7 +95,7 @@ export function WorkPage() {
     const a = openOne;
     returning.current = true;
     return (
-      <div className="page">
+      <div className="page box">
         <Notice notice={action.notice} />
         {a ? (
           <TaskPanel a={a} deptName={nameOf(a)} colour={colourOf(a)} submissions={subsOf(a)} workflows={workflows}
@@ -114,7 +114,7 @@ export function WorkPage() {
   const focusWheel = returning.current; returning.current = false;
 
   return (
-    <div className="page">
+    <div className="page box">
       <PageHeader eyebrow="My work" title="Pick what’s next"
         lead="Turn the wheel to choose an assignment, then open it to start, submit your work and read your reviewer’s notes." />
       <Notice notice={action.notice} />
