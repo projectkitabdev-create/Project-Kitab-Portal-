@@ -106,3 +106,6 @@ select app.seed_role_allowed_capabilities();
 insert into public.role_allowed_capabilities (role_code, capability_code)
 select 'division_director', capability_code from public.role_allowed_capabilities where role_code = 'department_director'
 on conflict do nothing;
+
+-- HR, Campaigns leadership and the Managing Trustee see all work (migration 4700).
+select app.seed_leadership_work_visibility();

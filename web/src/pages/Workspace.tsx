@@ -66,6 +66,8 @@ function DepartmentBoard({ dept }: { dept: string }) {
   const me = profile.member.memberId;
   const leads = canInDepartment('work.read.department', dept) || can('work.read.all');
   const canAssign = canInDepartment('work.assign.department', dept) || can('work.assign.all');
+  // HR, Campaigns leadership and the Managing Trustee can see all work but not review it (migration 4700).
+  const canReview = canInDepartment('work.review.department', dept) || can('work.review.all');
   const { data, error, loading, reload } = useLoad(async () => {
     const [tasks, roster] = await Promise.all([
       rows<Task>(supabase.from('work_assignments')
@@ -112,10 +114,10 @@ function DepartmentBoard({ dept }: { dept: string }) {
           <span><b>{active}</b> {leads ? 'Being worked on' : 'Yours in progress'}</span>
           <span><b>{waiting}</b> With a reviewer</span>
         </p>
-        {(leads && waiting > 0) || canAssign ? (
+        {(canReview && waiting > 0) || canAssign ? (
           <div className="actions workspace-hero-actions">
-            {leads && waiting > 0 && <Link className="btn btn-primary" to="/management">Review {waiting} {waiting === 1 ? 'submission' : 'submissions'}</Link>}
-            {canAssign && <button type="button" className={`btn ${leads && waiting > 0 ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setAssigning(true)}>Assign a task</button>}
+            {canReview && waiting > 0 && <Link className="btn btn-primary" to="/management">Review {waiting} {waiting === 1 ? 'submission' : 'submissions'}</Link>}
+            {canAssign && <button type="button" className={`btn ${canReview && waiting > 0 ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setAssigning(true)}>Assign a task</button>}
           </div>
         ) : null}
       </header>

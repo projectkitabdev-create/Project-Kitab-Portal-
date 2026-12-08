@@ -92,7 +92,7 @@ set role authenticated;
 select test.expect_error(format($q$select api.council_review_role_template_change(%L, 'approve', 'Approving a stale request')$q$, :'cl_request'), 'ADMIN_ACCESS_ROLE_CHANGED_REFRESH_REQUIRED');
 select test.ok((api.council_review_role_template_change(:'cl_request', 'reject', 'Stale: please resubmit against v2') ->> 'status') = 'rejected', 'a stale request can be rejected');
 reset role;
-select test.ok((select count(*) from public.role_capabilities where role_code = 'campaigns_leadership') = 2, 'a rejected request changes nothing');
+select test.ok((select count(*) from public.role_capabilities where role_code = 'campaigns_leadership') = 3, 'a rejected request changes nothing (campaigns.read.all, campaigns.manage, and work.read.all from migration 4700)');
 select test.ok((select count(*) from public.audit_log where event_type like 'admin.role_template_change_%') = 4, 'two requests and two decisions are audited (blocked attempts leave nothing)');
 
 \echo ALL TESTS PASSED
