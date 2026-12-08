@@ -1101,6 +1101,7 @@ const scenarios = [
     await page.getByRole('button', { name: /Synthetic Valley School/ }).click();
     const dialog = page.getByRole('dialog');
     await dialog.waitFor({ timeout: 3000 }).catch(() => problems.push('the partner did not open'));
+    await dialog.getByText('Synthetic Head Teacher').first().waitFor({ timeout: 8000 }).catch(() => {});
     const record = (await dialog.textContent()) ?? '';
     if (!record.includes('Volunteer Management to confirm volunteers') || !record.includes('Synthetic Head Teacher')) problems.push(`record wrong: ${record.slice(0, 200)}`);
     if (!(await dialog.getByRole('button', { name: 'Move to Agreement' }).isDisabled())) problems.push('the stage can be moved before capacity is confirmed');
