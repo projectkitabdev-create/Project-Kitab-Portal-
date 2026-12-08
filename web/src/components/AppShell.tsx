@@ -65,6 +65,7 @@ export function useNavItems(): NavItem[] {
     { to: '/workflows', label: 'Workflows', hint: 'Design and approve workflows', icon: 'workflows', group: 'organisation', show: workflows },
     { to: '/reports', label: 'Reports', hint: 'Monthly KPIs and department reports', icon: 'reports', group: 'organisation', show: reports },
     { to: '/partners', label: 'Partners', hint: 'Schools, NGOs and colleges we work with', icon: 'partners', group: 'organisation', show: partners },
+    { to: '/places', label: 'Places', hint: 'Where we run drives, and the cities we are opening', icon: 'places', group: 'organisation', show: true },
     { to: '/issues', label: 'Issues', hint: 'The escalation ladder', icon: 'issues', group: 'organisation', show: issues },
     { to: '/management', label: 'Department management', hint: 'Assign and review work', icon: 'management', group: 'organisation', show: can('work.read.all') || can('work.assign.all') || managed.length > 0 },
     { to: '/members', label: 'Members', hint: 'Invite and review members', icon: 'members', group: 'organisation', show: members },

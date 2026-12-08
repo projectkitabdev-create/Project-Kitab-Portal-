@@ -255,13 +255,24 @@ function FeedbackForm({ d, action }: { d: Drive; action: Action }) {
   );
 }
 
+type DriveSite = { place_id: string; name: string; area: string | null; city: string; ready: boolean; in_launch: boolean };
+
 function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Action; onDone: () => void }) {
   const { me } = useDriveRights();
   const { byId } = useDepartments();
   const sorted = [...depts].sort((a, b) => departmentName(byId, a).localeCompare(departmentName(byId, b)));
   const [dept, setDept] = useState(sorted.find((d) => d === 'volunteer_management') ?? sorted[0]);
-  const [f, setF] = useState({ kind: 'drive', title: '', location: '', date: '', start: '10:00', end: '12:00', capacity: '', poc: me, details: '' });
+  const [f, setF] = useState({ kind: 'drive', title: '', location: '', date: '', start: '10:00', end: '12:00', capacity: '', poc: me, details: '', site: '' });
   const [roster, setRoster] = useState<RosterRow[]>([]);
+  // Sites from the places register (feature G). Picking one fills in the location; drives in a city
+  // at Set up or Pilot should name their site so they count towards the pilot.
+  const [sites, setSites] = useState<DriveSite[]>([]);
+  useEffect(() => {
+    let live = true;
+    rpc<DriveSite[]>('drive_sites').then((r) => { if (live) setSites(Array.isArray(r) ? r : []); }).catch(() => { if (live) setSites([]); });
+    return () => { live = false; };
+  }, []);
+  const site = sites.find((s) => s.place_id === f.site);
   useEffect(() => {
     let live = true;
     rpc<RosterRow[]>('department_roster', { p_department_id: dept }).then((r) => { if (live) setRoster(r ?? []); }).catch(() => { if (live) setRoster([]); });
@@ -273,7 +284,7 @@ function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Act
     const at = (t: string) => new Date(`${f.date}T${t}`).toISOString();
     const ok = await action.run(() => rpc('create_drive', {
       p_department_id: dept, p_kind: f.kind, p_title: f.title, p_location: f.location, p_starts_at: at(f.start), p_ends_at: at(f.end),
-      p_details: f.details, p_capacity: f.capacity ? Number(f.capacity) : null, p_poc_member_id: f.poc
+      p_details: f.details, p_capacity: f.capacity ? Number(f.capacity) : null, p_poc_member_id: f.poc, p_site_id: f.site || null
     }), `${f.kind === 'event' ? 'Event' : 'Drive'} planned.`);
     if (ok) onDone();
   };
@@ -295,7 +306,27 @@ function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Act
           </Field>
         </div>
         <Field label="Title"><input type="text" value={f.title} onChange={set('title')} minLength={3} maxLength={120} required /></Field>
-        <Field label="Location" hint="The site, and the city or campus."><input type="text" value={f.location} onChange={set('location')} minLength={3} maxLength={200} required /></Field>
+        {sites.length > 0 && (
+          <Field label="Site" hint={site?.in_launch ? 'This city is in Set up or Pilot: this drive counts towards its pilot.'
+            : 'Optional. Required for drives in a city at Set up or Pilot, so they count towards the pilot.'}>
+            <select value={f.site} onChange={set('site')}>
+              <option value="">No site from the register</option>
+              {[...new Set(sites.map((s) => s.city))].map((city) => (
+                <optgroup key={city} label={city}>
+                  {sites.filter((s) => s.city === city).map((s) => (
+                    <option key={s.place_id} value={s.place_id} disabled={!s.ready}>
+                      {s.name}{s.area ? `, ${s.area}` : ''}{s.in_launch ? ' (pilot city)' : ''}{s.ready ? '' : ' (needs a coordinator and POC)'}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </Field>
+        )}
+        <Field label="Location" hint={f.site ? 'Optional: the site’s name and area are used when this is empty.' : 'The site, and the city or campus.'}>
+          <input type="text" value={f.location} onChange={set('location')} minLength={3} maxLength={200} required={!f.site}
+            placeholder={site ? [site.name, site.area].filter(Boolean).join(', ') : undefined} />
+        </Field>
         <div className="form-row">
           <Field label="Date"><input type="date" value={f.date} onChange={set('date')} required /></Field>
           <Field label="Starts"><input type="time" value={f.start} onChange={set('start')} required /></Field>

@@ -490,6 +490,7 @@ function Together({ p, edit, action }: { p: Partner; edit: boolean; action: Acti
       </dl>
       <p className="subtle">Numbers only. Never a child’s name or details.</p>
       {edit && !open && <button type="button" className="btn btn-text" onClick={() => setOpen(true)}>Edit the record</button>}
+      {edit && !open && <MapCity partnerId={p.partner_id} action={action} />}
       {edit && open && (
         <form className="form" onSubmit={async (e) => {
           e.preventDefault();
@@ -524,6 +525,33 @@ function Together({ p, edit, action }: { p: Partner; edit: boolean; action: Acti
         </form>
       )}
     </Section>
+  );
+}
+
+/** Links the partner's free-text city to a city on the places map (feature G, api.link_place). */
+function MapCity({ partnerId, action }: { partnerId: string; action: Action }) {
+  const [open, setOpen] = useState(false);
+  const [city, setCity] = useState('');
+  const places = useLoad(() => (open ? rpc<{ place_id: string; kind: string; parent_id: string | null; name: string; status: string }[]>('places_overview')
+    : Promise.resolve([])), [open], { cacheKey: false });
+  const all = places.data ?? [];
+  const cities = all.filter((c) => c.kind === 'city' && c.status === 'active');
+  const state = (id: string | null) => all.find((s) => s.place_id === id)?.name;
+  if (!open) return <button type="button" className="btn btn-text" onClick={() => setOpen(true)}>Link to a city on the map</button>;
+  return (
+    <form className="form form-row" onSubmit={async (e) => {
+      e.preventDefault();
+      if (await action.run(() => rpc('link_place', { p_kind: 'partner', p_ref_id: partnerId, p_place_id: city }), 'Linked to the city.')) setOpen(false);
+    }}>
+      <Field label="City on the map" hint="Its sites and the city’s checklist then count this partner.">
+        <select value={city} onChange={(e) => setCity(e.target.value)} required>
+          <option value="">Choose…</option>
+          {cities.map((c) => <option key={c.place_id} value={c.place_id}>{c.name}{state(c.parent_id) ? `, ${state(c.parent_id)}` : ''}</option>)}
+        </select>
+      </Field>
+      <button type="submit" className="btn btn-secondary" disabled={action.busy || !city}>Link</button>
+      <button type="button" className="btn btn-text" onClick={() => setOpen(false)}>Cancel</button>
+    </form>
   );
 }
 
