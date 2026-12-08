@@ -7,7 +7,7 @@ import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { rubber, springBack } from '../lib/motion';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments } from '../lib/access';
+import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments } from '../lib/access';
 import { NavIcon } from './NavIcon';
 import { ThemePicker } from './ThemePicker';
 import { OfflineBanner } from './OfflineBanner';
@@ -43,6 +43,7 @@ export function useNavItems(): NavItem[] {
   const issues = useCanSeeIssues();
   const reports = useCanSeeReports();
   const partners = useCanSeePartners();
+  const calendar = useCanSeeCalendar();
   return [
     { to: '/', label: 'Today', hint: 'Your next step', icon: 'home', group: 'today', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', icon: 'inbox', group: 'today', badge: profile.unreadNotifications, show: true },
@@ -50,6 +51,7 @@ export function useNavItems(): NavItem[] {
     { to: '/workspace', label: 'Board', hint: 'Your department’s board', icon: 'workspace', group: 'department', show: can('work.read.self') },
     { to: '/onboarding', label: 'Onboarding', hint: 'Your induction checklist', icon: 'onboarding', group: 'you', show: can('onboarding.read.self') },
     { to: '/requests', label: 'Requests', hint: 'Ask another department', icon: 'requests', group: 'department', show: profile.departments.length > 0 },
+    { to: '/calendar', label: 'Content calendar', hint: 'The next two weeks of posts', icon: 'calendar', group: 'department', show: calendar },
     { to: '/drives', label: 'Drives', hint: 'Sign up, attendance and hours', icon: 'drives', group: 'department', show: can('volunteer.hours.submit.self') || can('work.assign.all') || profile.capabilities.some((c) => c.code === 'work.assign.department') },
     { to: '/volunteering', label: 'Volunteering', hint: 'Log hours and certificates', icon: 'volunteering', group: 'department', show: can('volunteer.hours.read.self') || reviewer },
     { to: '/contribution', label: 'My contribution', hint: 'Your approved work, hours and milestones', icon: 'contribution', group: 'you', show: true },

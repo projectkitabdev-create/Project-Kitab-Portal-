@@ -165,3 +165,15 @@ export function useCanAddPartners(): boolean {
   return inGroup(profile, 'partner_register') || inGroup(profile, 'partner_head') || inGroup(profile, 'board')
     || profile.departments.some((d) => PARTNER_DIVISIONS.includes(byId[d]?.division_id ?? ''));
 }
+
+/** Same lists as app.content_departments() and app.content_planning_department() (migration 4600). */
+export const CONTENT_DEPARTMENTS = ['social_media_marketing', 'content_writing', 'graphic_design'];
+export const CONTENT_PLANNING_DEPARTMENT = 'social_media_marketing';
+
+/** Content calendar (feature H): members and heads of Social Media Marketing, Content Writing and
+    Graphic Design, and the board. Same rule as app.content_reader(). */
+export function useCanSeeCalendar(): boolean {
+  const profile = useProfile();
+  return inGroup(profile, 'board') || profile.departments.some((d) => CONTENT_DEPARTMENTS.includes(d))
+    || groupDepartments(profile, 'department_head').some((d) => CONTENT_DEPARTMENTS.includes(d));
+}
