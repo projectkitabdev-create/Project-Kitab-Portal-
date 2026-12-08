@@ -24,7 +24,11 @@ export const METRICS: Record<string, { label: string; unit: Unit }> = {
   partner_contacts_same_day_pct: { label: 'Partner contacts logged the same day', unit: 'pct' },
   partners_checked_in_pct: { label: 'Active partners checked in this month', unit: 'pct' },
   partners_new: { label: 'New partners', unit: 'count' },
-  partners_active: { label: 'Active partners', unit: 'count' }
+  partners_active: { label: 'Active partners', unit: 'count' },
+  cities_gate_a_30d_pct: { label: 'Cities that reached Gate A within 30 days of Scout', unit: 'pct' },
+  cities_running_3m_pct: { label: 'Launched cities still running at 3 months', unit: 'pct' },
+  cities_in_pipeline: { label: 'Cities being opened', unit: 'count' },
+  city_volunteers_avg: { label: 'Volunteers per running city', unit: 'count' }
 };
 
 export const KIND_LABELS: Record<KpiKind, string> = {

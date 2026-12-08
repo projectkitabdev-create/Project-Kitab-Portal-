@@ -107,7 +107,11 @@ const ROLE_GROUPS = {
   // Feature D (migration 4400).
   partner_register: ['integrated_operations', 'integrated_operations_director'],
   partner_head: ['integrated_operations_director'],
-  partner_reader: ['hr_admin', 'executive_council', 'managing_trustee']
+  partner_reader: ['hr_admin', 'executive_council', 'managing_trustee'],
+  // Feature G (migration 4500).
+  places_member: ['integrated_operations', 'integrated_operations_director'],
+  places_head: ['integrated_operations_director'],
+  places_reader: ['hr_admin', 'executive_council', 'managing_trustee']
 };
 const groupsFor = (roles) => Object.entries(ROLE_GROUPS).flatMap(([group, codes]) =>
   [...new Set(roles.filter((r) => codes.includes(r.roleCode)).map((r) => r.departmentId))].map((departmentId) => ({ group, departmentId })));
@@ -1123,6 +1127,55 @@ const scenarios = [
     await page.waitForTimeout(300);
     const add = (page.rpcCalls ?? []).find((c) => c.name === 'add_partner')?.body ?? {};
     if (add.p_name !== 'Synthetic Valley School' || add.p_city !== 'Pune' || add.p_confirm_new !== true || add.p_kind !== 'school') problems.push(`adding sent ${JSON.stringify(add)}`);
+  } },
+  // Feature G: the map of running cities, the expansion board, a Scout city's checklist that blocks
+  // Gate A, a Pilot city's evidence for Gate B, and adding a place.
+  { name: 'places', path: '/places', session: true, wait: 1500, rpcs: {
+    places_overview: [
+      { place_id: 'PLC-1', kind: 'state', parent_id: null, name: 'Synthetic State', stage: null, stage_entered_on: null, paused: false, paused_reason: null, lead_name: null, area: null, poc_member_id: null, poc_name: null, drive_days: null, drive_from: null, drive_to: null, status: 'active', gate: null, gate_status: null, checkin_due: null, partner_name: null, can_edit: true, sites: null, next_drive: null },
+      { place_id: 'PLC-2', kind: 'city', parent_id: 'PLC-1', name: 'Synthetic Old Town', stage: 4, stage_entered_on: ISO(24 * 120).slice(0, 10), paused: false, paused_reason: null, lead_name: 'Synthetic Manager', area: null, poc_member_id: null, poc_name: null, drive_days: null, drive_from: null, drive_to: null, status: 'active', gate: null, gate_status: null, checkin_due: ISO(24 * 10).slice(0, 10), partner_name: null, can_edit: true, sites: 1, next_drive: null },
+      { place_id: 'PLC-3', kind: 'site', parent_id: 'PLC-2', name: 'Synthetic Park Library', stage: null, stage_entered_on: null, paused: false, paused_reason: null, lead_name: null, area: 'Near the synthetic market', poc_member_id: 'PK-MBR-SYNTH07', poc_name: 'Synthetic Manager', drive_days: ['sat', 'sun'], drive_from: '10:00:00', drive_to: '12:00:00', status: 'active', gate: null, gate_status: null, checkin_due: null, partner_name: 'Synthetic Valley School', can_edit: true, sites: null, next_drive: ISO(-24 * 3) },
+      { place_id: 'PLC-4', kind: 'city', parent_id: 'PLC-1', name: 'Synthetic Scout Town', stage: 1, stage_entered_on: ISO(24 * 40).slice(0, 10), paused: false, paused_reason: null, lead_name: null, area: null, poc_member_id: null, poc_name: null, drive_days: null, drive_from: null, drive_to: null, status: 'active', gate: null, gate_status: null, checkin_due: null, partner_name: null, can_edit: true, sites: 0, next_drive: null },
+      { place_id: 'PLC-5', kind: 'city', parent_id: 'PLC-1', name: 'Synthetic Pilot Town', stage: 3, stage_entered_on: ISO(24 * 12).slice(0, 10), paused: false, paused_reason: null, lead_name: 'Synthetic Manager', area: null, poc_member_id: null, poc_name: null, drive_days: null, drive_from: null, drive_to: null, status: 'active', gate: null, gate_status: null, checkin_due: null, partner_name: null, can_edit: true, sites: 2, next_drive: null },
+      { place_id: 'PLC-6', kind: 'city', parent_id: 'PLC-1', name: 'Synthetic Quiet Town', stage: 2, stage_entered_on: ISO(24 * 5).slice(0, 10), paused: true, paused_reason: 'Volunteers are stretched this term', lead_name: null, area: null, poc_member_id: null, poc_name: null, drive_days: null, drive_from: null, drive_to: null, status: 'active', gate: null, gate_status: null, checkin_due: null, partner_name: null, can_edit: true, sites: 0, next_drive: null }],
+    place_detail: {
+      place: { place_id: 'PLC-4', kind: 'city', parent_id: 'PLC-1', name: 'Synthetic Scout Town', stage: 1, stage_entered_on: ISO(24 * 40).slice(0, 10), paused: false, paused_reason: null, lead_member_id: null, lead_name: null, group_link: null, area: null, poc_member_id: null, poc_name: null, drive_days: null, drive_from: null, drive_to: null, notes: null, language: null, status: 'active', status_reason: null, gate: null, gate_decision_id: null, gate_status: null, sustained_on: null, checkins_done: 0, checkin_due: null, partner_id: null, partner_name: null, coordinator: null, city_id: 'PLC-4', can_edit: true, can_tick: true, can_set_lead: true, can_set_partner: false, launch_room: 1 },
+      checklist: {
+        scout: [{ key: 'lead_candidate', auto: false, done: true, note: null }, { key: 'sites', auto: true, done: false, value: 1 }, { key: 'anchor_partner', auto: true, done: true, value: 1 },
+          { key: 'volunteer_interest', auto: false, done: false, note: null }, { key: 'language', auto: false, done: true, note: 'Marathi and Hindi' }, { key: 'travel_safety', auto: false, done: false, note: null }, { key: 'costs', auto: false, done: false, note: null }],
+        setup: [{ key: 'city_lead', auto: true, done: false }], pilot: [{ key: 'pilot_drives', auto: true, done: false, value: 0 }],
+        gate_b: [{ key: 'pilot_drives', auto: true, done: false, value: 0 }] },
+      children: [], drives: null, partners: [{ partner_id: 'PTR-1', name: 'Synthetic Valley School', stage: 3, closed: false }],
+      events: [{ kind: 'stage', from_stage: 0, to_stage: 1, by: 'Synthetic Council Member', note: null, at: ISO(24 * 40) }]
+    },
+    add_place: { ok: true, placeId: 'PLC-9' }
+  }, act: async (page, problems) => {
+    const map = (await page.locator('.place-map').textContent().catch(() => '')) ?? '';
+    if (!map.includes('Synthetic Park Library') || !map.includes('Sat, Sun · 10:00 to 12:00') || !map.includes('Synthetic Manager')) problems.push(`map wrong: ${map.slice(0, 200)}`);
+    if (map.includes('Synthetic Scout Town')) problems.push('a city being opened shows on the map');
+    await page.getByRole('button', { name: /^Expansion board/ }).click();
+    const scout = (await page.getByRole('region', { name: /^Stage 1 Scout/ }).textContent().catch(() => '')) ?? '';
+    if (!scout.includes('Synthetic Scout Town') || !scout.includes('past 30 days')) problems.push(`scout column wrong: ${scout.slice(0, 160)}`);
+    if ((await page.locator('.pipeline').getByText('Synthetic Quiet Town').count()) > 0) problems.push('a paused city shows on the board');
+    await page.getByRole('button', { name: /Synthetic Scout Town/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByText('Scout checklist').first().waitFor({ timeout: 8000 }).catch(() => problems.push('the city did not open'));
+    const record = (await dialog.textContent()) ?? '';
+    if (!record.includes('To send Gate A: finish the Scout checklist') || !record.includes('Marathi and Hindi')) problems.push(`record wrong: ${record.slice(0, 200)}`);
+    if (!(await dialog.getByRole('button', { name: 'Send Gate A to the Council' }).isDisabled())) problems.push('Gate A can be sent with the checklist open');
+    await dialog.getByLabel('Travel and safety notes').selectOption('done');
+    await page.waitForTimeout(300);
+    const tick = (page.rpcCalls ?? []).find((c) => c.name === 'tick_city_check')?.body ?? {};
+    if (tick.p_city_id !== 'PLC-4' || tick.p_item !== 'travel_safety' || tick.p_value !== 'done') problems.push(`ticking sent ${JSON.stringify(tick)}`);
+    await dialog.getByRole('button', { name: /Close/ }).first().click();
+    await page.getByRole('button', { name: 'Add a place' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('combobox', { name: 'State' }).selectOption('PLC-1');
+    await form.getByRole('textbox', { name: 'Name', exact: true }).fill('Synthetic New Town');
+    await form.getByRole('button', { name: 'Add city' }).click();
+    await page.waitForTimeout(300);
+    const add = (page.rpcCalls ?? []).find((c) => c.name === 'add_place')?.body ?? {};
+    if (add.p_kind !== 'city' || add.p_parent_id !== 'PLC-1' || add.p_name !== 'Synthetic New Town' || add.p_stage !== 0) problems.push(`adding sent ${JSON.stringify(add)}`);
   } },
   // Feature E: the ladder, a board issue to tag, an overdue issue elsewhere, a settled one and the digest.
   { name: 'issues', path: '/issues', session: true, wait: 1500, act: async (page, problems) => {

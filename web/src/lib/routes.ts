@@ -34,6 +34,7 @@ const LOADERS: Record<string, Loader> = {
   '/contribution': page(() => import('../pages/Contribution'), (m) => m.ContributionPage),
   '/reports': page(() => import('../pages/Reports'), (m) => m.ReportsPage),
   '/partners': page(() => import('../pages/Partners'), (m) => m.PartnersPage),
+  '/places': page(() => import('../pages/Places'), (m) => m.PlacesPage),
   '/verify': page(() => import('../pages/Verify'), (m) => m.VerifyPage)
 };
 
