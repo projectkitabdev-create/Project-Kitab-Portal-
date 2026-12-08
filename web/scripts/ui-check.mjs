@@ -103,7 +103,11 @@ const ROLE_GROUPS = {
   kpi_io_director: ['integrated_operations_director'],
   kpi_reviewed_by_director: ['department_manager', 'acting_manager'],
   kpi_director: ['department_director', 'division_director'],
-  kpi_report_reader: ['hr_admin', 'executive_council', 'managing_trustee']
+  kpi_report_reader: ['hr_admin', 'executive_council', 'managing_trustee'],
+  // Feature D (migration 4400).
+  partner_register: ['integrated_operations', 'integrated_operations_director'],
+  partner_head: ['integrated_operations_director'],
+  partner_reader: ['hr_admin', 'executive_council', 'managing_trustee']
 };
 const groupsFor = (roles) => Object.entries(ROLE_GROUPS).flatMap(([group, codes]) =>
   [...new Set(roles.filter((r) => codes.includes(r.roleCode)).map((r) => r.departmentId))].map((departmentId) => ({ group, departmentId })));
@@ -1050,6 +1054,74 @@ const scenarios = [
     await page.getByRole('button', { name: 'Approve' }).click();
     const decide = (page.rpcCalls ?? []).find((c) => c.name === 'decide_kpi')?.body ?? {};
     if (decide.p_kpi_id !== 'KPD-9' || decide.p_approve !== true) problems.push(`approving sent ${JSON.stringify(decide)}`);
+  } },
+  // Feature D: the pipeline, what needs attention, a partner's record with what its next stage needs,
+  // logging a contact, and adding a partner past the duplicate check.
+  { name: 'partners', path: '/partners', session: true, wait: 1500, rpcs: {
+    partner_board: [
+      { partner_id: 'PTR-1', name: 'Synthetic Valley School', kind: 'school', city: 'Pune', stage: 5, closed: false, closed_reason: null,
+        owner_member_id: 'PK-MBR-SYNTH01', owner_name: 'Synthetic Council Member', next_step: 'Send the revised proposal', next_step_due: '2026-12-01',
+        last_contact_on: '2026-11-28', last_checkin_on: null, volunteers_needed: 10, capacity_volunteers: null, agreement_kind: null,
+        mou_status: null, mou_ends_on: null, overdue: true, checkin_due: false, mou_ending: false, is_mine: true, can_edit: true,
+        updated_at: '2026-11-28T10:00:00Z' },
+      { partner_id: 'PTR-2', name: 'Synthetic Learning Trust', kind: 'ngo', city: 'Mumbai', stage: 8, closed: false, closed_reason: null,
+        owner_member_id: 'PK-MBR-SYNTH07', owner_name: 'Synthetic Manager', next_step: null, next_step_due: null, last_contact_on: '2026-10-20',
+        last_checkin_on: '2026-10-20', volunteers_needed: 6, capacity_volunteers: 9, agreement_kind: 'mou', mou_status: 'approved',
+        mou_ends_on: '2026-12-30', overdue: false, checkin_due: true, mou_ending: true, is_mine: false, can_edit: true, updated_at: '2026-10-20T10:00:00Z' },
+      { partner_id: 'PTR-3', name: 'Synthetic Old College', kind: 'college', city: 'Pune', stage: 3, closed: true, closed_reason: 'went_quiet',
+        owner_member_id: 'PK-MBR-SYNTH07', owner_name: 'Synthetic Manager', next_step: null, next_step_due: null, last_contact_on: null,
+        last_checkin_on: null, volunteers_needed: null, capacity_volunteers: null, agreement_kind: null, mou_status: null, mou_ends_on: null,
+        overdue: false, checkin_due: false, mou_ending: false, is_mine: false, can_edit: true, updated_at: '2026-09-01T10:00:00Z' }
+    ],
+    partner_detail: {
+      partner: { partner_id: 'PTR-1', name: 'Synthetic Valley School', kind: 'school', city: 'Pune', why: 'Near our Pune volunteers.', stage: 5,
+        closed_at: null, closed_reason: null, closed_note: null, owner_member_id: 'PK-MBR-SYNTH01', owner_name: 'Synthetic Council Member',
+        next_step: 'Send the revised proposal', next_step_due: '2026-12-01', age_groups: '8 to 12', children_count: 120, volunteers_needed: 10,
+        preferred_days: 'Saturdays', capacity_request_id: null, capacity_volunteers: null, capacity_confirmed_at: null, capacity_confirmed_name: null,
+        agreement_kind: null, agreement_link: null, mou_decision_id: null, mou_signed_link: null, mou_ends_on: null, mou_status: null, launch: {},
+        last_contact_on: '2026-11-28', last_checkin_on: null, updated_at: '2026-11-28T10:00:00Z', can_edit: true, can_see_contacts: true,
+        next_block: 'PARTNER_CAPACITY_REQUIRED' },
+      contacts: [{ contact_id: 'PTC-1', name: 'Synthetic Head Teacher', role: 'Principal', phone: '+91 90000 00000', email: 'head@example.org', is_site_coordinator: true }],
+      interactions: [{ interaction_id: 'PTI-1', kind: 'meeting', happened_on: '2026-11-28', by: 'Synthetic Council Member', summary: 'Met the head teacher',
+        next_step: 'Send the revised proposal', next_step_due: '2026-12-01', is_checkin: false, logged_late: false }],
+      events: [{ kind: 'stage', from_stage: 4, to_stage: 5, by: 'Synthetic Council Member', note: null, at: '2026-11-28T10:00:00Z' }],
+      requests: [], drives: [], issues: []
+    },
+    partner_owners: [{ member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member' }, { member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager' }],
+    partner_duplicates: [{ partner_id: 'PTR-1', name: 'Synthetic Valley School', city: 'Pune', stage: 5, closed: false, owner_name: 'Synthetic Council Member' }],
+    add_partner: { ok: true, partnerId: 'PTR-9' }
+  }, act: async (page, problems) => {
+    if (!(await page.locator('.stat.is-alert').count())) problems.push('the overdue next step is not flagged in the summary');
+    const stage5 = (await page.getByRole('region', { name: /^Stage 5 Proposal/ }).textContent().catch(() => '')) ?? '';
+    if (!stage5.includes('Synthetic Valley School') || !stage5.includes('overdue')) problems.push(`stage 5 column wrong: ${stage5.slice(0, 120)}`);
+    if ((await page.getByText('Synthetic Old College').count()) > 0) problems.push('a closed partner shows in the pipeline');
+    await page.getByRole('button', { name: /^Needs attention/ }).click();
+    const attention = (await page.locator('.partner-list').textContent()) ?? '';
+    if (!attention.includes('Synthetic Valley School') || !attention.includes('Check-in due') || !attention.includes('MoU ends')) problems.push(`attention list wrong: ${attention.slice(0, 160)}`);
+    await page.getByRole('button', { name: /Synthetic Valley School/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 3000 }).catch(() => problems.push('the partner did not open'));
+    const record = (await dialog.textContent()) ?? '';
+    if (!record.includes('Volunteer Management to confirm volunteers') || !record.includes('Synthetic Head Teacher')) problems.push(`record wrong: ${record.slice(0, 200)}`);
+    if (!(await dialog.getByRole('button', { name: 'Move to Agreement' }).isDisabled())) problems.push('the stage can be moved before capacity is confirmed');
+    await dialog.getByLabel('What happened, in one line').fill('Called to confirm the new timetable');
+    await dialog.getByRole('button', { name: 'Log it' }).click();
+    await page.waitForTimeout(300);
+    const log = (page.rpcCalls ?? []).find((c) => c.name === 'log_partner_interaction')?.body ?? {};
+    if (log.p_partner_id !== 'PTR-1' || log.p_kind !== 'call' || !/^\d{4}-\d{2}-\d{2}$/.test(log.p_happened_on ?? '')) problems.push(`logging sent ${JSON.stringify(log)}`);
+    await dialog.getByRole('button', { name: /Close/ }).first().click();
+    await page.getByRole('button', { name: 'Add a partner' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('textbox', { name: 'Name', exact: true }).fill('Synthetic Valley School');
+    await form.getByRole('textbox', { name: 'City', exact: true }).fill('Pune');
+    await form.getByLabel('Why this partner').click();
+    await form.getByRole('region', { name: 'Possible duplicates' }).waitFor({ timeout: 3000 }).catch(() => problems.push('the duplicate check did not show'));
+    if (!(await form.getByRole('button', { name: 'Add partner' }).isDisabled())) problems.push('a possible duplicate can be added without confirming');
+    await form.getByLabel('This is a different partner').check();
+    await form.getByRole('button', { name: 'Add partner' }).click();
+    await page.waitForTimeout(300);
+    const add = (page.rpcCalls ?? []).find((c) => c.name === 'add_partner')?.body ?? {};
+    if (add.p_name !== 'Synthetic Valley School' || add.p_city !== 'Pune' || add.p_confirm_new !== true || add.p_kind !== 'school') problems.push(`adding sent ${JSON.stringify(add)}`);
   } },
   // Feature E: the ladder, a board issue to tag, an overdue issue elsewhere, a settled one and the digest.
   { name: 'issues', path: '/issues', session: true, wait: 1500, act: async (page, problems) => {

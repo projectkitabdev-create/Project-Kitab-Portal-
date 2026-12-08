@@ -63,7 +63,7 @@ export function useCanSeeCampaigns(): boolean {
 export type RoleGroup = 'department_head' | 'board' | 'issue_handler' | 'leave_viewer' | 'dashboard' | 'practice_leader'
   | 'joint_host' | 'workflow_designer' | 'onboarding_template_role' | 'council_reviewed_volunteering' | 'no_show_protected'
   | 'digest_recipient' | 'kpi_holder' | 'kpi_reviewed_by_head' | 'kpi_reviewed_by_director' | 'kpi_director'
-  | 'kpi_reviewed_by_io_director' | 'kpi_io_director' | 'kpi_report_reader';
+  | 'kpi_reviewed_by_io_director' | 'kpi_io_director' | 'kpi_report_reader' | 'partner_register' | 'partner_head' | 'partner_reader';
 
 /** Plain names for the groups, for anywhere the site has to name one. */
 export const GROUP_LABELS: Record<RoleGroup, string> = {
@@ -85,7 +85,10 @@ export const GROUP_LABELS: Record<RoleGroup, string> = {
   kpi_director: 'Reviews managers’ KPIs and reports',
   kpi_reviewed_by_io_director: 'KPIs reviewed by the IO Director',
   kpi_io_director: 'Reviews Integrated Operations KPIs',
-  kpi_report_reader: 'Reads every department report'
+  kpi_report_reader: 'Reads every department report',
+  partner_register: 'Works in the partner register',
+  partner_head: 'Leads the partner register',
+  partner_reader: 'Reads every partner and contact'
 };
 
 /** Does this member hold a role in the group (in this department, when one is given)? */
@@ -139,4 +142,26 @@ export function useCanSeeReports(): boolean {
 /** Issues page: every rung of the escalation ladder, plus HR. */
 export function useCanSeeIssues(): boolean {
   return inGroup(useProfile(), 'issue_handler');
+}
+
+/** Same lists as app.partner_divisions() and app.partner_capacity_departments() (migration 4400). */
+export const PARTNER_DIVISIONS = ['pr_outreach', 'integrated_operations', 'expansions'];
+export const PARTNER_CAPACITY_DEPARTMENTS = ['volunteer_management'];
+
+/** Partners page (feature D): members of the PR, IO and Expansions divisions, the IO roles,
+    HR and the board, and Volunteer Management heads (who confirm capacity). */
+export function useCanSeePartners(): boolean {
+  const profile = useProfile();
+  const { byId } = useDepartments();
+  return inGroup(profile, 'partner_register') || inGroup(profile, 'partner_head') || inGroup(profile, 'partner_reader')
+    || profile.departments.some((d) => PARTNER_DIVISIONS.includes(byId[d]?.division_id ?? ''))
+    || groupDepartments(profile, 'department_head').some((d) => PARTNER_CAPACITY_DEPARTMENTS.includes(d));
+}
+
+/** Who may add a partner: the register's members and heads, and the board (api.add_partner). */
+export function useCanAddPartners(): boolean {
+  const profile = useProfile();
+  const { byId } = useDepartments();
+  return inGroup(profile, 'partner_register') || inGroup(profile, 'partner_head') || inGroup(profile, 'board')
+    || profile.departments.some((d) => PARTNER_DIVISIONS.includes(byId[d]?.division_id ?? ''));
 }

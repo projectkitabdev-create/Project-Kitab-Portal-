@@ -7,7 +7,7 @@ import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { rubber, springBack } from '../lib/motion';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeIssues, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments } from '../lib/access';
+import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments } from '../lib/access';
 import { NavIcon } from './NavIcon';
 import { ThemePicker } from './ThemePicker';
 import { OfflineBanner } from './OfflineBanner';
@@ -42,6 +42,7 @@ export function useNavItems(): NavItem[] {
   const workflows = useCanSeeWorkflows();
   const issues = useCanSeeIssues();
   const reports = useCanSeeReports();
+  const partners = useCanSeePartners();
   return [
     { to: '/', label: 'Today', hint: 'Your next step', icon: 'home', group: 'today', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', icon: 'inbox', group: 'today', badge: profile.unreadNotifications, show: true },
@@ -61,6 +62,7 @@ export function useNavItems(): NavItem[] {
     { to: '/joint-onboarding', label: 'Joint onboarding', hint: 'Bring new members in together', icon: 'joint', group: 'organisation', show: jointHost },
     { to: '/workflows', label: 'Workflows', hint: 'Design and approve workflows', icon: 'workflows', group: 'organisation', show: workflows },
     { to: '/reports', label: 'Reports', hint: 'Monthly KPIs and department reports', icon: 'reports', group: 'organisation', show: reports },
+    { to: '/partners', label: 'Partners', hint: 'Schools, NGOs and colleges we work with', icon: 'partners', group: 'organisation', show: partners },
     { to: '/issues', label: 'Issues', hint: 'The escalation ladder', icon: 'issues', group: 'organisation', show: issues },
     { to: '/management', label: 'Department management', hint: 'Assign and review work', icon: 'management', group: 'organisation', show: can('work.read.all') || can('work.assign.all') || managed.length > 0 },
     { to: '/members', label: 'Members', hint: 'Invite and review members', icon: 'members', group: 'organisation', show: members },
