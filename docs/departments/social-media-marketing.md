@@ -82,3 +82,49 @@ community management 0.5 h per session.
 A **content calendar** (feature H), posts linked to their copy and design requests, a consent
 checkbox, a per-post results field, a community rota, and an "enquiry hand-off" to PR or Volunteer
 Management.
+
+## Feature H: the content calendar (spec, 8 Dec 2026)
+Built in migration 4600 (`supabase/migrations/20261208004600_content_calendar.sql`), the Calendar page
+(`/calendar`). Written straight from this file and `content-writing.md` / `graphic-design.md` under the
+owner's 8 Dec process (no separate sign-off). Nothing here touches the open decisions in README §5, and
+no one new sees member data: the page shows posts and the planners' names, to the three departments
+that already work together through requests.
+
+**Who.** The three departments are listed in `app.content_departments()` (Social Media Marketing,
+Content Writing, Graphic Design); heads come from the `department_head` role group scoped to the
+department, the board from the `board` group.
+| Who | Sees | Does |
+|---|---|---|
+| Members of SMM, CW, GD and their heads | Every post in the calendar | CW and GD read only: their work arrives as requests |
+| SMM members | — | Plan posts (own them), brief CW and GD, assemble, schedule, publish, record results |
+| SMM heads (the "SMM Lead") and the board | — | Everything a member does on any post, plus approve, send back, lock weeks, confirm consent for posts showing children |
+
+**A post.** Date, platform (Instagram, LinkedIn, website, other), pillar (impact, learn, join, partners,
+campaigns), goal (recruit, inform, show impact, thank, announce: "every post has a job"), title, notes,
+owner, and **who it shows**: no one, adults only, or children. The choice is required when planning.
+
+**Stages.** Planned → Approved → Scheduled → Published, or Dropped (with a reason).
+1. **Plan.** An SMM member adds a post for a date from today up to 8 weeks out.
+2. **Brief.** From the post, send a copy request to CW and/or a design request to GD (the existing
+   requests, feature B), or link one already sent. The page warns when design gets fewer than 5 working
+   days before the post date (guidance, as in feature B). Or mark "no copy needed" / "no design needed".
+3. **Approve.** The SMM Lead approves when each linked request is delivered (or marked not needed).
+   Sending back returns it to Planned with a note. Edits happen only while Planned.
+4. **Consent check.** A post that shows people can't be scheduled until consent is confirmed, with where
+   the consent is held (a note, optionally a link). Adults only: the owner or the Lead confirms. **Children:
+   only the SMM Lead or the board confirms**, and must also confirm the post shows no child's name, school
+   name or exact location. Changing who the post shows clears the check.
+5. **Schedule.** Approved and consent-clear posts are marked scheduled (in the platform's own scheduler).
+6. **Publish.** The post link (https) is recorded; the post is Published.
+7. **Results.** Reach, saves, shares, profile visits and volunteer form clicks, recorded on the post (the
+   page asks for them at 7 days; they can be updated).
+
+**The two-week lock.** The Lead locks the calendar for a week (Monday) and the week after. In a locked
+week only the Lead adds, moves or drops posts; members still brief, assemble and publish.
+
+**The page.** The next 14 days as a rolling plan, day by day, plus posts that slipped (date passed, not
+published) and published posts still waiting for results.
+
+**Not in this version:** PR and Campaign Director sign-off on partner or campaign posts (the Lead approves;
+they can be asked through a request), the community rota and enquiry hand-off, KPI numbers for feature F
+(the consent KPI holds by construction: an unconfirmed post can't be scheduled), and an asset library.

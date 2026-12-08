@@ -1128,6 +1128,75 @@ const scenarios = [
     const add = (page.rpcCalls ?? []).find((c) => c.name === 'add_partner')?.body ?? {};
     if (add.p_name !== 'Synthetic Valley School' || add.p_city !== 'Pune' || add.p_confirm_new !== true || add.p_kind !== 'school') problems.push(`adding sent ${JSON.stringify(add)}`);
   } },
+  // Feature H: the two-week plan, a post showing children waiting for the Lead's consent check, an
+  // approved post blocked by consent, results due, planning a post and locking the fortnight.
+  { name: 'calendar', path: '/calendar', session: true, wait: 1500, rpcs: (() => {
+    const day = (n) => new Date(NOW + 5.5 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
+    const base = { notes: null, owner_member_id: 'PK-MBR-SYNTH01', owner_name: 'Synthetic Council Member', is_mine: true, can_edit: true,
+      copy_request_id: null, copy_status: null, copy_needed_by: null, copy_not_needed: false, design_request_id: null, design_status: null,
+      design_needed_by: null, design_not_needed: false, consent_confirmed: false, consent_note: null, consent_link: null, consent_by_name: null,
+      post_url: null, published_at: null, dropped_reason: null, reach: null, saves: null, shares: null, profile_visits: null, form_clicks: null,
+      results_note: null, results_recorded_at: null, week_locked: false, slipped: false, results_due: false };
+    return {
+      content_calendar: [
+        { ...base, post_id: 'CAL-1', planned_on: day(2), platform: 'instagram', pillar: 'impact', goal: 'recruit', title: 'Synthetic drive recap',
+          shows_people: 'children', status: 'planned', copy_request_id: 'REQ-71', copy_status: 'delivered', copy_needed_by: day(1),
+          design_request_id: 'REQ-72', design_status: 'accepted', design_needed_by: day(1) },
+        { ...base, post_id: 'CAL-2', planned_on: day(3), platform: 'linkedin', pillar: 'join', goal: 'recruit', title: 'Synthetic volunteer spotlight',
+          shows_people: 'adults', status: 'approved', copy_not_needed: true, design_not_needed: true, owner_name: 'Synthetic Manager',
+          owner_member_id: 'PK-MBR-SYNTH07', is_mine: false },
+        { ...base, post_id: 'CAL-3', planned_on: day(-10), platform: 'instagram', pillar: 'learn', goal: 'inform', title: 'Synthetic education map',
+          shows_people: 'none', status: 'published', copy_not_needed: true, design_not_needed: true, post_url: 'https://example.org/p/3',
+          published_at: ISO(240), results_due: true }
+      ],
+      content_calendar_context: { ok: true, canPlan: true, canLead: true, today: day(0), lockedWeeks: [],
+        owners: [{ member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member' }, { member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager' }],
+        linkable: [{ request_id: 'REQ-77', kind: 'copy', title: 'Copy: synthetic caption', status: 'sent', needed_by: day(4) }] },
+      plan_content_post: { ok: true, postId: 'CAL-9' }
+    };
+  })(), act: async (page, problems) => {
+    if (!(await page.locator('.stat.is-alert').count())) problems.push('consent to confirm is not flagged in the summary');
+    if ((await page.locator('.cal-day').count()) !== 14) problems.push('the plan does not show fourteen days');
+    const days = (await page.getByRole('list', { name: 'The next two weeks' }).textContent()) ?? '';
+    if (!days.includes('Synthetic drive recap') || !days.includes('Synthetic volunteer spotlight') || days.includes('Synthetic education map')) problems.push(`the two weeks are wrong: ${days.slice(0, 160)}`);
+    await page.getByRole('button', { name: /^Needs attention/ }).click();
+    const attention = (await page.locator('.partner-list').textContent()) ?? '';
+    if (!attention.includes('Results due') || !attention.includes('Synthetic volunteer spotlight')) problems.push(`attention list wrong: ${attention.slice(0, 160)}`);
+    await page.getByRole('button', { name: /Synthetic volunteer spotlight/ }).click();
+    let dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 3000 }).catch(() => problems.push('the approved post did not open'));
+    if (!(await dialog.getByRole('button', { name: 'Mark as scheduled' }).isDisabled())) problems.push('a post showing people can be scheduled without consent');
+    await dialog.getByRole('button', { name: /Close/ }).first().click();
+    await page.getByRole('button', { name: 'Next two weeks' }).click();
+    await page.getByRole('button', { name: /Synthetic drive recap/ }).click();
+    dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 3000 }).catch(() => problems.push('the planned post did not open'));
+    const record = (await dialog.textContent()) ?? '';
+    if (!record.includes('Design from Graphic Design') || !record.includes('confirmed by the SMM Lead')) problems.push(`record wrong: ${record.slice(0, 200)}`);
+    if (!(await dialog.getByRole('button', { name: 'Approve' }).isDisabled())) problems.push('the post can be approved before design is delivered');
+    await dialog.getByLabel('Where the consent is kept').fill('Guardian forms in the synthetic drive folder');
+    if (!(await dialog.getByRole('button', { name: 'Confirm consent' }).isDisabled())) problems.push('child consent can be confirmed without the details check');
+    await dialog.getByLabel(/No child’s name/).check();
+    await dialog.getByRole('button', { name: 'Confirm consent' }).click();
+    await page.waitForTimeout(300);
+    const consent = (page.rpcCalls ?? []).find((c) => c.name === 'confirm_content_consent')?.body ?? {};
+    if (consent.p_post_id !== 'CAL-1' || consent.p_no_child_details !== true) problems.push(`consent sent ${JSON.stringify(consent)}`);
+    await dialog.getByRole('button', { name: /Close/ }).first().click();
+    await page.getByRole('button', { name: 'Plan a post' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('textbox', { name: 'Title' }).fill('Synthetic bring a friend');
+    if (!(await form.getByRole('button', { name: 'Plan the post' }).isDisabled())) problems.push('a post can be planned without saying who it shows');
+    await form.getByLabel('Adults only').check();
+    await form.getByRole('button', { name: 'Plan the post' }).click();
+    await page.waitForTimeout(300);
+    const plan = (page.rpcCalls ?? []).find((c) => c.name === 'plan_content_post')?.body ?? {};
+    if (plan.p_title !== 'Synthetic bring a friend' || plan.p_shows_people !== 'adults' || !/^\d{4}-\d{2}-\d{2}$/.test(plan.p_planned_on ?? '')) problems.push(`planning sent ${JSON.stringify(plan)}`);
+    await page.getByRole('dialog').getByRole('button', { name: /Close/ }).first().click().catch(() => {});
+    await page.getByRole('button', { name: /^Lock the weeks of/ }).click();
+    await page.waitForTimeout(300);
+    const lock = (page.rpcCalls ?? []).find((c) => c.name === 'lock_content_weeks')?.body ?? {};
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(lock.p_week_start ?? '') || new Date(`${lock.p_week_start}T00:00:00Z`).getUTCDay() !== 1) problems.push(`locking sent ${JSON.stringify(lock)}`);
+  } },
   // Feature G: the map of running cities, the expansion board, a Scout city's checklist that blocks
   // Gate A, a Pilot city's evidence for Gate B, and adding a place.
   { name: 'places', path: '/places', session: true, wait: 1500, rpcs: {

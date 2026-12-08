@@ -1767,6 +1767,26 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .partner-facts dt { color: var(--ink-muted); font-size: var(--fs-14); }
 .partner-facts dd { margin: 0; }
 
+/* Content calendar (feature H, migration 4600): fourteen day compartments, each post as a row
+   button (the partner-row pattern), and the post record in the drawer with its four-step track. */
+.calendar .view-switch { margin-bottom: var(--sp-4); }
+.calendar-lock { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-3); }
+.calendar-lock p { margin: 0; }
+.cal-days { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.cal-day { display: grid; gap: var(--sp-2); align-content: start; padding: var(--sp-3); border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line); }
+.cal-day.is-empty { background: transparent; border-style: dashed; }
+.cal-date { margin: 0; font-size: var(--fs-14); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cal-add { justify-self: start; }
+.cal-track { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cal-brief { display: grid; gap: var(--sp-2); }
+.cal-brief p { margin: 0; overflow-wrap: anywhere; }
+.cal-shows { border: 0; margin: 0; padding: 0; display: grid; gap: 2px; }
+.cal-shows legend { font-weight: 600; padding: 0; }
+.cal-shows .check { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); }
+.calendar .check, .partner-record .check { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); }
+.cal-results { display: grid; gap: var(--sp-2) var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
+.cal-fact { display: contents; }
+
 /* Places (feature G, migration 4500): the map as a nested list (state, city, sector, site), the
    expansion board reusing the partner pipeline, and the record in the drawer. */
 .places .view-switch { margin-bottom: var(--sp-4); }

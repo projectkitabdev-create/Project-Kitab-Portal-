@@ -20,6 +20,7 @@ with the owner.
 | Executive Council | `executive-council.md` | Built from the rules above | **Proposed** |
 | Feature F: monthly reports and KPIs | `monthly-reports.md` | Built from HR, IO, Management and Council | Signed off 7 Dec 2026 |
 | Feature D: partner register | `partner-register.md` | Built from PR, IO, Expansions, VM and Council | Signed off 8 Dec 2026 |
+| Feature H: content calendar | `social-media-marketing.md` (Feature H section) | Built from SMM, CW and GD | Spec 8 Dec 2026 (owner's short-spec process), migration 4600 |
 
 ## How the work flows between departments
 ```
