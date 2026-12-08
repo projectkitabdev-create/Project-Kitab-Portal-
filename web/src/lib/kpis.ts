@@ -20,7 +20,11 @@ export const METRICS: Record<string, { label: string; unit: Unit }> = {
   requests_answered_1wd_pct: { label: 'Requests answered within 1 working day', unit: 'pct' },
   drives_held: { label: 'Drives held', unit: 'count' },
   members_active: { label: 'Active members', unit: 'count' },
-  joiners: { label: 'Joiners', unit: 'count' }
+  joiners: { label: 'Joiners', unit: 'count' },
+  partner_contacts_same_day_pct: { label: 'Partner contacts logged the same day', unit: 'pct' },
+  partners_checked_in_pct: { label: 'Active partners checked in this month', unit: 'pct' },
+  partners_new: { label: 'New partners', unit: 'count' },
+  partners_active: { label: 'Active partners', unit: 'count' }
 };
 
 export const KIND_LABELS: Record<KpiKind, string> = {

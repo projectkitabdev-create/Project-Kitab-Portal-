@@ -19,6 +19,7 @@ with the owner.
 | Management (all heads) | `management.md` | Built from the rules above | **Proposed** |
 | Executive Council | `executive-council.md` | Built from the rules above | **Proposed** |
 | Feature F: monthly reports and KPIs | `monthly-reports.md` | Built from HR, IO, Management and Council | Signed off 7 Dec 2026 |
+| Feature D: partner register | `partner-register.md` | Built from PR, IO, Expansions, VM and Council | Signed off 8 Dec 2026 |
 
 ## How the work flows between departments
 ```
