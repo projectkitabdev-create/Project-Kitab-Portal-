@@ -63,7 +63,8 @@ export function useCanSeeCampaigns(): boolean {
 export type RoleGroup = 'department_head' | 'board' | 'issue_handler' | 'leave_viewer' | 'dashboard' | 'practice_leader'
   | 'joint_host' | 'workflow_designer' | 'onboarding_template_role' | 'council_reviewed_volunteering' | 'no_show_protected'
   | 'digest_recipient' | 'kpi_holder' | 'kpi_reviewed_by_head' | 'kpi_reviewed_by_director' | 'kpi_director'
-  | 'kpi_reviewed_by_io_director' | 'kpi_io_director' | 'kpi_report_reader' | 'partner_register' | 'partner_head' | 'partner_reader';
+  | 'kpi_reviewed_by_io_director' | 'kpi_io_director' | 'kpi_report_reader' | 'partner_register' | 'partner_head' | 'partner_reader'
+  | 'places_member' | 'places_head' | 'places_reader';
 
 /** Plain names for the groups, for anywhere the site has to name one. */
 export const GROUP_LABELS: Record<RoleGroup, string> = {
@@ -88,7 +89,10 @@ export const GROUP_LABELS: Record<RoleGroup, string> = {
   kpi_report_reader: 'Reads every department report',
   partner_register: 'Works in the partner register',
   partner_head: 'Leads the partner register',
-  partner_reader: 'Reads every partner and contact'
+  partner_reader: 'Reads every partner and contact',
+  places_member: 'Works on the places register',
+  places_head: 'Leads the places register',
+  places_reader: 'Reads the whole places register'
 };
 
 /** Does this member hold a role in the group (in this department, when one is given)? */
@@ -164,4 +168,34 @@ export function useCanAddPartners(): boolean {
   const { byId } = useDepartments();
   return inGroup(profile, 'partner_register') || inGroup(profile, 'partner_head') || inGroup(profile, 'board')
     || profile.departments.some((d) => PARTNER_DIVISIONS.includes(byId[d]?.division_id ?? ''));
+}
+
+/** Same lists as app.places_divisions() and app.places_expansions_division() (migration 4500). */
+export const PLACES_DIVISIONS = ['expansions', 'pr_outreach', 'programs_education', 'integrated_operations'];
+export const PLACES_EXPANSIONS_DIVISION = 'expansions';
+
+/** Places (feature G): every member sees the map; these members also see the expansion board,
+    paused and closed places and the checklists (app.places_board_member). */
+export function useIsPlacesBoard(): boolean {
+  const profile = useProfile();
+  const { byId } = useDepartments();
+  return inGroup(profile, 'places_member') || inGroup(profile, 'places_reader') || inGroup(profile, 'board')
+    || profile.departments.some((d) => PLACES_DIVISIONS.includes(byId[d]?.division_id ?? ''));
+}
+
+/** Who adds states and cities and moves them through the board (app.places_expansions):
+    Expansions members, IO heads and the board. */
+export function useCanAddCities(): boolean {
+  const profile = useProfile();
+  const { byId } = useDepartments();
+  return useIsPlacesHead()
+    || profile.departments.some((d) => byId[d]?.division_id === PLACES_EXPANSIONS_DIVISION);
+}
+
+/** Integrated Operations heads and the board (app.places_head): set City and Sector Leads. */
+export function useIsPlacesHead(): boolean {
+  const profile = useProfile();
+  const { byId } = useDepartments();
+  return inGroup(profile, 'board') || inGroup(profile, 'places_head')
+    || groupDepartments(profile, 'department_head').some((d) => byId[d]?.division_id === 'integrated_operations');
 }
