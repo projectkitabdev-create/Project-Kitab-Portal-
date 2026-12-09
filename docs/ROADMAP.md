@@ -63,8 +63,8 @@ the Executive Council and no one else. (Confirmed by the owner, 7 Dec 2026.)
   text.
 - Opening a conversation for audit needs a written reason and is itself written to the audit log.
 
-Open: how long messages are kept; whether attachments are allowed (1 GB free storage, so images
-would be shrunk on upload).
+**Signed off (9 Dec 2026):** the full spec is in [MESSAGING.md](MESSAGING.md). Messages are kept 2
+years, then archived; images and PDFs up to 5 MB are allowed, images shrunk on upload.
 
 ## 3. Meetings, minutes and the notetaker
 

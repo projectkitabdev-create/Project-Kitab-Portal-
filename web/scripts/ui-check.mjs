@@ -339,6 +339,28 @@ const RPCS = {
     people: [{ memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A' }, { memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B' }] }],
   record_conduct_note: { ok: true, noteId: 'CDN-SYN3', severity: 'serious', holdsCertificates: false },
   decide_conduct_note: { ok: true }, reply_to_conduct_note: { ok: true },
+  // Migration 6000: messaging, phase 1.
+  my_channels: [
+    { channelId: 'announce', kind: 'announce', label: 'Announcements', state: 'open', reason: 'Everyone in Project Kitab.', canPost: false, notify: 'all', unread: 1, mentions: 0,
+      last: { author: 'Synthetic HR Lead', mine: false, text: 'The volunteer handbook is updated.', at: ISO(5) } },
+    { channelId: 'dep:DEP-SYN1', kind: 'department', label: 'Synthetic Outreach', state: 'open', reason: 'You are in Synthetic Outreach.', canPost: true, notify: 'mentions', unread: 2, mentions: 1,
+      last: { author: 'Synthetic Volunteer A', mine: false, text: 'Can someone bring the banner on Saturday?', at: ISO(1) } },
+    { channelId: 'drv:DRV-SYN1', kind: 'drive', label: 'Synthetic story hour', state: 'open', reason: 'You are going to this drive.', canPost: true, notify: 'all', unread: 0, mentions: 0, last: null },
+    { channelId: 'cmp:CMP-SYN1', kind: 'campaign', label: 'A very long synthetic campaign name that keeps going past the edge', state: 'read_only', reason: 'Your department works on this campaign.', canPost: false, notify: 'mentions', unread: 0, mentions: 0,
+      last: { author: 'Synthetic Volunteer B', mine: true, text: 'Thanks, all.', at: ISO(200) } }
+  ],
+  channel_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', state: 'open', canPost: true, reason: 'You are in Synthetic Outreach.', notify: 'mentions', lastReadAt: ISO(3),
+    messages: [
+      { messageId: 'MSG-SYN1', authorId: 'PK-MBR-SYNTH03', author: 'Synthetic Head', badge: 'Head', mine: true, text: 'Posters are ready for the weekend.', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(30) },
+      { messageId: 'MSG-SYN2', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', badge: 'Tier 1', mine: false, text: 'Can someone bring the banner on Saturday? @Synthetic Head', hidden: false, mentionsMe: true, mentions: ['PK-MBR-SYNTH03'], edited: false, at: ISO(2) },
+      { messageId: 'MSG-SYN3', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: null, hidden: true, mentionsMe: false, mentions: [], edited: false, at: ISO(1) }
+    ] },
+  channel_people: [
+    { memberId: 'PK-MBR-SYNTH03', name: 'Synthetic Head', badge: 'Head' },
+    { memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', badge: 'Tier 1' },
+    { memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B', badge: 'Tier 1' }
+  ],
+  send_message: { ok: true, messageId: 'MSG-SYN4' }, mark_channel_read: { ok: true }, set_channel_notify: { ok: true },
   new_volunteers: [
     { memberId: 'PK-MBR-SYNTH21', name: 'Synthetic Overdue Volunteer', departmentId: 'pr', addedAt: ISO(24 * 6), signedIn: true, state: 'overdue', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
     { memberId: 'PK-MBR-SYNTH22', name: 'Synthetic New Volunteer', departmentId: 'content_writing', addedAt: ISO(20), signedIn: false, state: 'due', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
@@ -623,7 +645,7 @@ async function homeHandIn(page, problems, calm) {
 async function shellNav(page, problems, rail) {
   if (page.viewportSize().width < 700) {
     const tabs = (await page.locator('.tabbar .tab').allTextContents()).map((t) => t.replace(/\d+|,|unread/g, '').trim());
-    if (tabs.join('|') !== 'Today|My work|Inbox|More') problems.push(`the tab bar reads ${tabs.join(', ')}`);
+    if (tabs.join('|') !== 'Today|My work|Messages|More') problems.push(`the tab bar reads ${tabs.join(', ')}`);
     if (((await page.locator('.tabbar .tab[aria-current="page"]').textContent()) ?? '').trim() !== 'Today') problems.push('Today is not the current tab');
     const bar = await page.locator('.tabbar').boundingBox();
     const vw = page.viewportSize();
@@ -781,7 +803,7 @@ const scenarios = [
     AudioBufferSourceNode.prototype.start = function (...a) { window.__drops += 1; return start.apply(this, a); };
   }, act: async (page, problems) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await homeHandIn(page, problems, true); } },
   // Navigation, the Geometry Box shell: four rail links per persona on laptops, everything else under
-  // your name and in Ctrl K; on phones the floating tab bar (Today, My work, Inbox, More).
+  // your name and in Ctrl K; on phones the floating tab bar (Today, My work, Messages, More).
   { name: 'nav', path: '/', session: true, act: (page, problems) => shellNav(page, problems, ['Today', 'My work', 'Council', 'Board']) },
   { name: 'nav-volunteer', path: '/', session: true, profile: PERSONAS.volunteer, act: (page, problems) => shellNav(page, problems, ['Today', 'My work', 'Board', 'Drives']) },
   { name: 'nav-head', path: '/', session: true, profile: PERSONAS.head, act: (page, problems) => shellNav(page, problems, ['Today', 'My work', 'Board', 'Reviews']) },
@@ -1552,6 +1574,46 @@ const scenarios = [
   { name: 'internships-empty', path: '/internships', session: true, wait: 1200, profile: PERSONAS.volunteer, rpcs: { internships: [] },
     act: async (page, problems) => {
       if (!(await page.getByText('No internships here').count())) problems.push('an empty list has no empty state');
+    } },
+  // Migration 6000: messaging, phase 1.
+  { name: 'messages', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 700;
+    const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
+    if (!lastCall('mark_channel_read')) problems.push('opening a conversation does not mark it read');
+    const main = (await page.locator('main').textContent()) ?? '';
+    for (const t of ['Posters are ready', 'Message hidden by a manager', 'New']) if (!main.includes(t)) problems.push('the conversation does not show ' + t);
+    if (!(await page.locator('.msg.is-mention').count())) problems.push('a message that mentions you is not marked');
+    if (phone) {
+      const box = await page.locator('.msg-main').boundingBox();
+      const vw = page.viewportSize();
+      if (!box || box.y > 1 || box.height < vw.height - 1) problems.push('the open conversation does not fill the phone screen');
+      const cbox = await page.locator('.msg-compose').boundingBox();
+      if (!cbox || cbox.y + cbox.height > vw.height + 1) problems.push('the composer is off the bottom of the phone screen');
+    }
+    const field = page.getByLabel('Message Synthetic Outreach');
+    await field.fill('Thanks @Synth');
+    if (!(await page.getByRole('list', { name: 'People to mention' }).count())) problems.push('typing @ does not offer people');
+    await page.getByRole('button', { name: /Synthetic Head/ }).click();
+    await field.press('End'); await field.type('I will bring it.');
+    await page.screenshot({ path: join(OUT, 'messages-thread-' + page.viewportSize().width + '.png') });
+    await field.press('Enter'); await page.waitForTimeout(400);
+    const s = lastCall('send_message');
+    if (s?.body.p_channel !== 'dep:DEP-SYN1' || !String(s.body.p_body).includes('@Synthetic Head') || JSON.stringify(s.body.p_mentions) !== '["PK-MBR-SYNTH03"]') problems.push('Send sent ' + JSON.stringify(s?.body));
+    await page.locator('.msg-title').click(); await page.waitForTimeout(300);
+    await page.getByRole('radio', { name: 'Nothing' }).click(); await page.waitForTimeout(400);
+    const n = lastCall('set_channel_notify');
+    if (n?.body.p_level !== 'none') problems.push('the notify choice sent ' + JSON.stringify(n?.body));
+    await page.screenshot({ path: join(OUT, 'messages-details-' + page.viewportSize().width + '.png') });
+    await page.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300);
+    if (phone) {
+      await page.getByRole('button', { name: 'Back to conversations' }).click(); await page.waitForTimeout(300);
+      if (!(await page.locator('.msg-row').first().isVisible())) problems.push('Back does not return to the list');
+    }
+    await page.screenshot({ path: join(OUT, 'messages-list-' + page.viewportSize().width + '.png') });
+  } },
+  { name: 'messages-empty', path: '/messages', session: true, wait: 1200, profile: PERSONAS.volunteer, rpcs: { my_channels: [] },
+    act: async (page, problems) => {
+      if (!(await page.getByText('No conversations yet').count())) problems.push('an empty list has no empty state');
     } },
   // Migration 5400: conduct on a drive.
   { name: 'conduct', path: '/conduct', session: true, wait: 1500, act: async (page, problems) => {
