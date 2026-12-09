@@ -5,7 +5,7 @@ Sources, sent to the owner on 2026-12-02 and summarised here with names replaced
   and success);
 - the "Volunteer Guidelines" (20 Nov 2026), which apply to **every** volunteer, intern and POC.
 
-Status: **received; drives built (feature C, migration 1700); roles and shifts built (migration 4800); the 3-day welcome built (migration 4900); the briefing pack and check-in by role built (migration 5000); the volunteer journey built (migration 5100).** Internship reports are not built yet. This is the department that turns everything else into drives:
+Status: **received; drives built (feature C, migration 1700); roles and shifts built (migration 4800); the 3-day welcome built (migration 4900); the briefing pack and check-in by role built (migration 5000); the volunteer journey built (migration 5100); University POCs built (migration 5200).** Internship reports are not built yet. This is the department that turns everything else into drives:
 "Volunteers show up, briefed → drives happen, on time → children learn."
 
 ## Roles
@@ -80,7 +80,7 @@ and hours. Every event is added to the calendar the day it's confirmed. No surpr
 | Asked for | Exists today | Gap |
 |---|---|---|
 | Acknowledgement of the guidelines | Onboarding book with seal | Put the guidelines in the volunteer onboarding template; **the seal is the acknowledgement** (content only, no code) |
-| Locations, coordinators and POCs | none | **Sites** register (feature G) |
+| Locations, coordinators and POCs | none | **Sites** register (feature G) for location POCs; **University POCs done** (migration 5200). See "University POCs" below |
 | Drives: post, RSVP, confirmations, attendance, evidence log | Volunteering entries | **Drives** (feature C): RSVP list, 48/24 h confirmations, entry/exit check-in, late-arrival and no-show rules, hours generated from attendance |
 | Feedback form and analysis | none | A built-in drive feedback form, with a per-drive summary for the POC (replaces the "[add link]" placeholder) |
 | Photo link | none | A per-drive link field (Drive or another free folder). Uploads in the portal are an owner decision (storage) |
@@ -176,3 +176,21 @@ brings a friend; and "ask new volunteers how they heard about us".
 
 Not in this version: an automatic nudge notification (the list is the prompt), a source question on
 the sign-up form itself, and counts over time for the monthly report.
+
+## University POCs (short spec, 9 Dec 2026; built in migration 5200)
+From "Roles": a University POC looks after a set of partner universities, grouped by location.
+
+- **What it is:** a Volunteer Management member named on a college or university partner in the
+  partner register. One POC can look after several colleges; each college has at most one.
+- **Who names them:** Volunteer Management heads and the partner heads, from the proposal stage (5),
+  where Volunteer Management heads already see a partner, and while the college is open. The POC is
+  told, and so is the one they replace. The change is kept in the partner's history.
+- **What the POC sees:** the colleges they look after, and no other partner: stage, owner, next step,
+  volunteers needed, preferred days and drives. The college's contacts show from launch (stage 7) while
+  it is open, the same rule as Volunteer Management heads (owner, 9 Dec 2026).
+- **The list:** "University partners" under Drives, grouped by city, with "No POC yet" marked and the
+  count of colleges without one. Volunteer Management heads, the register, its heads, HR and the board
+  see every college from stage 5; a POC sees their own.
+
+Not in this version: the POC logging contacts in the register (they tell the owner), and interns
+linked to their university (part of internship reports).

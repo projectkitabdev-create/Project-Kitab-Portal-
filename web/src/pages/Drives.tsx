@@ -11,6 +11,8 @@ import type { RosterRow } from '../components/TaskForm';
 import { Drawer } from '../components/Drawer';
 import { WelcomeList, WelcomeNudge, useWelcomeRights } from './Welcome';
 import { JourneyList } from './Journey';
+import { UniversityList } from './Universities';
+import { useCanSeePartners } from '../lib/access';
 
 export type Drive = {
   drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; starts_at: string; ends_at: string;
@@ -68,12 +70,14 @@ export function DrivesPage() {
   const open = params.get('drive');
   if (params.get('view') === 'welcome') return <WelcomeList />;
   if (params.get('view') === 'journey') return <JourneyList />;
+  if (params.get('view') === 'universities') return <UniversityList />;
   return open ? <DriveDesk key={open} driveId={open} /> : <DriveList />;
 }
 
 function DriveList() {
   const { me, planIn, manages } = useDriveRights();
   const welcome = useWelcomeRights();
+  const partners = useCanSeePartners();
   const [planning, setPlanning] = useState(false);
   const { data, error, loading, reload } = useLoad(async () => {
     const since = new Date(Date.now() - 45 * 24 * HOUR).toISOString();
@@ -125,6 +129,9 @@ function DriveList() {
         lead="Say you’re going, confirm in the last two days, and mark your arrival with the POC. Your hours are added from the attendance register." />
       {!planning && <Notice notice={action.notice} />}
       {welcome.reader && <WelcomeNudge />}
+      {(welcome.reader || partners) && (
+        <p className="drive-links"><Link to="/drives?view=universities">University partners and their POCs</Link></p>
+      )}
       {planIn.length > 0 && planning && (
         <Drawer label="Plan a drive" onClose={() => setPlanning(false)}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={() => setPlanning(false)}>Close<span className="visually-hidden"> the form</span></button>

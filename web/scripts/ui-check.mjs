@@ -416,6 +416,16 @@ RPCS.verify_member = { memberId: 'PK-MBR-SYNTH02', displayName: 'Synthetic Membe
 RPCS.save_push_subscription = { ok: true, devices: 1 };
 RPCS.remove_push_subscription = { ok: true, removed: 1 };
 RPCS.send_test_push = { ok: true };
+// Migration 5200: University POCs.
+const college = (o) => ({ stage: 8, ownerName: 'Synthetic PR Owner', pocMemberId: null, pocName: null, isMine: false, nextStep: null, nextStepDue: null,
+  lastContactOn: null, volunteersNeeded: null, preferredDays: null, drivesDone: 0, nextDriveAt: null, contacts: null, ...o });
+RPCS.university_partners = [
+  college({ partnerId: 'PTR-SYN1', name: 'Synthetic College of Arts', city: 'Delhi', pocMemberId: 'PK-MBR-SYNTH41', pocName: 'Synthetic University POC',
+    drivesDone: 3, nextDriveAt: ISO(-24 * 5), volunteersNeeded: 12, preferredDays: 'Saturdays', lastContactOn: ISO(24 * 9),
+    contacts: [{ name: 'Synthetic Coordinator', role: 'Placement cell', phone: '+91 00000 00000', email: 'coordinator@example.org' }] }),
+  college({ partnerId: 'PTR-SYN2', name: 'Synthetic Institute of Technology', city: 'Pune', stage: 5, nextStep: 'Send the proposal', nextStepDue: '2026-12-15' })];
+RPCS.university_poc_candidates = [{ memberId: 'PK-MBR-SYNTH41', name: 'Synthetic University POC' }, { memberId: 'PK-MBR-SYNTH42', name: 'Synthetic Second POC' }];
+RPCS.set_university_poc = { ok: true, pocName: 'Synthetic Second POC' };
 // Migration 5100: the volunteer journey.
 const journeyRow = (o) => ({ departmentId: 'pr', signedIn: true, welcomedAt: null, drives: 0, firstDriveAt: null, lastDriveAt: null,
   heardFrom: null, broughtBy: null, broughtByName: null, friendsBrought: 0, nudge: null, ...o });
@@ -1438,6 +1448,36 @@ const scenarios = [
     if (saved?.body.p_member_id !== 'PK-MBR-SYNTH32' || saved.body.p_heard_from !== 'friend' || saved.body.p_brought_by !== 'PK-MBR-SYNTH33') problems.push('Save sent ' + JSON.stringify(saved?.body));
     await page.screenshot({ path: join(OUT, 'journey-' + page.viewportSize().width + '.png'), fullPage: true });
   } },
+  { name: 'universities', path: '/drives?view=universities', session: true, wait: 1500, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc, step) => {
+      try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
+      catch (e) { throw new Error(step + ': ' + e.message.slice(0, 200)); }
+      await page.waitForTimeout(400);
+    };
+    for (const city of ['Delhi', 'Pune']) if (!(await page.getByRole('heading', { name: city }).count())) problems.push('no heading for ' + city);
+    const text = (await page.locator('main').textContent()) ?? '';
+    if (!text.includes('1 without a POC')) problems.push('the count of colleges without a POC is missing');
+    if (!text.includes('POC Synthetic University POC') || !text.includes('No POC yet')) problems.push('the POCs are not shown');
+    if (!(await page.getByRole('list', { name: 'Contacts at Synthetic College of Arts' }).count())) problems.push('the launched college shows no contacts');
+    await press(page.getByRole('button', { name: 'Choose a POC: Synthetic Institute of Technology' }), 'open POC form');
+    const form = page.getByRole('form', { name: 'POC for Synthetic Institute of Technology' });
+    await form.getByLabel('University POC').selectOption('PK-MBR-SYNTH42');
+    await press(form.getByRole('button', { name: 'Save' }), 'save POC');
+    const saved = (page.rpcCalls ?? []).filter((c) => c.name === 'set_university_poc').pop();
+    if (saved?.body.p_partner_id !== 'PTR-SYN2' || saved.body.p_member_id !== 'PK-MBR-SYNTH42') problems.push('Save sent ' + JSON.stringify(saved?.body));
+    await page.screenshot({ path: join(OUT, 'universities-' + page.viewportSize().width + '.png'), fullPage: true });
+  } },
+  { name: 'universities-poc', path: '/drives?view=universities', session: true, wait: 1500, profile: { ...PERSONAS.volunteer, departments: ['volunteer_management'] },
+    rpcs: { university_partners: [college({ partnerId: 'PTR-SYN1', name: 'Synthetic College of Arts', city: 'Delhi', pocMemberId: 'PK-MBR-SYNTH01', isMine: true })] },
+    act: async (page, problems) => {
+      if (!(await page.getByText('You look after it').count())) problems.push('the POC is not told the college is theirs');
+      if (await page.getByRole('button', { name: /Choose a POC|Change POC/ }).count()) problems.push('a POC can change POCs');
+    } },
+  { name: 'universities-none', path: '/drives?view=universities', session: true, wait: 1200, profile: PERSONAS.volunteer,
+    refuse: { university_partners: 'UNIVERSITY_POC_NOT_AUTHORISED' }, act: async (page, problems) => {
+      if (!(await page.getByText('No colleges for you yet').count())) problems.push('a member with no college does not get the empty state');
+    } },
   { name: 'journey-not-for-role', path: '/drives?view=journey', session: true, wait: 1200, profile: PERSONAS.volunteer,
     act: async (page, problems) => {
       if (!(await page.getByText('Not for your role').count())) problems.push('someone outside the team sees the journey');
