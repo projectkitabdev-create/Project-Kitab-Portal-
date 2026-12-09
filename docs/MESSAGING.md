@@ -1,0 +1,246 @@
+# Messaging: spec for sign-off
+
+Status: **signed off by the owner, 9 Dec 2026, with every proposal in section 9 accepted.** Built in the phases of section 7.
+Prototype: `plans/comps/msg-a.html` (draft A, laptop and phone, every tier and role).
+
+Messaging changes who can see member data, so it needed sign-off before any migration was
+written (CLAUDE.md, "Large features").
+
+## 1. Decisions already made
+
+| Date | Decision |
+|---|---|
+| 7 Dec 2026 | No direct (one-to-one) messages. WhatsApp covers those, with its own safeguards. |
+| 7 Dec 2026 | HR can open any conversation for audit, with a written reason that is itself logged. Audit reports are read by the Executive Council and no one else. |
+| 7 Dec 2026 | Messages are never hard-deleted. A hidden message is kept for HR. Edits keep the earlier text. |
+| 8 Dec 2026 | No end-to-end encryption. Messages are protected by TLS in transit, Supabase's encryption at rest, and row-level security. (End-to-end encryption would make the HR audit impossible.) |
+| 9 Dec 2026 | Spec signed off: keep messages 2 years then archive; images and PDFs up to 5 MB, images shrunk; "Flag to a manager" for everyone; a Tier 3 mentors channel; drive channels open 2 days before and go read-only 3 days after; authors edit for 24 hours. |
+| 9 Dec 2026 | Draft A ("a Messages page, like Slack") is the direction. Laptop view as prototyped; phone view reworked (section 3). |
+
+## 2. What members get
+
+### Channel types
+
+| Type | Who is in it | Opens / closes |
+|---|---|---|
+| **Announcements** | Everyone. Only leadership posts (section 4). | Always open. |
+| **Team** | Everyone holding a role in that department, plus the Council team and HR team. | Always open. |
+| **Division** | Directors and managers of the division. | Always open. |
+| **Campaign** | The campaign's team. Opened by Campaigns Leadership. | Closes (read-only) when the campaign ends. |
+| **Drive day** | Everyone signed up for the drive, its POCs and Integrated Operations. | Opens 2 days before; read-only 3 days after; kept. |
+
+**Membership is automatic.** It is derived from roles, campaign teams and drive sign-ups. Nobody
+adds or removes people by hand. When a role ends, access to that channel ends with it. The
+channel details sheet says why you are there ("You are here because your role puts you in this
+department").
+
+### What each member can do
+
+From the prototype's rights panel. Higher rows include everything in lower tiers unless noted.
+
+| Who | Can | Cannot |
+|---|---|---|
+| Tier 1 | Read and post in their channels; reply in threads, react, mention; "Got it" on announcements | Share files, @here, pin |
+| Tier 2 | + share images and files; @here in their channels | Pin, team announcements |
+| Tier 3 | + pin; quick polls | Team announcements |
+| Manager | + team announcements with read receipts; hide a message (with a reason) in channels they moderate | Organisation announcements, audit |
+| Director | Every channel in their department; team announcements; hide | Organisation announcements, audit |
+| Division Director | Every channel in their division; division announcements; hide | Organisation announcements, audit |
+| Campaigns Leadership | Open and close campaign channels; campaign announcements; hide | Organisation announcements, audit |
+| Integrated Operations | Every drive-day channel across departments; hide | Organisation announcements, audit |
+| HR | Organisation announcements; open any conversation for audit (reason required, logged); hide | Read audit reports |
+| Executive Council, Managing Trustee | Organisation announcements; read HR's audit reports | Open a conversation for audit |
+
+Nobody can send a direct message.
+
+### Moderation
+
+- **Hide** (moderators only): asks for a reason. The message is replaced by "Message hidden by a
+  manager" for members; moderators and HR still see the text and reason.
+- **Edit** (own messages): the earlier text is kept and HR can see it. Members see "edited".
+- **Flag to a manager** (everyone else; signed off 9 Dec). Sends the
+  message to the channel's moderators and HR, not to the channel.
+- Nothing is ever deleted from the database.
+
+## 3. The interface
+
+### Laptop (as prototyped, unchanged)
+
+- A **Messages** item in the left rail, with an unread count.
+- Three columns: the channel list (grouped by type, unread first), the conversation, and a thread
+  panel that opens on the right.
+- The composer shows only the tools the member has rights to (files, @here, poll, announcement).
+- Narrow laptops: the rail shrinks to icons; when a thread is open the channel list hides.
+
+### Phone (reworked 9 Dec)
+
+- **Messages replaces Inbox** in the bottom bar (Today, My work, Messages, More). Inbox stays on
+  the bell in the top bar.
+- **List screen:** an unread announcement sits at the top as a card with a "Got it" button. Below it
+  are rows of 68px, one per channel, grouped by type. Each row shows a preview of the last message,
+  the time and an unread badge. Two tabs: Channels, and Mentions (mentions and replies to you).
+- **Conversation screen:** full screen, with a blurred header. The header has a back button that
+  shows your unread count elsewhere, the channel name (tap it for details) and search. Below it
+  sit the pinned strip and a "New" line at the first unread message.
+- **Press and hold a message** (or right-click, or Enter) to open the actions sheet:
+  - quick reactions;
+  - reply in thread, copy, mark unread;
+  - pin, if allowed;
+  - edit your own message;
+  - hide, for moderators;
+  - flag, for everyone else.
+- **Threads and channel details open as bottom sheets.**
+  - They follow the finger as you drag.
+  - A flick carries on in the direction it was thrown.
+  - They snap to full height, half height or closed.
+  - The page behind dims in step with the drag.
+- **Channel details:**
+  - why you are in the channel;
+  - the notify setting: Every message, Mentions only or Nothing;
+  - Pinned, Files and People.
+- **The + button** opens an attach sheet. Options you don't have the rights for are shown
+  disabled, with the reason ("From Tier 2").
+- Phone basics:
+  - 44px touch targets;
+  - press feedback on touch;
+  - no grey tap flash;
+  - a 16px composer, so iPhone doesn't zoom in;
+  - safe-area padding;
+  - reduced-motion fallbacks.
+
+## 4. Announcements
+
+- **Organisation announcements:** posted by HR, the Council or the Managing Trustee.
+- **Team, division and campaign announcements:** posted by that unit's manager, director or
+  campaign lead.
+- **Read receipts:** members tap "Got it". The sender sees "41 of 58 read" and the list of who has
+  not read it.
+- Announcements always notify, whatever the member's notify setting.
+- Announcements also appear in Inbox, so nobody misses one.
+
+## 5. Notifications
+
+| Event | Default |
+|---|---|
+| Announcement for you | Push + Inbox, always |
+| @mention or reply to your thread | Push |
+| @here in your channel | Push, unless the channel is set to Nothing |
+| New message, drive day or announcements channel | Push ("Every message" default) |
+| New message, team, division or campaign channel | Badge only ("Mentions only" default) |
+
+Pushes use the existing `send-push` Edge Function and `push_subscriptions` table. A push shows
+the channel name and "New message", never the message text: lock screens can be seen by others,
+including children at drives. The same rule already applies to notifications.
+
+## 6. Data model (proposed)
+
+All tables are in `public`. Members get SELECT only through RLS.
+
+| Table | Purpose |
+|---|---|
+| `channels` | Columns: id, kind (announce, team, division, campaign, drive), department/division/campaign/drive id, name, opens_at, read_only_at, archived_at. |
+| `channel_members` | A **view**, not a table: derived from `member_roles`, campaign teams and drive sign-ups, so membership can never drift from roles. |
+| `channel_settings` | Columns: member_id, channel_id, notify (all, mentions, none), last_read_at. |
+| `messages` | Columns: id, channel_id, author_id, parent_id (for thread replies), body, created_at, edited_at, hidden_at, hidden_by, hidden_reason. No delete. |
+| `message_edits` | Every earlier version of an edited message: message_id, body, replaced_at. |
+| `message_reactions` | Columns: message_id, member_id, emoji. |
+| `message_pins` | Columns: message_id, pinned_by, pinned_at. |
+| `announcement_reads` | Columns: message_id, member_id, read_at ("Got it"). |
+| `message_flags` | Columns: message_id, flagged_by, reason, created_at, resolved_by, resolved_at. Only if the flag proposal is accepted. |
+| `audit_access` | Columns: id, hr_member_id, channel_id, reason, opened_at, closed_at. Written before HR can read. |
+| `audit_reports` | Columns: id, audit_access_id, summary, created_at. Readable by the Council and the Managing Trustee only. |
+| `message_files` | Columns: message_id, storage path, size, mime type. Only if attachments are approved (section 9). |
+
+### RLS
+
+- A member reads messages in channels where the `channel_members` view has them.
+- HR reads a channel only while an open `audit_access` row exists for that channel and HR member.
+- Hidden message text is readable by that channel's moderators and HR. Other members get the row
+  without the body (through a view).
+- `message_edits` are readable by HR only.
+- `audit_reports` are readable by Council roles and the Managing Trustee only.
+
+### Writes (`api.*`, SECURITY DEFINER, `search_path = ''`, rate-limited)
+
+| Function | Who | Extra limit |
+|---|---|---|
+| `api.send_message(channel, body, parent)` | Members of an open channel | 60 per 10 minutes |
+| `api.edit_message(id, body)` | Author, within 24 hours | |
+| `api.react(id, emoji)` / `api.unreact` | Members | |
+| `api.pin_message` / `api.unpin_message` | Tier 3 and above | |
+| `api.hide_message(id, reason)` | Moderators of that channel, HR | |
+| `api.flag_message(id, reason)` | Members (if approved) | 10 per day |
+| `api.post_announcement(scope, title, body)` | Per section 4 | 10 per day |
+| `api.got_it(message)` | Recipients | |
+| `api.set_channel_notify(channel, level)` / `api.mark_read(channel, at)` | Members | |
+| `api.open_campaign_channel` / `api.close_campaign_channel` | Campaigns Leadership | |
+| `api.open_audit(channel, reason)` / `api.close_audit(id)` / `api.file_audit_report(id, summary)` | HR | 5 audits per day |
+
+Every function also calls `app.rate_limit('api_write', 300, interval '1 hour')`, the existing
+safety net. Each function gets tests for both allowed and blocked cases.
+
+### Realtime
+
+- **New messages:** Supabase Realtime `postgres_changes` on `messages`, filtered by channel. RLS
+  still applies.
+- **Typing indicators and presence:** none, to stay well inside the free tier.
+
+**Free-tier fit:**
+
+| | Free-tier limit | Expected use |
+|---|---|---|
+| Concurrent connections | 200 | One per open tab (about 60 active members) |
+| Realtime messages | 2 million a month | Far fewer |
+
+## 7. Build phases
+
+Each phase ships on its own and passes the DB and UI suites.
+
+1. **Read and post:**
+   - migrations for channels, members, messages, settings and RLS;
+   - `send_message`, `mark_read` and `set_channel_notify`;
+   - the Messages page on laptop and phone, list and conversation;
+   - Realtime;
+   - push on mentions (mentions are ordinary notifications, so the existing push trigger sends them).
+
+   Built 9 Dec 2026 as migration `20261210006000`. The Messages link sits at the foot of the
+   laptop rail, beside the bell, so the rail keeps its four links; the unread count on that link
+   comes in phase 2. Until then, counts show in the conversation list, and "every message"
+   conversations raise one Inbox notification.
+2. **Threads, reactions, pins, edits.**
+3. **Announcements and read receipts:**
+   - "Got it";
+   - the read list for senders;
+   - Inbox entries.
+4. **Moderation and audit:**
+   - hide;
+   - the HR audit flow;
+   - audit reports for the Council;
+   - flag, if approved.
+5. **Attachments,** if approved.
+
+**Migration range:** `20261210006000`–`20261210006099`.
+
+## 8. What changes elsewhere
+
+- The phone bottom bar changes from Inbox to Messages. Inbox moves to the bell, which is already
+  there.
+- Drive pages get "Open the conversation". Campaign pages get the same once a channel exists.
+- PARITY.md gets a row: the old build had no messaging.
+- No change to who sees member profiles. A channel's People list shows only names and roles,
+  which members already see in the directory.
+
+## 9. Questions settled at sign-off (9 Dec 2026)
+
+All six proposals below were accepted as written.
+
+1. **How long are messages kept?** Proposal: keep for 2 years, then archive. The audit trail
+   (hidden messages, edits, audit reports) is kept for as long as HR records are.
+2. **Attachments?** Proposal: images and PDFs only, 5 MB each. Images are shrunk to at most
+   1600px on upload. The free tier gives 1 GB of storage, shared with member photos. A storage
+   meter goes on the admin page. Alternative: links to the shared drive only.
+3. **"Flag to a manager"** for members who can't hide a message: yes or no?
+4. **Tier 3 mentors channel** (Tier 3 volunteers and their managers, for welcoming newcomers):
+   yes or no?
+5. **Drive-day channel timing:** opens 2 days before, read-only 3 days after. Is that right?
+6. **Edit window:** authors can edit for 24 hours. Is that right?

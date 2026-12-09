@@ -48,6 +48,7 @@ export function useNavItems(): NavItem[] {
   return [
     { to: '/', label: 'Today', hint: 'Your next step', icon: 'home', group: 'today', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', icon: 'inbox', group: 'today', badge: profile.unreadNotifications, show: true },
+    { to: '/messages', label: 'Messages', hint: 'Your teams, campaigns and drive days', icon: 'messages', group: 'today', show: true },
     { to: '/work', label: 'My work', hint: 'Assignments and submissions', icon: 'work', group: 'today', show: can('work.read.self') },
     { to: '/workspace', label: 'Board', hint: 'Your department’s board', icon: 'workspace', group: 'department', show: can('work.read.self') },
     { to: '/onboarding', label: 'Onboarding', hint: 'Your induction checklist', icon: 'onboarding', group: 'you', show: can('onboarding.read.self') },
@@ -260,7 +261,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const persona = usePersona();
   const railTo = RAIL_LINKS[persona];
   const railLinks = railTo.map((to) => items.find((i) => i.to === to)).filter((i): i is NavItem => !!i);
-  const yourItems = items.filter((i) => !railTo.includes(i.to) && i.to !== '/inbox');
+  const yourItems = items.filter((i) => !railTo.includes(i.to) && i.to !== '/inbox' && i.to !== '/messages');
   const yourGroups = GROUP_ORDER.map((g) => ({ g, items: yourItems.filter((i) => i.group === g) })).filter((x) => x.items.length);
   // The board is named for the department when there is one; Department management is Reviews in the rail.
   const railLabel = (i: NavItem) => (i.to === '/workspace' && primaryDept && profile.departments.length === 1 ? departmentName(byId, primaryDept) : i.to === '/management' ? 'Reviews' : i.label);
@@ -376,6 +377,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </ul>
         </nav>
         <div className="rail-foot wide-only">
+          <Link className="icon-button rail-bell rail-messages" to="/messages" aria-label="Messages" title="Messages">
+            <NavIcon name="messages" />
+          </Link>
           <Link className="icon-button rail-bell" to="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox">
             <NavIcon name="bell" />
             {unread > 0 && <span className="badge" aria-hidden="true">{unreadText}</span>}
@@ -463,9 +467,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav className="tabbar" aria-label="Quick">
         <NavLink className="tab" to="/" end><NavIcon name="home" />Today</NavLink>
         {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{workTab.label}</NavLink>}
-        <NavLink className="tab" to="/inbox">
-          <NavIcon name="inbox" />Inbox{unread > 0 && <><span className="visually-hidden">, </span><span className="badge">{unreadText}</span><span className="visually-hidden"> unread</span></>}
-        </NavLink>
+        {/* Messages takes this place on phones (spec docs/MESSAGING.md); the Inbox stays on the bell above. */}
+        <NavLink className="tab" to="/messages"><NavIcon name="messages" />Messages</NavLink>
         <button ref={moreButtonRef} type="button" className="tab" aria-expanded={menuOpen} aria-controls="site-nav" onClick={() => setMenuOpen((v) => !v)}>
           <NavIcon name="more" />More
         </button>
