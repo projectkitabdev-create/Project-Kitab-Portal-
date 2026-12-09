@@ -82,7 +82,7 @@ and hours. Every event is added to the calendar the day it's confirmed. No surpr
 | Acknowledgement of the guidelines | Onboarding book with seal | Put the guidelines in the volunteer onboarding template; **the seal is the acknowledgement** (content only, no code) |
 | Locations, coordinators and POCs | none | **Sites** register (feature G) for location POCs; **University POCs done** (migration 5200). See "University POCs" below |
 | Drives: post, RSVP, confirmations, attendance, evidence log | Volunteering entries | **Drives** (feature C): RSVP list, 48/24 h confirmations, entry/exit check-in, late-arrival and no-show rules, hours generated from attendance |
-| Feedback form and analysis | none | A built-in drive feedback form, with a per-drive summary for the POC (replaces the "[add link]" placeholder) |
+| Feedback form and analysis | Built (feedback form; per-drive summary and reminders in migration 6300) | A built-in drive feedback form, with a per-drive summary for the POC (replaces the "[add link]" placeholder) |
 | Photo link | none | A per-drive link field (Drive or another free folder). Uploads in the portal are an owner decision (storage) |
 | Events with roles and shifts | Drives (feature C) | **Done** (migration 4800): roles, shifts and backups on any drive or event. See "Roles and shifts" below |
 | Briefing before every drive | "Mark briefing done" | **Done** (migration 5000): a briefing pack per drive, sent to everyone going. See "Briefing pack and check-in by role" below |
@@ -298,3 +298,18 @@ HR (the Complaints route covers them), and police or legal escalation (handled o
 - The certificate hold refuses new certificate requests and dispatching one while a hold-category note
   is with HR or upheld. *Upheld, no further action* lifts the hold; the drive still does not count.
 - Reminders older than 12 months are no longer shown to anyone; nothing is deleted.
+
+## Feedback summary (short spec, 9 Dec 2026; built in migration 6300)
+
+The drive desk's "Photos and feedback" step shows the POC and the department's managers what the people who came
+thought, and lets them chase the ones who have not replied.
+
+- **Response rate:** "4.2 out of 5 from 6 of the 9 who came (67% replied)". Who came means everyone checked in on the register.
+- **Spread:** one bar per rating from 5 down to 1, scaled to the most common, with the count beside it.
+- **Low ratings first:** ratings of 2 or less are called out, and the comments table lists the lowest ratings first.
+- **Who has not replied:** listed by name under the table. Only the drive's managers see it (they already see the register).
+- **Remind them:** one button sends an in-portal notice to everyone who came and has not replied, never to the
+  person pressing it. It is open from the end of the drive for 14 days, at most once a day per drive
+  (`api.remind_drive_feedback`, migration 6300; `drives.feedback_reminded_at` records the last one). The notice says
+  only "How did the drive go?" and the drive's title. Each reminder is audited with the count.
+- Volunteers see nothing new: feedback stays private to them and the drive's managers.
