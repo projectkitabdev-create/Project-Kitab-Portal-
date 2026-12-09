@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { rpc } from './data';
 import { supabase } from './supabase';
 
@@ -70,10 +71,34 @@ export async function savePhoto(memberId: string, photo: Blob, visibility: Photo
     throw e;
   }
   if (previous) await store.remove([previous]);   // best effort: an old file left over is only ever visible to its owner
+  announcePhotoChange();
   return path;
 }
 
 export async function removePhoto() {
   const { previousPath } = await rpc<{ previousPath: string | null }>('clear_card_photo');
   if (previousPath) await supabase.storage.from(BUCKET).remove([previousPath]);
+  announcePhotoChange();
+}
+
+const PHOTO_CHANGED = 'kitab:photo-changed';
+const announcePhotoChange = () => window.dispatchEvent(new Event(PHOTO_CHANGED));
+
+/**
+ * The signed-in member's own card photo, for the menu's round icon. Reloads when the photo is
+ * changed or removed, and every 50 minutes because the signed link lasts an hour.
+ */
+export function useMyPhoto(): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = () => {
+      loadMyCard().then((c) => photoUrl(c?.photoPath ?? null)).then((u) => { if (live) setUrl(u || null); }).catch(() => { /* keep the initials */ });
+    };
+    load();
+    const timer = window.setInterval(load, 50 * 60e3);
+    window.addEventListener(PHOTO_CHANGED, load);
+    return () => { live = false; window.clearInterval(timer); window.removeEventListener(PHOTO_CHANGED, load); };
+  }, []);
+  return url;
 }

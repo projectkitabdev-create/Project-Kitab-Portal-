@@ -359,6 +359,8 @@ kbd { font: 700 var(--fs-12)/1 var(--font-sans); border: 1px solid var(--line-st
 .user-chip .who span { color: var(--ink-subtle); font-size: var(--fs-13); }
 .menu-button .who { text-align: left; }
 @media (max-width: 699.98px) { .user-chip .avatar { width: 36px; height: 36px; } }
+.avatar.has-photo { overflow: hidden; padding: 0; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 /* Phone: a fixed bar with the four places people go most */
 .tabbar { display: none; }
@@ -1147,6 +1149,21 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .shift-add { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
 .shift-add .actions { grid-column: 1 / -1; }
 .drive-my-shifts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
+/* Migration 5000: the briefing pack and check-in by role. */
+.drive-brief { margin: 0; display: grid; gap: var(--sp-2); }
+.drive-brief > div { display: grid; grid-template-columns: minmax(96px, max-content) 1fr; gap: var(--sp-3); }
+.drive-brief dt { color: var(--ink-muted); font-weight: 600; }
+.drive-brief dd { margin: 0; overflow-wrap: anywhere; }
+.drive-brief-card { padding: var(--sp-3); border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--line); }
+.drive-brief-card summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+.drive-brief-card[open] summary { margin-bottom: var(--sp-2); }
+.drive-brief-desk { display: grid; gap: var(--sp-3); justify-items: start; }
+.register-groups { display: grid; gap: var(--sp-4); margin-top: var(--sp-2); }
+.register-group h4 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
+.register-group-meta { font-weight: 400; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.register-group > p { margin: var(--sp-1) 0 0; }
+.register-gap { color: var(--st-late); font-weight: 600; }
+@media (max-width: 420px) { .drive-brief > div { grid-template-columns: 1fr; gap: 0; } }
 /* Migration 4900: welcoming new volunteers. */
 .welcome-nudge { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); }
 .welcome-nudge.is-alert { border-color: color-mix(in srgb, var(--st-late) 45%, transparent); }
