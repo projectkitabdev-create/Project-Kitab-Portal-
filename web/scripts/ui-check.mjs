@@ -370,6 +370,8 @@ const RPCS = {
       { messageId: 'MSG-SYN6', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: 'Thank you!', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(10), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [], reactions: [{ emoji: '❤️', count: 1, mine: false }] }
     ] },
   messages_unread: { unread: 3, mentions: 1 },
+  // Migration 6200: what waits on the member (the rail's Needs you, and Today).
+  my_needs: [{ key: 'reviews', count: 5, oldestAt: ISO(72) }, { key: 'leave', count: 1, oldestAt: ISO(20) }, { key: 'drives', count: 2, oldestAt: ISO(-30) }],
   toggle_reaction: { ok: true, on: true }, pin_message: { ok: true }, unpin_message: { ok: true },
   edit_message: { ok: true, changed: true }, mark_channel_unread: { ok: true },
   new_volunteers: [
@@ -650,52 +652,61 @@ async function homeHandIn(page, problems, calm) {
   if (sent !== ids) problems.push(`submit_my_work was called for "${sent}", expected "${ids}"`);
 }
 
-// The shell for one persona. Laptop: the rail's four links, then every page the person may open is
-// reachable from the rail, the bell or the menu under their name (compared with Ctrl K's full list);
-// Escape closes that menu and returns focus; it stays open for axe. Phone: the floating tab bar.
-async function shellNav(page, problems, rail) {
+// The shell for one persona (Draft C, 9 Dec 2026). Laptop: All pages, the four links everyone has,
+// Needs you from api.my_needs, then the persona's pins (minus pages already in Needs you); pinning a
+// page in All pages adds it to the rail; the menu under your name keeps Sign out, Escape closes it and
+// returns focus, and it stays open for axe. Phone: the floating tab bar, with All pages as a sheet.
+async function shellNav(page, problems, pinned, tag) {
   if (page.viewportSize().width < 700) {
-    const tabs = (await page.locator('.tabbar .tab').allTextContents()).map((t) => t.replace(/\d+|,|unread/g, '').trim());
-    if (tabs.join('|') !== 'Today|My work|Messages|More') problems.push(`the tab bar reads ${tabs.join(', ')}`);
-    if (((await page.locator('.tabbar .tab[aria-current="page"]').textContent()) ?? '').trim() !== 'Today') problems.push('Today is not the current tab');
+    const tabs = (await page.locator('.tabbar .tab').allTextContents()).map((t) => t.replace(/\d+|,|unread|waiting for you/g, '').trim());
+    if (tabs.join('|') !== 'Today|My work|Messages|All pages') problems.push(`the tab bar reads ${tabs.join(', ')}`);
+    if (!((await page.locator('.tabbar .tab[aria-current="page"]').textContent()) ?? '').trim().startsWith('Today')) problems.push('Today is not the current tab');
+    if (!(await page.locator('.tabbar .tab[aria-current="page"] .badge').count())) problems.push('Today does not carry the Needs you count');
     const bar = await page.locator('.tabbar').boundingBox();
     const vw = page.viewportSize();
     if (!bar || bar.x < 9 || vw.width - (bar.x + bar.width) < 9 || vw.height - (bar.y + bar.height) < 9) problems.push('the tab bar does not float 10px off the edges');
     const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.shell-body')).paddingBottom));
     if (bar && pad < bar.height + 10) problems.push(`the page is padded ${pad}px, so the tab bar covers the last tile`);
-    await page.locator('.tabbar button.tab').click(); await page.waitForTimeout(300);
-    if (!(await page.locator('.sidebar.is-open').count())) problems.push('More did not open the menu');
-    if (await page.locator('.sidebar .rail-nav').isVisible()) problems.push('the rail links show in the phone menu');
+    if (!(await page.locator('#rest-needs').isVisible())) problems.push('Today has no Needs you tiles');
+    await page.locator('.tabbar button.tab').click(); await page.waitForTimeout(400);
+    const sheet = page.locator('dialog.launcher[open]');
+    if (!(await sheet.count())) { problems.push('All pages did not open'); return; }
+    if (!((await sheet.textContent()) ?? '').includes('Sign out')) problems.push('All pages has no Sign out on a phone');
+    if (await page.locator('.sidebar').isVisible()) problems.push('the rail shows on a phone');
+    // Closed again before axe: the modal backdrop dims Today behind it, which axe reads as low contrast.
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     return;
   }
   if (!(await page.locator('.sidebar').isVisible())) problems.push('the rail does not show');
   if (await page.locator('header.topbar').isVisible()) problems.push('the phone top bar shows on a laptop');
   if (await page.locator('.tabbar').isVisible()) problems.push('the tab bar shows on a laptop');
-  const links = (await page.getByRole('navigation', { name: 'Main' }).getByRole('link').allTextContents()).map((t) => t.trim());
-  if (links.join('|') !== rail.join('|')) problems.push(`the rail reads ${links.join(', ')}, expected ${rail.join(', ')}`);
-  if (((await page.locator('.rail-link[aria-current="page"]').textContent()) ?? '').trim() !== 'Today') problems.push('Today is not the current rail link');
-  // Every page in Ctrl K is reachable without it.
+  const labels = async (sel) => (await page.locator(sel).allTextContents()).map((t) => t.trim());
+  const core = await labels('.rail-nav > ul:first-child .nav-label');
+  if (core.join('|') !== 'Today|My work|Messages|Inbox') problems.push(`the rail reads ${core.join(', ')}`);
+  const needs = await labels('.need-link .nav-label');
+  if (needs.join('|') !== 'Reviews|Leave|Drives') problems.push(`Needs you reads ${needs.join(', ')}`);
+  const pins = await labels('[aria-labelledby="rail-pinned"] .nav-label');
+  if (pins.join('|') !== pinned.join('|')) problems.push(`Pinned reads ${pins.join(', ')}, expected ${pinned.join(', ')}`);
+  if (((await page.locator('.rail-link[aria-current="page"] .nav-label').textContent()) ?? '').trim() !== 'Today') problems.push('Today is not the current rail link');
+  // All pages: Ctrl K opens it grouped; pinning Places adds it to the rail.
   await page.keyboard.press('Control+k'); await page.waitForTimeout(150);
-  const finder = page.getByRole('dialog', { name: 'Go to a page' });
-  if (!(await finder.isVisible())) { problems.push('Ctrl K did not open the page finder'); return; }
-  const all = await finder.locator('a.finder-item').evaluateAll((as) => as.map((a) => new URL(a.href).pathname));
+  const finder = page.getByRole('dialog', { name: /All pages/ });
+  if (!(await finder.isVisible())) { problems.push('Ctrl K did not open All pages'); return; }
+  if (!(await finder.locator('.finder-group').count())) problems.push('All pages is not grouped');
+  await finder.getByRole('button', { name: 'Pin Places to the rail' }).click(); await page.waitForTimeout(100);
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  if (!(await labels('[aria-labelledby="rail-pinned"] .nav-label')).includes('Places')) problems.push('pinning Places did not add it to the rail');
+  await page.screenshot({ path: join(OUT, `nav-${tag}-rail.png`) });
   const you = page.getByRole('button', { name: /^Your menu: / });
   await you.click(); await page.waitForTimeout(200);
-  const reach = await page.evaluate(() => [...document.querySelectorAll('.rail-nav a, .rail-bell, #menu-you a')].map((a) => new URL(a.href).pathname));
-  const missing = all.filter((x) => !reach.includes(x));
-  if (missing.length) problems.push(`not reachable from the rail or your menu: ${missing.join(', ')}`);
   if (!((await page.locator('#menu-you').textContent()) ?? '').includes('Sign out')) problems.push('your menu has no Sign out');
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   if (await page.locator('#menu-you').count()) problems.push('Escape did not close your menu');
   if (!(await you.evaluate((e) => e === document.activeElement))) problems.push('focus did not return to your menu button');
-  // A link in the menu goes there, and the menu button is marked while you are on its page.
   await you.click(); await page.locator('#menu-you .menu-link', { hasText: 'My profile' }).click(); await page.waitForTimeout(500);
   if (!page.url().endsWith('/profile')) problems.push(`the menu link went to ${page.url()}`);
   if (!(await page.locator('.rail-foot .menu-button.is-current').count())) problems.push('your menu is not marked while on My profile');
-  await page.screenshot({ path: join(OUT, `nav-${rail[2].toLowerCase()}-rail.png`) });
   await you.click(); await page.waitForTimeout(200);   // left open, so axe checks the open menu
-  await page.screenshot({ path: join(OUT, `nav-${rail[2].toLowerCase()}-menu.png`) });
 }
 
 async function signInSky(page, problems, phase, season) {
@@ -739,7 +750,7 @@ const scenarios = [
   // page's only primary button, the bento areas, the week tray's sockets, the well, and a day filter.
   { name: 'home', path: '/', session: true, wait: 1200, act: async (page, problems) => {
     const summary = ((await page.locator('.home-summary').textContent()) ?? '').trim();
-    if (summary !== 'You have 1 overdue task and 1 change request.') problems.push(`the summary reads "${summary}"`);
+    if (summary !== 'You have 1 overdue task and 1 change request. Waiting on you: 5 submissions to review and 1 leave request to decide, and 1 more thing.') problems.push(`the summary reads "${summary}"`);
     if (!/^Your work/.test(((await page.locator('main h1').textContent()) ?? '').trim())) problems.push('the title is not "Your work"');
     const day = String(Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()).slice(8, 10)));
     if (((await page.locator('.coin-date b').textContent()) ?? '').trim() !== day) problems.push('the date coin does not show today in India');
@@ -813,12 +824,12 @@ const scenarios = [
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) { window.__drops += 1; return start.apply(this, a); };
   }, act: async (page, problems) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await homeHandIn(page, problems, true); } },
-  // Navigation, the Geometry Box shell: four rail links per persona on laptops, everything else under
-  // your name and in Ctrl K; on phones the floating tab bar (Today, My work, Messages, More).
-  { name: 'nav', path: '/', session: true, act: (page, problems) => shellNav(page, problems, ['Today', 'My work', 'Council', 'Board']) },
-  { name: 'nav-volunteer', path: '/', session: true, profile: PERSONAS.volunteer, act: (page, problems) => shellNav(page, problems, ['Today', 'My work', 'Board', 'Drives']) },
-  { name: 'nav-head', path: '/', session: true, profile: PERSONAS.head, act: (page, problems) => shellNav(page, problems, ['Today', 'My work', 'Board', 'Reviews']) },
-  { name: 'nav-operations', path: '/', session: true, profile: PERSONAS.operations, act: (page, problems) => shellNav(page, problems, ['Today', 'My work', 'Operations', 'Requests']) },
+  // Navigation, Draft C: All pages, four links, Needs you and pins on laptops; on phones the floating
+  // tab bar (Today, My work, Messages, All pages). The argument is the persona's pins left after Needs you.
+  { name: 'nav', path: '/', session: true, act: (page, problems) => shellNav(page, problems, ['Council', 'Dashboard'], 'council') },
+  { name: 'nav-volunteer', path: '/', session: true, profile: PERSONAS.volunteer, act: (page, problems) => shellNav(page, problems, ['Board'], 'volunteer') },
+  { name: 'nav-head', path: '/', session: true, profile: PERSONAS.head, act: (page, problems) => shellNav(page, problems, ['Board'], 'head') },
+  { name: 'nav-operations', path: '/', session: true, profile: PERSONAS.operations, act: (page, problems) => shellNav(page, problems, ['Operations', 'Requests'], 'operations') },
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
   // Member card: opens over the page, turns over, closes with Escape; the design switch saves.

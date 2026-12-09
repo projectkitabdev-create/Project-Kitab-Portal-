@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { KIND_LABEL, searchRecords, type RecordRow } from '../lib/records';
 import { Drawer } from './Drawer';
 import { RecordSheet } from './RecordHistory';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
-import { rubber, springBack } from '../lib/motion';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments, inGroup } from '../lib/access';
 import { NavIcon } from './NavIcon';
@@ -13,15 +12,14 @@ import { useMyPhoto } from '../lib/card';
 import { ThemePicker } from './ThemePicker';
 import { OfflineBanner } from './OfflineBanner';
 import { useMessagesUnread } from '../lib/messagesUnread';
+import { needsTotal, useNeeds, useNeedsRefresh, type Need } from '../lib/needs';
+import { usePins } from '../lib/pins';
 
 export type NavGroup = 'today' | 'department' | 'you' | 'organisation';
 type NavItem = { to: string; label: string; hint: string; icon: string; group: NavGroup; badge?: number; show: boolean };
 
 /** Set just before signing out, so the sign-in screen can close the session warmly. */
 export const SIGNED_OUT_FLAG = 'pk-signed-out';
-const ORG_KEY = 'pk-nav-organisation';
-const readFlag = (key: string) => { try { return localStorage.getItem(key) === '1'; } catch { return false; } };
-const writeFlag = (key: string, on: boolean) => { try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* private mode */ } };
 
 /**
  * Navigation lists ONLY screens that exist and that the member may use, grouped by purpose
@@ -84,12 +82,17 @@ export function useNavItems(): NavItem[] {
 
 export type Persona = 'council' | 'operations' | 'head' | 'volunteer';
 
-/** The four rail links for each persona (DESIGN.md, Navigation; owner decision: four, not five). */
-export const RAIL_LINKS: Record<Persona, string[]> = {
-  council: ['/', '/work', '/council', '/workspace'],
-  operations: ['/', '/work', '/operations', '/requests'],
-  head: ['/', '/work', '/workspace', '/management'],
-  volunteer: ['/', '/work', '/workspace', '/drives']
+/**
+ * The rail (DESIGN.md, Navigation; owner's pick, Draft C, 9 Dec 2026): All pages, then the same four
+ * links for everyone, then what needs you, then the pages you pinned. These are the pins each persona
+ * starts with, until they pin or unpin something in All pages.
+ */
+export const CORE_LINKS = ['/', '/work', '/messages', '/inbox'];
+export const DEFAULT_PINS: Record<Persona, string[]> = {
+  council: ['/council', '/dashboard'],
+  operations: ['/operations', '/requests'],
+  head: ['/workspace', '/management', '/drives'],
+  volunteer: ['/workspace', '/drives']
 };
 
 /** Who the shell is laid out for. With more than one role, the first match wins in this order. */
@@ -157,17 +160,32 @@ function MenuLinks({ items, label }: { items: NavItem[]; label?: string }) {
 const GROUP_ORDER: NavGroup[] = ['today', 'department', 'organisation', 'you'];
 const GROUP_LABELS: Record<NavGroup, string> = { today: 'Me', department: 'Your department', you: 'Help and profile', organisation: 'Organisation' };
 
-/** Ctrl K (or the search field) opens a plain list of the pages you can use; type to narrow it. */
-function PageFinder({ items, open, onClose, onRecord }: { items: NavItem[]; open: boolean; onClose: () => void; onRecord: (ref: string) => void }) {
+
+const pathOf = (to: string) => to.split('?')[0];
+
+/**
+ * All pages (Ctrl K, the rail's first button, the phone's last tab): every page you may open, grouped,
+ * with a pin beside each on laptops; typing narrows the list and also finds records by reference.
+ * No motion on laptops, since it is opened from the keyboard; on phones it rises as a sheet.
+ */
+function Launcher({ items, open, onClose, onRecord, pins, onTogglePin, needs, foot, groupLabel }: {
+  items: NavItem[]; open: boolean; onClose: () => void; onRecord: (ref: string) => void;
+  pins: string[]; onTogglePin: (to: string) => void; needs: Need[]; foot: ReactNode; groupLabel: (g: NavGroup) => string;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const q = query.trim().toLowerCase();
   const found = items.filter((i) => !q || i.label.toLowerCase().includes(q) || i.hint.toLowerCase().includes(q));
+  // Without a query the list is grouped; the arrow keys walk it in the order shown.
+  const groups = q ? [{ g: null as NavGroup | null, list: found }]
+    : GROUP_ORDER.map((g) => ({ g: g as NavGroup | null, list: found.filter((i) => i.group === g) })).filter((x) => x.list.length);
+  const ordered = groups.flatMap((x) => x.list);
   const [records, setRecords] = useState<RecordRow[]>([]);
   const [searching, setSearching] = useState(false);
-  const total = found.length + records.length;
+  const total = ordered.length + records.length;
+  const waiting = (to: string) => needs.find((n) => pathOf(n.to) === to);
 
   // Records are found by reference or title, through RLS, a moment after typing stops.
   useEffect(() => {
@@ -188,9 +206,10 @@ function PageFinder({ items, open, onClose, onRecord }: { items: NavItem[]; open
   }, [open]);
 
   const go = (to: string) => { onClose(); navigate(to); };
-  const pick = (n: number) => { if (n < found.length) go(found[n].to); else if (records[n - found.length]) { onClose(); onRecord(records[n - found.length].ref); } };
+  const pick = (n: number) => { if (n < ordered.length) go(ordered[n].to); else if (records[n - ordered.length]) { onClose(); onRecord(records[n - ordered.length].ref); } };
+  let n = -1;
   return (
-    <dialog ref={ref} className="finder" aria-label="Go to a page or find a record" onClose={onClose}
+    <dialog ref={ref} className="finder launcher" aria-label="All pages: go to a page or find a record" onClose={onClose}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}>
       <div className="finder-field">
         <NavIcon name="search" />
@@ -201,27 +220,47 @@ function PageFinder({ items, open, onClose, onRecord }: { items: NavItem[]; open
             if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
             if (e.key === 'Enter' && active < total) { e.preventDefault(); pick(active); }
           }} />
-        <kbd>Esc</kbd>
+        <kbd className="wide-only">Esc</kbd>
+        <button type="button" className="icon-button compact-only" aria-label="Close" onClick={onClose}><NavIcon name="close" /></button>
       </div>
       {total ? (
         <ul className="finder-list" id="finder-list">
-          {found.map((i, n) => (
-            <li key={i.to}>
-              <Link className={`finder-item${n === active ? ' is-active' : ''}`} to={i.to} onClick={onClose} onMouseEnter={() => setActive(n)}>
-                <NavIcon name={i.icon} /><span>{i.label}</span><small>{i.hint}</small>
-              </Link>
-            </li>
+          {groups.map(({ g, list }) => (
+            <Fragment key={g ?? 'found'}>
+              {g && <li className="finder-group" aria-hidden="true">{groupLabel(g)}</li>}
+              {list.map((i) => {
+                const k = ++n;
+                const w = waiting(i.to);
+                const pinned = pins.includes(i.to);
+                return (
+                  <li key={i.to} className="finder-row">
+                    <Link className={`finder-item${k === active ? ' is-active' : ''}`} to={i.to} onClick={onClose} onMouseEnter={() => setActive(k)}>
+                      <NavIcon name={i.icon} /><span>{i.label}</span><small>{w ? w.reason : i.hint}</small>
+                      {w && <span className="badge" aria-hidden="true">{w.count > 99 ? '99+' : w.count}</span>}
+                    </Link>
+                    {!CORE_LINKS.includes(i.to) && (
+                      <button type="button" className={`finder-pin wide-only${pinned ? ' is-on' : ''}`} aria-pressed={pinned}
+                        aria-label={`Pin ${i.label} to the rail`} title={pinned ? 'Unpin from the rail' : 'Pin to the rail'}
+                        onClick={() => onTogglePin(i.to)}>
+                        <NavIcon name="pin" />
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </Fragment>
           ))}
           {records.length > 0 && <li className="finder-group" aria-hidden="true">Records</li>}
-          {records.map((r, n) => (
+          {records.map((r, j) => (
             <li key={r.kind + r.id}>
-              <button type="button" className={`finder-item${n + found.length === active ? ' is-active' : ''}`} onClick={() => pick(n + found.length)} onMouseEnter={() => setActive(n + found.length)}>
+              <button type="button" className={`finder-item${j + ordered.length === active ? ' is-active' : ''}`} onClick={() => pick(j + ordered.length)} onMouseEnter={() => setActive(j + ordered.length)}>
                 <span className="ref">{r.ref}</span><span className="finder-title">{r.title}</span><small>{KIND_LABEL[r.kind]}</small>
               </button>
             </li>
           ))}
         </ul>
       ) : <p className="finder-empty">{searching ? 'Searching records…' : `No page or record matches “${query}”.`}</p>}
+      <div className="launcher-foot compact-only">{foot}</div>
     </dialog>
   );
 }
@@ -243,49 +282,44 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { signOut } = useSession();
   const { byId } = useDepartments();
   const location = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [finderOpen, setFinderOpen] = useState(false);
   const [recordRef, setRecordRef] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const moreButtonRef = useRef<HTMLButtonElement>(null);
-  const sidebarRef = useRef<HTMLElement>(null);
   const items = useNavItems().filter((i) => i.show);
   const roleLabel = primaryRoleLabel(profile.roles.map((r) => r.roleCode));
   const primaryDept = profile.member.primaryDepartmentId;
   const groupLabel = (g: NavGroup) => (g === 'department' && primaryDept && profile.departments.length === 1 ? departmentName(byId, primaryDept) : GROUP_LABELS[g]);
-  const groups = GROUP_ORDER.map((g) => ({ g, items: items.filter((i) => i.group === g) })).filter((x) => x.items.length);
   const unread = profile.unreadNotifications;
   const workTab = items.find((i) => i.to === '/work') ?? items.find((i) => i.to === '/profile');
 
-  // Laptops (700px and up): the rail holds the persona's four links; everything else is under
-  // your name at the rail's foot, grouped, and every page is in Ctrl K.
+  // Laptops (700px and up): the rail. The four links everyone has, then Needs you (from
+  // api.my_needs, gone when there is nothing), then the pinned pages. Every page is in All pages.
+  useNeedsRefresh();
+  const needs = useNeeds();
+  const needCount = needsTotal(needs);
   const persona = usePersona();
-  const railTo = RAIL_LINKS[persona];
-  const railLinks = railTo.map((to) => items.find((i) => i.to === to)).filter((i): i is NavItem => !!i);
-  const yourItems = items.filter((i) => !railTo.includes(i.to) && i.to !== '/inbox' && i.to !== '/messages');
-  const yourGroups = GROUP_ORDER.map((g) => ({ g, items: yourItems.filter((i) => i.group === g) })).filter((x) => x.items.length);
-  // The board is named for the department when there is one; Department management is Reviews in the rail.
-  const railLabel = (i: NavItem) => (i.to === '/workspace' && primaryDept && profile.departments.length === 1 ? departmentName(byId, primaryDept) : i.to === '/management' ? 'Reviews' : i.label);
-  const onYourPage = yourItems.some((i) => (i.to === '/' ? location.pathname === '/' : location.pathname.startsWith(i.to)));
+  const { pins, toggle: togglePin } = usePins(DEFAULT_PINS[persona]);
+  const coreLinks = CORE_LINKS.map((to) => items.find((i) => i.to === to)).filter((i): i is NavItem => !!i);
+  const needPaths = needs.map((x) => pathOf(x.to));
+  const pinned = pins.map((to) => items.find((i) => i.to === to)).filter((i): i is NavItem => !!i && !needPaths.includes(i.to));
+  // The board is named for the department when there is one.
+  const railLabel = (i: NavItem) => (i.to === '/workspace' && primaryDept && profile.departments.length === 1 ? departmentName(byId, primaryDept) : i.label);
+  const yourItems = items.filter((i) => i.group === 'you');
+  const onYourPage = yourItems.some((i) => location.pathname.startsWith(i.to));
+  const needHere = (to: string) => location.pathname === pathOf(to) && (!to.includes('?') || location.search === `?${to.split('?')[1]}`);
 
-  // Organisation stays folded until opened (remembered), and always opens while you are on one
-  // of its pages, so the current page is never hidden.
-  const [orgOpen, setOrgOpen] = useState(() => readFlag(ORG_KEY));
-  const inOrg = items.some((i) => i.group === 'organisation' && location.pathname.startsWith(i.to));
-  const toggleOrg = () => setOrgOpen((v) => { writeFlag(ORG_KEY, !v); return !v; });
-
-  // On every route change (not the first page load): close the phone menu and move focus to
-  // the new page so keyboard and screen-reader users land on the content. On first load focus
-  // stays at the top, so the first Tab reaches the skip link.
+  // On every route change (not the first page load): move focus to the new page so keyboard and
+  // screen-reader users land on the content. On first load focus stays at the top, so the first
+  // Tab reaches the skip link.
   const firstRender = useRef(true);
   useEffect(() => {
-    setMenuOpen(false);
+    setFinderOpen(false);
     if (firstRender.current) { firstRender.current = false; return; }
     mainRef.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }, [location.pathname]);
 
-  // Ctrl K or Cmd K opens the page finder from anywhere.
+  // Ctrl K or Cmd K opens All pages from anywhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFinderOpen(true); }
@@ -293,55 +327,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  // Escape closes the phone menu and returns focus to the More button.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setMenuOpen(false); moreButtonRef.current?.focus(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [menuOpen]);
-
-  // Drag the drawer shut (follows the finger); dragging further open rubber-bands.
-  useEffect(() => {
-    const el = sidebarRef.current;
-    if (!el || !menuOpen) return;
-    let startX = 0; let dx = 0; let dragging = false; let startAt = 0;
-    const down = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse') return;
-      startX = e.clientX; dx = 0; dragging = true; startAt = performance.now();
-    };
-    const move = (e: PointerEvent) => {
-      if (!dragging) return;
-      dx = e.clientX - startX;
-      if (Math.abs(dx) < 8) return;
-      el.classList.add('is-dragging');
-      el.style.transform = `translateX(${dx < 0 ? dx : rubber(dx, 40)}px)`;
-    };
-    const up = () => {
-      if (!dragging) return;
-      dragging = false;
-      el.classList.remove('is-dragging');
-      const width = el.getBoundingClientRect().width;
-      // A quick flick closes it too, not only a long drag.
-      const flick = dx < -8 && Math.abs(dx) / Math.max(1, performance.now() - startAt) > 0.11;
-      if (dx < -width * 0.3 || flick) { el.style.transform = ''; setMenuOpen(false); return; }
-      if (Math.abs(dx) >= 8) springBack(el, `translateX(${dx < 0 ? dx : rubber(dx, 40)}px)`);
-      else el.style.transform = '';
-    };
-    el.addEventListener('pointerdown', down);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-    return () => {
-      el.removeEventListener('pointerdown', down);
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-    };
-  }, [menuOpen]);
 
   function handleSignOut() {
     try { sessionStorage.setItem(SIGNED_OUT_FLAG, profile.member.displayName); } catch { /* private mode */ }
@@ -351,98 +336,72 @@ export function AppShell({ children }: { children: ReactNode }) {
   const unreadText = unread > 99 ? '99+' : String(unread);
   const msgs = useMessagesUnread();
   const msgText = msgs.unread > 99 ? '99+' : String(msgs.unread);
-  const msgLabel = msgs.unread ? `Messages, ${msgs.unread} unread${msgs.mentions ? `, ${msgs.mentions} mentioning you` : ''}` : 'Messages';
+  const badgeFor = (to: string) => (to === '/messages' && msgs.unread ? { text: msgText, label: `${msgs.unread} unread${msgs.mentions ? `, ${msgs.mentions} mentioning you` : ''}` }
+    : to === '/inbox' && unread ? { text: unreadText, label: `${unread} unread` } : null);
+  const railLink = (i: NavItem) => {
+    const b = badgeFor(i.to);
+    return (
+      <li key={i.to}>
+        <NavLink to={i.to} end={i.to === '/'} className="nav-link rail-link" title={i.hint}>
+          <NavIcon name={i.icon} />
+          <span className="nav-text"><span className="nav-label">{railLabel(i)}</span></span>
+          {b && <><span className="badge" aria-hidden="true">{b.text}</span><span className="visually-hidden">, {b.label}</span></>}
+        </NavLink>
+      </li>
+    );
+  };
   return (
     <div className="shell">
       <a className="skip-link" href="#main">Skip to main content</a>
 
-      <button type="button" className={`scrim${menuOpen ? ' is-open' : ''}`} aria-label="Close menu" aria-hidden={!menuOpen}
-        tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)} />
-      <aside ref={sidebarRef} id="site-nav" className={`sidebar${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
+      <aside id="site-nav" className="sidebar wide-only" aria-label="Main navigation">
         <div className="sidebar-brand">
           <img className="wordmark" src="/brand/wordmark.png" alt="Project Kitab" width={142} height={40} />
           <small>IT AM portal</small>
         </div>
 
-        {/* Laptop rail: find, the four links, then the bell and you at the foot. */}
-        <button type="button" className="find-button wide-only" onClick={() => setFinderOpen(true)} aria-keyshortcuts="Control+K" title="Find a page or record (Ctrl K)">
-          <NavIcon name="search" /><span>Find…</span><kbd>Ctrl K</kbd>
+        {/* The rail: All pages, the four links, Needs you, Pinned; you at the foot. */}
+        <button type="button" className="find-button" onClick={() => setFinderOpen(true)} aria-keyshortcuts="Control+K" aria-haspopup="dialog" title="Every page, and records by reference (Ctrl K)">
+          <NavIcon name="grid" /><span>All pages</span><kbd>Ctrl K</kbd>
         </button>
-        <nav className="rail-nav wide-only" aria-label="Main">
-          <ul className="nav-list">
-            {railLinks.map((i) => (
-              <li key={i.to}>
-                <NavLink to={i.to} end={i.to === '/'} className="nav-link rail-link" title={i.hint}>
-                  <NavIcon name={i.icon} />
-                  <span className="nav-text"><span className="nav-label">{railLabel(i)}</span></span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+        <nav className="rail-nav" aria-label="Main">
+          <ul className="nav-list">{coreLinks.map(railLink)}</ul>
+          {needs.length > 0 && (
+            <>
+              <p className="rail-h" id="rail-needs">Needs you <span className="rail-h-count">{needCount > 99 ? '99+' : needCount}</span></p>
+              <ul className="nav-list" aria-labelledby="rail-needs">
+                {needs.map((x) => (
+                  <li key={x.key}>
+                    <Link to={x.to} className="nav-link need-link" aria-current={needHere(x.to) ? 'page' : undefined}>
+                      <NavIcon name={x.icon} />
+                      <span className="nav-text"><span className="nav-label">{x.label}</span><small>{x.reason}</small></span>
+                      <span className="badge" aria-hidden="true">{x.count > 99 ? '99+' : x.count}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {pinned.length > 0 && (
+            <>
+              <p className="rail-h" id="rail-pinned">Pinned</p>
+              <ul className="nav-list" aria-labelledby="rail-pinned">{pinned.map(railLink)}</ul>
+            </>
+          )}
+          <button type="button" className="nav-link rail-link rail-ghost" onClick={() => setFinderOpen(true)} aria-haspopup="dialog">
+            <NavIcon name="pin" /><span className="nav-text"><span className="nav-label">Pin a page</span></span>
+          </button>
         </nav>
-        <div className="rail-foot wide-only">
-          <Link className="icon-button rail-bell rail-messages" to="/messages" aria-label={msgLabel} title="Messages">
-            <NavIcon name="messages" />
-            {msgs.unread > 0 && <span className="badge" aria-hidden="true">{msgText}</span>}
-          </Link>
-          <Link className="icon-button rail-bell" to="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox">
-            <NavIcon name="bell" />
-            {unread > 0 && <span className="badge" aria-hidden="true">{unreadText}</span>}
-          </Link>
+        <div className="rail-foot">
           <NavMenu id="menu-you" align="up" current={onYourPage}
             button={<span className="user-chip"><span className="visually-hidden">Your menu: </span><Avatar name={profile.member.displayName} />
               <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span></span>}>
-            {yourGroups.map(({ g, items: list }) => (
-              <div key={g} className="menu-group">
-                <p className="menu-group-label">{groupLabel(g)}</p>
-                <MenuLinks items={list} label={groupLabel(g)} />
-              </div>
-            ))}
+            <MenuLinks items={yourItems} label={GROUP_LABELS.you} />
             <div className="menu-foot">
               <ThemePicker />
               <button type="button" className="menu-link" onClick={handleSignOut}><NavIcon name="signout" /><span className="menu-label">Sign out</span></button>
             </div>
           </NavMenu>
-        </div>
-
-        <nav className="drawer-nav compact-only" aria-label="Primary">
-          {groups.map(({ g, items: list }) => {
-            const foldable = g === 'organisation';
-            const open = !foldable || orgOpen || inOrg;
-            return (
-              <div key={g} className={`nav-group nav-group-${g}`}>
-                {foldable ? (
-                  <button type="button" className="nav-group-toggle" aria-expanded={open} aria-controls="nav-list-organisation"
-                    onClick={toggleOrg}>
-                    <span id={`nav-${g}`}>{groupLabel(g)}</span>
-                    <span className="nav-group-count">{list.length}</span>
-                    <svg className="nav-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 10l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                  </button>
-                ) : <p className="nav-group-label" id={`nav-${g}`}>{groupLabel(g)}</p>}
-                {open && (
-                  <ul className="nav-list" id={`nav-list-${g}`} aria-labelledby={`nav-${g}`}>
-                    {list.map((item) => (
-                      <li key={item.to}>
-                        <NavLink to={item.to} end={item.to === '/'} className="nav-link" title={item.hint}>
-                          <NavIcon name={item.icon} />
-                          <span className="nav-text"><span className="nav-label">{item.label}</span></span>
-                          {item.badge ? <span className="badge" aria-label={`${item.badge} unread`}>{item.badge > 99 ? '99+' : item.badge}</span> : null}
-                        </NavLink>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-        </nav>
-        <div className="sidebar-footer compact-only">
-          <ThemePicker />
-          <button type="button" className="sidebar-action sign-out" onClick={handleSignOut}>
-            <NavIcon name="signout" />
-            <span className="nav-text">Sign out</span>
-          </button>
-          <p className="sidebar-secure">Secure member workspace</p>
         </div>
       </aside>
 
@@ -468,18 +427,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         <footer className="site-footer"><span>Project Kitab ·</span><span className="tagline" lang="hi-Latn">har haath mein kitab</span></footer>
       </div>
 
-      {/* Phone: a floating capsule with the four places people go most; More opens the full menu. */}
+      {/* Phone: a floating capsule. What needs you is on Today, so Today carries its count; every
+          other page is in All pages. */}
       <nav className="tabbar" aria-label="Quick">
-        <NavLink className="tab" to="/" end><NavIcon name="home" />Today</NavLink>
+        <NavLink className="tab" to="/" end><NavIcon name="home" />Today{needCount > 0 && <><span className="badge" aria-hidden="true">{needCount > 99 ? '99+' : needCount}</span><span className="visually-hidden">, {needCount} waiting for you</span></>}</NavLink>
         {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{workTab.label}</NavLink>}
-        {/* Messages takes this place on phones (spec docs/MESSAGING.md); the Inbox stays on the bell above. */}
         <NavLink className="tab" to="/messages"><NavIcon name="messages" />Messages{msgs.unread > 0 && <><span className="badge" aria-hidden="true">{msgText}</span><span className="visually-hidden">, {msgs.unread} unread</span></>}</NavLink>
-        <button ref={moreButtonRef} type="button" className="tab" aria-expanded={menuOpen} aria-controls="site-nav" onClick={() => setMenuOpen((v) => !v)}>
-          <NavIcon name="more" />More
+        <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={finderOpen} onClick={() => setFinderOpen(true)}>
+          <NavIcon name="grid" />All pages
         </button>
       </nav>
 
-      <PageFinder items={items} open={finderOpen} onClose={() => setFinderOpen(false)} onRecord={setRecordRef} />
+      <Launcher items={items} open={finderOpen} onClose={() => setFinderOpen(false)} onRecord={setRecordRef}
+        pins={pins} onTogglePin={togglePin} needs={needs} groupLabel={groupLabel}
+        foot={<><ThemePicker /><button type="button" className="sidebar-action sign-out" onClick={handleSignOut}><NavIcon name="signout" /><span className="nav-text">Sign out</span></button></>} />
       {recordRef && (
         <Drawer label={`Record ${recordRef}`} onClose={() => setRecordRef(null)}>
           <RecordSheet recordRef={recordRef} onClose={() => setRecordRef(null)} />
