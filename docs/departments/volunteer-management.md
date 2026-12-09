@@ -5,7 +5,7 @@ Sources, sent to the owner on 2026-12-02 and summarised here with names replaced
   and success);
 - the "Volunteer Guidelines" (20 Nov 2026), which apply to **every** volunteer, intern and POC.
 
-Status: **received; drives built (feature C, migration 1700); roles and shifts built (migration 4800); the 3-day welcome built (migration 4900); the briefing pack and check-in by role built (migration 5000); the volunteer journey built (migration 5100); University POCs built (migration 5200).** Internship reports are not built yet. This is the department that turns everything else into drives:
+Status: **received; drives built (feature C, migration 1700); roles and shifts built (migration 4800); the 3-day welcome built (migration 4900); the briefing pack and check-in by role built (migration 5000); the volunteer journey built (migration 5100); University POCs built (migration 5200); internship reports built (migration 5300).** This is the department that turns everything else into drives:
 "Volunteers show up, briefed → drives happen, on time → children learn."
 
 ## Roles
@@ -88,7 +88,7 @@ and hours. Every event is added to the calendar the day it's confirmed. No surpr
 | Briefing before every drive | "Mark briefing done" | **Done** (migration 5000): a briefing pack per drive, sent to everyone going. See "Briefing pack and check-in by role" below |
 | New volunteers in 3 days (5 max) | Member invitations | **Done** (migration 4900): a welcome list with a 3-day timer from the day a volunteer is added. See "Welcoming new volunteers" below |
 | The volunteer journey, and asking how they heard | none | **Done** (migration 5100): each volunteer's stage from added to bringing a friend, who needs a nudge, and how they heard. See "The volunteer journey" below |
-| Internship report after 1 month | none | An intern flag, supervisor and report form (later) |
+| Internship report after 1 month | none | **Done** (migration 5300). See "Internship reports" below |
 | Certificate 10 h, LOR 20 h | Milestone levels and certificate requests | **Done** (migration 1800): levels 1 and 2 are 10 h and 20 h; requests record the exact hours |
 | Teaching method and curriculum | — | Links to the Curriculum Development module repository |
 
@@ -194,3 +194,52 @@ From "Roles": a University POC looks after a set of partner universities, groupe
 
 Not in this version: the POC logging contacts in the register (they tell the owner), and interns
 linked to their university (part of internship reports).
+
+## Internship reports (spec signed off by the owner on 9 Dec 2026 with every recommended answer; built in migration 5300)
+From "Internship programme": every intern reports to a director, manager or assistant manager, who
+fills in an honest internship report after at least 1 month; an intern unhappy with it may repeat the
+internship. This changes who sees member data (a supervisor sees an intern's hours and report), so it
+waits for sign-off.
+
+**The internship.** An internship is a record on a member: their university (a partner college, or
+typed in if the college is not in the register), the start date, a planned end date, and one
+supervisor. A member can have one open internship at a time; a repeat is a new internship.
+
+**The supervisor.** A director, manager or acting manager of the intern's department. (There is no
+"assistant manager" role in the portal yet; see decision 3.) The supervisor can be changed, with a note.
+
+**The report** (written by the supervisor, from 30 days after the start):
+- the period it covers, and the intern's **counted hours** and **drives attended** in that period,
+  filled in by the portal from the volunteering record and the drive register (not typed);
+- four areas, each rated *needs work / meets / strong / outstanding* with a one-line reason:
+  reliability (on time, kept commitments, 24 h notice), quality of work, communication, and
+  teamwork and conduct (the Volunteer Guidelines);
+- what went well, what to work on (both required, at least a sentence each);
+- an outcome: **completed** or **repeat recommended**.
+
+**Honest, then locked.** Once sent, the report cannot be edited. HR can reopen it with a reason, and
+the reopening is kept in the audit log. The intern sees the whole report as soon as it is sent.
+
+**Reminders.** The supervisor is told when the internship opens, with the date the report is due (day 30).
+From day 30 it is listed under "Reports to write"; from day 37 it shows as overdue to the supervisor and
+the department heads. The intern can see the due date. (The portal has no scheduler, so there is no
+separate message on day 30.)
+
+**Repeat.** An intern given "repeat recommended", or unhappy with a completed report, can ask HR to
+open a new internship. The first report stays on record; it is not replaced.
+
+**Not in this version:** a printable report or letter for the university (decision 5), interns'
+certificates (the 10 h and 20 h certificates already cover them), and self-assessment by the intern.
+
+### Decisions (owner, 9 Dec 2026: every recommended answer)
+1. **Who opens an internship and names the supervisor:** HR (recommended), or HR and the head of the
+   intern's department.
+2. **What the supervisor sees:** the intern's counted hours and drives *for the internship period
+   only*, and the report they write (recommended); or the intern's full volunteering history.
+3. **Assistant managers:** supervisors are directors, managers and acting managers for now
+   (recommended), or add an "assistant manager" role first.
+4. **The University POC:** sees whether each intern from their college has a report and its outcome,
+   not its text (recommended); or nothing; or the full report.
+5. **The university:** nothing leaves the portal in this version (recommended); or a printable PDF of
+   the sent report that HR can download and send.
+6. **Who else reads reports:** HR and the board (recommended); the intern's department head too.

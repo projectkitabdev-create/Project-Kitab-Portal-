@@ -130,7 +130,7 @@ function DriveList() {
       {!planning && <Notice notice={action.notice} />}
       {welcome.reader && <WelcomeNudge />}
       {(welcome.reader || partners) && (
-        <p className="drive-links"><Link to="/drives?view=universities">University partners and their POCs</Link></p>
+        <p className="drive-links"><Link to="/drives?view=universities">University partners and their POCs</Link> · <Link to="/internships">Internships</Link></p>
       )}
       {planIn.length > 0 && planning && (
         <Drawer label="Plan a drive" onClose={() => setPlanning(false)}>
