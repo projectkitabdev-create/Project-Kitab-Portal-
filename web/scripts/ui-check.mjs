@@ -306,6 +306,10 @@ const RPCS = {
     { member_id: 'PK-MBR-SYNTH08', display_name: 'Synthetic Absent Volunteer', primary_department_id: 'content_writing', member_type: 'regular_member', last_activity_at: ISO(24 * 7), inactive: false, inactive_since: null, check_in_due: null, no_shows: 4, on_no_show_list: true, suggested_for_list: false, listed_at: ISO(24 * 3), list_reason: 'Missed four drives without telling the POC.', can_change_list: true },
     { member_id: 'PK-MBR-SYNTH10', display_name: 'Synthetic Unsure Volunteer', primary_department_id: 'content_writing', member_type: 'regular_member', last_activity_at: ISO(24 * 9), inactive: false, inactive_since: null, check_in_due: null, no_shows: 3, on_no_show_list: false, suggested_for_list: true, listed_at: null, list_reason: null, can_change_list: true },
     { member_id: 'PK-MBR-SYNTH11', display_name: 'Synthetic Council Absentee', primary_department_id: 'content_writing', member_type: 'appointed_role', last_activity_at: ISO(24 * 9), inactive: false, inactive_since: null, check_in_due: null, no_shows: 3, on_no_show_list: false, suggested_for_list: true, listed_at: null, list_reason: null, can_change_list: false }],
+  new_volunteers: [
+    { memberId: 'PK-MBR-SYNTH21', name: 'Synthetic Overdue Volunteer', departmentId: 'pr', addedAt: ISO(24 * 6), signedIn: true, state: 'overdue', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
+    { memberId: 'PK-MBR-SYNTH22', name: 'Synthetic New Volunteer', departmentId: 'content_writing', addedAt: ISO(20), signedIn: false, state: 'due', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
+    { memberId: 'PK-MBR-SYNTH23', name: 'Synthetic Welcomed Volunteer', departmentId: 'pr', addedAt: ISO(24 * 2), signedIn: true, state: 'welcomed', welcomedAt: ISO(24), welcomedBy: 'PK-MBR-SYNTH02', welcomedByName: 'Synthetic Member', how: 'call', note: 'Coming on Saturday.' }],
   drive_going_counts: [{ drive_id: 'DRV-1', going: 7, confirmed: 2 }, { drive_id: 'DRV-2', going: 20, confirmed: 0 }, { drive_id: 'DRV-3', going: 3, confirmed: 3 }, { drive_id: 'DRV-4', going: 9, confirmed: 9 }],
   drive_register: [
     { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', rsvp_status: 'going', confirmed_at: ISO(20), late_notice_at: null, cancelled_late: false, arrived_at: ISO(4.1), left_at: ISO(2), hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 0, on_no_show_list: true },
@@ -1391,6 +1395,35 @@ const scenarios = [
     const saved = lastCall('save_drive_shift');
     if (saved?.body.p_role !== 'Games corner' || saved.body.p_places !== 3 || saved.body.p_shift_id !== null || saved.body.p_drive_id !== 'DRV-1') problems.push('Add shift sent ' + JSON.stringify(saved?.body));
     await page.screenshot({ path: join(OUT, 'drive-desk-shifts-' + page.viewportSize().width + '.png'), fullPage: true });
+  } },
+  // Migration 4900: the welcome list. The Drives page points at it; recording and undoing a welcome.
+  { name: 'drives-welcome-nudge', path: '/drives', session: true, wait: 1500, act: async (page, problems) => {
+    const nudge = await page.locator('.welcome-nudge').textContent().catch(() => '');
+    if (!nudge.includes('2 new volunteers to welcome') || !nudge.includes('1 overdue')) problems.push('the Drives page does not point at the welcome list: ' + nudge);
+  } },
+  { name: 'welcome', path: '/drives?view=welcome', session: true, wait: 1500, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc, step) => {
+      try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
+      catch (e) { throw new Error(step + ': ' + e.message.split('\n').filter((l) => /intercepts|Timeout|waiting for/.test(l)).slice(0, 3).join(' | ')); }
+      await page.waitForTimeout(400);
+    };
+    const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
+    const text = await page.locator('main').textContent();
+    if (!text.includes('Overdue since')) problems.push('the overdue volunteer is not flagged');
+    if (!text.includes('Hasn’t signed in yet')) problems.push('an invited volunteer is not shown as not signed in');
+    if (!text.includes('Welcomed by Synthetic Member')) problems.push('the welcomed volunteer does not say who welcomed them');
+    if (text.includes('example.org')) problems.push('the welcome list shows an email address');
+    await press(page.getByRole('button', { name: 'Record welcome: Synthetic New Volunteer' }), 'record welcome');
+    const form = page.getByRole('form', { name: 'Welcome Synthetic New Volunteer' });
+    await form.getByLabel('How').selectOption('message');
+    await form.getByLabel('Note (optional)').fill('Sent the drive calendar.');
+    await press(form.getByRole('button', { name: 'Save welcome' }), 'save welcome');
+    const saved = lastCall('record_volunteer_welcome');
+    if (saved?.body.p_member_id !== 'PK-MBR-SYNTH22' || saved.body.p_how !== 'message' || saved.body.p_note !== 'Sent the drive calendar.') problems.push('Save welcome sent ' + JSON.stringify(saved?.body));
+    await press(page.getByRole('button', { name: 'Undo: welcome for Synthetic Welcomed Volunteer' }), 'undo');
+    if (lastCall('clear_volunteer_welcome')?.body.p_member_id !== 'PK-MBR-SYNTH23') problems.push('Undo did not clear the welcome');
+    await page.screenshot({ path: join(OUT, 'welcome-' + page.viewportSize().width + '.png'), fullPage: true });
   } },
   { name: 'onboarding', path: '/onboarding', session: true },
   // Tapping the book's own buttons: the view switch, Back to the cover, then "Open the book".
