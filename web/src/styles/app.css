@@ -1889,3 +1889,15 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .internship-area { border: 0; padding: 0; margin: 0 0 .5rem; display: grid; gap: .5rem; }
 .internship-area legend { font-weight: 600; padding: 0; }
 @media (min-width: 720px) { .internship-areas { grid-template-columns: 1fr 1fr; } }
+
+/* Migration 5400: Conduct on a drive. */
+.conduct-state { font-weight: 600; }
+.conduct-state.is-awaiting_hr, .conduct-state.is-upheld { color: var(--danger); }
+.conduct-state.is-not_upheld { color: var(--success); }
+.conduct-text, .conduct-reply { margin: 0; overflow-wrap: anywhere; }
+.conduct-reply { padding: .5rem .75rem; border-radius: 8px; background: var(--surface-2); font-size: .9375rem; }
+.conduct-form .check { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); }
+.conduct-severity { display: grid; gap: var(--sp-2); margin: 0; padding: 0; border: 0; }
+.conduct-severity legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.conduct-severity label { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); }
+.conduct-severity .field-hint { margin: 0; }

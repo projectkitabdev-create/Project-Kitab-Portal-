@@ -243,3 +243,58 @@ certificates (the 10 h and 20 h certificates already cover them), and self-asses
 5. **The university:** nothing leaves the portal in this version (recommended); or a printable PDF of
    the sent report that HR can download and send.
 6. **Who else reads reports:** HR and the board (recommended); the intern's department head too.
+
+## Conduct on a drive (spec signed off by the owner on 9 Dec 2026 with every recommended answer; built in migration 5400)
+From "Volunteer Guidelines": no abusive language; zero tolerance for discrimination (the drive doesn't
+count, the person leaves, no certificate); no harassment; no substances; no promises, money collection
+or media talk without approval; ask before physical contact or individual photos of children; never
+post beneficiaries on personal social media. Today a breach is only reported in person. This records
+it against the drive, so the consequences in the guidelines happen and are kept. It changes who sees
+member data (a conduct record about a volunteer), so it waits for sign-off.
+
+**Recording.** The drive's managers and anyone checking people in on the day can record a conduct
+note against a volunteer at that drive, on the day or up to 48 hours after it ends. A note has:
+- a **category**: abusive language, discrimination, harassment, substances, unapproved promise /
+  money / media, children's safety or photos, ignoring the POC, or other;
+- a **severity**: *reminder* (a word on the day, nothing more) or *serious*. Discrimination,
+  harassment, substances and children's safety are always serious;
+- what happened, in a few factual lines, and whether the person was **asked to leave**.
+
+**What happens.**
+- A *reminder* is kept on the drive record; the volunteer is told, in neutral words.
+- A *serious* note: the drive does not count for that volunteer (no hours, attendance shows
+  "not counted: conduct"); the Volunteer Management heads and HR are told; the volunteer is told the
+  drive won't count and that HR will be in touch.
+- **Zero tolerance** (discrimination; see decision 2 for the rest): the note also **holds the
+  volunteer's certificates and letters** until HR decides.
+- **HR decides** each serious note within 7 days: *upheld* (hold stays, and HR may remove the person
+  from the volunteering programme, which the portal already supports), *upheld, no further action*, or
+  *not upheld* (the drive counts again and any hold lifts). The volunteer sees the decision and can
+  reply once in writing before HR decides.
+
+**No naming children.** Notes never name a child or beneficiary; the form says so.
+
+**Not in this version:** conduct by members outside drives (that stays with Complaints), appeals beyond
+HR (the Complaints route covers them), and police or legal escalation (handled outside the portal).
+
+### Decisions for the owner
+1. **Who can record a note:** the drive's managers and the people checking in on the day
+   (recommended); or the drive's managers only.
+2. **Which categories hold certificates:** discrimination, harassment, substances and children's
+   safety (recommended); or discrimination only, as the guidelines say word for word.
+3. **What the volunteer sees:** that a note exists, its category and outcome, and HR's decision, but
+   not who wrote it (recommended); or the full text and the writer.
+4. **Who reads notes:** the drive's managers (for their drive), Volunteer Management heads, HR and the
+   board (recommended); or HR and the board only.
+5. **How long notes are kept:** reminders for 12 months, serious notes for good (recommended); or
+   everything for good.
+
+### How it was built (migration 5400)
+- "The people checking in on the day" are the members on a shift at that drive (any shift role), plus
+  the drive's POC and managers. They record from 2 hours before the start to 48 hours after the end, on
+  the new Conduct notes page (`/conduct`); shift members get a "Record a conduct note" link on the drive.
+- A serious note sets the volunteer's attendance to "not counted: conduct" and rejects its hours entry,
+  including when the drive is closed after the note. *Not upheld* puts both back.
+- The certificate hold refuses new certificate requests and dispatching one while a hold-category note
+  is with HR or upheld. *Upheld, no further action* lifts the hold; the drive still does not count.
+- Reminders older than 12 months are no longer shown to anyone; nothing is deleted.
