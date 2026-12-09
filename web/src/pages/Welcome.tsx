@@ -61,7 +61,8 @@ export function WelcomeList() {
     <div className="page box">
       {back}
       <PageHeader eyebrow="Volunteer Management" title="Welcome new volunteers"
-        lead="Welcome each new volunteer within 3 days of being added, and never later than 5. A call or a message from a real person is what keeps them coming." />
+        lead="Welcome each new volunteer within 3 days of being added, and never later than 5. A call or a message from a real person is what keeps them coming."
+        action={<Link className="btn btn-secondary" to="/drives?view=journey">Volunteer journey</Link>} />
       <Notice notice={action.notice} />
       {loading && !data ? <SkeletonList label="Loading new volunteers" /> : (
         <>

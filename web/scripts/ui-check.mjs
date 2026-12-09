@@ -416,6 +416,14 @@ RPCS.verify_member = { memberId: 'PK-MBR-SYNTH02', displayName: 'Synthetic Membe
 RPCS.save_push_subscription = { ok: true, devices: 1 };
 RPCS.remove_push_subscription = { ok: true, removed: 1 };
 RPCS.send_test_push = { ok: true };
+// Migration 5100: the volunteer journey.
+const journeyRow = (o) => ({ departmentId: 'pr', signedIn: true, welcomedAt: null, drives: 0, firstDriveAt: null, lastDriveAt: null,
+  heardFrom: null, broughtBy: null, broughtByName: null, friendsBrought: 0, nudge: null, ...o });
+RPCS.volunteer_journey = [
+  journeyRow({ memberId: 'PK-MBR-SYNTH31', name: 'Synthetic Quiet Volunteer', addedAt: ISO(24 * 25), welcomedAt: ISO(24 * 20), stage: 'welcomed', nudge: 'No drive yet, 2 weeks after the welcome' }),
+  journeyRow({ memberId: 'PK-MBR-SYNTH32', name: 'Synthetic First Timer', addedAt: ISO(24 * 50), welcomedAt: ISO(24 * 48), drives: 1, firstDriveAt: ISO(24 * 10), lastDriveAt: ISO(24 * 10), stage: 'first_drive' }),
+  journeyRow({ memberId: 'PK-MBR-SYNTH33', name: 'Synthetic Regular', addedAt: ISO(24 * 90), welcomedAt: ISO(24 * 88), drives: 5, firstDriveAt: ISO(24 * 80), lastDriveAt: ISO(24 * 6), stage: 'regular', heardFrom: 'university' }),
+  journeyRow({ memberId: 'PK-MBR-SYNTH34', name: 'Synthetic Brand New', addedAt: ISO(20), signedIn: false, stage: 'added' })];
 TABLES.push_subscriptions = [];
 
 function fakeJwt() {
@@ -1403,6 +1411,38 @@ const scenarios = [
     if (saved?.body.p_role !== 'Games corner' || saved.body.p_places !== 3 || saved.body.p_shift_id !== null || saved.body.p_drive_id !== 'DRV-1') problems.push('Add shift sent ' + JSON.stringify(saved?.body));
     await page.screenshot({ path: join(OUT, 'drive-desk-shifts-' + page.viewportSize().width + '.png'), fullPage: true });
   } },
+  { name: 'journey', path: '/drives?view=journey', session: true, wait: 1500, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc, step) => {
+      try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
+      catch (e) { throw new Error(step + ': ' + e.message.slice(0, 200)); }
+      await page.waitForTimeout(400);
+    };
+    const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
+    const nudge = page.locator('#nudge-heading ~ ul');
+    if (!(await nudge.textContent()).includes('Synthetic Quiet Volunteer')) problems.push('the quiet volunteer is not under Needs a nudge');
+    if ((await nudge.textContent()).includes('Synthetic Regular')) problems.push('a regular who still comes is under Needs a nudge');
+    const stages = (await page.getByRole('region', { name: 'Stages' }).textContent()) ?? '';
+    if (!stages.includes('Regular') || !stages.includes('Brought a friend')) problems.push('the stages are missing: ' + stages);
+    await press(page.getByRole('button', { name: /^Regular/ }), 'filter regular');
+    const everyone = await page.locator('#journey-heading ~ ul').textContent();
+    if (!everyone.includes('Synthetic Regular') || everyone.includes('Synthetic First Timer')) problems.push('filtering by stage did not work');
+    if (!everyone.includes('5 drives, last on') || !everyone.includes('Heard through their university')) problems.push('the regular row lacks drives or source: ' + everyone);
+    await press(page.getByRole('button', { name: /^Regular/ }), 'clear filter');
+    await press(page.getByRole('button', { name: 'Record how they heard: Synthetic First Timer' }), 'open source');
+    const form = page.getByRole('form', { name: 'Source for Synthetic First Timer' });
+    await form.getByLabel('How they heard').selectOption('friend');
+    await form.getByLabel('Friend’s Member ID', { exact: false }).fill('PK-MBR-SYNTH33');
+    await press(form.getByRole('button', { name: 'Save' }), 'save source');
+    const saved = lastCall('record_volunteer_source');
+    if (saved?.body.p_member_id !== 'PK-MBR-SYNTH32' || saved.body.p_heard_from !== 'friend' || saved.body.p_brought_by !== 'PK-MBR-SYNTH33') problems.push('Save sent ' + JSON.stringify(saved?.body));
+    await page.screenshot({ path: join(OUT, 'journey-' + page.viewportSize().width + '.png'), fullPage: true });
+  } },
+  { name: 'journey-not-for-role', path: '/drives?view=journey', session: true, wait: 1200, profile: PERSONAS.volunteer,
+    act: async (page, problems) => {
+      if (!(await page.getByText('Not for your role').count())) problems.push('someone outside the team sees the journey');
+      if ((page.rpcCalls ?? []).some((c) => c.name === 'volunteer_journey')) problems.push('the journey was fetched for someone outside the team');
+    } },
   // The card photo is the menu's round icon too.
   { name: 'avatar-photo', path: '/drives', session: true, wait: 1500,
     rpcs: { my_card: { style: 'sun_halo', photoPath: 'PK-MBR-SYNTH01/synthetic.jpg', photoVisibility: 'members', memberSince: ISO(24 * 420) } },
