@@ -77,6 +77,9 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[], options: Loa
  * `run` returns true on success so forms can clear themselves. Offline, nothing is sent:
  * writes are never queued, because the server decides every one of them.
  */
+/** Fired on window after any successful save, so counts such as "Needs you" refresh. */
+export const SAVED_EVENT = 'pk-saved';
+
 export function useAction(after?: () => Promise<void> | void) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -90,6 +93,7 @@ export function useAction(after?: () => Promise<void> | void) {
     try {
       await action();
       setNotice({ kind: 'ok', text: success });
+      window.dispatchEvent(new Event(SAVED_EVENT));
       if (after) await after();
       return true;
     } catch (e) {

@@ -68,6 +68,9 @@ Every **6 months**, each department reviews its own workflow document and propos
 5. The monthly report is on time, and the month-end review is held.
 6. **Tracked, not scored:** active vs inactive members, and how evenly work is spread.
 
+## Needs you *(built 9 Dec 2026, migration 6200)*
+Leaders should not have to go looking for what waits on them. `api.my_needs()` returns, for the signed-in member, one row per kind of thing waiting (`{key, count, oldestAt}`), counted with the same rules as the pages they lead to: submissions and volunteering entries to review, requests sent to a department they head, open issues at a level they handle, leave to decide (HR), Council votes and sign-offs not yet given, onboarding runs to sign off, conduct notes awaiting HR, reports and KPI sets to review, workflow approvals, interns with no report for 30 days, drives in the next two days with no briefing, and new volunteers older than three days with no welcome. The member's own items never count. The rail shows these under "Needs you" and Today shows them as its first group of tiles; both refresh after every page change, save or return to the window.
+
 ## Portal features needed
 A **manager dashboard**: the team's tasks, overdue items, submissions waiting more than 48 h, hours
 waiting more than 5 days, inactive members and open issues. Also the **monthly report and KPI review**

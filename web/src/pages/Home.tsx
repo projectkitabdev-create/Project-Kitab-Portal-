@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useNeeds, type Need } from '../lib/needs';
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -211,6 +212,10 @@ export function HomePage() {
       ? <>You have {overdue.length > 0 && <b>{plural(overdue.length, 'overdue task', 'overdue tasks')}</b>}{overdue.length > 0 && sentBack.length > 0 && ' and '}{sentBack.length > 0 && plural(sentBack.length, 'change request', 'change requests')}.{overdue.length ? '' : ' Everything else is on time.'}</>
       : dueThisWeek ? `${plural(dueThisWeek, 'thing is', 'things are')} due this week. Nothing is late.` : 'Nothing is late or due this week.';
 
+  // What waits on you as a leader (api.my_needs): the same feed as the rail's Needs you.
+  const needs = useNeeds();
+  const needsLine: ReactNode = needs.length ? <> Waiting on you: <b>{needs.slice(0, 2).map((x) => x.reason).join(' and ')}</b>{needs.length > 2 ? `, and ${plural(needs.length - 2, 'more thing', 'more things')}` : ''}.</> : null;
+
   // The week tray: work handed in (and not sent back since) and drives confirmed, in the last seven days.
   const c = data?.contribution ?? null;
   const weekAgo = Date.now() - 7 * 864e5;
@@ -258,7 +263,7 @@ export function HomePage() {
       <header className="box-head">
         <p className="box-hello">{greeting(now.hour)}, {firstName(profile.member.displayName)}{deptLine ? <span className="box-depts"> · {deptLine}</span> : null}</p>
         <h1 id="welcome-heading">Your work{ready && <span className="box-n"> ({lines.length})</span>}</h1>
-        <p className="home-summary">{ready ? summary : ' '}</p>
+        <p className="home-summary">{ready ? <>{summary}{needsLine}</> : ' '}</p>
         <div className="coin-date" aria-hidden="true"><b>{+today.slice(8, 10)}</b><span>{fmt(today, { weekday: 'short', month: 'short' })}</span></div>
         <p className="visually-hidden">Today is {longToday(today)}.</p>
       </header>
@@ -353,6 +358,14 @@ export function HomePage() {
             </div>
           )}
           {!ready ? <p className="box-empty">Loading your work…</p> : <>
+            {needs.length > 0 && !picked && (
+              <section aria-labelledby="rest-needs" className="box-needs">
+                <h3 id="rest-needs">Needs you</h3>
+                <ul className="box-tiles">
+                  {needs.map((x) => <li key={x.key}><NeedTile x={x} /></li>)}
+                </ul>
+              </section>
+            )}
             {groups.map((g) => {
               // Onboarding is a Due now tile until HR signs it off.
               const withOnb = g.id === 'now' && !!onb && !picked;
@@ -391,6 +404,18 @@ export function HomePage() {
       <Notice notice={said} celebratesItself={said?.coin !== false} />
       {opened && <OneTaskDrawer id={opened.id} me={me} onClose={() => setOpened(null)} onSubmitted={(x) => void handIn(x)} />}
     </div>
+  );
+}
+
+/** One kind of thing waiting on you, as a tile: the count, what it is, and how long the oldest has waited. */
+function NeedTile({ x }: { x: Need }) {
+  const days = x.oldestAt ? Math.floor((Date.now() - Date.parse(x.oldestAt)) / 864e5) : 0;
+  return (
+    <Link className="tile tile-need" to={x.to}>
+      <span className="due"><b>{x.count > 99 ? '99+' : x.count}</b><span>waiting</span></span>
+      <span className="box-t"><b>{x.label}</b><span className="box-sub">{x.reason}{days >= 2 ? ` · the oldest for ${days} days` : ''}</span></span>
+      {ICON.chev}
+    </Link>
   );
 }
 

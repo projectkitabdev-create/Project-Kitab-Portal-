@@ -347,24 +347,32 @@ A 52px box with a 1px border: the day in Newsreader 20px, the month below in sma
 44px, `ground` background, `line-strong` border, 8px radius. The label sits above in sans 14px bold; hints below in `ink-3`. Focus shows the standard focus ring.
 
 ### Navigation
-**Four items per persona** (principle 5). The shell picks the persona from what the person can do; when someone holds more than one role, the first match wins in this order:
+**Draft C, "Needs you"** (owner's pick, 9 Dec 2026). Nothing a person may open is hidden, and the rail stays short because it shows what needs them rather than every page.
 
-| Persona | How the shell knows | Rail and laptop links (4) |
+**Laptop rail**, top to bottom:
+1. **All pages** (Ctrl K): every page the person may open, grouped (Me, Your department, Organisation, Help and profile), each with an icon, a label and a one-line hint. Typing narrows the list and also finds records by reference. Each page has a pin beside it.
+2. **The four links everyone has:** Today, My work, Messages (unread count) and Inbox (unread count). The first item is called **Today**, not Home (owner decision 5).
+3. **Needs you**, from `api.my_needs`: one gold-tinted link per kind of thing waiting on the person (reviews, requests, leave, issues, Council votes and so on), with a count and a short reason. The heading carries the total. The section is absent when nothing waits; the person's own items never count.
+4. **Pinned:** pages the person pinned in All pages, at most 5, kept in this browser (localStorage, per member). Each persona starts with a set until the person changes it:
+
+| Persona | How the shell knows | Starting pins |
 |---|---|---|
-| Council | `useCanSeeCouncil()` | Today, My work, Council, Board |
-| Integrated Operations | `useCanSeeOperations()` | Today, My work, Operations, Requests |
-| Department head (Division Directors count) | `useManagedDepartments().length > 0` | Today, My work, Board, Reviews (`/management`) |
-| Volunteer | default | Today, My work, Board, Drives |
+| Council | `useCanSeeCouncil()` | Council, Dashboard |
+| Integrated Operations | `useCanSeeOperations()` | Operations, Requests |
+| Department head (Division Directors count) | `useManagedDepartments().length > 0` | Board, Reviews (`/management`), Drives |
+| Volunteer | default | Board, Drives |
 
-- The first item is called **Today**, not Home (owner decision 5).
-- On phones the tab bar keeps Today, My work, Inbox and More for everyone.
-- Everything else is under your name (laptop) or More (phone), grouped, and in Ctrl K. Every page a person could reach before stays reachable.
-- The inbox is the bell, with its unread count.
+   A pinned page already shown under Needs you is not repeated. "Pin a page" opens All pages.
+5. **Your menu** at the foot, opening upward from your name: Help and profile, the theme picker and Sign out. Escape or a click elsewhere closes it and returns focus to its button.
+
+The links scroll inside the rail, so your name stays at its foot.
+
+**Phone:** the floating tab bar keeps four tabs for everyone: Today (carrying the Needs you total), My work, Messages and All pages. All pages rises as a sheet with the same groups and search, then the theme picker and Sign out. There is no drawer. Today shows Needs you as the first group of tiles in its well, and its summary sentence names the first two.
+
 - Visibility is a convenience only: the database enforces every permission.
 - The rail and floating tab bar landed with the shell step (owner decision 7).
-- **Your menu** opens upward from your name at the rail's foot: everything not on the rail, grouped (Me, Your department, Organisation, Help and profile), each entry with an icon, a bold label and a one-line hint, then the theme picker and Sign out. Escape or a click elsewhere closes it and returns focus to its button. On phones More opens the same groups as a drawer.
 
-Phone chrome follows the phone's platform (`data-platform`, set by `theme-boot.js`) for the top bar, the More drawer and the bottom sheets; the tab bar is the Geometry Box capsule on every phone, and laptops are unchanged. **iPhone (Liquid Glass):** the top bar is a translucent material (blur 20px, saturate 180%) the page scrolls under; the More menu and bottom sheets are thicker glass with 28–32px corners. **Android (Material 3):** a solid top app bar with no divider; a 16px-cornered drawer; sheets with 28px corners and a 32×4 handle. Without backdrop-filter, with Reduce Transparency or with Increase Contrast, every bar is solid with a clear edge.
+Phone chrome follows the phone's platform (`data-platform`, set by `theme-boot.js`) for the top bar and the bottom sheets (All pages among them); the tab bar is the Geometry Box capsule on every phone, and laptops are unchanged. **iPhone (Liquid Glass):** the top bar is a translucent material (blur 20px, saturate 180%) the page scrolls under; bottom sheets are thicker glass with 28–32px corners. **Android (Material 3):** a solid top app bar with no divider; sheets with 28px corners and a 32×4 handle. Without backdrop-filter, with Reduce Transparency or with Increase Contrast, every bar is solid with a clear edge.
 
 ### Counters
 **Summary tiles** head the organisation pages: a card with the label (13px `ink-2`), the figure (Newsreader 30px) and a hint (13px `ink-3`). The whole tile links to what it counts, and an overdue tile takes the late colour on its figure and border. **Home has no counter strip**: its summary sentence carries the counts, and a zero is never shown as a counter (principle 4).
