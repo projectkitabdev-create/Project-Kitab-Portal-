@@ -25,7 +25,8 @@ const VIEW_ROUTES: Record<string, string> = {
   home: '/', profile: '/profile', work: '/work', onboarding: '/onboarding', volunteering: '/volunteering',
   management: '/management', hr: '/members', administration: '/administration', executive: '/council',
   operations: '/operations', campaigns: '/campaigns', drives: '/drives', issues: '/issues', requests: '/requests',
-  workflows: '/workflows', leaves: '/leaves', complaints: '/complaints'
+  workflows: '/workflows', leaves: '/leaves', complaints: '/complaints', reports: '/reports', partners: '/partners',
+  places: '/places', calendar: '/calendar', welcome: '/drives?view=welcome'
 };
 
 // Same rule as migration 4000: only real browser push services.

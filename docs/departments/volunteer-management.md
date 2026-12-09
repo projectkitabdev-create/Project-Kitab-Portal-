@@ -5,7 +5,7 @@ Sources, sent to the owner on 2026-12-02 and summarised here with names replaced
   and success);
 - the "Volunteer Guidelines" (20 Nov 2026), which apply to **every** volunteer, intern and POC.
 
-Status: **received; drives built (feature C, migration 1700); roles and shifts built (migration 4800).** The 3-day new-volunteer timer and internship reports are not built yet. This is the department that turns everything else into drives:
+Status: **received; drives built (feature C, migration 1700); roles and shifts built (migration 4800); the 3-day welcome built (migration 4900).** Internship reports are not built yet. This is the department that turns everything else into drives:
 "Volunteers show up, briefed → drives happen, on time → children learn."
 
 ## Roles
@@ -85,7 +85,7 @@ and hours. Every event is added to the calendar the day it's confirmed. No surpr
 | Feedback form and analysis | none | A built-in drive feedback form, with a per-drive summary for the POC (replaces the "[add link]" placeholder) |
 | Photo link | none | A per-drive link field (Drive or another free folder). Uploads in the portal are an owner decision (storage) |
 | Events with roles and shifts | Drives (feature C) | **Done** (migration 4800): roles, shifts and backups on any drive or event. See "Roles and shifts" below |
-| New volunteers in 3 days (5 max) | Member invitations | An "added within" timer on volunteer form entries |
+| New volunteers in 3 days (5 max) | Member invitations | **Done** (migration 4900): a welcome list with a 3-day timer from the day a volunteer is added. See "Welcoming new volunteers" below |
 | Internship report after 1 month | none | An intern flag, supervisor and report form (later) |
 | Certificate 10 h, LOR 20 h | Milestone levels and certificate requests | **Done** (migration 1800): levels 1 and 2 are 10 h and 20 h; requests record the exact hours |
 | Teaching method and curriculum | — | Links to the Curriculum Development module repository |
@@ -113,3 +113,22 @@ From the events plan: one week before, assign roles and shifts and keep backups 
 
 Not in this version: locking the list (people can still join until the drive ends, so walk-ins can be
 recorded), and hours per shift (hours still come from entry and exit times).
+
+## Welcoming new volunteers (short spec, 9 Dec 2026; built in migration 4900)
+From the volunteer journey: added and welcomed within 3 days, never later than 5.
+
+- **The clock** starts when HR adds the volunteer to the portal (their invitation), whether or not they
+  have signed in yet. A volunteer is due for 3 days, late from day 3 and overdue after day 5.
+- **Who is on the list:** regular members (volunteers), invited or active, added in the last 60 days and
+  since this feature went live. Nobody added earlier is dug up. Appointed roles are not on it.
+- **Who sees it and records welcomes:** members and heads of Volunteer Management, the board, and HR.
+  The list shows each volunteer's name, department, date added and whether they've signed in; not their
+  email (owner's sign-off, 9 Dec 2026). Nobody records their own welcome.
+- **Recording a welcome:** how (a call, a message, in person or at a drive) and an optional note.
+  Whoever recorded it can undo it; so can a VM head, the board or HR.
+- **Telling the team:** when a volunteer is added, the VM team is told, with the date to welcome them by.
+  The Drives page tells the team how many are waiting and how many are overdue, with a link to the list.
+
+Not in this version: the volunteer form itself (it stays outside the portal, so "added within 3 days of
+filling the form" is still HR's habit), and reminders on day 3 and day 5 (the portal has no scheduled
+jobs; the list and the Drives page show who is late instead).
