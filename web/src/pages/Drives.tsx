@@ -130,7 +130,7 @@ function DriveList() {
       {!planning && <Notice notice={action.notice} />}
       {welcome.reader && <WelcomeNudge />}
       {(welcome.reader || partners) && (
-        <p className="drive-links"><Link to="/drives?view=universities">University partners and their POCs</Link> · <Link to="/internships">Internships</Link></p>
+        <p className="drive-links"><Link to="/drives?view=universities">University partners and their POCs</Link> · <Link to="/internships">Internships</Link> · <Link to="/conduct">Conduct notes</Link></p>
       )}
       {planIn.length > 0 && planning && (
         <Drawer label="Plan a drive" onClose={() => setPlanning(false)}>
@@ -237,6 +237,9 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
               </li>
             ))}
           </ul>
+        )}
+        {going && d.status !== 'cancelled' && shifts.length > 0 && now > start - 2 * HOUR && now < end + 48 * HOUR && (
+          <p className="drive-links"><Link to={`/conduct?drive=${encodeURIComponent(d.drive_id)}`}>Record a conduct note</Link></p>
         )}
         {going && d.status === 'open' && d.briefed_at && brief && now < end && (
           <details className="drive-brief-card" open={start - now <= 48 * HOUR}>

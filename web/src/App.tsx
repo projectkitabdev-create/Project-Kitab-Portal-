@@ -58,12 +58,13 @@ function usePrefetchOnIntent() {
 
 /** Routes only for screens this member may use (same rule as the menu); others fall to "not found". */
 function WorkspaceRoutes() {
-  const allowed = useNavItems().filter((i) => i.show && PAGES[i.to] && i.to !== '/inbox' && i.to !== '/profile' && i.to !== '/internships');
+  const allowed = useNavItems().filter((i) => i.show && PAGES[i.to] && i.to !== '/inbox' && i.to !== '/profile' && i.to !== '/internships' && i.to !== '/conduct');
   const Verify = PAGES['/verify'];
   usePrefetchOnIntent();
   const Inbox = PAGES['/inbox'];
   const Profile = PAGES['/profile'];
   const Internships = PAGES['/internships'];
+  const Conduct = PAGES['/conduct'];
   const { pathname } = useLocation();
   return (
     <ErrorBoundary key={pathname}>
@@ -73,6 +74,7 @@ function WorkspaceRoutes() {
           <Route path="/inbox" element={<Inbox />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/internships" element={<Internships />} />
+          <Route path="/conduct" element={<Conduct />} />
           <Route path="/verify/:memberId" element={<Verify />} />
           {allowed.map((i) => { const Page = PAGES[i.to]; return <Route key={i.to} path={i.to} element={<Page />} />; })}
           <Route path="*" element={<NotFoundPage />} />

@@ -137,6 +137,10 @@ const internship = (o) => ({ departmentId: 'volunteer_management', university: '
   startedOn: DAY_(40), plannedEndOn: DAY_(-20), dueOn: DAY_(10), status: 'open', closedReason: null, supervisorMemberId: 'PK-MBR-SYNTH01',
   supervisorName: 'Synthetic Supervisor', repeatOf: null, due: true, overdue: true, isMine: false, isSupervisor: true, canWrite: true, canManage: true,
   outcome: null, reported: false, numbers: { hours: 12, drives: 3 }, report: null, ...o });
+const conductNote = (o) => ({ driveId: 'DRV-SYN1', driveTitle: 'Synthetic story hour', driveStartsAt: ISO(5), memberId: 'PK-MBR-SYNTH61',
+  name: 'Synthetic Volunteer A', category: 'harassment', severity: 'serious', whatHappened: 'Kept making remarks after being asked to stop.',
+  askedToLeave: true, holdsCertificates: true, status: 'awaiting_hr', recordedByName: 'Synthetic POC', recordedAt: ISO(3), decideBy: DAY_(-7),
+  reply: 'I did not mean it that way and have apologised.', repliedAt: ISO(2), decidedByName: null, decidedAt: null, decisionNote: null, canDecide: true, ...o });
 const TABLES = {
   department_request_events: [
     { request_id: 'REQ-2', kind: 'sent', note: null, created_at: ISO(50) },
@@ -325,6 +329,16 @@ const RPCS = {
   open_internship: { ok: true, internshipId: 'INT-SYN3' },
   send_internship_report: { ok: true, hours: 12, drives: 3 },
   change_internship_supervisor: { ok: true }, close_internship: { ok: true }, reopen_internship_report: { ok: true },
+  conduct_notes: [
+    conductNote({ noteId: 'CDN-SYN1' }),
+    conductNote({ noteId: 'CDN-SYN2', memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B', category: 'abusive_language', severity: 'reminder',
+      whatHappened: 'Used rough words with another volunteer.', askedToLeave: false, holdsCertificates: false, status: 'noted', decideBy: null, reply: null, canDecide: false })
+  ],
+  my_conduct_notes: [],
+  conduct_options: [{ driveId: 'DRV-SYN1', title: 'Synthetic story hour', startsAt: ISO(5),
+    people: [{ memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A' }, { memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B' }] }],
+  record_conduct_note: { ok: true, noteId: 'CDN-SYN3', severity: 'serious', holdsCertificates: false },
+  decide_conduct_note: { ok: true }, reply_to_conduct_note: { ok: true },
   new_volunteers: [
     { memberId: 'PK-MBR-SYNTH21', name: 'Synthetic Overdue Volunteer', departmentId: 'pr', addedAt: ISO(24 * 6), signedIn: true, state: 'overdue', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
     { memberId: 'PK-MBR-SYNTH22', name: 'Synthetic New Volunteer', departmentId: 'content_writing', addedAt: ISO(20), signedIn: false, state: 'due', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
@@ -1538,6 +1552,58 @@ const scenarios = [
   { name: 'internships-empty', path: '/internships', session: true, wait: 1200, profile: PERSONAS.volunteer, rpcs: { internships: [] },
     act: async (page, problems) => {
       if (!(await page.getByText('No internships here').count())) problems.push('an empty list has no empty state');
+    } },
+  // Migration 5400: conduct on a drive.
+  { name: 'conduct', path: '/conduct', session: true, wait: 1500, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc, step) => {
+      try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
+      catch (e) { throw new Error(step + ': ' + e.message.slice(0, 200)); }
+      await page.waitForTimeout(400);
+    };
+    const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
+    const pick = async (loc, value, step) => { try { await loc.selectOption(value, { timeout: 8000 }); } catch (e) { throw new Error(step + ': ' + e.message.slice(0, 200)); } };
+    for (const h of ['With HR', 'Earlier notes']) if (!(await page.getByRole('heading', { name: h }).count())) problems.push('no heading ' + h);
+    const text = (await page.locator('main').textContent()) ?? '';
+    if (!text.includes('Certificates on hold')) problems.push('the certificate hold is not shown');
+    if (!text.includes('I did not mean it that way')) problems.push('HR does not see the volunteer’s reply');
+    await press(page.getByRole('button', { name: 'Decide: Synthetic Volunteer A' }), 'decide');
+    const decide = page.getByRole('form', { name: 'Decide on the note about Synthetic Volunteer A' });
+    await pick(decide.getByLabel(/^Decision/), 'not_upheld', 'decision');
+    await decide.getByLabel(/^What HR decided/).fill('The POC had agreed to it earlier.');
+    await press(decide.getByRole('button', { name: 'Record decision' }), 'record decision');
+    const d = lastCall('decide_conduct_note');
+    if (d?.body.p_note_id !== 'CDN-SYN1' || d.body.p_decision !== 'not_upheld') problems.push('Decide sent ' + JSON.stringify(d?.body));
+    await press(page.getByRole('button', { name: 'Record a note' }), 'open record form');
+    const form = page.getByRole('form', { name: 'Record a conduct note' });
+    await pick(form.getByLabel(/^Volunteer/), 'PK-MBR-SYNTH62', 'volunteer');
+    await pick(form.getByLabel(/^What it was about/), 'substances', 'category');
+    if (!(await form.getByText('Always serious').count())) problems.push('an always-serious category is not explained');
+    await form.getByLabel(/^What happened/).fill('Smoking beside the library gate during the drive.');
+    await page.screenshot({ path: join(OUT, 'conduct-' + page.viewportSize().width + '.png'), fullPage: true });
+    await press(form.getByRole('button', { name: 'Send to HR' }), 'send to HR');
+    const r = lastCall('record_conduct_note');
+    if (r?.body.p_drive_id !== 'DRV-SYN1' || r.body.p_member_id !== 'PK-MBR-SYNTH62' || r.body.p_severity !== 'serious' || r.body.p_category !== 'substances') problems.push('Record sent ' + JSON.stringify(r?.body));
+  } },
+  { name: 'conduct-volunteer', path: '/conduct', session: true, wait: 1500, profile: PERSONAS.volunteer,
+    rpcs: { conduct_notes: [], conduct_options: [], my_conduct_notes: [{ noteId: 'CDN-SYN1', driveId: 'DRV-SYN1', driveTitle: 'Synthetic story hour', driveStartsAt: ISO(5),
+      category: 'harassment', severity: 'serious', status: 'awaiting_hr', holdsCertificates: true, recordedAt: ISO(3), reply: null, canReply: true, decidedAt: null, decisionNote: null }] },
+    act: async (page, problems) => {
+      const text = (await page.locator('main').textContent()) ?? '';
+      if (!text.includes('your certificates are on hold')) problems.push('the volunteer is not told about the hold');
+      if (text.includes('Synthetic POC')) problems.push('the volunteer can see who wrote the note');
+      if (await page.getByRole('button', { name: /Record a note|Decide/ }).count()) problems.push('the volunteer sees recorder or HR buttons');
+      await page.getByRole('button', { name: 'Reply to HR' }).click();
+      await page.getByLabel(/^Your reply/).fill('I did not mean it that way and have apologised.');
+      await page.getByRole('button', { name: 'Send reply' }).click();
+      await page.waitForTimeout(400);
+      const r = (page.rpcCalls ?? []).filter((c) => c.name === 'reply_to_conduct_note').pop();
+      if (r?.body.p_note_id !== 'CDN-SYN1') problems.push('Reply sent ' + JSON.stringify(r?.body));
+      await page.screenshot({ path: join(OUT, 'conduct-volunteer-' + page.viewportSize().width + '.png'), fullPage: true });
+    } },
+  { name: 'conduct-empty', path: '/conduct', session: true, wait: 1200, profile: PERSONAS.volunteer, rpcs: { conduct_notes: [], my_conduct_notes: [], conduct_options: [] },
+    act: async (page, problems) => {
+      if (!(await page.getByText('No conduct notes').count())) problems.push('an empty list has no empty state');
     } },
   { name: 'universities-poc', path: '/drives?view=universities', session: true, wait: 1500, profile: { ...PERSONAS.volunteer, departments: ['volunteer_management'] },
     rpcs: { university_partners: [college({ partnerId: 'PTR-SYN1', name: 'Synthetic College of Arts', city: 'Delhi', pocMemberId: 'PK-MBR-SYNTH01', isMine: true })] },
