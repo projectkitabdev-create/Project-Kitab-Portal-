@@ -349,11 +349,12 @@ const RPCS = {
     { channelId: 'cmp:CMP-SYN1', kind: 'campaign', label: 'A very long synthetic campaign name that keeps going past the edge', state: 'read_only', reason: 'Your department works on this campaign.', canPost: false, notify: 'mentions', unread: 0, mentions: 0,
       last: { author: 'Synthetic Volunteer B', mine: true, text: 'Thanks, all.', at: ISO(200) } }
   ],
-  channel_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', state: 'open', canPost: true, reason: 'You are in Synthetic Outreach.', notify: 'mentions', lastReadAt: ISO(3),
+  channel_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', state: 'open', canPost: true, canPin: true, reason: 'You are in Synthetic Outreach.', notify: 'mentions', lastReadAt: ISO(3),
+    pins: [{ messageId: 'MSG-SYN1', author: 'Synthetic Head', at: ISO(30), text: 'Posters are ready for the weekend.', pinnedBy: 'Synthetic Head', pinnedAt: ISO(20) }],
     messages: [
-      { messageId: 'MSG-SYN1', authorId: 'PK-MBR-SYNTH03', author: 'Synthetic Head', badge: 'Head', mine: true, text: 'Posters are ready for the weekend.', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(30) },
-      { messageId: 'MSG-SYN2', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', badge: 'Tier 1', mine: false, text: 'Can someone bring the banner on Saturday? @Synthetic Head', hidden: false, mentionsMe: true, mentions: ['PK-MBR-SYNTH03'], edited: false, at: ISO(2) },
-      { messageId: 'MSG-SYN3', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: null, hidden: true, mentionsMe: false, mentions: [], edited: false, at: ISO(1) }
+      { messageId: 'MSG-SYN1', authorId: 'PK-MBR-SYNTH03', author: 'Synthetic Head', badge: 'Head', mine: true, text: 'Posters are ready for the weekend.', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(30), canEdit: true, pinned: true, replies: 2, lastReplyAt: ISO(10), reactions: [{ emoji: '👍', count: 3, mine: true }, { emoji: '🎉', count: 1, mine: false }] },
+      { messageId: 'MSG-SYN2', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', badge: 'Tier 1', mine: false, text: 'Can someone bring the banner on Saturday? @Synthetic Head', hidden: false, mentionsMe: true, mentions: ['PK-MBR-SYNTH03'], edited: false, at: ISO(2), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] },
+      { messageId: 'MSG-SYN3', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: null, hidden: true, mentionsMe: false, mentions: [], edited: false, at: ISO(1), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] }
     ] },
   channel_people: [
     { memberId: 'PK-MBR-SYNTH03', name: 'Synthetic Head', badge: 'Head' },
@@ -361,6 +362,16 @@ const RPCS = {
     { memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B', badge: 'Tier 1' }
   ],
   send_message: { ok: true, messageId: 'MSG-SYN4' }, mark_channel_read: { ok: true }, set_channel_notify: { ok: true },
+  // Migration 6100: messaging, phase 2.
+  thread_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', canPost: true,
+    parent: { messageId: 'MSG-SYN1', authorId: 'PK-MBR-SYNTH03', author: 'Synthetic Head', badge: 'Head', mine: true, text: 'Posters are ready for the weekend.', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(30), canEdit: true, pinned: true, replies: 2, lastReplyAt: ISO(10), reactions: [] },
+    replies: [
+      { messageId: 'MSG-SYN5', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', badge: 'Tier 1', mine: false, text: 'I can put them up on Friday.', hidden: false, mentionsMe: false, mentions: [], edited: true, at: ISO(12), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] },
+      { messageId: 'MSG-SYN6', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: 'Thank you!', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(10), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [], reactions: [{ emoji: '❤️', count: 1, mine: false }] }
+    ] },
+  messages_unread: { unread: 3, mentions: 1 },
+  toggle_reaction: { ok: true, on: true }, pin_message: { ok: true }, unpin_message: { ok: true },
+  edit_message: { ok: true, changed: true }, mark_channel_unread: { ok: true },
   new_volunteers: [
     { memberId: 'PK-MBR-SYNTH21', name: 'Synthetic Overdue Volunteer', departmentId: 'pr', addedAt: ISO(24 * 6), signedIn: true, state: 'overdue', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
     { memberId: 'PK-MBR-SYNTH22', name: 'Synthetic New Volunteer', departmentId: 'content_writing', addedAt: ISO(20), signedIn: false, state: 'due', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
@@ -1605,6 +1616,42 @@ const scenarios = [
     if (n?.body.p_level !== 'none') problems.push('the notify choice sent ' + JSON.stringify(n?.body));
     await page.screenshot({ path: join(OUT, 'messages-details-' + page.viewportSize().width + '.png') });
     await page.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300);
+    // Phase 2: reactions, the actions sheet, edits, pins and threads.
+    if (!(await page.locator('.msg-pins').count())) problems.push('the pinned strip is missing');
+    if ((await page.locator('#msg-MSG-SYN1 .msg-react').count()) !== 2) problems.push('reactions do not show on the message');
+    await page.locator('#msg-MSG-SYN1 .msg-react').first().click(); await page.waitForTimeout(300);
+    if (lastCall('toggle_reaction')?.body.p_emoji !== '👍') problems.push('tapping a reaction sent ' + JSON.stringify(lastCall('toggle_reaction')?.body));
+    await page.locator('#msg-MSG-SYN2').click({ button: 'right' }); await page.waitForTimeout(300);
+    if (!(await page.locator('dialog.msg-sheet[open]').count())) problems.push('right-click does not open the actions sheet');
+    await page.screenshot({ path: join(OUT, 'messages-actions-' + page.viewportSize().width + '.png') });
+    await page.locator('dialog.msg-sheet').getByRole('button', { name: 'Party' }).click(); await page.waitForTimeout(300);
+    const r = lastCall('toggle_reaction');
+    if (r?.body.p_message !== 'MSG-SYN2' || r?.body.p_emoji !== '🎉') problems.push('the sheet reaction sent ' + JSON.stringify(r?.body));
+    await page.locator('#msg-MSG-SYN1').click({ button: 'right' }); await page.waitForTimeout(300);
+    await page.locator('dialog.msg-sheet').getByRole('button', { name: 'Edit', exact: true }).click(); await page.waitForTimeout(200);
+    const edit = page.getByLabel('Edit your message');
+    await edit.fill('Posters are ready for Saturday.'); await edit.press('Enter'); await page.waitForTimeout(400);
+    if (lastCall('edit_message')?.body.p_body !== 'Posters are ready for Saturday.') problems.push('editing sent ' + JSON.stringify(lastCall('edit_message')?.body));
+    await page.locator('#msg-MSG-SYN1').click({ button: 'right' }); await page.waitForTimeout(300);
+    await page.locator('dialog.msg-sheet').getByRole('button', { name: 'Unpin' }).click(); await page.waitForTimeout(300);
+    if (lastCall('unpin_message')?.body.p_message !== 'MSG-SYN1') problems.push('Unpin did not reach the server');
+    await page.getByRole('button', { name: '2 replies' }).click(); await page.waitForTimeout(600);
+    if (!lastCall('thread_messages')) problems.push('opening a thread does not load it');
+    const thread = page.locator('.msg-thread');
+    if (!(await thread.isVisible())) problems.push('the thread panel does not open');
+    if (!((await thread.textContent()) ?? '').includes('I can put them up')) problems.push('the thread does not show its replies');
+    if (phone) {
+      const tb = await thread.boundingBox(); const vw = page.viewportSize();
+      if (!tb || tb.y > 1 || tb.height < vw.height - 1) problems.push('the thread does not fill the phone screen');
+    }
+    const reply = page.getByLabel('Reply in the thread');
+    await reply.fill('Count me in.');
+    await page.screenshot({ path: join(OUT, 'messages-threadpanel-' + page.viewportSize().width + '.png') });
+    await reply.press('Enter'); await page.waitForTimeout(400);
+    const sr = lastCall('send_message');
+    if (sr?.body.p_parent !== 'MSG-SYN1' || sr?.body.p_body !== 'Count me in.') problems.push('a thread reply sent ' + JSON.stringify(sr?.body));
+    await page.getByRole('button', { name: 'Close thread' }).click(); await page.waitForTimeout(400);
+    if (await page.locator('.msg-thread').count()) problems.push('Close thread does not close it');
     if (phone) {
       await page.getByRole('button', { name: 'Back to conversations' }).click(); await page.waitForTimeout(300);
       if (!(await page.locator('.msg-row').first().isVisible())) problems.push('Back does not return to the list');

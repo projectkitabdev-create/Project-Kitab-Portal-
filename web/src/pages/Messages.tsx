@@ -1,29 +1,34 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { messageFor } from '../lib/errors';
+import { announceMessagesRead } from '../lib/messagesUnread';
 import { Notice } from '../components/Ui';
 import { Drawer } from '../components/Drawer';
 import { NavIcon } from '../components/NavIcon';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import '../styles/messages.css';
 
-/** Messaging, phase 1 (migration 6000; spec docs/MESSAGING.md, signed off 9 Dec 2026). */
+/** Messaging, phases 1 and 2 (migrations 6000 and 6100; spec docs/MESSAGING.md, signed off 9 Dec 2026). */
 type Kind = 'announce' | 'department' | 'division' | 'campaign' | 'drive' | 'group';
 type Notify = 'all' | 'mentions' | 'none';
 export type Channel = {
   channelId: string; kind: Kind; label: string; state: 'open' | 'read_only'; reason: string; canPost: boolean; notify: Notify;
   unread: number; mentions: number; last: { author: string; mine: boolean; text: string | null; at: string } | null;
 };
+type Reaction = { emoji: string; count: number; mine: boolean };
 export type Message = {
   messageId: string; authorId: string; author: string; badge: string; mine: boolean; text: string | null; hidden: boolean;
   mentionsMe: boolean; mentions: string[]; edited: boolean; at: string;
+  canEdit: boolean; pinned: boolean; replies: number; lastReplyAt: string | null; reactions: Reaction[];
 };
+type Pin = { messageId: string; author: string; at: string; text: string | null; pinnedBy: string; pinnedAt: string };
 export type Conversation = {
-  channelId: string; label: string; state: 'open' | 'read_only'; canPost: boolean; reason: string; notify: Notify; lastReadAt: string | null;
-  messages: Message[];
+  channelId: string; label: string; state: 'open' | 'read_only'; canPost: boolean; canPin: boolean; reason: string; notify: Notify;
+  lastReadAt: string | null; pins: Pin[]; messages: Message[];
 };
+type Thread = { channelId: string; label: string; canPost: boolean; parent: Message; replies: Message[] };
 type Person = { memberId: string; name: string; badge: string };
 
 const GROUPS: [string, Kind[]][] = [
@@ -32,6 +37,8 @@ const GROUPS: [string, Kind[]][] = [
 ];
 const ICON: Record<Kind, string> = { announce: 'megaphone', department: 'members', group: 'members', division: 'management', campaign: 'campaigns', drive: 'drives' };
 const NOTIFY: [Notify, string][] = [['all', 'Every message'], ['mentions', 'Mentions only'], ['none', 'Nothing']];
+/** The six quick reactions; the database accepts only these. */
+const EMOJI: [string, string][] = [['👍', 'Thumbs up'], ['❤️', 'Heart'], ['😂', 'Laughing'], ['🎉', 'Party'], ['🙏', 'Thank you'], ['👀', 'Looking']];
 
 const dayKey = (iso: string) => new Date(iso).toDateString();
 function dayLabel(iso: string) {
@@ -52,15 +59,17 @@ const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
 export function MessagesPage() {
   const [params, setParams] = useSearchParams();
   const open = params.get('c');
+  const thread = open ? params.get('t') : null;
   const list = useLoad(() => rpc<Channel[]>('my_channels'), [], { cacheKey: 'messages:list' });
   const reloadList = list.reload;
 
-  // One Realtime subscription for the page. RLS decides which inserts reach this member.
+  // One Realtime subscription for the page. RLS decides which changes reach this member. New
+  // messages arrive as inserts; replies, reactions, pins and edits touch the message (an update).
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const channel = supabase.channel('messages:page')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => {
         clearTimeout(timer);
         timer = setTimeout(() => { setTick((t) => t + 1); void reloadList(); }, 250);
       })
@@ -69,10 +78,15 @@ export function MessagesPage() {
   }, [reloadList]);
 
   const choose = (id: string | null) => setParams(id ? { c: id } : {}, { replace: false });
+  const openThread = (id: string | null) => {
+    if (!open) return;
+    setParams(id ? { c: open, t: id } : { c: open }, { replace: false });
+  };
+  const onRead = useCallback(() => { void reloadList(); announceMessagesRead(); }, [reloadList]);
   const channels = list.data ?? [];
 
   return (
-    <div className={`page msg-page${open ? ' has-open' : ''}`}>
+    <div className={`page msg-page${open ? ' has-open' : ''}${thread ? ' has-thread' : ''}`}>
       <h1 className="visually-hidden">Messages</h1>
       <aside className="msg-list" aria-label="Conversations">
         <div className="msg-list-head"><h2>Messages</h2></div>
@@ -81,9 +95,10 @@ export function MessagesPage() {
           : <ChannelList channels={channels} open={open} onOpen={choose} />}
       </aside>
       <section className="msg-main" aria-label="Conversation">
-        {open ? <ConversationView key={open} channelId={open} tick={tick} onBack={() => choose(null)} onRead={() => void reloadList()} />
+        {open ? <ConversationView key={open} channelId={open} tick={tick} threadId={thread} onBack={() => choose(null)} onRead={onRead} onThread={openThread} />
           : <div className="msg-pick"><EmptyState title="Choose a conversation">Your teams, campaigns and drive days are on the left. People join and leave them with their roles.</EmptyState></div>}
       </section>
+      {open && thread && <ThreadPanel key={thread} messageId={thread} tick={tick} onClose={() => openThread(null)} />}
     </div>
   );
 }
@@ -122,13 +137,69 @@ function ChannelList({ channels, open, onOpen }: { channels: Channel[]; open: st
   );
 }
 
-function ConversationView({ channelId, tick, onBack, onRead }: { channelId: string; tick: number; onBack: () => void; onRead: () => void }) {
+/** Message actions shared by the conversation and the thread panel. */
+function useMessageActions(reload: () => void, onThread?: (id: string) => void) {
+  const [flash, setFlash] = useState<string | null>(null);
+  const [menu, setMenu] = useState<Message | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const call = useCallback(async (fn: string, args: Record<string, unknown>, done?: string) => {
+    setFlash(null);
+    try { await rpc(fn, args); if (done) setFlash(done); reload(); return true; }
+    catch (err) { setFlash(messageFor(err)); return false; }
+  }, [reload]);
+  const react = (m: Message, emoji: string) => void call('toggle_reaction', { p_message: m.messageId, p_emoji: emoji });
+  return {
+    flash, setFlash, menu, setMenu, editing, setEditing, call, react,
+    sheet: (m: Message, ctx: { canPost: boolean; canPin: boolean; open: boolean; inThread: boolean }) => (
+      <ActionSheet m={m} onClose={() => setMenu(null)}>
+        {ctx.open && !m.hidden && (
+          <div className="msg-sheet-react" role="group" aria-label="React">
+            {EMOJI.map(([e, label]) => (
+              <button key={e} type="button" aria-label={label} aria-pressed={m.reactions.some((r) => r.emoji === e && r.mine)}
+                onClick={() => { setMenu(null); react(m, e); }}>{e}</button>
+            ))}
+          </div>
+        )}
+        <ul className="msg-sheet-list">
+          {!ctx.inThread && onThread && ctx.canPost && !m.hidden && (
+            <li><button type="button" onClick={() => { setMenu(null); onThread(m.messageId); }}><NavIcon name="reply" />Reply in thread</button></li>
+          )}
+          {!m.hidden && m.text && (
+            <li><button type="button" onClick={() => {
+              setMenu(null);
+              void navigator.clipboard?.writeText(m.text ?? '').then(() => setFlash('Copied.'), () => setFlash('Copying is blocked in this browser.'));
+            }}><NavIcon name="records" />Copy text</button></li>
+          )}
+          {!ctx.inThread && !m.mine && (
+            <li><button type="button" onClick={() => { setMenu(null); void call('mark_channel_unread', { p_message: m.messageId }, 'Marked unread from here.'); }}><NavIcon name="inbox" />Mark unread</button></li>
+          )}
+          {!ctx.inThread && ctx.canPin && !m.hidden && (
+            <li><button type="button" onClick={() => { setMenu(null); void call(m.pinned ? 'unpin_message' : 'pin_message', { p_message: m.messageId }, m.pinned ? 'Unpinned.' : 'Pinned.'); }}>
+              <NavIcon name="pin" />{m.pinned ? 'Unpin' : 'Pin to the conversation'}</button></li>
+          )}
+          {m.canEdit && (
+            <li><button type="button" onClick={() => { setMenu(null); setEditing(m.messageId); }}><NavIcon name="edit" />Edit</button></li>
+          )}
+        </ul>
+      </ActionSheet>
+    )
+  };
+}
+
+function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread }: {
+  channelId: string; tick: number; threadId: string | null; onBack: () => void; onRead: () => void; onThread: (id: string | null) => void;
+}) {
   const convo = useLoad(() => rpc<Conversation>('channel_messages', { p_channel: channelId }), [channelId, tick], { cacheKey: false });
   const people = useLoad(() => rpc<Person[]>('channel_people', { p_channel: channelId }), [channelId], { cacheKey: false });
   const [details, setDetails] = useState(false);
+  const [pinsOpen, setPinsOpen] = useState(false);
   const [readMark, setReadMark] = useState<string | null | undefined>(undefined);
   const scroller = useRef<HTMLDivElement>(null);
   const data = convo.data;
+  const reloadConvo = convo.reload;
+  // Actions here can change the conversation list too (mark unread, a reply), so refresh both.
+  const reload = useCallback(() => { void reloadConvo(); onRead(); }, [reloadConvo, onRead]);
+  const acts = useMessageActions(reload, (id) => onThread(id));
 
   // Remember where "New" starts before marking the channel read.
   useEffect(() => {
@@ -144,10 +215,19 @@ function ConversationView({ channelId, tick, onBack, onRead }: { channelId: stri
     if (el) el.scrollTop = el.scrollHeight;
   }, [data?.messages.length]);
 
+  const jump = (id: string) => {
+    setPinsOpen(false);
+    const el = document.getElementById(`msg-${id}`);
+    if (!el) { acts.setFlash('That message is further back than this page shows.'); return; }
+    el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.classList.remove('is-flash'); void el.offsetWidth; el.classList.add('is-flash');
+  };
+
   if (convo.error && !data) return <div className="msg-convo"><ErrorState message={convo.error} onRetry={() => void convo.reload()} /></div>;
   if (!data) return <div className="msg-convo"><SkeletonList label="Loading messages" /></div>;
   const names = (people.data ?? []).map((p) => p.name);
   const firstNew = data.messages.find((m) => !m.mine && readMark !== undefined && (readMark === null || m.at > readMark))?.messageId;
+  const ctx = { canPost: data.canPost, canPin: data.canPin, open: data.state === 'open', inThread: false };
 
   return (
     <div className="msg-convo">
@@ -158,6 +238,13 @@ function ConversationView({ channelId, tick, onBack, onRead }: { channelId: stri
           <span>{people.data ? `${people.data.length} ${people.data.length === 1 ? 'person' : 'people'}` : 'People'} · details</span>
         </button>
       </header>
+      {data.pins.length > 0 && (
+        <button type="button" className="msg-pins" onClick={() => setPinsOpen(true)}>
+          <NavIcon name="pin" />
+          <span><b>{data.pins.length === 1 ? 'Pinned' : `${data.pins.length} pinned`}</b> {data.pins[0].text ?? 'Message hidden'}</span>
+        </button>
+      )}
+      {acts.flash && <p className="msg-flash" role="status">{acts.flash}<button type="button" aria-label="Dismiss" onClick={() => acts.setFlash(null)}><NavIcon name="close" /></button></p>}
       <div className="msg-scroll" ref={scroller}>
         {data.messages.length === 0 && <p className="msg-empty">No messages yet. Say hello.</p>}
         {data.messages.map((m, i) => {
@@ -167,31 +254,203 @@ function ConversationView({ channelId, tick, onBack, onRead }: { channelId: stri
             <div key={m.messageId}>
               {m.messageId === firstNew ? <p className="msg-day is-new"><span>New</span></p>
                 : newDay ? <p className="msg-day"><span>{dayLabel(m.at)}</span></p> : null}
-              <MessageItem m={m} names={names} />
+              <MessageItem m={m} names={names} people={people.data ?? []} open={ctx.open} active={m.messageId === threadId}
+                editing={acts.editing === m.messageId} onStopEdit={() => acts.setEditing(null)} onSaved={reload} onError={acts.setFlash}
+                onMenu={() => acts.setMenu(m)} onReact={(e) => acts.react(m, e)}
+                onThread={ctx.canPost || m.replies > 0 ? () => onThread(m.messageId) : undefined} />
             </div>
           );
         })}
       </div>
-      {data.canPost ? <Composer channelId={channelId} label={data.label} people={people.data ?? []} onSent={() => void convo.reload()} />
+      {data.canPost ? <Composer channelId={channelId} label={data.label} people={people.data ?? []} onSent={reload} />
         : <p className="msg-readonly">{data.state === 'read_only' ? 'This conversation is read-only now.' : 'Only leadership posts here.'}</p>}
+      {acts.menu && acts.sheet(acts.menu, ctx)}
+      {pinsOpen && (
+        <Drawer label="Pinned messages" onClose={() => setPinsOpen(false)}>
+          <div className="msg-details">
+            <div className="msg-details-head"><h2>Pinned</h2><button type="button" className="btn btn-text" onClick={() => setPinsOpen(false)}>Done</button></div>
+            <ul className="msg-pin-list">
+              {data.pins.map((p) => (
+                <li key={p.messageId}>
+                  <button type="button" onClick={() => jump(p.messageId)}>
+                    <span className="msg-pin-meta"><b>{p.author}</b> · {when(p.at)}</span>
+                    <span className="msg-pin-text">{p.text ?? 'Message hidden by a manager.'}</span>
+                    <span className="msg-pin-by">Pinned by {p.pinnedBy}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Drawer>
+      )}
       {details && (
         <Drawer label={`${data.label} details`} onClose={() => setDetails(false)}>
-          <Details convo={data} people={people.data ?? []} onClose={() => setDetails(false)} onChanged={() => void convo.reload()} />
+          <Details convo={data} people={people.data ?? []} onClose={() => setDetails(false)} onChanged={reload} />
         </Drawer>
       )}
     </div>
   );
 }
 
-function MessageItem({ m, names }: { m: Message; names: string[] }) {
+function ThreadPanel({ messageId, tick, onClose }: { messageId: string; tick: number; onClose: () => void }) {
+  const thread = useLoad(() => rpc<Thread>('thread_messages', { p_message: messageId }), [messageId, tick], { cacheKey: false });
+  const data = thread.data;
+  const people = useLoad(() => (data ? rpc<Person[]>('channel_people', { p_channel: data.channelId }) : Promise.resolve([] as Person[])),
+    [data?.channelId], { cacheKey: false });
+  const reloadThread = thread.reload;
+  const reload = useCallback(() => void reloadThread(), [reloadThread]);
+  const acts = useMessageActions(reload);
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [data?.replies.length]);
+  const names = (people.data ?? []).map((p) => p.name);
+  const ctx = { canPost: data?.canPost ?? false, canPin: false, open: data?.canPost ?? false, inThread: true };
+  const item = (m: Message) => (
+    <MessageItem key={m.messageId} m={m} names={names} people={people.data ?? []} open={ctx.open}
+      editing={acts.editing === m.messageId} onStopEdit={() => acts.setEditing(null)} onSaved={reload} onError={acts.setFlash}
+      onMenu={() => acts.setMenu(m)} onReact={(e) => acts.react(m, e)} />
+  );
+
   return (
-    <article className={`msg${m.mentionsMe ? ' is-mention' : ''}`} aria-label={`${m.author}, ${time(m.at)}`}>
+    <aside className="msg-thread" aria-label="Thread">
+      <header className="msg-head">
+        <button type="button" className="msg-back" onClick={onClose} aria-label="Close thread"><NavIcon name="back" /></button>
+        <div className="msg-title is-static"><b>Thread</b><span>{data?.label ?? ''}</span></div>
+      </header>
+      {acts.flash && <p className="msg-flash" role="status">{acts.flash}<button type="button" aria-label="Dismiss" onClick={() => acts.setFlash(null)}><NavIcon name="close" /></button></p>}
+      {thread.error && !data ? <ErrorState message={thread.error} onRetry={() => void thread.reload()} />
+        : !data ? <SkeletonList label="Loading the thread" />
+        : (
+          <>
+            <div className="msg-scroll" ref={scroller}>
+              {item(data.parent)}
+              <p className="msg-day"><span>{data.replies.length === 0 ? 'No replies yet' : `${data.replies.length} ${data.replies.length === 1 ? 'reply' : 'replies'}`}</span></p>
+              {data.replies.map(item)}
+            </div>
+            {data.canPost && <Composer channelId={data.channelId} parent={messageId} label="the thread" people={people.data ?? []} onSent={reload} />}
+          </>
+        )}
+      {acts.menu && acts.sheet(acts.menu, ctx)}
+    </aside>
+  );
+}
+
+function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSaved, onError, onMenu, onReact, onThread }: {
+  m: Message; names: string[]; people: Person[]; open: boolean; active?: boolean; editing: boolean;
+  onStopEdit: () => void; onSaved: () => void; onError: (text: string) => void;
+  onMenu: () => void; onReact: (emoji: string) => void; onThread?: () => void;
+}) {
+  // Press and hold on touch screens; right-click or Enter elsewhere. Moving the finger cancels.
+  const hold = useRef<{ x: number; y: number; timer: number } | null>(null);
+  const cancelHold = () => { if (hold.current) { clearTimeout(hold.current.timer); hold.current = null; } };
+  useEffect(() => cancelHold, []);
+
+  return (
+    <article id={`msg-${m.messageId}`} className={`msg${m.mentionsMe ? ' is-mention' : ''}${active ? ' is-active' : ''}`}
+      aria-label={`${m.author}, ${time(m.at)}`} tabIndex={0}
+      onContextMenu={(e) => { if (editing) return; e.preventDefault(); cancelHold(); onMenu(); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget && !editing) { e.preventDefault(); onMenu(); } }}
+      onPointerDown={(e) => {
+        if (e.pointerType === 'mouse' || editing) return;
+        cancelHold();
+        hold.current = { x: e.clientX, y: e.clientY, timer: window.setTimeout(() => { hold.current = null; navigator.vibrate?.(8); onMenu(); }, 450) };
+      }}
+      onPointerMove={(e) => { if (hold.current && Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 10) cancelHold(); }}
+      onPointerUp={cancelHold} onPointerCancel={cancelHold}>
       <span className="msg-av" aria-hidden="true">{initial(m.author)}</span>
       <div className="msg-b">
-        <p className="msg-h"><b>{m.mine ? `${m.author} (you)` : m.author}</b><span className="msg-tag">{m.badge}</span><time dateTime={m.at}>{time(m.at)}</time>{m.edited && <span className="msg-edited">edited</span>}</p>
-        {m.hidden ? <p className="msg-text is-hidden">Message hidden by a manager.</p> : <p className="msg-text">{highlight(m.text ?? '', names)}</p>}
+        <p className="msg-h">
+          <b>{m.mine ? `${m.author} (you)` : m.author}</b><span className="msg-tag">{m.badge}</span><time dateTime={m.at}>{time(m.at)}</time>
+          {m.edited && <span className="msg-edited">edited</span>}
+          {m.pinned && <span className="msg-edited"><NavIcon name="pin" /><span className="visually-hidden">Pinned</span></span>}
+        </p>
+        {editing ? <EditBox m={m} people={people} onDone={() => { onStopEdit(); onSaved(); }} onCancel={onStopEdit} onError={onError} />
+          : m.hidden ? <p className="msg-text is-hidden">Message hidden by a manager.</p>
+          : <p className="msg-text">{highlight(m.text ?? '', names)}</p>}
+        {m.reactions.length > 0 && (
+          <div className="msg-reacts">
+            {m.reactions.map((r) => (
+              <button key={r.emoji} type="button" className={`msg-react${r.mine ? ' is-mine' : ''}`} aria-pressed={r.mine} disabled={!open}
+                aria-label={`${EMOJI.find(([e]) => e === r.emoji)?.[1] ?? r.emoji}, ${r.count}${r.mine ? ', including you' : ''}`}
+                onClick={() => onReact(r.emoji)}>{r.emoji}<span>{r.count}</span></button>
+            ))}
+          </div>
+        )}
+        {onThread && m.replies > 0 && (
+          <button type="button" className="msg-replies" onClick={onThread}>
+            {m.replies} {m.replies === 1 ? 'reply' : 'replies'}{m.lastReplyAt && <span> · last {when(m.lastReplyAt)}</span>}
+          </button>
+        )}
       </div>
+      {!editing && (
+        <div className="msg-tools" role="group" aria-label="Message actions">
+          {open && !m.hidden && <button type="button" aria-label="React with thumbs up" title="Thumbs up" onClick={() => onReact('👍')}>👍</button>}
+          {onThread && !m.hidden && <button type="button" aria-label="Reply in thread" title="Reply in thread" onClick={onThread}><NavIcon name="reply" /></button>}
+          <button type="button" aria-label="More actions" title="More actions" onClick={onMenu}><NavIcon name="dots" /></button>
+        </div>
+      )}
     </article>
+  );
+}
+
+function EditBox({ m, people, onDone, onCancel, onError }: { m: Message; people: Person[]; onDone: () => void; onCancel: () => void; onError: (t: string) => void }) {
+  const [text, setText] = useState(m.text ?? '');
+  const [busy, setBusy] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { const f = field.current; if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, []);
+  const save = async (e?: FormEvent) => {
+    e?.preventDefault();
+    const body = text.trim();
+    if (!body || busy) return;
+    if (body === m.text) { onCancel(); return; }
+    setBusy(true);
+    try {
+      // Keep the people still named in the text; the picker is for new messages.
+      const mentions = people.filter((p) => body.includes(`@${p.name}`)).map((p) => p.memberId);
+      await rpc('edit_message', { p_message: m.messageId, p_body: body, p_mentions: mentions });
+      onDone();
+    } catch (err) { onError(messageFor(err)); setBusy(false); }
+  };
+  return (
+    <form className="msg-edit" onSubmit={save}>
+      <label className="visually-hidden" htmlFor={`edit-${m.messageId}`}>Edit your message</label>
+      <textarea id={`edit-${m.messageId}`} ref={field} rows={2} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onCancel(); }
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void save(); }
+        }} />
+      <div className="msg-edit-actions">
+        <button type="button" className="btn btn-text" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="btn btn-primary" disabled={!text.trim() || busy}>Save</button>
+      </div>
+    </form>
+  );
+}
+
+/** A small modal menu: a bottom sheet on phones, a centred card on laptops. */
+function ActionSheet({ m, onClose, children }: { m: Message; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    const opener = document.activeElement as HTMLElement | null;
+    if (d && !d.open) d.showModal();
+    return () => {
+      if (d?.open) d.close();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <dialog ref={ref} className="msg-sheet" aria-label={`Actions for ${m.author}'s message`}
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="msg-sheet-body">
+        <p className="msg-sheet-quote"><b>{m.author}</b> {m.hidden ? 'Message hidden by a manager.' : m.text}</p>
+        {children}
+        <button type="button" className="msg-sheet-cancel" onClick={onClose}>Cancel</button>
+      </div>
+    </dialog>
   );
 }
 
@@ -202,7 +461,7 @@ function highlight(text: string, names: string[]) {
   return parts.map((p, i) => (i % 2 === 1 ? <span key={i} className="msg-at">{p}</span> : p));
 }
 
-function Composer({ channelId, label, people, onSent }: { channelId: string; label: string; people: Person[]; onSent: () => void }) {
+function Composer({ channelId, parent, label, people, onSent }: { channelId: string; parent?: string; label: string; people: Person[]; onSent: () => void }) {
   const [text, setText] = useState('');
   const [picked, setPicked] = useState<Person[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -210,6 +469,7 @@ function Composer({ channelId, label, people, onSent }: { channelId: string; lab
   const field = useRef<HTMLTextAreaElement>(null);
   const query = /(?:^|\s)@([^\s@]{0,20})$/.exec(text)?.[1];
   const matches = useMemo(() => (query === undefined ? [] : people.filter((p) => p.name.toLowerCase().startsWith(query.toLowerCase())).slice(0, 6)), [query, people]);
+  const fieldId = `compose-${parent ?? channelId}`;
 
   const pick = (p: Person) => {
     setText((t) => t.replace(/@([^\s@]{0,20})$/, `@${p.name} `));
@@ -223,12 +483,13 @@ function Composer({ channelId, label, people, onSent }: { channelId: string; lab
     setBusy(true); setError(null);
     try {
       const mentions = picked.filter((p) => body.includes(`@${p.name}`)).map((p) => p.memberId);
-      await rpc('send_message', { p_channel: channelId, p_body: body, p_mentions: mentions });
+      await rpc('send_message', parent ? { p_channel: channelId, p_body: body, p_mentions: mentions, p_parent: parent }
+        : { p_channel: channelId, p_body: body, p_mentions: mentions });
       setText(''); setPicked([]); onSent();
     } catch (err) {
       setError(messageFor(err));
     } finally { setBusy(false); }
-  }, [text, busy, picked, channelId, onSent]);
+  }, [text, busy, picked, channelId, parent, onSent]);
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -247,12 +508,12 @@ function Composer({ channelId, label, people, onSent }: { channelId: string; lab
         </ul>
       )}
       <div className="msg-field">
-        <label className="visually-hidden" htmlFor={`compose-${channelId}`}>Message {label}</label>
-        <textarea id={`compose-${channelId}`} ref={field} rows={1} maxLength={4000} value={text} placeholder={`Message ${label}`}
+        <label className="visually-hidden" htmlFor={fieldId}>{parent ? 'Reply in the thread' : `Message ${label}`}</label>
+        <textarea id={fieldId} ref={field} rows={1} maxLength={4000} value={text} placeholder={parent ? 'Reply…' : `Message ${label}`}
           enterKeyHint="send" onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
-        <button type="submit" className="msg-send" disabled={!text.trim() || busy} aria-label="Send"><NavIcon name="send" /></button>
+        <button type="submit" className="msg-send" disabled={!text.trim() || busy} aria-label={parent ? 'Send reply' : 'Send'}><NavIcon name="send" /></button>
       </div>
-      <p className="msg-hint">Type @ to mention someone. Enter sends; Shift+Enter adds a line.</p>
+      {!parent && <p className="msg-hint">Type @ to mention someone. Enter sends; Shift+Enter adds a line. Right-click or press and hold a message for more.</p>}
     </form>
   );
 }

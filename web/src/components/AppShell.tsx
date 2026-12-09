@@ -12,6 +12,7 @@ import { NavIcon } from './NavIcon';
 import { useMyPhoto } from '../lib/card';
 import { ThemePicker } from './ThemePicker';
 import { OfflineBanner } from './OfflineBanner';
+import { useMessagesUnread } from '../lib/messagesUnread';
 
 export type NavGroup = 'today' | 'department' | 'you' | 'organisation';
 type NavItem = { to: string; label: string; hint: string; icon: string; group: NavGroup; badge?: number; show: boolean };
@@ -348,6 +349,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const unreadText = unread > 99 ? '99+' : String(unread);
+  const msgs = useMessagesUnread();
+  const msgText = msgs.unread > 99 ? '99+' : String(msgs.unread);
+  const msgLabel = msgs.unread ? `Messages, ${msgs.unread} unread${msgs.mentions ? `, ${msgs.mentions} mentioning you` : ''}` : 'Messages';
   return (
     <div className="shell">
       <a className="skip-link" href="#main">Skip to main content</a>
@@ -377,8 +381,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </ul>
         </nav>
         <div className="rail-foot wide-only">
-          <Link className="icon-button rail-bell rail-messages" to="/messages" aria-label="Messages" title="Messages">
+          <Link className="icon-button rail-bell rail-messages" to="/messages" aria-label={msgLabel} title="Messages">
             <NavIcon name="messages" />
+            {msgs.unread > 0 && <span className="badge" aria-hidden="true">{msgText}</span>}
           </Link>
           <Link className="icon-button rail-bell" to="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox">
             <NavIcon name="bell" />
@@ -468,7 +473,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <NavLink className="tab" to="/" end><NavIcon name="home" />Today</NavLink>
         {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{workTab.label}</NavLink>}
         {/* Messages takes this place on phones (spec docs/MESSAGING.md); the Inbox stays on the bell above. */}
-        <NavLink className="tab" to="/messages"><NavIcon name="messages" />Messages</NavLink>
+        <NavLink className="tab" to="/messages"><NavIcon name="messages" />Messages{msgs.unread > 0 && <><span className="badge" aria-hidden="true">{msgText}</span><span className="visually-hidden">, {msgs.unread} unread</span></>}</NavLink>
         <button ref={moreButtonRef} type="button" className="tab" aria-expanded={menuOpen} aria-controls="site-nav" onClick={() => setMenuOpen((v) => !v)}>
           <NavIcon name="more" />More
         </button>

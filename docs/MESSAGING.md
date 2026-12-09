@@ -209,6 +209,14 @@ Each phase ships on its own and passes the DB and UI suites.
    comes in phase 2. Until then, counts show in the conversation list, and "every message"
    conversations raise one Inbox notification.
 2. **Threads, reactions, pins, edits.**
+
+   Built 9 Dec 2026 as migration `20261210006100`, with mark unread and the unread count on the
+   Messages links. Choices made while building: threads are one level deep; reactions are a fixed
+   set of six; a conversation holds at most 10 pins; a thread on a phone opens full screen with a
+   back button, and the drag-to-dismiss sheets of section 3 are still to come. Replies, reactions,
+   pins and edits reach open pages through an update on the message (`touched_at`), because
+   Realtime does not filter deletes by RLS. Phase 4 (hide) must keep hidden text out of Realtime
+   payloads, which carry the whole row.
 3. **Announcements and read receipts:**
    - "Got it";
    - the read list for senders;
