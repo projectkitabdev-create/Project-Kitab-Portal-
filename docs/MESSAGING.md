@@ -26,8 +26,9 @@ written (CLAUDE.md, "Large features").
 | **Announcements** | Everyone. Only leadership posts (section 4). | Always open. |
 | **Team** | Everyone holding a role in that department, plus the Council team and HR team. | Always open. |
 | **Division** | Directors and managers of the division. | Always open. |
-| **Campaign** | The campaign's team. Opened by Campaigns Leadership. | Closes (read-only) when the campaign ends. |
+| **Campaign** | The campaign's team, Campaigns Leadership and the Campaigns department's heads (Campaign Director and managers). Opened by Campaigns Leadership. | Closes (read-only) when the campaign ends. |
 | **Drive day** | Everyone signed up for the drive, its POCs and Integrated Operations. | Opens 2 days before; read-only 3 days after; kept. |
+| **Campaigns leadership** | The campaigns_leadership role, the Campaigns department's heads (Campaign Director and managers) and the Board. Heads added 9 Dec 2026 (migration 6010). | Always open. |
 
 **Membership is automatic.** It is derived from roles, campaign teams and drive sign-ups. Nobody
 adds or removes people by hand. When a role ends, access to that channel ends with it. The
