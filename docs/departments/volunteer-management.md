@@ -5,7 +5,7 @@ Sources, sent to the owner on 2026-12-02 and summarised here with names replaced
   and success);
 - the "Volunteer Guidelines" (20 Nov 2026), which apply to **every** volunteer, intern and POC.
 
-Status: **received; drives built (feature C, migration 1700); roles and shifts built (migration 4800); the 3-day welcome built (migration 4900); the briefing pack and check-in by role built (migration 5000).** Internship reports are not built yet. This is the department that turns everything else into drives:
+Status: **received; drives built (feature C, migration 1700); roles and shifts built (migration 4800); the 3-day welcome built (migration 4900); the briefing pack and check-in by role built (migration 5000); the volunteer journey built (migration 5100).** Internship reports are not built yet. This is the department that turns everything else into drives:
 "Volunteers show up, briefed → drives happen, on time → children learn."
 
 ## Roles
@@ -87,6 +87,7 @@ and hours. Every event is added to the calendar the day it's confirmed. No surpr
 | Events with roles and shifts | Drives (feature C) | **Done** (migration 4800): roles, shifts and backups on any drive or event. See "Roles and shifts" below |
 | Briefing before every drive | "Mark briefing done" | **Done** (migration 5000): a briefing pack per drive, sent to everyone going. See "Briefing pack and check-in by role" below |
 | New volunteers in 3 days (5 max) | Member invitations | **Done** (migration 4900): a welcome list with a 3-day timer from the day a volunteer is added. See "Welcoming new volunteers" below |
+| The volunteer journey, and asking how they heard | none | **Done** (migration 5100): each volunteer's stage from added to bringing a friend, who needs a nudge, and how they heard. See "The volunteer journey" below |
 | Internship report after 1 month | none | An intern flag, supervisor and report form (later) |
 | Certificate 10 h, LOR 20 h | Milestone levels and certificate requests | **Done** (migration 1800): levels 1 and 2 are 10 h and 20 h; requests record the exact hours |
 | Teaching method and curriculum | — | Links to the Curriculum Development module repository |
@@ -154,3 +155,24 @@ needs the same short pack, and on the day the POC needs to see which roles are c
 
 Not in this version: a read receipt for the briefing (the 48 h and 24 h confirmations already show who
 is still coming), and a briefing template per location (the Places register can add one later).
+
+## The volunteer journey (short spec, 9 Dec 2026; built in migration 5100)
+From "Recruitment and growth": fills the form, added and welcomed, first drive, second drive, regular,
+brings a friend; and "ask new volunteers how they heard about us".
+
+- **Who is on it:** every volunteer (regular member, invited or active) added since the welcome list
+  started. Nobody added before then: "never dig up old ones".
+- **Who sees it:** the same people as the welcome list (owner, 9 Dec 2026): the Volunteer Management
+  team and its leaders, the board and HR. It shows each volunteer's stage, drives attended, last drive,
+  how they heard and who brought them. No email or phone.
+- **Stages:** added, welcomed, first drive (1 counted drive), second drive (2 or 3), regular (4 or
+  more) and brought a friend (someone who names them as the friend who brought them is now a member).
+- **Needs a nudge:** listed first, with the reason: welcomed but no drive after 2 weeks; one drive and
+  none for a month; two or three drives and none for 6 weeks; a regular with none for 2 months. A
+  volunteer not yet welcomed is left to the welcome list.
+- **How they heard:** a friend, social media, their university, an event, seeing a drive, the website,
+  or something else. With "a friend", the friend's Member ID (from their ID card) can be added, so the
+  team never needs the member list to record it. Anyone who sees the journey can record or correct it.
+
+Not in this version: an automatic nudge notification (the list is the prompt), a source question on
+the sign-up form itself, and counts over time for the monthly report.

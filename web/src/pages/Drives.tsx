@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import type { RosterRow } from '../components/TaskForm';
 import { Drawer } from '../components/Drawer';
 import { WelcomeList, WelcomeNudge, useWelcomeRights } from './Welcome';
+import { JourneyList } from './Journey';
 
 export type Drive = {
   drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; starts_at: string; ends_at: string;
@@ -66,6 +67,7 @@ export function DrivesPage() {
   const [params] = useSearchParams();
   const open = params.get('drive');
   if (params.get('view') === 'welcome') return <WelcomeList />;
+  if (params.get('view') === 'journey') return <JourneyList />;
   return open ? <DriveDesk key={open} driveId={open} /> : <DriveList />;
 }
 
