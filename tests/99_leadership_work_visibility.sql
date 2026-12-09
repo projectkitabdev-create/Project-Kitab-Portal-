@@ -60,10 +60,12 @@ select test.ok(position('gd' in pg_temp.visible_as('47474747-0000-0000-0000-0000
                'a manager does not see work in a department where they are only a member');
 select test.ok(not exists (select 1 from public.role_capabilities
                             where role_code in ('hr_admin', 'campaigns_leadership', 'managing_trustee')
-                              and capability_code in ('work.assign.all', 'work.review.all')),
-               'the new readers cannot assign or review work');
+                              and (capability_code = 'work.review.all'
+                                   or (capability_code = 'work.assign.all' and role_code <> 'campaigns_leadership'))),
+               'the new readers cannot review work; only Campaigns leadership may assign (migration 6110)');
 
-select set_config('request.jwt.claims', '{"sub":"47474747-0000-0000-0000-000000000005"}', false);
+-- HR keeps read-only work access. (Campaigns leadership may assign since migration 6110.)
+select set_config('request.jwt.claims', '{"sub":"47474747-0000-0000-0000-000000000004"}', false);
 set role authenticated;
 select test.expect_error($q$select api.assign_shared_task('cd', array['PK-LV-M1', 'PK-LV-MGR'], 'Campaign poster', 'A synthetic campaign poster.', null)$q$,
                          'DEPARTMENT_ACTION_NOT_AUTHORISED');
