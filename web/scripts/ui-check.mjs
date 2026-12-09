@@ -128,6 +128,15 @@ const NOTIFICATIONS = [
 
 // Synthetic rows for the workspace screens (keyed by table or rpc name).
 const ISO = (h) => new Date(NOW - h * 3600e3).toISOString();
+const DAY_ = (d) => ISO(24 * d).slice(0, 10);
+const internReport = { period_from: DAY_(70), period_to: DAY_(35), hours: 18.5, drives: 4, reliability: 'strong', reliability_note: 'Always on time',
+  quality: 'meets', quality_note: 'Good reading sessions', communication: 'meets', communication_note: 'Clear updates', teamwork: 'outstanding',
+  teamwork_note: 'Kind to every child', went_well: 'Ran the reading corner well every Saturday.', work_on: 'Plan drives a week earlier.',
+  outcome: 'completed', sent_at: ISO(24 * 30), reopened_at: null, reopen_reason: null, writtenByName: 'Synthetic Supervisor' };
+const internship = (o) => ({ departmentId: 'volunteer_management', university: 'Synthetic College of Arts', partnerId: 'PTR-SYN1',
+  startedOn: DAY_(40), plannedEndOn: DAY_(-20), dueOn: DAY_(10), status: 'open', closedReason: null, supervisorMemberId: 'PK-MBR-SYNTH01',
+  supervisorName: 'Synthetic Supervisor', repeatOf: null, due: true, overdue: true, isMine: false, isSupervisor: true, canWrite: true, canManage: true,
+  outcome: null, reported: false, numbers: { hours: 12, drives: 3 }, report: null, ...o });
 const TABLES = {
   department_request_events: [
     { request_id: 'REQ-2', kind: 'sent', note: null, created_at: ISO(50) },
@@ -307,6 +316,15 @@ const RPCS = {
     { member_id: 'PK-MBR-SYNTH08', display_name: 'Synthetic Absent Volunteer', primary_department_id: 'content_writing', member_type: 'regular_member', last_activity_at: ISO(24 * 7), inactive: false, inactive_since: null, check_in_due: null, no_shows: 4, on_no_show_list: true, suggested_for_list: false, listed_at: ISO(24 * 3), list_reason: 'Missed four drives without telling the POC.', can_change_list: true },
     { member_id: 'PK-MBR-SYNTH10', display_name: 'Synthetic Unsure Volunteer', primary_department_id: 'content_writing', member_type: 'regular_member', last_activity_at: ISO(24 * 9), inactive: false, inactive_since: null, check_in_due: null, no_shows: 3, on_no_show_list: false, suggested_for_list: true, listed_at: null, list_reason: null, can_change_list: true },
     { member_id: 'PK-MBR-SYNTH11', display_name: 'Synthetic Council Absentee', primary_department_id: 'content_writing', member_type: 'appointed_role', last_activity_at: ISO(24 * 9), inactive: false, inactive_since: null, check_in_due: null, no_shows: 3, on_no_show_list: false, suggested_for_list: true, listed_at: null, list_reason: null, can_change_list: false }],
+  internships: [
+    internship({ internshipId: 'INT-SYN1', memberId: 'PK-MBR-SYNTH51', name: 'Synthetic Intern' }),
+    internship({ internshipId: 'INT-SYN2', memberId: 'PK-MBR-SYNTH52', name: 'Synthetic Past Intern', startedOn: DAY_(70), dueOn: DAY_(40),
+      status: 'reported', due: false, overdue: false, canWrite: false, outcome: 'completed', reported: true, report: internReport })],
+  internship_options: { members: [{ memberId: 'PK-MBR-SYNTH53', name: 'Synthetic New Intern' }], supervisors: [{ memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Supervisor' }],
+    colleges: [{ partnerId: 'PTR-SYN1', name: 'Synthetic College of Arts', city: 'Delhi' }] },
+  open_internship: { ok: true, internshipId: 'INT-SYN3' },
+  send_internship_report: { ok: true, hours: 12, drives: 3 },
+  change_internship_supervisor: { ok: true }, close_internship: { ok: true }, reopen_internship_report: { ok: true },
   new_volunteers: [
     { memberId: 'PK-MBR-SYNTH21', name: 'Synthetic Overdue Volunteer', departmentId: 'pr', addedAt: ISO(24 * 6), signedIn: true, state: 'overdue', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
     { memberId: 'PK-MBR-SYNTH22', name: 'Synthetic New Volunteer', departmentId: 'content_writing', addedAt: ISO(20), signedIn: false, state: 'due', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
@@ -1468,6 +1486,59 @@ const scenarios = [
     if (saved?.body.p_partner_id !== 'PTR-SYN2' || saved.body.p_member_id !== 'PK-MBR-SYNTH42') problems.push('Save sent ' + JSON.stringify(saved?.body));
     await page.screenshot({ path: join(OUT, 'universities-' + page.viewportSize().width + '.png'), fullPage: true });
   } },
+  // Migration 5300: internships and their reports.
+  { name: 'internships', path: '/internships', session: true, wait: 1500, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc, step) => {
+      try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
+      catch (e) { throw new Error(step + ': ' + e.message.slice(0, 200)); }
+      await page.waitForTimeout(400);
+    };
+    const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
+    const pick = async (loc, value, step) => { try { await loc.selectOption(value, { timeout: 8000 }); } catch (e) { throw new Error(step + ': ' + e.message.slice(0, 200)); } };
+    for (const h of ['Reports to write', 'Reported and closed']) if (!(await page.getByRole('heading', { name: h }).count())) problems.push('no heading ' + h);
+    const text = (await page.locator('main').textContent()) ?? '';
+    if (!text.includes('Report overdue')) problems.push('the overdue report is not marked');
+    if (!text.includes('12 h counted, 3 drives')) problems.push('the supervisor does not see the hours and drives');
+    await press(page.getByRole('button', { name: 'Read the report: Synthetic Past Intern' }), 'read report');
+    if (!(await page.getByRole('article', { name: 'Internship report' }).getByText('Outstanding').count())) problems.push('the sent report does not show its ratings');
+    await press(page.getByRole('button', { name: 'Close the report' }), 'close report');
+    await press(page.getByRole('button', { name: 'Write the report: Synthetic Intern' }), 'write report');
+    const form = page.getByRole('form', { name: 'Internship report: Synthetic Intern' });
+    for (const [area, level] of [['Reliability', 'strong'], ['Quality of work', 'meets'], ['Communication', 'meets'], ['Teamwork and conduct', 'outstanding']]) {
+      await pick(form.getByLabel(area + ': rating'), level, area + ' rating');
+      await form.getByLabel(area + ': one-line reason').fill('Synthetic reason for ' + area);
+    }
+    await form.getByLabel('What went well').fill('Ran the reading corner well.');
+    await form.getByLabel('What to work on').fill('Plan drives a week earlier.');
+    await pick(form.getByLabel('Outcome'), 'completed', 'outcome');
+    await press(form.getByRole('button', { name: 'Send the report' }), 'send report');
+    const sent = lastCall('send_internship_report');
+    if (sent?.body.p_internship_id !== 'INT-SYN1' || sent.body.p_teamwork !== 'outstanding' || sent.body.p_outcome !== 'completed') problems.push('Send sent ' + JSON.stringify(sent?.body));
+    await press(page.getByRole('button', { name: 'Open an internship' }), 'open form');
+    const open = page.getByRole('form', { name: 'Open an internship' });
+    await pick(open.getByLabel(/^Intern(?!s)/), 'PK-MBR-SYNTH53', 'intern');
+    await pick(open.getByLabel('Supervisor', { exact: false }), 'PK-MBR-SYNTH01', 'supervisor');
+    await pick(open.getByLabel(/^University/), 'PTR-SYN1', 'university');
+    await page.screenshot({ path: join(OUT, 'internships-' + page.viewportSize().width + '.png'), fullPage: true });
+    await press(open.getByRole('button', { name: 'Open internship' }), 'open internship');
+    const opened = lastCall('open_internship');
+    if (opened?.body.p_member_id !== 'PK-MBR-SYNTH53' || opened.body.p_partner_id !== 'PTR-SYN1' || opened.body.p_supervisor_member_id !== 'PK-MBR-SYNTH01') problems.push('Open sent ' + JSON.stringify(opened?.body));
+  } },
+  { name: 'internships-intern', path: '/internships', session: true, wait: 1500, profile: PERSONAS.volunteer,
+    rpcs: { internships: [internship({ internshipId: 'INT-SYN2', memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Volunteer', isMine: true, isSupervisor: false,
+      canWrite: false, canManage: false, status: 'reported', due: false, overdue: false, numbers: null, outcome: 'completed', reported: true, report: internReport })] },
+    act: async (page, problems) => {
+      if (!(await page.getByText('Your internship').count())) problems.push('the intern is not told it is their internship');
+      if (await page.getByRole('button', { name: /Open an internship|Write the report|Change supervisor|Reopen/ }).count()) problems.push('the intern sees HR or supervisor buttons');
+      await page.getByRole('button', { name: 'Read the report: Your internship' }).click();
+      if (!(await page.getByText('Plan drives a week earlier.').count())) problems.push('the intern cannot read their report');
+      await page.screenshot({ path: join(OUT, 'internships-intern-' + page.viewportSize().width + '.png'), fullPage: true });
+    } },
+  { name: 'internships-empty', path: '/internships', session: true, wait: 1200, profile: PERSONAS.volunteer, rpcs: { internships: [] },
+    act: async (page, problems) => {
+      if (!(await page.getByText('No internships here').count())) problems.push('an empty list has no empty state');
+    } },
   { name: 'universities-poc', path: '/drives?view=universities', session: true, wait: 1500, profile: { ...PERSONAS.volunteer, departments: ['volunteer_management'] },
     rpcs: { university_partners: [college({ partnerId: 'PTR-SYN1', name: 'Synthetic College of Arts', city: 'Delhi', pocMemberId: 'PK-MBR-SYNTH01', isMine: true })] },
     act: async (page, problems) => {

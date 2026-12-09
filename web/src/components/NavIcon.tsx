@@ -4,6 +4,7 @@
  */
 const PATHS: Record<string, string> = {
   home: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z',
+  internships: 'M3 9l9-4 9 4-9 4z M7 11v4c0 1.5 2.2 3 5 3s5-1.5 5-3v-4 M21 9v5',
   records: 'M5 4h10l4 4v12H5z M15 4v4h4 M8 12h8 M8 16h8 M8 8h4',
   inbox: 'M3 13l3-8h12l3 8v6H3z M3 13h5l1 3h6l1-3h5',
   work: 'M4 8h16v11H4z M9 8V5h6v3 M4 13h16',
