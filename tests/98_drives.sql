@@ -148,6 +148,8 @@ select test.expect_error(format($q$select api.mark_drive_briefed(%L)$q$, :'d1'),
 reset role;
 select set_config('request.jwt.claims', '{"sub":"88888888-0000-0000-0000-000000000002"}', false);
 set role authenticated;
+select test.expect_error(format($q$select api.mark_drive_briefed(%L)$q$, :'d1'), 'DRIVE_BRIEF_MISSING');
+select api.save_drive_brief(:'d1', 'Main gate', 'Call the POC on the group');
 select test.ok((api.mark_drive_briefed(:'d1') ->> 'briefedAt') is not null, 'the POC marks the briefing done');
 select test.expect_error(format($q$select api.record_drive_attendance(%L, 'PK-V1', now())$q$, :'d1'), 'DRIVE_NOT_STARTED');
 reset role;

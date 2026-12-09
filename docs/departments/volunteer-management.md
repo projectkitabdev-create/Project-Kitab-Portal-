@@ -5,7 +5,7 @@ Sources, sent to the owner on 2026-12-02 and summarised here with names replaced
   and success);
 - the "Volunteer Guidelines" (20 Nov 2026), which apply to **every** volunteer, intern and POC.
 
-Status: **received; drives built (feature C, migration 1700); roles and shifts built (migration 4800); the 3-day welcome built (migration 4900).** Internship reports are not built yet. This is the department that turns everything else into drives:
+Status: **received; drives built (feature C, migration 1700); roles and shifts built (migration 4800); the 3-day welcome built (migration 4900); the briefing pack and check-in by role built (migration 5000).** Internship reports are not built yet. This is the department that turns everything else into drives:
 "Volunteers show up, briefed → drives happen, on time → children learn."
 
 ## Roles
@@ -85,6 +85,7 @@ and hours. Every event is added to the calendar the day it's confirmed. No surpr
 | Feedback form and analysis | none | A built-in drive feedback form, with a per-drive summary for the POC (replaces the "[add link]" placeholder) |
 | Photo link | none | A per-drive link field (Drive or another free folder). Uploads in the portal are an owner decision (storage) |
 | Events with roles and shifts | Drives (feature C) | **Done** (migration 4800): roles, shifts and backups on any drive or event. See "Roles and shifts" below |
+| Briefing before every drive | "Mark briefing done" | **Done** (migration 5000): a briefing pack per drive, sent to everyone going. See "Briefing pack and check-in by role" below |
 | New volunteers in 3 days (5 max) | Member invitations | **Done** (migration 4900): a welcome list with a 3-day timer from the day a volunteer is added. See "Welcoming new volunteers" below |
 | Internship report after 1 month | none | An intern flag, supervisor and report form (later) |
 | Certificate 10 h, LOR 20 h | Milestone levels and certificate requests | **Done** (migration 1800): levels 1 and 2 are 10 h and 20 h; requests record the exact hours |
@@ -132,3 +133,24 @@ From the volunteer journey: added and welcomed within 3 days, never later than 5
 Not in this version: the volunteer form itself (it stays outside the portal, so "added within 3 days of
 filling the form" is still HR's habit), and reminders on day 3 and day 5 (the portal has no scheduled
 jobs; the list and the Drives page show who is late instead).
+
+## Briefing pack and check-in by role (short spec, 9 Dec 2026; built in migration 5000)
+From the four-step plan ("No briefing, no drive") and the event kit: before a drive, everyone going
+needs the same short pack, and on the day the POC needs to see which roles are covered.
+
+- **The pack:** where to report (place and time), a map link, what to wear, what to bring, who to call
+  on the day, the drive's group link and anything else (do's and don'ts, the curriculum, answers to
+  questions). Where to report and who to call are required.
+- **Who writes it:** the drive's POC and its department's leaders, while the drive is open and before it
+  ends. "Mark briefing done" stays off until the pack exists.
+- **Who reads it:** the drive's managers and the people going. It can hold a phone number, so it is not
+  shown to every member the way the drive itself is.
+- **When it reaches people:** marking the briefing done sends everyone going a notice, and the pack
+  appears on their drive card (open by default in the last 48 hours). A change after that sends one
+  "Briefing changed" notice to everyone going.
+- **Check-in by role:** on the drive desk the register is grouped by shift: each role with its times,
+  "N of M arrived" and its backups by name. Once a shift has started, a role short of people says how
+  many places are not covered and who the backups are. People going without a role are listed last.
+
+Not in this version: a read receipt for the briefing (the 48 h and 24 h confirmations already show who
+is still coming), and a briefing template per location (the Places register can add one later).

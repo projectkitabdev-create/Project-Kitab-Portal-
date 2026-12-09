@@ -9,6 +9,7 @@ import { rubber, springBack } from '../lib/motion';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments } from '../lib/access';
 import { NavIcon } from './NavIcon';
+import { useMyPhoto } from '../lib/card';
 import { ThemePicker } from './ThemePicker';
 import { OfflineBanner } from './OfflineBanner';
 
@@ -221,6 +222,18 @@ function PageFinder({ items, open, onClose, onRecord }: { items: NavItem[]; open
   );
 }
 
+/** The round icon in the menu: your card photo, or your initials when there isn't one. */
+function Avatar({ name }: { name: string }) {
+  const photo = useMyPhoto();
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [photo]);
+  return (
+    <span className={`avatar${photo && !broken ? ' has-photo' : ''}`} aria-hidden="true">
+      {photo && !broken ? <img src={photo} alt="" onError={() => setBroken(true)} /> : initials(name)}
+    </span>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const profile = useProfile();
   const { signOut } = useSession();
@@ -366,7 +379,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {unread > 0 && <span className="badge" aria-hidden="true">{unreadText}</span>}
           </Link>
           <NavMenu id="menu-you" align="up" current={onYourPage}
-            button={<span className="user-chip"><span className="visually-hidden">Your menu: </span><span className="avatar" aria-hidden="true">{initials(profile.member.displayName)}</span>
+            button={<span className="user-chip"><span className="visually-hidden">Your menu: </span><Avatar name={profile.member.displayName} />
               <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span></span>}>
             {yourGroups.map(({ g, items: list }) => (
               <div key={g} className="menu-group">
@@ -433,7 +446,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <Link className="user-chip" to="/profile">
             <span className="visually-hidden">My profile: </span>
-            <span className="avatar" aria-hidden="true">{initials(profile.member.displayName)}</span>
+            <Avatar name={profile.member.displayName} />
             <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span>
           </Link>
         </header>

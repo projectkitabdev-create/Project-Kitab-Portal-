@@ -159,6 +159,7 @@ const TABLES = {
     { shift_id: 'SHF-1', drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH01', backup: false },
     { shift_id: 'SHF-1', drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH05', backup: true },
     { shift_id: 'SHF-3', drive_id: 'DRV-1', member_id: 'PK-MBR-SYNTH01', backup: false }],
+  drive_briefs: [],
   drive_feedback: [{ drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH02', rating: 4, went_well: 'The children asked for a second story.', improve: 'Start ten minutes earlier.', submitted_at: ISO(1) }],
   work_assignments: [
     { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: '2026-12-15', assigned_at: ISO(48), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'content_piece', stage_id: 'draft', details: { format: 'Website blog', publish_date: '2026-12-20' } },
@@ -449,6 +450,12 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
     if (url.pathname.endsWith('/rest/v1/notifications')) {
       if (route.request().method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'content-range': '*/2' } });
       return json(NOTIFICATIONS, { 'content-range': `0-${NOTIFICATIONS.length - 1}/*` });
+    }
+    // Storage: a signed link for the card photo, then the photo itself (a synthetic square).
+    if (url.pathname.startsWith('/storage/v1/object/sign/')) {
+      if (route.request().method() === 'POST') return json({ signedURL: url.pathname.replace('/storage/v1', '') + '?token=synthetic' });
+      return route.fulfill({ status: 200, contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#c46a3a"/></svg>' });
     }
     const rpcName = (url.pathname.match(/\/rpc\/([a-z_]+)$/) || [])[1];
     if (rpcName) {
@@ -1356,7 +1363,7 @@ const scenarios = [
     if (!(await page.locator('.drive-step.is-done', { hasText: 'Brief everyone' }).count())) problems.push('the briefing step is not marked done');
     if (!(await page.getByRole('button', { name: 'Close and add hours' }).isDisabled())) problems.push('closing is allowed while someone has no leaving time');
     if (!(await page.locator('.drive-step', { hasText: 'Close the drive' }).textContent()).includes('1 person still needs a leaving time')) problems.push('the desk does not say who still needs a leaving time');
-    const register = await page.locator('.register').textContent();
+    const register = await page.locator('.drive-step', { hasText: 'Run it' }).textContent();
     if (!register.includes('Missed 1 before')) problems.push('the no-show count is not on the register');
     if (!register.includes('On the no-show list')) problems.push('the manual no-show listing is not on the register');
     if (!register.includes('Said running late')) problems.push('the late notice is not on the register');
@@ -1395,6 +1402,70 @@ const scenarios = [
     const saved = lastCall('save_drive_shift');
     if (saved?.body.p_role !== 'Games corner' || saved.body.p_places !== 3 || saved.body.p_shift_id !== null || saved.body.p_drive_id !== 'DRV-1') problems.push('Add shift sent ' + JSON.stringify(saved?.body));
     await page.screenshot({ path: join(OUT, 'drive-desk-shifts-' + page.viewportSize().width + '.png'), fullPage: true });
+  } },
+  // The card photo is the menu's round icon too.
+  { name: 'avatar-photo', path: '/drives', session: true, wait: 1500,
+    rpcs: { my_card: { style: 'sun_halo', photoPath: 'PK-MBR-SYNTH01/synthetic.jpg', photoVisibility: 'members', memberSince: ISO(24 * 420) } },
+    act: async (page, problems) => {
+      const img = page.locator('.user-chip .avatar.has-photo img').filter({ visible: true });
+      if (!(await img.count())) { problems.push('the menu icon does not show the card photo'); return; }
+      if (!(await img.first().evaluate((el) => el.complete && el.naturalWidth > 0))) problems.push('the card photo did not load in the menu icon');
+    } },
+  { name: 'avatar-initials', path: '/drives', session: true, wait: 1500, act: async (page, problems) => {
+    if (await page.locator('.user-chip .avatar img').count()) problems.push('a member with no photo shows an image in the menu icon');
+    const text = (await page.locator('.user-chip .avatar').filter({ visible: true }).first().textContent())?.trim();
+    if (!text) problems.push('a member with no photo has no initials in the menu icon');
+  } },
+  // Migration 5000: the briefing pack on the desk, on the volunteer's card, and check-in by role.
+  { name: 'drive-desk-brief', path: '/drives?drive=DRV-1', session: true, wait: 1500, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc, step) => {
+      try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
+      catch (e) { throw new Error(step + ': ' + e.message.split('\n').filter((l) => /intercepts|Timeout|waiting for/.test(l)).slice(0, 3).join(' | ')); }
+      await page.waitForTimeout(400);
+    };
+    const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
+    if (!(await page.getByRole('button', { name: 'Mark briefing done' }).isDisabled())) problems.push('the briefing can be marked done with no pack');
+    if (!(await page.locator('.drive-step', { hasText: 'Brief everyone' }).textContent()).includes('Write the briefing pack first')) problems.push('the desk does not say the pack comes first');
+    const form = page.getByRole('form', { name: 'Briefing pack' });
+    await form.getByLabel('Where to report', { exact: false }).fill('Library front desk, 9:45');
+    await form.getByLabel('Map link', { exact: false }).fill('https://maps.example.org/library');
+    await form.getByLabel('What to wear', { exact: false }).fill('Kitab T-shirt');
+    await form.getByLabel('Who to call on the day', { exact: false }).fill('The POC, on the drive group');
+    await press(form.getByRole('button', { name: 'Save briefing' }), 'save briefing');
+    const saved = lastCall('save_drive_brief');
+    if (saved?.body.p_drive_id !== 'DRV-1' || saved.body.p_reporting_point !== 'Library front desk, 9:45' || saved.body.p_contact !== 'The POC, on the drive group'
+        || saved.body.p_map_url !== 'https://maps.example.org/library' || saved.body.p_group_url !== null || saved.body.p_dress_code !== 'Kitab T-shirt')
+      problems.push('Save briefing sent ' + JSON.stringify(saved?.body));
+    await page.screenshot({ path: join(OUT, 'drive-desk-brief-' + page.viewportSize().width + '.png'), fullPage: true });
+  } },
+  { name: 'drive-brief-card', path: '/drives', session: true, wait: 1500,
+    tables: {
+      drives: TABLES.drives.map((d) => d.drive_id === 'DRV-1' ? { ...d, briefed_at: ISO(2) } : d),
+      drive_briefs: [{ drive_id: 'DRV-1', reporting_point: 'Library front desk, 9:45', map_url: 'https://maps.example.org/library', dress_code: 'Kitab T-shirt', bring: 'Water bottle',
+        contact: 'The POC, on the drive group', group_url: 'https://chat.example.org/reading-circle', notes: '', updated_at: ISO(2) }]
+    },
+    act: async (page, problems) => {
+      const card = page.locator('article.drive', { has: page.locator('h3', { hasText: 'Reading circle' }) });
+      const brief = card.locator('details.drive-brief-card');
+      if (!(await brief.count())) { problems.push('the volunteer going does not see the briefing'); return; }
+      if (!(await brief.evaluate((el) => el.open))) problems.push('the briefing is folded away under 48 hours before the drive');
+      const text = await brief.textContent();
+      if (!text.includes('Library front desk, 9:45') || !text.includes('Kitab T-shirt') || !text.includes('The POC, on the drive group')) problems.push('the briefing is missing details: ' + text);
+      if ((await brief.getByRole('link', { name: 'Map' }).getAttribute('href')) !== 'https://maps.example.org/library') problems.push('the map link is wrong');
+      if (await page.locator('article.drive', { has: page.locator('h3', { hasText: 'Volfest' }) }).locator('details.drive-brief-card').count()) problems.push('a briefing shows on a drive the volunteer is not going to');
+      await page.screenshot({ path: join(OUT, 'drive-brief-card-' + page.viewportSize().width + '.png'), fullPage: true });
+    } },
+  { name: 'drive-desk-by-role', path: '/drives?drive=DRV-3', session: true, wait: 1500, act: async (page, problems) => {
+    const group = (name) => page.getByRole('region', { name });
+    const reader = group(/^Story reader/);
+    if (!(await reader.count())) { problems.push('the register is not grouped by role'); return; }
+    const readerText = await reader.textContent();
+    if (!readerText.includes('Synthetic Council Member') || readerText.includes('Arrived: Synthetic Member')) problems.push('the Story reader group holds the wrong people');
+    if (!readerText.includes('1 of 2 arrived')) problems.push('the role does not count arrivals: ' + readerText);
+    if (!readerText.includes('Backups: Synthetic Volunteer')) problems.push('the backup is not named under the role');
+    const rest = await group('Not on a role').textContent();
+    if (!rest.includes('Synthetic Member') || !rest.includes('Synthetic Volunteer')) problems.push('people without a role are not listed: ' + rest);
   } },
   // Migration 4900: the welcome list. The Drives page points at it; recording and undoing a welcome.
   { name: 'drives-welcome-nudge', path: '/drives', session: true, wait: 1500, act: async (page, problems) => {

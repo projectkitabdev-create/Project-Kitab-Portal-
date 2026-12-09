@@ -23,6 +23,7 @@ type Count = { drive_id: string; going: number; confirmed: number };
 type Shift = { shift_id: string; drive_id: string; role: string; starts_at: string; ends_at: string; places: number; notes: string };
 type ShiftMember = { shift_id: string; drive_id: string; member_id: string; backup: boolean };
 type MyShift = { s: Shift; backup: boolean };
+type Brief = { drive_id: string; reporting_point: string; map_url: string | null; dress_code: string; bring: string; contact: string; group_url: string | null; notes: string; updated_at: string };
 type RegisterRow = {
   member_id: string; display_name: string; rsvp_status: string; confirmed_at: string | null; late_notice_at: string | null; cancelled_late: boolean;
   arrived_at: string | null; left_at: string | null; hours: number | null; attendance_outcome: string | null; rsvp_outcome: string | null; past_no_shows: number; on_no_show_list: boolean;
@@ -32,6 +33,7 @@ type Action = ReturnType<typeof useAction>;
 const HOUR = 3600e3;
 const SHIFT_COLUMNS = 'shift_id, drive_id, role, starts_at, ends_at, places, notes';
 const SHIFT_MEMBER_COLUMNS = 'shift_id, drive_id, member_id, backup';
+const BRIEF_COLUMNS = 'drive_id, reporting_point, map_url, dress_code, bring, contact, group_url, notes, updated_at';
 const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, photo_url, closed_at, cancel_reason';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric' }).format(new Date(iso));
@@ -73,13 +75,14 @@ function DriveList() {
   const [planning, setPlanning] = useState(false);
   const { data, error, loading, reload } = useLoad(async () => {
     const since = new Date(Date.now() - 45 * 24 * HOUR).toISOString();
-    const [drives, rsvps, attendance, feedback, counts, myShiftRows] = await Promise.all([
+    const [drives, rsvps, attendance, feedback, counts, myShiftRows, briefs] = await Promise.all([
       rows<Drive>(supabase.from('drives').select(DRIVE_COLUMNS).gte('starts_at', since).order('starts_at').range(0, 199)),
       rows<Rsvp>(supabase.from('drive_rsvps').select('drive_id, member_id, status, confirmed_at, late_notice_at, cancelled_late, outcome').eq('member_id', me)),
       rows<Attendance>(supabase.from('drive_attendance').select('drive_id, member_id, arrived_at, left_at, hours, outcome').eq('member_id', me)),
       rows<Feedback>(supabase.from('drive_feedback').select('drive_id, member_id, rating, went_well, improve, submitted_at').eq('member_id', me)),
       rpc<Count[]>('drive_going_counts'),
-      rows<ShiftMember>(supabase.from('drive_shift_members').select(SHIFT_MEMBER_COLUMNS).eq('member_id', me))
+      rows<ShiftMember>(supabase.from('drive_shift_members').select(SHIFT_MEMBER_COLUMNS).eq('member_id', me)),
+      rows<Brief>(supabase.from('drive_briefs').select(BRIEF_COLUMNS))
     ]);
     const mine = <T extends { member_id: string }>(list: T[]) => list.filter((x) => x.member_id === me);
     const onShifts = mine(myShiftRows);
@@ -89,7 +92,7 @@ function DriveList() {
       : [];
     const myShifts: MyShift[] = onShifts.flatMap((m) => { const s = shifts.find((x) => x.shift_id === m.shift_id); return s ? [{ s, backup: m.backup }] : []; })
       .sort((x, y) => x.s.starts_at.localeCompare(y.s.starts_at));
-    return { drives, rsvps: mine(rsvps), attendance: mine(attendance), feedback: mine(feedback), counts: counts ?? [], myShifts };
+    return { drives, rsvps: mine(rsvps), attendance: mine(attendance), feedback: mine(feedback), counts: counts ?? [], myShifts, briefs };
   }, [me]);
   const action = useAction(reload);
 
@@ -109,7 +112,7 @@ function DriveList() {
       <DriveCard d={d} now={now} manage={manages(d)} action={action}
         rsvp={data!.rsvps.find((r) => r.drive_id === d.drive_id)} att={data!.attendance.find((a) => a.drive_id === d.drive_id)}
         fb={data!.feedback.find((f) => f.drive_id === d.drive_id)} count={data!.counts.find((c) => c.drive_id === d.drive_id)}
-        shifts={data!.myShifts.filter((x) => x.s.drive_id === d.drive_id)} />
+        shifts={data!.myShifts.filter((x) => x.s.drive_id === d.drive_id)} brief={data!.briefs.find((b) => b.drive_id === d.drive_id)} />
     </li>
   );
 
@@ -169,8 +172,8 @@ function DriveList() {
   );
 }
 
-function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [] }: {
-  d: Drive; now: number; rsvp?: Rsvp; att?: Attendance; fb?: Feedback; count?: Count; manage: boolean; action: Action; shifts?: MyShift[];
+function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], brief }: {
+  d: Drive; now: number; rsvp?: Rsvp; att?: Attendance; fb?: Feedback; count?: Count; manage: boolean; action: Action; shifts?: MyShift[]; brief?: Brief;
 }) {
   const { byId } = useDepartments();
   const start = new Date(d.starts_at).getTime();
@@ -225,6 +228,12 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [] }
               </li>
             ))}
           </ul>
+        )}
+        {going && d.status === 'open' && d.briefed_at && brief && now < end && (
+          <details className="drive-brief-card" open={start - now <= 48 * HOUR}>
+            <summary>Your briefing</summary>
+            <BriefView b={brief} />
+          </details>
         )}
         {d.photo_url && <p><a href={d.photo_url} target="_blank" rel="noopener noreferrer">Drive photos</a></p>}
 
@@ -385,17 +394,19 @@ function DriveDesk({ driveId }: { driveId: string }) {
   const { byId } = useDepartments();
   const { data, error, loading, reload } = useLoad(async () => {
     const found = (await rows<Drive>(supabase.from('drives').select(DRIVE_COLUMNS).eq('drive_id', driveId))).find((d) => d.drive_id === driveId);
-    if (!found) return { drive: null, register: [] as RegisterRow[], feedback: [] as Feedback[], shifts: [] as Shift[], shiftMembers: [] as ShiftMember[] };
-    const [register, feedback, shifts, shiftMembers] = await Promise.all([
+    if (!found) return { drive: null, register: [] as RegisterRow[], feedback: [] as Feedback[], shifts: [] as Shift[], shiftMembers: [] as ShiftMember[], brief: null };
+    const [register, feedback, shifts, shiftMembers, briefs] = await Promise.all([
       rpc<RegisterRow[]>('drive_register', { p_drive_id: driveId }),
       rows<Feedback>(supabase.from('drive_feedback').select('drive_id, member_id, rating, went_well, improve, submitted_at').eq('drive_id', driveId)),
       rows<Shift>(supabase.from('drive_shifts').select(SHIFT_COLUMNS).eq('drive_id', driveId).order('starts_at')),
-      rows<ShiftMember>(supabase.from('drive_shift_members').select(SHIFT_MEMBER_COLUMNS).eq('drive_id', driveId))
+      rows<ShiftMember>(supabase.from('drive_shift_members').select(SHIFT_MEMBER_COLUMNS).eq('drive_id', driveId)),
+      rows<Brief>(supabase.from('drive_briefs').select(BRIEF_COLUMNS).eq('drive_id', driveId))
     ]);
     return {
       drive: found, register: register ?? [], feedback: feedback.filter((x) => x.drive_id === driveId),
       shifts: shifts.filter((s) => s.drive_id === driveId).sort((x, y) => x.starts_at.localeCompare(y.starts_at)),
-      shiftMembers: shiftMembers.filter((m) => m.drive_id === driveId)
+      shiftMembers: shiftMembers.filter((m) => m.drive_id === driveId),
+      brief: briefs.find((b) => b.drive_id === driveId) ?? null
     };
   }, [driveId]);
   const action = useAction(reload);
@@ -459,8 +470,14 @@ function DriveDesk({ driveId }: { driveId: string }) {
         </Step>
         <Step done={!!d.briefed_at} title="Brief everyone">
           <p>Guidelines, do’s and don’ts, the curriculum, every doubt answered, 1–2 days before. No briefing, no drive.</p>
-          {d.briefed_at ? <p className="drive-ok">Briefing done.</p>
-            : open && <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => call('mark_drive_briefed', 'Briefing marked as done.')}>Mark briefing done</button>}
+          <BriefStep d={d} brief={data!.brief} action={action} editable={open && now < end} />
+          {d.briefed_at ? <p className="drive-ok">Briefing done. Everyone going can read the pack on their card.</p>
+            : open && (
+              <>
+                <button type="button" className="btn btn-primary" disabled={action.busy || !data!.brief} onClick={() => call('mark_drive_briefed', 'Briefing done. Everyone going has been sent the pack.')}>Mark briefing done</button>
+                {!data!.brief && <p className="field-hint">Write the briefing pack first.</p>}
+              </>
+            )}
         </Step>
         <Step done={going.length > 0 && confirmed === going.length} title="Confirm 48 and 24 hours before">
           <p>{confirmed} of {going.length} have confirmed they’re still coming.</p>
@@ -474,9 +491,7 @@ function DriveDesk({ driveId }: { driveId: string }) {
         <Step done={d.status === 'completed'} title="Run it: the register">
           <p>Mark everyone on arrival and when they leave. More than 15 minutes late without telling anyone means the drive doesn’t count.</p>
           {going.length === 0 ? <p className="muted">Nobody has said they’re going yet.</p> : (
-            <ul className="register">
-              {going.map((r) => <RegisterEntry key={r.member_id} d={d} r={r} now={now} action={action} />)}
-            </ul>
+            <RegisterByRole d={d} going={going} shifts={shifts} members={data!.shiftMembers} now={now} action={action} />
           )}
           {pulled.length > 0 && (
             <p className="muted">Pulled out: {pulled.map((r) => `${r.display_name}${r.cancelled_late ? ' (under 24 hours’ notice)' : ''}`).join(', ')}.</p>
@@ -645,6 +660,118 @@ function Step({ done, title, children }: { done: boolean; title: string; childre
       <h2>{title}{done && <span className="visually-hidden"> (done)</span>}</h2>
       {children}
     </li>
+  );
+}
+
+/** The briefing pack, as everyone going reads it. */
+function BriefView({ b }: { b: Brief }) {
+  return (
+    <dl className="drive-brief">
+      <div><dt>Report at</dt><dd>{b.reporting_point}{b.map_url && <> · <a href={b.map_url} target="_blank" rel="noopener noreferrer">Map</a></>}</dd></div>
+      {b.dress_code && <div><dt>Wear</dt><dd>{b.dress_code}</dd></div>}
+      {b.bring && <div><dt>Bring</dt><dd>{b.bring}</dd></div>}
+      <div><dt>On the day</dt><dd>{b.contact}</dd></div>
+      {b.group_url && <div><dt>Drive group</dt><dd><a href={b.group_url} target="_blank" rel="noopener noreferrer">Join the group</a></dd></div>}
+      {b.notes && <div><dt>Also</dt><dd>{b.notes}</dd></div>}
+    </dl>
+  );
+}
+
+/** The POC writes the pack before marking the briefing done; a change later reaches everyone going. */
+function BriefStep({ d, brief, action, editable }: { d: Drive; brief: Brief | null; action: Action; editable: boolean }) {
+  const [editing, setEditing] = useState(false);
+  if (brief && !editing) {
+    return (
+      <div className="drive-brief-desk">
+        <BriefView b={brief} />
+        {editable && <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>Change the briefing</button>}
+      </div>
+    );
+  }
+  if (!editable) return brief ? null : <p className="muted">No briefing pack was written.</p>;
+  return <BriefForm d={d} brief={brief} action={action} onDone={() => setEditing(false)} onCancel={brief ? () => setEditing(false) : undefined} />;
+}
+
+function BriefForm({ d, brief, action, onDone, onCancel }: { d: Drive; brief: Brief | null; action: Action; onDone: () => void; onCancel?: () => void }) {
+  const [f, setF] = useState({
+    point: brief?.reporting_point ?? '', map: brief?.map_url ?? '', dress: brief?.dress_code ?? '', bring: brief?.bring ?? '',
+    contact: brief?.contact ?? '', group: brief?.group_url ?? '', notes: brief?.notes ?? ''
+  });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const ok = await action.run(() => rpc('save_drive_brief', {
+      p_drive_id: d.drive_id, p_reporting_point: f.point, p_contact: f.contact, p_map_url: f.map.trim() || null, p_dress_code: f.dress,
+      p_bring: f.bring, p_group_url: f.group.trim() || null, p_notes: f.notes
+    }), d.briefed_at ? 'Briefing saved. Everyone going has been told it changed.' : 'Briefing saved. Mark it done once everyone has been briefed.');
+    if (ok) onDone();
+  };
+  return (
+    <form className="form drive-brief-form" onSubmit={(e) => void submit(e)} aria-label="Briefing pack">
+      <Field label="Where to report" hint="The gate, room or landmark, and the time to be there.">
+        <input value={f.point} onChange={set('point')} required minLength={3} maxLength={200} />
+      </Field>
+      <Field label="Map link (optional)" hint="https://…">
+        <input type="url" value={f.map} onChange={set('map')} placeholder="https://" maxLength={500} />
+      </Field>
+      <Field label="What to wear (optional)">
+        <input value={f.dress} onChange={set('dress')} maxLength={200} />
+      </Field>
+      <Field label="What to bring (optional)">
+        <input value={f.bring} onChange={set('bring')} maxLength={300} />
+      </Field>
+      <Field label="Who to call on the day" hint="Only people going see this.">
+        <input value={f.contact} onChange={set('contact')} required minLength={3} maxLength={200} />
+      </Field>
+      <Field label="Drive group link (optional)" hint="https://…">
+        <input type="url" value={f.group} onChange={set('group')} placeholder="https://" maxLength={500} />
+      </Field>
+      <Field label="Anything else (optional)" hint="Do’s and don’ts, the curriculum, answers to questions.">
+        <textarea value={f.notes} onChange={set('notes')} rows={3} maxLength={1000} />
+      </Field>
+      <div className="actions">
+        <button type="submit" className="btn btn-primary" disabled={action.busy}>Save briefing</button>
+        {onCancel && <button type="button" className="btn btn-text" onClick={onCancel}>Cancel</button>}
+      </div>
+    </form>
+  );
+}
+
+/** Check-in by role: each shift with its people and backups, so a gap shows at a glance. */
+function RegisterByRole({ d, going, shifts, members, now, action }: {
+  d: Drive; going: RegisterRow[]; shifts: Shift[]; members: ShiftMember[]; now: number; action: Action;
+}) {
+  const entry = (r: RegisterRow) => <RegisterEntry key={r.member_id} d={d} r={r} now={now} action={action} />;
+  if (shifts.length === 0) return <ul className="register">{going.map(entry)}</ul>;
+  const placed = new Set<string>();
+  const groups = shifts.map((s) => {
+    const people = going.filter((r) => !placed.has(r.member_id) && members.some((m) => m.shift_id === s.shift_id && m.member_id === r.member_id && !m.backup));
+    people.forEach((r) => placed.add(r.member_id));
+    const backups = going.filter((r) => members.some((m) => m.shift_id === s.shift_id && m.member_id === r.member_id && m.backup));
+    return { s, people, backups };
+  });
+  const rest = going.filter((r) => !placed.has(r.member_id));
+  return (
+    <div className="register-groups">
+      {groups.map(({ s, people, backups }) => {
+        const arrived = people.filter((r) => r.arrived_at).length;
+        const short = d.status === 'open' && now >= new Date(s.starts_at).getTime() && arrived < s.places;
+        return (
+          <section key={s.shift_id} className={`register-group${short ? ' is-short' : ''}`} aria-label={`${s.role}, ${shiftTimes(s)}`}>
+            <h4>{s.role}<span className="register-group-meta">{shiftTimes(s)} · {arrived} of {s.places} arrived</span></h4>
+            {short && <p className="register-gap">{s.places - arrived === 1 ? '1 place' : `${s.places - arrived} places`} not covered{backups.length ? `. Backups: ${backups.map((b) => b.display_name).join(', ')}` : ''}.</p>}
+            {!short && backups.length > 0 && <p className="muted">Backups: {backups.map((b) => b.display_name).join(', ')}</p>}
+            {people.length === 0 ? <p className="muted">Nobody on this role.</p> : <ul className="register">{people.map(entry)}</ul>}
+          </section>
+        );
+      })}
+      {rest.length > 0 && (
+        <section className="register-group" aria-label="Not on a role">
+          <h4>Not on a role</h4>
+          <ul className="register">{rest.map(entry)}</ul>
+        </section>
+      )}
+    </div>
   );
 }
 
