@@ -17,7 +17,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    if (isChunkLoadError(error) && reloadOnceForNewVersion()) { this.setState({ reloading: true }); return; }
+    if (isChunkLoadError(error) && reloadOnceForNewVersion(error)) { this.setState({ reloading: true }); return; }
     console.error('Page failed to draw', error, info.componentStack);
   }
 

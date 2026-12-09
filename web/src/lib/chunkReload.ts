@@ -10,20 +10,26 @@ export function isChunkLoadError(error: unknown): boolean {
   return /dynamically imported module|Importing a module script failed|error loading dynamically imported|ChunkLoadError|Unable to preload CSS/i.test(msg);
 }
 
-/** Reloads once, unless that already happened in the last minute. Returns whether it reloads. */
-export function reloadOnceForNewVersion(): boolean {
+/**
+ * Reloads once, unless that already happened in the last minute. Returns whether it reloads.
+ * Page files named in the error are fetched again past the cache first: right after a deploy the
+ * edge can briefly answer one with index.html, and /assets files are cached for a year.
+ */
+export function reloadOnceForNewVersion(error?: unknown): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
   let last = 0;
   try { last = Number(sessionStorage.getItem(KEY) ?? 0); } catch { /* private mode */ }
   if (Date.now() - last < 60_000) return false;
   try { sessionStorage.setItem(KEY, String(Date.now())); } catch { return false; }
-  window.location.reload();
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  const urls = [...new Set(msg.match(/https?:\/\/[^\s'"]+\/assets\/[^\s'"]+/g) ?? [])];
+  void Promise.all(urls.map((u) => fetch(u, { cache: 'reload' }).catch(() => undefined))).then(() => window.location.reload());
   return true;
 }
 
 /** Vite reports a failed preload of a page's files; handle it the same way. */
 export function installChunkReload(): void {
   window.addEventListener('vite:preloadError', (event) => {
-    if (reloadOnceForNewVersion()) event.preventDefault();
+    if (reloadOnceForNewVersion((event as Event & { payload?: unknown }).payload)) event.preventDefault();
   });
 }
