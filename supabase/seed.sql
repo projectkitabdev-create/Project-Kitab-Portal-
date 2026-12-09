@@ -109,3 +109,5 @@ on conflict do nothing;
 
 -- HR, Campaigns leadership and the Managing Trustee see all work (migration 4700).
 select app.seed_leadership_work_visibility();
+-- Campaigns leadership can assign work in every department (migration 6110).
+select app.seed_campaigns_assign_work();
