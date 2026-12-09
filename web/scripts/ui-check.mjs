@@ -152,6 +152,13 @@ const TABLES = {
   drive_attendance: [
     { drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH01', arrived_at: ISO(4.1), left_at: ISO(2), hours: null, outcome: null },
     { drive_id: 'DRV-4', member_id: 'PK-MBR-SYNTH01', arrived_at: ISO(52), left_at: ISO(50.4), hours: 1.5, outcome: 'counted' }],
+  drive_shifts: [
+    { shift_id: 'SHF-1', drive_id: 'DRV-3', role: 'Story reader', starts_at: ISO(4), ends_at: ISO(3), places: 2, notes: 'Bring two picture books.' },
+    { shift_id: 'SHF-3', drive_id: 'DRV-1', role: 'Welcome desk', starts_at: ISO(-30), ends_at: ISO(-31), places: 2, notes: 'Report to the front desk.' }],
+  drive_shift_members: [
+    { shift_id: 'SHF-1', drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH01', backup: false },
+    { shift_id: 'SHF-1', drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH05', backup: true },
+    { shift_id: 'SHF-3', drive_id: 'DRV-1', member_id: 'PK-MBR-SYNTH01', backup: false }],
   drive_feedback: [{ drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH02', rating: 4, went_well: 'The children asked for a second story.', improve: 'Start ten minutes earlier.', submitted_at: ISO(1) }],
   work_assignments: [
     { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: '2026-12-15', assigned_at: ISO(48), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'content_piece', stage_id: 'draft', details: { format: 'Website blog', publish_date: '2026-12-20' } },
@@ -1296,6 +1303,7 @@ const scenarios = [
     if (!(await card('Volfest helpers').textContent()).includes('20 going of 20 places')) problems.push('the event does not show it is full');
     if (!(await card('Volfest helpers').getByRole('button', { name: 'Full' }).isDisabled())) problems.push('a full event can still be joined');
     if (!(await card('Story hour at the shelter').getByRole('link', { name: /Run this drive/ }).count())) problems.push('the POC has no link to run the drive');
+    if (!(await card('Reading circle').textContent()).includes('Your shift: Welcome desk')) problems.push('the volunteer does not see their shift');
     await press(card('Reading circle').getByRole('button', { name: 'Still coming' }), 'still coming');
     if (lastCall('confirm_drive')?.body.p_drive_id !== 'DRV-1') problems.push('Still coming did not confirm DRV-1');
     await press(card('Reading circle').getByRole('button', { name: 'Can’t come' }), 'cant come');
@@ -1337,7 +1345,10 @@ const scenarios = [
       await page.waitForTimeout(400);
     };
     const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
-    if ((await page.locator('.drive-step').count()) !== 6) problems.push('the desk does not show the six steps');
+    if ((await page.locator('.drive-step').count()) !== 7) problems.push('the desk does not show the seven steps');
+    const shiftStep = await page.locator('.drive-step', { hasText: 'Roles and shifts' }).textContent();
+    if (!shiftStep.includes('Story reader') || !shiftStep.includes('1 of 2 places filled') || !shiftStep.includes('Synthetic Volunteer · backup')) problems.push('the shifts are not shown on the desk');
+    if (await page.getByRole('button', { name: 'Add a shift' }).count()) problems.push('shifts can be added after the drive has ended');
     if (!(await page.locator('.drive-step.is-done', { hasText: 'Brief everyone' }).count())) problems.push('the briefing step is not marked done');
     if (!(await page.getByRole('button', { name: 'Close and add hours' }).isDisabled())) problems.push('closing is allowed while someone has no leaving time');
     if (!(await page.locator('.drive-step', { hasText: 'Close the drive' }).textContent()).includes('1 person still needs a leaving time')) problems.push('the desk does not say who still needs a leaving time');
@@ -1357,6 +1368,29 @@ const scenarios = [
     await press(page.getByRole('button', { name: 'Save link' }), 'save link');
     if (lastCall('set_drive_photo_link')?.body.p_url !== 'https://drive.example.org/folder/story-hour') problems.push('the photo link was not saved');
     await page.screenshot({ path: join(OUT, `drive-desk-${page.viewportSize().width}.png`), fullPage: true });
+  } },
+  { name: 'drive-desk-shifts', path: '/drives?drive=DRV-1', session: true, wait: 1500, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const press = async (loc, step) => {
+      try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
+      catch (e) { throw new Error(step + ': ' + e.message.split('\n').filter((l) => /intercepts|Timeout|waiting for/.test(l)).slice(0, 3).join(' | ')); }
+      await page.waitForTimeout(400);
+    };
+    const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
+    await page.getByLabel('Add to Welcome desk').selectOption('PK-MBR-SYNTH05');
+    await press(page.getByRole('button', { name: 'Give a place on Welcome desk' }), 'give a place');
+    const given = lastCall('assign_drive_shift');
+    if (given?.body.p_shift_id !== 'SHF-3' || given.body.p_member_id !== 'PK-MBR-SYNTH05' || given.body.p_backup !== false) problems.push('Give a place sent ' + JSON.stringify(given?.body));
+    await press(page.getByRole('button', { name: 'Make backup: Synthetic Council Member' }), 'make backup');
+    if (lastCall('assign_drive_shift')?.body.p_backup !== true) problems.push('Make backup did not ask for a backup');
+    await press(page.getByRole('button', { name: 'Add a shift' }), 'add a shift');
+    const form = page.getByRole('form', { name: 'New shift' });
+    await form.getByLabel('Role').fill('Games corner');
+    await form.getByLabel('Places').fill('3');
+    await press(form.getByRole('button', { name: 'Add shift' }), 'add shift');
+    const saved = lastCall('save_drive_shift');
+    if (saved?.body.p_role !== 'Games corner' || saved.body.p_places !== 3 || saved.body.p_shift_id !== null || saved.body.p_drive_id !== 'DRV-1') problems.push('Add shift sent ' + JSON.stringify(saved?.body));
+    await page.screenshot({ path: join(OUT, 'drive-desk-shifts-' + page.viewportSize().width + '.png'), fullPage: true });
   } },
   { name: 'onboarding', path: '/onboarding', session: true },
   // Tapping the book's own buttons: the view switch, Back to the cover, then "Open the book".

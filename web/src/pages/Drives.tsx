@@ -19,6 +19,9 @@ type Rsvp = { drive_id: string; member_id: string; status: 'going' | 'cancelled'
 type Attendance = { drive_id: string; member_id: string; arrived_at: string; left_at: string | null; hours: number | null; outcome: string | null };
 type Feedback = { drive_id: string; member_id: string; rating: number; went_well: string; improve: string; submitted_at: string };
 type Count = { drive_id: string; going: number; confirmed: number };
+type Shift = { shift_id: string; drive_id: string; role: string; starts_at: string; ends_at: string; places: number; notes: string };
+type ShiftMember = { shift_id: string; drive_id: string; member_id: string; backup: boolean };
+type MyShift = { s: Shift; backup: boolean };
 type RegisterRow = {
   member_id: string; display_name: string; rsvp_status: string; confirmed_at: string | null; late_notice_at: string | null; cancelled_late: boolean;
   arrived_at: string | null; left_at: string | null; hours: number | null; attendance_outcome: string | null; rsvp_outcome: string | null; past_no_shows: number; on_no_show_list: boolean;
@@ -26,6 +29,8 @@ type RegisterRow = {
 type Action = ReturnType<typeof useAction>;
 
 const HOUR = 3600e3;
+const SHIFT_COLUMNS = 'shift_id, drive_id, role, starts_at, ends_at, places, notes';
+const SHIFT_MEMBER_COLUMNS = 'shift_id, drive_id, member_id, backup';
 const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, photo_url, closed_at, cancel_reason';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric' }).format(new Date(iso));
@@ -35,6 +40,7 @@ const clock = (iso: string) => new Intl.DateTimeFormat('en-IN', { hour: 'numeric
 const hhmm = (iso: string | null) => { if (!iso) return ''; const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 /** "HH:MM" on the drive's own day, as an ISO timestamp. */
 const onDriveDay = (d: Drive, time: string) => { const at = new Date(d.starts_at); const [h, m] = time.split(':').map(Number); at.setHours(h, m, 0, 0); return at.toISOString(); };
+const shiftTimes = (s: Shift) => `${clock(s.starts_at)} to ${clock(s.ends_at)}`;
 const hoursText = (h: number | null) => `${Number(h ?? 0)} ${Number(h) === 1 ? 'hour' : 'hours'}`;
 
 /** Department leaders (or organisation-wide work authority) and the drive's POC manage a drive. */
@@ -64,15 +70,23 @@ function DriveList() {
   const [planning, setPlanning] = useState(false);
   const { data, error, loading, reload } = useLoad(async () => {
     const since = new Date(Date.now() - 45 * 24 * HOUR).toISOString();
-    const [drives, rsvps, attendance, feedback, counts] = await Promise.all([
+    const [drives, rsvps, attendance, feedback, counts, myShiftRows] = await Promise.all([
       rows<Drive>(supabase.from('drives').select(DRIVE_COLUMNS).gte('starts_at', since).order('starts_at').range(0, 199)),
       rows<Rsvp>(supabase.from('drive_rsvps').select('drive_id, member_id, status, confirmed_at, late_notice_at, cancelled_late, outcome').eq('member_id', me)),
       rows<Attendance>(supabase.from('drive_attendance').select('drive_id, member_id, arrived_at, left_at, hours, outcome').eq('member_id', me)),
       rows<Feedback>(supabase.from('drive_feedback').select('drive_id, member_id, rating, went_well, improve, submitted_at').eq('member_id', me)),
-      rpc<Count[]>('drive_going_counts')
+      rpc<Count[]>('drive_going_counts'),
+      rows<ShiftMember>(supabase.from('drive_shift_members').select(SHIFT_MEMBER_COLUMNS).eq('member_id', me))
     ]);
     const mine = <T extends { member_id: string }>(list: T[]) => list.filter((x) => x.member_id === me);
-    return { drives, rsvps: mine(rsvps), attendance: mine(attendance), feedback: mine(feedback), counts: counts ?? [] };
+    const onShifts = mine(myShiftRows);
+    const shiftIds = [...new Set(onShifts.map((m) => m.shift_id))];
+    const shifts = shiftIds.length
+      ? (await rows<Shift>(supabase.from('drive_shifts').select(SHIFT_COLUMNS).in('shift_id', shiftIds))).filter((s) => shiftIds.includes(s.shift_id))
+      : [];
+    const myShifts: MyShift[] = onShifts.flatMap((m) => { const s = shifts.find((x) => x.shift_id === m.shift_id); return s ? [{ s, backup: m.backup }] : []; })
+      .sort((x, y) => x.s.starts_at.localeCompare(y.s.starts_at));
+    return { drives, rsvps: mine(rsvps), attendance: mine(attendance), feedback: mine(feedback), counts: counts ?? [], myShifts };
   }, [me]);
   const action = useAction(reload);
 
@@ -91,7 +105,8 @@ function DriveList() {
     <li key={d.drive_id}>
       <DriveCard d={d} now={now} manage={manages(d)} action={action}
         rsvp={data!.rsvps.find((r) => r.drive_id === d.drive_id)} att={data!.attendance.find((a) => a.drive_id === d.drive_id)}
-        fb={data!.feedback.find((f) => f.drive_id === d.drive_id)} count={data!.counts.find((c) => c.drive_id === d.drive_id)} />
+        fb={data!.feedback.find((f) => f.drive_id === d.drive_id)} count={data!.counts.find((c) => c.drive_id === d.drive_id)}
+        shifts={data!.myShifts.filter((x) => x.s.drive_id === d.drive_id)} />
     </li>
   );
 
@@ -150,8 +165,8 @@ function DriveList() {
   );
 }
 
-function DriveCard({ d, now, rsvp, att, fb, count, manage, action }: {
-  d: Drive; now: number; rsvp?: Rsvp; att?: Attendance; fb?: Feedback; count?: Count; manage: boolean; action: Action;
+function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [] }: {
+  d: Drive; now: number; rsvp?: Rsvp; att?: Attendance; fb?: Feedback; count?: Count; manage: boolean; action: Action; shifts?: MyShift[];
 }) {
   const { byId } = useDepartments();
   const start = new Date(d.starts_at).getTime();
@@ -198,6 +213,15 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action }: {
         </p>
         {d.details && <p className="drive-details">{d.details}</p>}
         {state && <p className="drive-state">{state}</p>}
+        {going && d.status !== 'cancelled' && shifts.length > 0 && (
+          <ul className="drive-my-shifts" aria-label="Your shifts">
+            {shifts.map(({ s, backup }) => (
+              <li key={s.shift_id}>
+                {backup ? 'Backup for ' : 'Your shift: '}<strong>{s.role}</strong>, {shiftTimes(s)}{s.notes ? ` · ${s.notes}` : ''}
+              </li>
+            ))}
+          </ul>
+        )}
         {d.photo_url && <p><a href={d.photo_url} target="_blank" rel="noopener noreferrer">Drive photos</a></p>}
 
         {pullingOut ? (
@@ -357,12 +381,18 @@ function DriveDesk({ driveId }: { driveId: string }) {
   const { byId } = useDepartments();
   const { data, error, loading, reload } = useLoad(async () => {
     const found = (await rows<Drive>(supabase.from('drives').select(DRIVE_COLUMNS).eq('drive_id', driveId))).find((d) => d.drive_id === driveId);
-    if (!found) return { drive: null, register: [] as RegisterRow[], feedback: [] as Feedback[] };
-    const [register, feedback] = await Promise.all([
+    if (!found) return { drive: null, register: [] as RegisterRow[], feedback: [] as Feedback[], shifts: [] as Shift[], shiftMembers: [] as ShiftMember[] };
+    const [register, feedback, shifts, shiftMembers] = await Promise.all([
       rpc<RegisterRow[]>('drive_register', { p_drive_id: driveId }),
-      rows<Feedback>(supabase.from('drive_feedback').select('drive_id, member_id, rating, went_well, improve, submitted_at').eq('drive_id', driveId))
+      rows<Feedback>(supabase.from('drive_feedback').select('drive_id, member_id, rating, went_well, improve, submitted_at').eq('drive_id', driveId)),
+      rows<Shift>(supabase.from('drive_shifts').select(SHIFT_COLUMNS).eq('drive_id', driveId).order('starts_at')),
+      rows<ShiftMember>(supabase.from('drive_shift_members').select(SHIFT_MEMBER_COLUMNS).eq('drive_id', driveId))
     ]);
-    return { drive: found, register: register ?? [], feedback: feedback.filter((x) => x.drive_id === driveId) };
+    return {
+      drive: found, register: register ?? [], feedback: feedback.filter((x) => x.drive_id === driveId),
+      shifts: shifts.filter((s) => s.drive_id === driveId).sort((x, y) => x.starts_at.localeCompare(y.starts_at)),
+      shiftMembers: shiftMembers.filter((m) => m.drive_id === driveId)
+    };
   }, [driveId]);
   const action = useAction(reload);
   const back = <Link className="btn btn-text" to="/drives">Back to all drives</Link>;
@@ -383,6 +413,8 @@ function DriveDesk({ driveId }: { driveId: string }) {
     void action.run(() => rpc(name, { p_drive_id: d.drive_id, ...extra }), success);
   const stillOut = going.filter((r) => r.arrived_at && !r.left_at).length;
   const confirmed = going.filter((r) => r.confirmed_at).length;
+  const shifts = data!.shifts;
+  const shiftsFilled = shifts.length > 0 && shifts.every((s) => data!.shiftMembers.filter((m) => m.shift_id === s.shift_id && !m.backup).length >= s.places);
 
   return (
     <div className="page box drive-desk" style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}>
@@ -417,6 +449,9 @@ function DriveDesk({ driveId }: { driveId: string }) {
       <ol className="drive-steps">
         <Step done={going.length > 0} title="Spread the word">
           <p>{going.length} going{d.capacity != null ? ` of ${d.capacity} places` : ''}. Post the drive on the on-field group 7 days before.</p>
+        </Step>
+        <Step done={shiftsFilled} title="Roles and shifts">
+          <ShiftPlanner d={d} shifts={shifts} members={data!.shiftMembers} going={going} action={action} editable={open && now < end} />
         </Step>
         <Step done={!!d.briefed_at} title="Brief everyone">
           <p>Guidelines, do’s and don’ts, the curriculum, every doubt answered, 1–2 days before. No briefing, no drive.</p>
@@ -462,6 +497,141 @@ function DriveDesk({ driveId }: { driveId: string }) {
 
       {open && data!.register.every((r) => !r.arrived_at) && <CancelDrive d={d} action={action} />}
     </div>
+  );
+}
+
+/** Roles and shifts: each with its own times and places, people in those places, and backups on standby. */
+function ShiftPlanner({ d, shifts, members, going, action, editable }: {
+  d: Drive; shifts: Shift[]; members: ShiftMember[]; going: RegisterRow[]; action: Action; editable: boolean;
+}) {
+  const [adding, setAdding] = useState(false);
+  return (
+    <>
+      <p>
+        {d.kind === 'event'
+          ? 'One week before: give everyone going a role and a shift, and keep backups on standby.'
+          : 'Optional for a small drive: give people a role and a time, with backups on standby.'}
+        {' '}Each person is told their shift. If someone pulls out, you’re told about the gap.
+      </p>
+      {shifts.length === 0
+        ? <p className="muted">No shifts yet.</p>
+        : <ul className="shift-list">{shifts.map((s) => <ShiftRow key={s.shift_id} d={d} s={s} members={members} going={going} action={action} editable={editable} />)}</ul>}
+      {editable && (adding
+        ? <ShiftForm d={d} action={action} onDone={() => setAdding(false)} />
+        : <button type="button" className="btn btn-secondary" onClick={() => setAdding(true)}>Add a shift</button>)}
+    </>
+  );
+}
+
+function ShiftRow({ d, s, members, going, action, editable }: {
+  d: Drive; s: Shift; members: ShiftMember[]; going: RegisterRow[]; action: Action; editable: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [pick, setPick] = useState('');
+  const on = members.filter((m) => m.shift_id === s.shift_id)
+    .sort((x, y) => Number(x.backup) - Number(y.backup));
+  const placed = on.filter((m) => !m.backup).length;
+  const backups = on.length - placed;
+  const full = placed >= s.places;
+  const name = (id: string) => going.find((r) => r.member_id === id)?.display_name ?? 'Someone who pulled out';
+  const free = going.filter((r) => !on.some((m) => m.member_id === r.member_id));
+  const assign = (member: string, backup: boolean, success: string) =>
+    action.run(() => rpc('assign_drive_shift', { p_shift_id: s.shift_id, p_member_id: member, p_backup: backup }), success);
+
+  return (
+    <li className="register-row shift-row">
+      <div className="register-who">
+        <span className="register-name">{s.role}</span>
+        <span className="register-flags">
+          <span className={full ? '' : 'register-flag'}>{placed} of {s.places} {s.places === 1 ? 'place' : 'places'} filled</span>
+          {backups > 0 && <span>{backups} {backups === 1 ? 'backup' : 'backups'}</span>}
+        </span>
+      </div>
+      <p className="register-times">{shiftTimes(s)}{s.notes ? ` · ${s.notes}` : ''}</p>
+      {on.length > 0 && (
+        <ul className="shift-people">
+          {on.map((m) => (
+            <li key={m.member_id}>
+              <span className="shift-person">{name(m.member_id)}{m.backup && <span className="shift-backup"> · backup</span>}</span>
+              {editable && (
+                <span className="actions">
+                  {m.backup
+                    ? <button type="button" className="btn btn-text" disabled={action.busy || full} aria-label={`Give a place: ${name(m.member_id)}`}
+                        onClick={() => void assign(m.member_id, false, `${name(m.member_id)} has a place on ${s.role}.`)}>Give a place</button>
+                    : <button type="button" className="btn btn-text" disabled={action.busy} aria-label={`Make backup: ${name(m.member_id)}`}
+                        onClick={() => void assign(m.member_id, true, `${name(m.member_id)} is a backup now.`)}>Make backup</button>}
+                  <button type="button" className="btn btn-text" disabled={action.busy} aria-label={`Take off ${s.role}: ${name(m.member_id)}`}
+                    onClick={() => void action.run(() => rpc('unassign_drive_shift', { p_shift_id: s.shift_id, p_member_id: m.member_id }), `${name(m.member_id)} is off ${s.role}.`)}>Take off</button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {editable && !editing && (
+        <div className="shift-add">
+          {free.length > 0 && (
+            <Field label={`Add to ${s.role}`}>
+              <select value={pick} onChange={(e) => setPick(e.target.value)}>
+                <option value="">Choose someone going</option>
+                {free.map((r) => <option key={r.member_id} value={r.member_id}>{r.display_name}</option>)}
+              </select>
+            </Field>
+          )}
+          <div className="actions">
+            {free.length > 0 && (
+              <>
+                <button type="button" className="btn btn-primary" disabled={!pick || action.busy || full} aria-label={`Give a place on ${s.role}`}
+                  onClick={() => void assign(pick, false, 'Shift given.').then((ok) => ok && setPick(''))}>Give a place</button>
+                <button type="button" className="btn btn-secondary" disabled={!pick || action.busy} aria-label={`Add as backup on ${s.role}`}
+                  onClick={() => void assign(pick, true, 'Backup added.').then((ok) => ok && setPick(''))}>As backup</button>
+              </>
+            )}
+            <button type="button" className="btn btn-text" onClick={() => setEditing(true)}>Edit shift<span className="visually-hidden">: {s.role}</span></button>
+          </div>
+        </div>
+      )}
+      {editing && <ShiftForm d={d} shift={s} action={action} onDone={() => setEditing(false)} />}
+    </li>
+  );
+}
+
+function ShiftForm({ d, shift, action, onDone }: { d: Drive; shift?: Shift; action: Action; onDone: () => void }) {
+  const [role, setRole] = useState(shift?.role ?? '');
+  const [start, setStart] = useState(hhmm(shift?.starts_at ?? d.starts_at));
+  const [end, setEnd] = useState(hhmm(shift?.ends_at ?? d.ends_at));
+  const [places, setPlaces] = useState(String(shift?.places ?? 1));
+  const [notes, setNotes] = useState(shift?.notes ?? '');
+  const [removing, setRemoving] = useState(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void action.run(() => rpc('save_drive_shift', {
+      p_drive_id: d.drive_id, p_role: role, p_starts_at: onDriveDay(d, start), p_ends_at: onDriveDay(d, end),
+      p_places: Number(places), p_notes: notes, p_shift_id: shift?.shift_id ?? null
+    }), shift ? 'Shift saved.' : 'Shift added.').then((ok) => ok && onDone());
+  };
+  return (
+    <form className="register-edit shift-form" onSubmit={submit} aria-label={shift ? `Edit ${shift.role}` : 'New shift'}>
+      <Field label="Role"><input type="text" value={role} onChange={(e) => setRole(e.target.value)} minLength={2} maxLength={60} required placeholder="Registration desk" /></Field>
+      <Field label="Starts"><input type="time" value={start} onChange={(e) => setStart(e.target.value)} required /></Field>
+      <Field label="Ends"><input type="time" value={end} onChange={(e) => setEnd(e.target.value)} required /></Field>
+      <Field label="Places"><input type="number" inputMode="numeric" min={1} max={100} value={places} onChange={(e) => setPlaces(e.target.value)} required /></Field>
+      <Field label="Notes" hint="Optional: where to report, what to bring."><input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} /></Field>
+      {removing ? (
+        <div className="actions" role="group" aria-label="Remove this shift">
+          <p>Everyone on it is told, and stays going to the {d.kind}.</p>
+          <button type="button" className="btn btn-danger" disabled={action.busy}
+            onClick={() => void action.run(() => rpc('delete_drive_shift', { p_shift_id: shift!.shift_id }), 'Shift removed.').then((ok) => ok && onDone())}>Yes, remove it</button>
+          <button type="button" className="btn btn-text" onClick={() => setRemoving(false)}>Keep it</button>
+        </div>
+      ) : (
+        <div className="actions">
+          <button type="submit" className="btn btn-primary" disabled={action.busy}>{shift ? 'Save shift' : 'Add shift'}</button>
+          {shift && <button type="button" className="btn btn-danger" onClick={() => setRemoving(true)}>Remove shift</button>}
+          <button type="button" className="btn btn-text" onClick={onDone}>Cancel</button>
+        </div>
+      )}
+    </form>
   );
 }
 

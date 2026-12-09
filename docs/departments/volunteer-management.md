@@ -5,7 +5,7 @@ Sources, sent to the owner on 2026-12-02 and summarised here with names replaced
   and success);
 - the "Volunteer Guidelines" (20 Nov 2026), which apply to **every** volunteer, intern and POC.
 
-Status: **received; drives built (feature C, migration 1700).** Event roles and shifts, the 3-day new-volunteer timer and internship reports are not built yet. This is the department that turns everything else into drives:
+Status: **received; drives built (feature C, migration 1700); roles and shifts built (migration 4800).** The 3-day new-volunteer timer and internship reports are not built yet. This is the department that turns everything else into drives:
 "Volunteers show up, briefed → drives happen, on time → children learn."
 
 ## Roles
@@ -84,8 +84,32 @@ and hours. Every event is added to the calendar the day it's confirmed. No surpr
 | Drives: post, RSVP, confirmations, attendance, evidence log | Volunteering entries | **Drives** (feature C): RSVP list, 48/24 h confirmations, entry/exit check-in, late-arrival and no-show rules, hours generated from attendance |
 | Feedback form and analysis | none | A built-in drive feedback form, with a per-drive summary for the POC (replaces the "[add link]" placeholder) |
 | Photo link | none | A per-drive link field (Drive or another free folder). Uploads in the portal are an owner decision (storage) |
-| Events with roles and shifts | Campaigns (milestones, deliverables) | Event roles, shifts and backups on a drive of type "event" |
+| Events with roles and shifts | Drives (feature C) | **Done** (migration 4800): roles, shifts and backups on any drive or event. See "Roles and shifts" below |
 | New volunteers in 3 days (5 max) | Member invitations | An "added within" timer on volunteer form entries |
 | Internship report after 1 month | none | An intern flag, supervisor and report form (later) |
 | Certificate 10 h, LOR 20 h | Milestone levels and certificate requests | **Done** (migration 1800): levels 1 and 2 are 10 h and 20 h; requests record the exact hours |
 | Teaching method and curriculum | — | Links to the Curriculum Development module repository |
+
+## Roles and shifts (short spec, 8 Dec 2026; built in migration 4800)
+From the events plan: one week before, assign roles and shifts and keep backups on standby.
+
+- **A shift** is a role with its own start, end and number of places, plus optional notes ("Registration
+  desk, 9:30 to 11:00, 2 places, bring the sign-in sheet"). It can start up to 3 hours before the drive
+  and end up to 2 hours after it, for set-up and clean-up. At most 30 shifts a drive.
+- **Who plans them:** the drive's managers (its POC, its department's leaders, or organisation-wide work
+  authority), while the drive is open and has not ended. It works on events and on ordinary drives; for a
+  small drive it is optional.
+- **Who goes on them:** only people who said they're going. Each person either has a place or is a backup
+  (at most 5 backups a shift). Nobody has places on two shifts at the same time; being a backup on an
+  overlapping shift is fine. A backup can be given a place when one is free.
+- **Telling people:** a volunteer is told when they're put on a shift, made a backup, taken off, or when
+  their shift changes or is removed. On the Drives page they see "Your shift" on the drive's card.
+- **Pulling out:** saying "Can't come" takes the volunteer off every shift of that drive. If that leaves a
+  place empty, the POC is told, with how many backups that shift has.
+- **Who sees what:** every member sees the shift roles and times, like the drive itself. Who is on a shift
+  is seen only by that person and the drive's managers, who already see the register.
+- **On the drive desk:** a "Roles and shifts" step between "Spread the word" and "Brief everyone". It is
+  done when every shift's places are filled.
+
+Not in this version: locking the list (people can still join until the drive ends, so walk-ins can be
+recorded), and hours per shift (hours still come from entry and exit times).
