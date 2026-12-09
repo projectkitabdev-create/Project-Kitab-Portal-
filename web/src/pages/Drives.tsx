@@ -17,7 +17,7 @@ import { useCanSeePartners } from '../lib/access';
 export type Drive = {
   drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; starts_at: string; ends_at: string;
   details: string; capacity: number | null; poc_member_id: string; status: 'open' | 'completed' | 'cancelled'; briefed_at: string | null;
-  reminders_sent_at: string | null; photo_url: string | null; closed_at: string | null; cancel_reason: string | null;
+  reminders_sent_at: string | null; feedback_reminded_at?: string | null; photo_url: string | null; closed_at: string | null; cancel_reason: string | null;
 };
 type Rsvp = { drive_id: string; member_id: string; status: 'going' | 'cancelled'; confirmed_at: string | null; late_notice_at: string | null; cancelled_late: boolean; outcome: string | null };
 type Attendance = { drive_id: string; member_id: string; arrived_at: string; left_at: string | null; hours: number | null; outcome: string | null };
@@ -37,7 +37,7 @@ const HOUR = 3600e3;
 const SHIFT_COLUMNS = 'shift_id, drive_id, role, starts_at, ends_at, places, notes';
 const SHIFT_MEMBER_COLUMNS = 'shift_id, drive_id, member_id, backup';
 const BRIEF_COLUMNS = 'drive_id, reporting_point, map_url, dress_code, bring, contact, group_url, notes, updated_at';
-const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, photo_url, closed_at, cancel_reason';
+const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, photo_url, closed_at, cancel_reason';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric' }).format(new Date(iso));
 const month = (iso: string) => new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(iso));
@@ -522,7 +522,7 @@ function DriveDesk({ driveId }: { driveId: string }) {
         </Step>
         <Step done={!!d.photo_url && data!.feedback.length > 0} title="Photos and feedback">
           <PhotoLink d={d} action={action} />
-          <FeedbackSummary feedback={data!.feedback} />
+          <FeedbackSummary d={d} feedback={data!.feedback} register={data!.register} action={action} />
         </Step>
       </ol>
 
@@ -854,16 +854,69 @@ function PhotoLink({ d, action }: { d: Drive; action: Action }) {
   );
 }
 
-function FeedbackSummary({ feedback }: { feedback: Feedback[] }) {
-  if (feedback.length === 0) return <p className="muted">No feedback yet. Attendees get the form once the drive ends.</p>;
-  const avg = feedback.reduce((s, f) => s + f.rating, 0) / feedback.length;
-  const notes = (key: 'went_well' | 'improve') => feedback.map((f) => f[key]).filter(Boolean);
+/**
+ * The drive's feedback for its managers (VM spec, "Feedback summary"): how many of those who came
+ * replied, the spread of ratings, the comments, and who has not replied yet, with one reminder a
+ * day for 14 days after the drive (api.remind_drive_feedback, migration 6300).
+ */
+function FeedbackSummary({ d, feedback, register, action }: { d: Drive; feedback: Feedback[]; register: RegisterRow[]; action: Action }) {
+  const me = useProfile().member.memberId;
+  const came = register.filter((r) => r.arrived_at);
+  const sent = new Set(feedback.map((f) => f.member_id));
+  // You are never reminded by yourself (the server skips you too).
+  const missing = came.filter((r) => !sent.has(r.member_id) && r.member_id !== me);
+  const now = Date.now();
+  const ended = now >= Date.parse(d.ends_at);
+  const inWindow = ended && now < Date.parse(d.ends_at) + 14 * 864e5 && d.status !== 'cancelled';
+  const remindedAt = d.feedback_reminded_at ? Date.parse(d.feedback_reminded_at) : 0;
+  const canRemind = inWindow && missing.length > 0 && now - remindedAt >= 864e5;
+  const remind = (
+    <>
+      {canRemind && (
+        <button type="button" className="btn btn-secondary" disabled={action.busy}
+          onClick={() => void action.run(() => rpc('remind_drive_feedback', { p_drive_id: d.drive_id }),
+            `Reminder sent to ${missing.length === 1 ? '1 person' : `${missing.length} people`}.`)}>
+          {missing.length === 1 ? 'Remind the 1 person who hasn’t replied' : `Remind the ${missing.length} people who haven’t replied`}
+        </button>
+      )}
+      {inWindow && missing.length > 0 && !canRemind && remindedAt > 0 && (
+        <p className="field-hint">Reminded {new Date(remindedAt).toLocaleString('en-IN', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}. You can remind again a day later.</p>
+      )}
+    </>
+  );
+  if (feedback.length === 0) {
+    return (
+      <div className="drive-feedback-summary">
+        <p className="muted">{ended ? (came.length ? `No feedback yet from the ${came.length === 1 ? '1 person' : `${came.length} people`} who came.` : 'No one was checked in, so there is no one to ask.')
+          : 'No feedback yet. Everyone who comes gets the form once the drive ends.'}</p>
+        {remind}
+      </div>
+    );
+  }
+  const avg = feedback.reduce((sum, f) => sum + f.rating, 0) / feedback.length;
+  const counts = [5, 4, 3, 2, 1].map((n) => ({ n, count: feedback.filter((f) => f.rating === n).length }));
+  const most = Math.max(...counts.map((c) => c.count));
+  const low = feedback.filter((f) => f.rating <= 2).length;
+  const comments = feedback.filter((f) => f.went_well || f.improve);
   return (
     <div className="drive-feedback-summary">
-      <p><strong>{avg.toFixed(1)} out of 5</strong> from {feedback.length} {feedback.length === 1 ? 'volunteer' : 'volunteers'}.</p>
-      <DataTable caption="Feedback comments" headers={['What went well', 'What should change']} empty=""
-        rows={feedback.filter((f) => f.went_well || f.improve).map((f) => [f.went_well || '—', f.improve || '—'])} />
-      {notes('went_well').length + notes('improve').length === 0 && <p className="muted">No written comments.</p>}
+      <p><strong>{avg.toFixed(1)} out of 5</strong> from {feedback.length} of the {came.length || feedback.length} who came
+        {came.length > 0 && ` (${Math.round((feedback.length / came.length) * 100)}% replied)`}.
+        {low > 0 && <> <strong className="text-late">{low === 1 ? '1 rating' : `${low} ratings`} of 2 or less</strong>: read what they said.</>}</p>
+      <ul className="rating-bars" aria-label="Ratings">
+        {counts.map((c) => (
+          <li key={c.n}>
+            <span className="rating-bars-n">{c.n} ★</span>
+            <span className="rating-bars-track" aria-hidden="true"><span style={{ width: most ? `${(c.count / most) * 100}%` : '0%' }} /></span>
+            <span className="rating-bars-count">{c.count}<span className="visually-hidden"> {c.count === 1 ? 'rating' : 'ratings'}</span></span>
+          </li>
+        ))}
+      </ul>
+      <DataTable caption="Feedback comments" headers={['Rating', 'What went well', 'What should change']} empty=""
+        rows={[...comments].sort((x, y) => x.rating - y.rating).map((f) => [String(f.rating), f.went_well || '—', f.improve || '—'])} />
+      {comments.length === 0 && <p className="muted">No written comments.</p>}
+      {missing.length > 0 && <p className="muted">Not replied yet: {missing.map((r) => r.display_name).join(', ')}.</p>}
+      {remind}
     </div>
   );
 }

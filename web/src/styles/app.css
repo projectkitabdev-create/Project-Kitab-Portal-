@@ -1183,6 +1183,13 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .welcome-row.is-late .register-times strong { color: var(--warning); }
 .welcome-row.is-overdue .register-times strong { color: var(--st-late); }
 .drive-feedback-summary { display: grid; gap: var(--sp-2); }
+.drive-feedback-summary .text-late { color: var(--st-late); }
+/* The spread of ratings: one bar per score, scaled to the most common. */
+.rating-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-width: 360px; }
+.rating-bars li { display: grid; grid-template-columns: 3ch 1fr 3ch; align-items: center; gap: var(--sp-2); font-size: var(--fs-14); font-variant-numeric: tabular-nums; }
+.rating-bars-track { height: 10px; border-radius: var(--radius-pill); background: var(--surface-sunken, var(--surface-2)); overflow: hidden; }
+.rating-bars-track > span { display: block; height: 100%; border-radius: inherit; background: var(--gold); }
+.rating-bars-count { text-align: right; color: var(--ink-muted); }
 
 @media (max-width: 599.98px) {
   .drive { grid-template-columns: minmax(0, 1fr); }

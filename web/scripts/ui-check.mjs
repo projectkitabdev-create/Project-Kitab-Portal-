@@ -372,6 +372,8 @@ const RPCS = {
   messages_unread: { unread: 3, mentions: 1 },
   // Migration 6200: what waits on the member (the rail's Needs you, and Today).
   my_needs: [{ key: 'reviews', count: 5, oldestAt: ISO(72) }, { key: 'leave', count: 1, oldestAt: ISO(20) }, { key: 'drives', count: 2, oldestAt: ISO(-30) }],
+  // Migration 6300: drive feedback reminders.
+  remind_drive_feedback: { ok: true, reminded: 1 },
   toggle_reaction: { ok: true, on: true }, pin_message: { ok: true }, unpin_message: { ok: true },
   edit_message: { ok: true, changed: true }, mark_channel_unread: { ok: true },
   new_volunteers: [
@@ -383,6 +385,7 @@ const RPCS = {
     { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', rsvp_status: 'going', confirmed_at: ISO(20), late_notice_at: null, cancelled_late: false, arrived_at: ISO(4.1), left_at: ISO(2), hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 0, on_no_show_list: true },
     { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', rsvp_status: 'going', confirmed_at: ISO(20), late_notice_at: ISO(4.2), cancelled_late: false, arrived_at: ISO(3.6), left_at: null, hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 0, on_no_show_list: false },
     { member_id: 'PK-MBR-SYNTH05', display_name: 'Synthetic Volunteer', rsvp_status: 'going', confirmed_at: null, late_notice_at: null, cancelled_late: false, arrived_at: null, left_at: null, hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 1, on_no_show_list: false },
+    { member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Reader', rsvp_status: 'going', confirmed_at: ISO(20), late_notice_at: null, cancelled_late: false, arrived_at: ISO(4), left_at: ISO(2), hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 1, on_no_show_list: false },
     { member_id: 'PK-MBR-SYNTH06', display_name: 'Synthetic Helper', rsvp_status: 'cancelled', confirmed_at: null, late_notice_at: null, cancelled_late: true, arrived_at: null, left_at: null, hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 0, on_no_show_list: false }],
   integrated_operations_snapshot: { ok: true, windowDays: 30, serverTime: new Date(NOW).toISOString(),
     dataNote: 'This snapshot includes every work assignment. Member identities, private task descriptions and HR records are not exposed here.',
@@ -1468,7 +1471,12 @@ const scenarios = [
     await press(page.getByRole('button', { name: 'Arrived: Synthetic Volunteer' }), 'arrived');
     const arrived = lastCall('record_drive_attendance');
     if (arrived?.body.p_member_id !== 'PK-MBR-SYNTH05' || arrived.body.p_left_at !== null) problems.push('Arrived did not record an arrival only');
-    if (!(await page.locator('.drive-feedback-summary').textContent()).includes('4.0 out of 5')) problems.push('the feedback summary is missing');
+    const fbText = (await page.locator('.drive-feedback-summary').textContent()) ?? '';
+    if (!fbText.includes('4.0 out of 5') || !fbText.includes('1 of the 3 who came (33% replied)')) problems.push(`the feedback summary reads ${fbText.slice(0, 120)}`);
+    if (!fbText.includes('Not replied yet: Synthetic Reader.')) problems.push('the summary does not list who has not replied (without yourself)');
+    if ((await page.locator('.rating-bars li').count()) !== 5) problems.push('the ratings are not shown as five bars');
+    await press(page.getByRole('button', { name: 'Remind the 1 person who hasn’t replied' }), 'remind');
+    if (lastCall('remind_drive_feedback')?.body.p_drive_id !== 'DRV-3') problems.push('the feedback reminder was not sent');
     await page.getByLabel('Photo folder link', { exact: false }).fill('https://drive.example.org/folder/story-hour');
     await press(page.getByRole('button', { name: 'Save link' }), 'save link');
     if (lastCall('set_drive_photo_link')?.body.p_url !== 'https://drive.example.org/folder/story-hour') problems.push('the photo link was not saved');
