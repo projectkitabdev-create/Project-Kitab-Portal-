@@ -1,4 +1,4 @@
-# Project Kitab IT AM Portal: Postgres / Supabase draft
+# Project Kitab Portal: Postgres / Supabase draft
 
 **Status:** in use by the management team. Real management members are signed in on the free Supabase project
 (Mumbai), with the website on Cloudflare. Tests and fixtures stay synthetic. All 39 migrations and the seed apply cleanly, and

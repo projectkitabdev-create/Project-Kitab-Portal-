@@ -41,7 +41,7 @@ What is *not* the cause: the reduced animation, the navy and gold colours, or th
 
 - **Calm type.** One clean sans serif for text, and one serif for page titles in sentence case ("My Home").
 - **A real top bar.** A breadcrumb-style eyebrow, the page title, an inbox button and an avatar chip.
-- **Brand at the top of the sidebar.** The emblem and wordmark, the "IT AM Portal" label, grouped navigation, and a quiet "Secure member workspace" line at the foot.
+- **Brand at the top of the sidebar.** The emblem and wordmark, the "Member portal" label, grouped navigation, and a quiet "Secure member workspace" line at the foot.
 - **A Home that is a dashboard of your own work.** A welcome line, four counters (active work, due soon or overdue, onboarding %, unread), your next four tasks sorted by due date, your departments, and your onboarding progress.
 - **Plain cards with generous corners and soft depth, all aligned.**
 - **Guided work cards.** Each assignment shows its status, one primary action ("Start work", "Submit for review"), the reviewer's note when changes are requested, and a clear "Submitted for review" state.
