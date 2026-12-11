@@ -20,7 +20,7 @@ export function CouncilTitles({ canManage, me, nameOf }: {
       loadTitles(),
       rows<{ member_id: string }>(supabase.from('role_assignments').select('member_id').eq('role_code', 'executive_council').is('revoked_at', null))
     ]);
-    return { ...t, council: [...new Set(council.map((c) => c.member_id))] };
+    return { ...t, council: Array.isArray(council) ? [...new Set(council.map((c) => c.member_id))] : [] };
   }, []);
   const local = useAction(reload);
   const run = local.run;

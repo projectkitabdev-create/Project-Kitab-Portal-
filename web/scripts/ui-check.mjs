@@ -142,6 +142,12 @@ const conductNote = (o) => ({ driveId: 'DRV-SYN1', driveTitle: 'Synthetic story 
   askedToLeave: true, holdsCertificates: true, status: 'awaiting_hr', recordedByName: 'Synthetic POC', recordedAt: ISO(3), decideBy: DAY_(-7),
   reply: 'I did not mean it that way and have apologised.', repliedAt: ISO(2), decidedByName: null, decidedAt: null, decisionNote: null, canDecide: true, ...o });
 const TABLES = {
+  // Council titles (migration 6700): names only. The signed-in Council member holds one.
+  council_titles: [
+    { title_code: 'chief_executive_officer', name: 'Chief Executive Officer', description: '', status: 'active' },
+    { title_code: 'general_secretary', name: 'General Secretary', description: '', status: 'active' },
+    { title_code: 'strategy_director', name: 'Strategy Director', description: '', status: 'active' }],
+  member_council_titles: [{ title_code: 'general_secretary', member_id: 'PK-MBR-SYNTH01', assigned_at: ISO(24 * 10) }],
   department_request_events: [
     { request_id: 'REQ-2', kind: 'sent', note: null, created_at: ISO(50) },
     { request_id: 'REQ-2', kind: 'returned', note: 'Say which city and which age group the school should serve.', created_at: ISO(40) }],
@@ -275,6 +281,11 @@ const TABLES = {
   portal_intro: [{ stops_done: ['welcome', 'home', 'finish'], completed_at: ISO(48) }]
 };
 const RPCS = {
+  // HR coverage (migration 6600): one department covered, one with a gap.
+  hr_coverage: [
+    { departmentId: 'content_writing', name: 'Content Writing', hr: [{ memberId: 'PK-MBR-SYNTH02', name: 'Sample Person', since: ISO(24 * 30) }], gapSince: null },
+    { departmentId: 'pr', name: 'PR and Outreach', hr: [], gapSince: ISO(24 * 20) }
+  ],
   // The organisation dashboard (migration 3400): counts only.
   organisation_dashboard: { generatedAt: new Date(NOW).toISOString(),
     people: { activeMembers: 42, joinedLast30Days: 5, openInvitations: 3, byTier: { tier_1: 20, tier_2: 12, appointed: 10 },

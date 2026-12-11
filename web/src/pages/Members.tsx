@@ -43,7 +43,7 @@ export function MembersPage() {
       canAudit ? rows<Audit>(supabase.from('audit_log').select('created_at, module, event_type, actor_member_id, target_member_id, reason').order('created_at', { ascending: false }).range(0, 49)) : Promise.resolve([]),
       // The roles a Council voter can give while inviting (the same list as Council → New appointment).
       councilVoter ? rows<RoleDef>(supabase.from('role_definitions').select('role_code, name, scope_kind').eq('member_type', 'appointed_role').order('name')) : Promise.resolve([]),
-      orgReader ? rpc<Coverage[]>('hr_coverage') : Promise.resolve([] as Coverage[]),
+      orgReader ? rpc<Coverage[]>('hr_coverage').then((c) => (Array.isArray(c) ? c : [])) : Promise.resolve([] as Coverage[]),
       loadTitles()
     ]);
     return { members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles };

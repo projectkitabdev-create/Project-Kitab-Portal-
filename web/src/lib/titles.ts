@@ -14,7 +14,8 @@ export async function loadTitles(): Promise<{ titles: CouncilTitle[]; holders: T
     rows<CouncilTitle>(supabase.from('council_titles').select('title_code, name, description, status').order('name')),
     rows<TitleHolder>(supabase.from('member_council_titles').select('title_code, member_id, assigned_at').is('ended_at', null))
   ]);
-  return { titles, holders };
+  // Tolerate a reply that is not a list (as from the UI check's catch-all mock).
+  return { titles: Array.isArray(titles) ? titles : [], holders: Array.isArray(holders) ? holders : [] };
 }
 
 /** The names of the titles a member holds, in name order. */
