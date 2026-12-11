@@ -706,6 +706,23 @@ export const MANUAL: ManualSection[] = [
           'A joint onboarding link is good for 24 hours. Anyone who opens it up to 10 minutes after the start still goes in.'
         ],
         next: ['The intern and the supervisor are told when an internship opens.']
+      },
+      {
+        id: 'department-hr', title: 'Department HR: HR for chosen departments',
+        page: { to: '/members', label: 'Members' },
+        what: 'A Department HR looks after the people of one or more departments. The HR Lead (organisation-wide) covers everyone.',
+        who: 'The HR Lead appoints and ends Department HR. The Department HR does the rest for their departments.',
+        steps: [
+          'To appoint: on **Members**, go to **Set Department HR** under **HR coverage**. Choose the member, tick the departments under **HR for**, give a reason (10+ characters) and press **Save Department HR**.',
+          'To change it, tick a new list and save. To end it, untick every department, choose the tier they return to, and press **End Department HR**.',
+          'As Department HR: **Members** shows only your departments’ members. Review their inductions, decide their leave and conduct notes, and read their people issues and activity flags.'
+        ],
+        rules: [
+          'You cannot appoint yourself. A Department HR sees nothing of other departments and has no organisation-wide HR powers.',
+          'Department heads still see all leave, as before.',
+          '**HR coverage** shows each active department with its HR, and since when a department has had none.'
+        ],
+        next: ['The member is told when they become Department HR, and when their departments change.']
       }
     ]
   },

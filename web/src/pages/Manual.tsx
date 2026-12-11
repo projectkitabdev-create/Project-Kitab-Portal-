@@ -22,7 +22,7 @@ function useAudiences(): Set<Audience> {
   const roles = new Set(profile.roles.map((r) => r.roleCode));
   const mine = new Set<Audience>(['everyone']);
   if (managed.length > 0 || inGroup(profile, 'department_head')) mine.add('head');
-  if (roles.has('hr_admin') || can('hr.members.manage')) mine.add('hr');
+  if (roles.has('hr_admin') || roles.has('department_hr') || can('hr.members.manage')) mine.add('hr');
   if (roles.has('integrated_operations') || roles.has('integrated_operations_director')) mine.add('io');
   if (council || inGroup(profile, 'board')) mine.add('board');
   return mine;

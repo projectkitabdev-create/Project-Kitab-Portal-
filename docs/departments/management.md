@@ -75,3 +75,9 @@ Leaders should not have to go looking for what waits on them. `api.my_needs()` r
 A **manager dashboard**: the team's tasks, overdue items, submissions waiting more than 48 h, hours
 waiting more than 5 days, inactive members and open issues. Also the **monthly report and KPI review**
 (feature F), the **issue tracker** (feature E) and **cross-department requests** (feature B).
+
+## Department-specific roles (spec, 11 Dec 2026)
+Directors, managers, acting managers and division directors stay appointed per department, and the portal
+names the department with the role everywhere ("Director of Graphic Design"). The owner kept decision R6: department
+heads still see everyone's leave. Full spec,
+including the new Department HR role: `human-resources.md`, "Department-specific roles".
