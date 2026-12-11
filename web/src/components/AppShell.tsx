@@ -359,7 +359,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside id="site-nav" className="sidebar wide-only" aria-label="Main navigation">
         <div className="sidebar-brand">
           <img className="wordmark" src="/brand/wordmark.png" alt="Project Kitab" width={142} height={40} />
-          <small>IT AM portal</small>
+          <small>Member portal</small>
         </div>
 
         {/* The rail: All pages, the four links, Needs you, Pinned; you at the foot. */}
