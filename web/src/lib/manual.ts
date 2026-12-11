@@ -95,7 +95,7 @@ export const MANUAL: ManualSection[] = [
           'On iPhone or iPad: in Safari, tap Share, choose **Add to Home Screen**, open the portal from the new icon, then turn notifications on.'
         ],
         rules: [
-          'A notification shows only the title. The details stay in the portal.',
+          'A notification shows the title and the first line. For a message, it shows who sent it and the start of the message, so others may see it on your lock screen.',
           'It is set per device. Turn it on again on each phone or laptop.',
           'If notifications are blocked, allow them in your browser’s site settings first.'
         ]

@@ -227,8 +227,8 @@ const { error } = await supabase.schema('api').rpc('submit_my_work',
 ## Push notifications (one-off owner setup)
 
 Migrations 20261206004000-4001 store each device's push subscription and hand every new
-notification to the Edge Function `supabase/functions/send-push`, which sends only the title and
-the page to open. All of it is free-tier (Edge Functions, pg_net, Vault, Realtime). Until the steps
+notification to the Edge Function `supabase/functions/send-push`, which sends the title, a short body
+(for a message, the sender and the first line) and the page to open. All of it is free-tier (Edge Functions, pg_net, Vault, Realtime). Until the steps
 below are done, the Profile card says notifications are not switched on yet and nothing is sent.
 
 1. Apply the migrations (`npx.cmd supabase db push`).
