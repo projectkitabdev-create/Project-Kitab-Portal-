@@ -28,6 +28,7 @@ const LOADERS: Record<string, Loader> = {
   '/requests': page(() => import('../pages/Requests'), (m) => m.RequestsPage),
   '/workflows': page(() => import('../pages/Workflows'), (m) => m.WorkflowsPage),
   '/guide': page(() => import('../pages/Guide'), (m) => m.GuidePage),
+  '/manual': page(() => import('../pages/Manual'), (m) => m.ManualPage),
   '/records': page(() => import('../pages/Records'), (m) => m.RecordsPage),
   '/leaves': page(() => import('../pages/Leaves'), (m) => m.LeavesPage),
   '/complaints': page(() => import('../pages/Complaints'), (m) => m.ComplaintsPage),
