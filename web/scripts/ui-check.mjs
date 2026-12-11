@@ -2088,6 +2088,13 @@ const scenarios = [
     if (await next.isDisabled()) problems.push('doing the action did not unlock Next');
     const saved = (page.rpcCalls ?? []).filter((c) => c.name === 'intro_mark_stop').map((c) => c.body.p_stop);
     if (saved.join() !== 'welcome') problems.push(`stops saved: ${JSON.stringify(saved)}`);
+    // Phones: the skyline band scrolls away with the stop instead of covering it.
+    if ((page.viewportSize()?.width ?? 1440) <= 860) {
+      await page.locator('.pi').evaluate((el) => el.scrollTo({ top: 260, behavior: 'instant' }));
+      await page.waitForTimeout(150);
+      const top = await page.locator('.pi-street').evaluate((el) => el.getBoundingClientRect().top);
+      if (top > -100) problems.push(`the skyline band stays on screen over the stop when scrolled (top ${Math.round(top)}px)`);
+    }
   } },
   // Joint onboarding, host: open a session, the street lobby shows who is waiting, Start together counts down.
   { name: 'joint', path: '/joint-onboarding', session: true, wait: 1200, act: async (page, problems) => {
