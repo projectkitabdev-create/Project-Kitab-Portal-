@@ -275,6 +275,11 @@ const TABLES = {
   portal_intro: [{ stops_done: ['welcome', 'home', 'finish'], completed_at: ISO(48) }]
 };
 const RPCS = {
+  // HR coverage (migration 6600): one department covered, one with a gap.
+  hr_coverage: [
+    { departmentId: 'content_writing', name: 'Content Writing', hr: [{ memberId: 'PK-MBR-SYNTH02', name: 'Sample Person', since: ISO(24 * 30) }], gapSince: null },
+    { departmentId: 'pr', name: 'PR and Outreach', hr: [], gapSince: ISO(24 * 20) }
+  ],
   // The organisation dashboard (migration 3400): counts only.
   organisation_dashboard: { generatedAt: new Date(NOW).toISOString(),
     people: { activeMembers: 42, joinedLast30Days: 5, openInvitations: 3, byTier: { tier_1: 20, tier_2: 12, appointed: 10 },
