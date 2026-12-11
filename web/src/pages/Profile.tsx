@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { setSoundEnabled, soundEnabled } from '../lib/sound';
 import { useProfile } from '../lib/session';
 import { describeRoles, plainWords, roleLabel, tierLabel } from '../lib/labels';
+import { loadTitles, titlesOf } from '../lib/titles';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { rows, useLoad } from '../lib/data';
@@ -152,6 +153,8 @@ export function ProfilePage() {
 
   const { data: loaded } = useLoad(loadMyCard, []);
   const { data: contribution } = useLoad(loadContribution, []);
+  const { data: titleData } = useLoad(loadTitles, []);
+  const myTitles = titlesOf(m.memberId, titleData);
   const [card, setCard] = useState<MyCard | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   useEffect(() => { if (loaded) setCard(loaded); }, [loaded]);
@@ -166,9 +169,9 @@ export function ProfilePage() {
     style: card.style,
     name: m.displayName,
     memberId: m.memberId,
-    roleLine: m.memberType === 'appointed_role'
+    roleLine: myTitles[0] ?? (m.memberType === 'appointed_role'
       ? (appointed[0] ? roleLabel(appointed[0].roleCode) : 'Appointed role')
-      : ['Volunteer', tier].filter(Boolean).join(' · '),
+      : ['Volunteer', tier].filter(Boolean).join(' · ')),
     membershipLine: m.memberType === 'appointed_role' ? 'Appointed role' : ['Regular member', tier?.split(' · ')[0]].filter(Boolean).join(' · '),
     departments: profile.departments.map((id) => ({ id, name: departmentName(byId, id), colour: departmentColour(byId, id) })),
     memberSince: card.memberSince,
@@ -219,6 +222,9 @@ export function ProfilePage() {
 
       <section className="card" aria-labelledby="roles-heading">
         <h2 id="roles-heading">Appointed roles</h2>
+        {myTitles.length > 0 && (
+          <p>Council title: <strong>{myTitles.join(', ')}</strong>. A title is a name only; it does not change what you can do.</p>
+        )}
         {appointed.length === 0 ? (
           <p className="muted">You have no appointed roles. Appointments are made by the Executive Council.</p>
         ) : (

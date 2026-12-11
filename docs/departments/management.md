@@ -81,3 +81,20 @@ Directors, managers, acting managers and division directors stay appointed per d
 names the department with the role everywhere ("Director of Graphic Design"). The owner kept decision R6: department
 heads still see everyone's leave. Full spec,
 including the new Department HR role: `human-resources.md`, "Department-specific roles".
+
+## Executive Council titles (spec and build, 11 Dec 2026; migration 6700)
+The owner asked for Executive Council titles that are "there in name" and change no one's powers.
+- **Titles:** Chief Executive Officer, Strategy Director and General Secretary exist from the start. The Council
+  can add more (for example Treasurer) and retire ones no longer used.
+- **Names only:** a title grants no capability, sits in no role group and changes no RLS. Titles live in their own
+  tables (`council_titles`, `member_council_titles`), apart from roles, so no permission check can see them.
+- **Where they show:** the holder's profile ("Council title"), the front of their member card (the title replaces the
+  role line) and the Members list (before their roles). The Council page lists every title and its holder.
+- **Decisions (owner, 11 Dec 2026):**
+  1. Any Executive Council member creates, gives, takes away and retires titles directly, with a reason
+     (10+ characters). No vote, because titles grant nothing. Every change is audited and the holder is told.
+  2. Only active Executive Council members can hold a title. Ending someone's Executive Council role, or their
+     membership, ends their titles. Managing Trustees do not hold titles.
+  3. One holder per title. Giving a title to someone else ends the previous holder's.
+- **Also:** a Council member cannot give a title to themself; another Council member does.
+- **Where:** Council → Council titles (**Give title**, **Take title away**, **Retire title**, **Add a title**).

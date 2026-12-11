@@ -800,6 +800,22 @@ export const MANUAL: ManualSection[] = [
         ]
       },
       {
+        id: 'council-titles', title: 'Council titles',
+        page: { to: '/council', label: 'Council' },
+        what: 'Titles such as Chief Executive Officer, Strategy Director and General Secretary. A title is a name only: it shows on the holder’s profile, member card and the Members list, and changes nothing they can do.',
+        who: 'Any Executive Council member.',
+        steps: [
+          'On **Council**, under **Council titles**, choose a title, the Council member to give it to and a reason (10+ characters). Press **Give title**.',
+          'To end it, choose the title, give a reason and press **Take title away**. **Retire title** removes a title no longer used.',
+          'To add a title, fill in **Add a title** with its name and a reason, then press **Add title**.'
+        ],
+        rules: [
+          'Only active Executive Council members can hold a title, one person per title. Giving it to someone else ends the previous holder’s.',
+          'You cannot give a title to yourself. Ending someone’s Executive Council role ends their titles.'
+        ],
+        next: ['The holder is told when they get or lose a title. Every change is audited.']
+      },
+      {
         id: 'board-issues', title: 'Board issues and the Friday digest',
         page: { to: '/issues', label: 'Issues' },
         what: 'Decide whether an issue that reached the board is board business, then settle it.',
