@@ -59,6 +59,7 @@ export function useNavItems(): NavItem[] {
     { to: '/conduct', label: 'Conduct notes', hint: 'Notes from drives, and HR’s decisions', icon: 'conduct', group: 'organisation', show: can('hr.members.read') || managed.length > 0 || inGroup(profile, 'board') },
     { to: '/contribution', label: 'My contribution', hint: 'Your approved work, hours and milestones', icon: 'contribution', group: 'you', show: true },
     { to: '/guide', label: 'Getting started', hint: 'A tour of the portal', icon: 'guide', group: 'you', show: true },
+    { to: '/manual', label: 'Manual', hint: 'How to do each task, by role', icon: 'guide', group: 'you', show: true },
     { to: '/focus', label: 'Focus', hint: 'A timer with music', icon: 'focus', group: 'today', show: true },
     { to: '/leaves', label: 'Leave', hint: leaves ? 'Ask for leave; see who is away' : 'Ask for time away', icon: 'leaves', group: 'you', show: true },
     { to: '/complaints', label: 'Complaints', hint: 'Tell HR in confidence', icon: 'complaints', group: 'you', show: true },

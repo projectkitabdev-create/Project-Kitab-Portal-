@@ -66,6 +66,7 @@ export function GuidePage() {
           <p className="muted">Work in your own department stays real, so practise only on items that start with “Practice”.</p>
         </section>
       )}
+      <p className="muted">Need the steps for a task? The <Link to="/manual">Portal manual</Link> covers each one: who can do it, how, the rules, and who is told next.</p>
       {sections.map((s) => (
         <section key={s.id} aria-labelledby={`guide-${s.id}`}>
           <h2 id={`guide-${s.id}`}>{s.title}</h2>
