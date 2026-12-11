@@ -1096,6 +1096,28 @@ const scenarios = [
     if (!text.includes('Executive Council and Managing Trustees') || !text.includes('Tag “a sponsor offered')) problems.push('the board part is missing');
     if (text.includes('Workflow approvals')) problems.push('approval steps shown to someone who is not HR or IO');
   } },
+  // Portal manual: opens on your own roles, searches every task, and shows every role on request.
+  { name: 'manual', path: '/manual', session: true, wait: 1200, act: async (page, problems) => {
+    const main = page.locator('main');
+    const text = (await main.textContent().catch(() => '')) ?? '';
+    if (!text.includes('Portal manual') || !text.includes('Contents')) problems.push('the manual or its contents is missing');
+    if (!text.includes('Executive Council and Managing Trustees')) problems.push('the board part is missing for a council member');
+    await page.getByLabel('Search the manual').fill('15 minutes');
+    await page.waitForTimeout(200);
+    const found = (await main.textContent().catch(() => '')) ?? '';
+    if (!found.includes('On the day: arrive on time') || found.includes('Ask for leave')) problems.push('search does not narrow to the 15-minute rule');
+    await page.getByLabel('Search the manual').fill('');
+  } },
+  { name: 'manual-volunteer', path: '/manual', session: true, wait: 1200, profile: PERSONAS.volunteer, act: async (page, problems) => {
+    const main = page.locator('main');
+    const text = (await main.textContent().catch(() => '')) ?? '';
+    if (!text.includes('Go on a drive') || !text.includes('Ask for leave')) problems.push('the member tasks are missing');
+    if (text.includes('Invite several people at once')) problems.push('HR tasks shown to a volunteer before Every role');
+    await page.getByRole('button', { name: 'Every role' }).click();
+    await page.waitForTimeout(200);
+    const all = (await main.textContent().catch(() => '')) ?? '';
+    if (!all.includes('Invite several people at once') || !all.includes('Big events: the event timeline')) problems.push('Every role does not show the other roles');
+  } },
   // Workflow builder: as HR, approve a proposal; as the board, design a new workflow.
   { name: 'workflows', path: '/workflows', session: true, wait: 1500, roles: [{ roleCode: 'hr_admin', departmentId: null }], act: async (page, problems) => {
     const pending = (await page.getByRole('region', { name: /Waiting for approval/ }).textContent().catch(() => '')) ?? '';
