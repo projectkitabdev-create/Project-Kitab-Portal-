@@ -142,8 +142,9 @@ the app, it appears as a pop-up in the bottom corner with a unique notification 
   in an "Every message" channel (Announcements and drive days by default) push to each device the member
   turned on. Never to the sender. A busy channel keeps one unread notification, so a burst is one push.
   There are no direct messages (decision of 7 Dec 2026), so "someone is messaged" means a mention or a
-  reply. The lock screen shows the title ("New message in Announcements", "You were mentioned in …") and
-  "Open the portal", never the text. A message push now opens that conversation, and pushes from one
+  reply. The lock screen shows the title ("New message in Announcements", "You were mentioned in …") and,
+  since 11 Dec 2026 (owner decision), the sender and the first line of the message
+  ("Sender: first 80 characters"). Other pushes show the first line of the notification text. A message push now opens that conversation, and pushes from one
   conversation share one banner (tag `msg:<channel>`), so a newer one replaces the older.
 - **Pop-up while the portal is open.** A new message arrives over Realtime; `api.message_alert` says
   whether it should pop up for this member, by the same rules as the push, and returns the title, the

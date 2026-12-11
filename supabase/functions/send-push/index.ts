@@ -4,8 +4,10 @@
 // pg_net, with the body {"notificationId": "NTF-…"} and the header X-Push-Secret.
 //  1. Checks the shared secret (env PUSH_SHARED_SECRET; the same value sits in Vault).
 //  2. Reads the notification and the recipient's devices with the service role.
-//  3. Sends each device a push holding only the title and the page to open. The body is never
-//     sent: bodies can name people, and some members are minors whose lock screens others see.
+//  3. Sends each device a push with the title, a short body and the page to open. Owner decision
+//     (11 Dec 2026): pushes carry context. A message push names the sender and shows the first
+//     line of the message; any other push shows the first line of the notification's text.
+//     (Until then only the title was sent, because lock screens are seen by others.)
 //  4. Deletes a device the push service says is gone (404 or 410); stamps last_success_at.
 //
 // Secrets (set once with `npx.cmd supabase secrets set`, see README "Push notifications"):
@@ -70,7 +72,7 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
   const { data: note, error: noteError } = await db.from('notifications')
-    .select('notification_id, recipient_member_id, title, action_view, priority, module, related_record_id')
+    .select('notification_id, recipient_member_id, title, body, action_view, priority, module, related_record_id, created_at')
     .eq('notification_id', notificationId).maybeSingle();
   if (noteError) return json(500, { error: 'read' });
   if (!note) return json(404, { error: 'notification' });
@@ -84,9 +86,10 @@ Deno.serve(async (req) => {
   // banner when the portal is open and focused: the page shows its own pop-up then.
   const channel = note.module === 'messages' && typeof note.related_record_id === 'string'
     && /^[A-Za-z0-9:_-]{1,80}$/.test(note.related_record_id) ? note.related_record_id : null;
+  const body = channel ? await messageLine(db, channel, note.recipient_member_id, note.created_at) : oneLine(note.body, 120);
   const payload = JSON.stringify(channel
-    ? { title: note.title, url: '/messages?c=' + encodeURIComponent(channel), tag: 'msg:' + channel, kind: 'message' }
-    : { title: note.title, url: VIEW_ROUTES[note.action_view ?? ''] ?? '/inbox', tag: note.notification_id });
+    ? { title: note.title, body, url: '/messages?c=' + encodeURIComponent(channel), tag: 'msg:' + channel, kind: 'message' }
+    : { title: note.title, body, url: VIEW_ROUTES[note.action_view ?? ''] ?? '/inbox', tag: note.notification_id });
   const as = await appServer();
   const urgency = note.priority === 'high' ? webpush.Urgency.High : webpush.Urgency.Normal;
 
@@ -111,3 +114,26 @@ Deno.serve(async (req) => {
   if (delivered.length) await db.from('push_subscriptions').update({ last_success_at: new Date().toISOString() }).in('endpoint', delivered);
   return json(200, { sent, removed: gone.length });
 });
+
+// The message that raised a message notification: the latest visible message in that conversation
+// by someone else, up to the moment the notification was made. Notifications store the conversation,
+// not the message, and a busy conversation raises one notification until it is read, so this is the
+// message that started it. Returns "Sender: first line", or an empty string if none is found.
+// deno-lint-ignore no-explicit-any
+async function messageLine(db: any, channel: string, recipient: string, notedAt: string): Promise<string> {
+  const upTo = new Date(new Date(notedAt).getTime() + 5000).toISOString();
+  const { data } = await db.from('messages')
+    .select('body, author:members!messages_author_member_id_fkey(display_name)')
+    .eq('channel_id', channel).neq('author_member_id', recipient).is('hidden_at', null)
+    .lte('created_at', upTo).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (!data) return '';
+  const sender = oneLine(data.author?.display_name, 40);
+  const line = oneLine(data.body, 80);
+  return sender ? sender + ': ' + line : line;
+}
+
+// Collapses whitespace and cuts to max characters with an ellipsis.
+function oneLine(text: unknown, max: number): string {
+  const t = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : '';
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+}

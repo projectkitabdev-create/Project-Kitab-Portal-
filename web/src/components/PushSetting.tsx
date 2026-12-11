@@ -27,7 +27,7 @@ export function PushSetting() {
             {on === null ? 'Checking this device…'
               : on ? 'On for this device. New updates appear here even when the portal is closed.'
               : blocked ? 'Blocked for this site. Allow notifications in your browser’s site settings, then turn them on here.'
-              : 'Get a notification on this device when something new reaches your Inbox. It shows only the title; the details stay in the portal.'}
+              : 'Get a notification on this device when something new reaches your Inbox. It shows the title and the first line; for a message, who sent it.'}
           </p>
           <div className="push-actions">
             {on ? (
