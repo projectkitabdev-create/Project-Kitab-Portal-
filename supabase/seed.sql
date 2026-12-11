@@ -37,6 +37,7 @@ insert into public.capabilities (capability_code, label, capability_group, regul
   ('hr.audit.read', 'View HR and operational audit history', 'Human Resources', false),
   ('hr.volunteering.read', 'View volunteering programme records', 'Human Resources', false),
   ('hr.volunteering.manage', 'Administer legacy window, programme removal and certificates', 'Human Resources', false),
+  ('hr.department.members', 'HR for appointed departments: their members'' records, leave, onboarding and conduct', 'Human Resources', false),
   ('admin.members.read', 'View administration records', 'Executive Council', false),
   ('admin.members.manage', 'Manage administration and approve privileged access requests', 'Executive Council', false),
   ('executive.major_decision.signoff', 'Provide Managing Trustee sign-off on major Council decisions', 'Managing Trustee', false);
@@ -47,7 +48,8 @@ insert into public.role_definitions (role_code, name, description, member_type, 
   ('department_director', 'Department Director', 'Appointed, department-scoped leadership and review access.', 'appointed_role', 'department', true, false),
   ('division_director', 'Division Director', 'Appointed leadership across one division. Appoint it to each department in the division.', 'appointed_role', 'department', true, false),
   ('acting_manager', 'Acting Manager', 'Temporary, explicitly appointed department management access.', 'appointed_role', 'department', true, false),
-  ('hr_admin', 'Human Resources', 'Organisation-wide member administration and HR oversight.', 'appointed_role', 'organisation', true, false),
+  ('hr_admin', 'HR Lead (organisation-wide)', 'Organisation-wide HR: held by the HR Director and the HR Manager.', 'appointed_role', 'organisation', true, false),
+  ('department_hr', 'Department HR', 'HR for the departments it is appointed to: their members'' records, leave, onboarding, volunteering and conduct.', 'appointed_role', 'department', true, false),
   ('integrated_operations', 'Integrated Operations', 'Cross-department analytics and manager-hours review.', 'appointed_role', 'organisation', true, false),
   ('integrated_operations_director', 'Integrated Operations Director', 'The IO Director step of the escalation ladder. Held together with the Integrated Operations role.', 'appointed_role', 'organisation', true, false),
   ('campaigns_leadership', 'Campaigns Leadership', 'Organisation-wide Campaigns Division authority.', 'appointed_role', 'organisation', true, false),
@@ -105,6 +107,10 @@ select app.seed_role_allowed_capabilities();
 -- The Division Director (migration 3700) may hold what the Department Director may.
 insert into public.role_allowed_capabilities (role_code, capability_code)
 select 'division_director', capability_code from public.role_allowed_capabilities where role_code = 'department_director'
+on conflict do nothing;
+-- Department HR (migration 6600): one department-scoped capability, nothing else.
+insert into public.role_capabilities (role_code, capability_code) values ('department_hr', 'hr.department.members');
+insert into public.role_allowed_capabilities (role_code, capability_code) values ('department_hr', 'hr.department.members')
 on conflict do nothing;
 
 -- HR, Campaigns leadership and the Managing Trustee see all work (migration 4700).

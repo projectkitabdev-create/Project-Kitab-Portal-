@@ -6,7 +6,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments, inGroup } from '../lib/access';
+import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanSeeOperations, useIsVolunteeringReviewer, useManagedDepartments, inGroup } from '../lib/access';
 import { NavIcon } from './NavIcon';
 import { useMyPhoto } from '../lib/card';
 import { ThemePicker } from './ThemePicker';
@@ -44,6 +44,7 @@ export function useNavItems(): NavItem[] {
   const reports = useCanSeeReports();
   const partners = useCanSeePartners();
   const calendar = useCanSeeCalendar();
+  const hrDepartments = useHrDepartments();
   return [
     { to: '/', label: 'Today', hint: 'Your next step', icon: 'home', group: 'today', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', icon: 'inbox', group: 'today', badge: profile.unreadNotifications, show: true },
@@ -56,7 +57,7 @@ export function useNavItems(): NavItem[] {
     { to: '/drives', label: 'Drives', hint: 'Sign up, attendance and hours', icon: 'drives', group: 'department', show: can('volunteer.hours.submit.self') || can('work.assign.all') || profile.capabilities.some((c) => c.code === 'work.assign.department') },
     { to: '/volunteering', label: 'Volunteering', hint: 'Log hours and certificates', icon: 'volunteering', group: 'department', show: can('volunteer.hours.read.self') || reviewer },
     { to: '/internships', label: 'Internships', hint: 'Interns, supervisors and their reports', icon: 'internships', group: 'organisation', show: can('hr.members.read') || managed.length > 0 || inGroup(profile, 'board') },
-    { to: '/conduct', label: 'Conduct notes', hint: 'Notes from drives, and HR’s decisions', icon: 'conduct', group: 'organisation', show: can('hr.members.read') || managed.length > 0 || inGroup(profile, 'board') },
+    { to: '/conduct', label: 'Conduct notes', hint: 'Notes from drives, and HR’s decisions', icon: 'conduct', group: 'organisation', show: can('hr.members.read') || managed.length > 0 || hrDepartments.length > 0 || inGroup(profile, 'board') },
     { to: '/contribution', label: 'My contribution', hint: 'Your approved work, hours and milestones', icon: 'contribution', group: 'you', show: true },
     { to: '/guide', label: 'Getting started', hint: 'A tour of the portal', icon: 'guide', group: 'you', show: true },
     { to: '/focus', label: 'Focus', hint: 'A timer with music', icon: 'focus', group: 'today', show: true },

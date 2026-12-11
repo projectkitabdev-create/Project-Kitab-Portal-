@@ -84,10 +84,10 @@ For intakes, HR can invite many people at once instead of one by one.
   later") and can be sent the next day.
 - **Not included:** inviting straight into a role (Council voters still use "Invite a member" for that).
 
-## Department-specific roles (spec, 11 Dec 2026; migrations 6600–6699). Status: **awaiting owner sign-off**
+## Department-specific roles (spec, 11 Dec 2026; migrations 6600–6699). Status: **signed off by the owner on 11 Dec 2026** (decisions below)
 The owner asked for every role to say *which* department it is for: an HR member who is not the HR
 Director or HR Manager is HR for one or more named departments, and a person is a named department's
-director, manager or member. This changes who can see member data, so it waits for sign-off.
+director, manager or member. This changes who can see member data, so it waited for the owner's sign-off.
 
 ### What exists today (surveyed 11 Dec 2026)
 - **Department membership** (`member_departments`, one or many, plus one primary) is set by HR. It gives
@@ -108,14 +108,14 @@ director, manager or member. This changes who can see member data, so it waits f
 | Role (as shown in the portal) | Code | Scope | Holds it | Appointed by |
 |---|---|---|---|---|
 | **HR Lead (organisation-wide)** | `hr_admin` (renamed label only) | Whole organisation | The HR Director and the HR Manager | Council appointment, as today |
-| **Department HR**, shown as "HR for Graphic Design" | `department_hr` (new) | One or more named departments | Each HR member (HR business partner) | Council appointment, as today |
-| **Director**, shown as "Director, Graphic Design" | `department_director` | Named departments | Department directors | unchanged |
-| **Manager**, shown as "Manager, Graphic Design" | `department_manager` | Named departments | Department managers | unchanged |
-| **Acting Manager**, shown as "Acting Manager, Graphic Design" | `acting_manager` | Named departments | Temporary cover | unchanged |
-| **Division Director**, shown as "Division Director, Programs and Education" | `division_director` | Every department of the division | Division directors | unchanged |
+| **Department HR**, shown as "HR for Graphic Design" | `department_hr` (new) | One or more named departments | Each HR member (HR business partner) | The HR Lead directly (Members → Department HR), or the Council |
+| **Director**, shown as "Director of Graphic Design" | `department_director` | Named departments | Department directors | unchanged |
+| **Manager**, shown as "Manager of Graphic Design" | `department_manager` | Named departments | Department managers | unchanged |
+| **Acting Manager**, shown as "Acting Manager of Graphic Design" | `acting_manager` | Named departments | Temporary cover | unchanged |
+| **Division Director**, shown as "Division Director of" its departments | `division_director` | Every department of the division | Division directors | unchanged |
 | **Member of a department** | `member_departments` | Named departments, one primary | Everyone | HR, as today |
 
-The HR Director is "Director, Human Resources" plus HR Lead; the HR Manager is "Manager, Human
+The HR Director is "Director of Human Resources" plus HR Lead; the HR Manager is "Manager of Human
 Resources" plus HR Lead. One person may hold Department HR for several departments, and a department may
 have more than one Department HR.
 
@@ -129,24 +129,26 @@ nobody decides their own leave or reviews their own onboarding.
 | Members page: read member records, departments, roles | Everyone | Their departments' members only |
 | Decide leave | Everyone's | Their departments' members' |
 | Review onboarding (approve, ask for changes) | Everyone's | Their departments' members' |
-| Volunteering entries, certificates, activity flags, follow-ups, new-volunteer welcome | Everyone's | Their departments' members' |
+| Volunteering entries and certificates (read), activity flags, new-volunteer welcome | Everyone's | Their departments' members' |
 | Conduct notes (drives) | Everyone's | Their departments' members' |
 | Complaints | Handles all | None (complaints stay with the HR Lead and the Council) |
 | Invite members, change tier, status or departments | Yes | No |
 | Departments, divisions, onboarding templates, role templates, audit log | Yes | No |
-| Issues, workflows, dashboard, practice area, joint onboarding (the HR rung) | Yes | Issues and workflows for their departments only |
+| People issues (Issues page) | All | Read, for their departments only |
+| Workflow approval (HR side), dashboard, practice area, joint onboarding | Yes | No |
 
 ### What each person sees
-- **Members:** HR Lead and Council see everyone. A Department HR sees a "Your departments" list of their
-  departments' members (read only, no invite or edit buttons). Every role is shown with its department:
-  "Director, Graphic Design · Manager, Content Writing".
+- **Members:** HR Lead and Council see everyone. A Department HR sees only their departments'
+  members (read only, no invite or edit buttons), their inductions to review and their activity flags.
+  Every role is shown with its department: "Director of Graphic Design · Manager of Content Writing".
 - **Needs you:** a Department HR counts leave to decide, onboarding to sign off, conduct notes awaiting HR
   and new volunteers to welcome **for their departments only**. HR Lead counts stay as today.
-- **Leave:** HR Lead decides all; a Department HR decides their departments'. Who *sees* leave is open
-  decision 2.
-- **Administration → HR coverage** (HR Lead and Council): every active department with its Department
+- **Leave:** HR Lead decides all; a Department HR sees and decides their departments' members' leave.
+  Directors, managers and everyone above still see everyone's leave (decision R6 kept).
+- **Members → HR coverage** (HR Lead and Council): every active department with its Department
   HR, and a gap warning for any department with none (the HR Director KPI: gaps filled in 2 weeks).
-- **Profile / My card:** shows "HR for Graphic Design, Content Writing" or "Director, Graphic Design".
+- **Profile:** appointed roles read "HR for Graphic Design and Content Writing" or "Director of Graphic Design".
+- **Menu:** Department HR sees Members, Conduct notes and Issues (people issues of their departments).
 
 ### Existing live members (no data loss)
 - The migration is **additive**: it adds the `department_hr` role, its template and the checks. It
@@ -156,27 +158,34 @@ nobody decides their own leave or reviews their own onboarding.
   Council decision, made one person at a time in the portal; nothing is removed automatically.
 - Until that happens HR coverage shows every department as "no Department HR yet".
 
-### Build outline (after sign-off)
-1. Migration 6600: role `department_hr` (department scope, protected) with capabilities `hr.members.read`,
-   `hr.onboarding.read`, `hr.onboarding.review`, `hr.volunteering.read`; role groups `issue_handler`,
-   `workflow_designer`, `kpi_holder` as fits; helpers `app.hr_covers_member(member, capability)` (HR Lead,
-   or Department HR for one of the member's departments) and `app.hr_departments()`.
-2. RLS: members, member departments, role assignments, onboarding, volunteering and conduct reads add
-   "or `app.hr_covers_member`". `api.*`: leave, onboarding review, volunteering, certificates, flags,
-   follow-ups, welcome, conduct and `api.my_needs` use the helper; `api.hr_coverage()` is new.
+### Build outline
+1. Migration 6600: role `department_hr` (department scope, protected) with one new capability,
+   `hr.department.members`. It deliberately holds none of the `hr.*` codes the HR Lead has: several
+   helpers (`app.member_has_capability`) do not look at the department, so an `hr.*` code on a
+   department role would leak organisation-wide reads. Role groups `issue_handler` and
+   `onboarding_template_role`. Helpers `app.department_hr_covers(member)` and
+   `app.hr_covers(member, capability)` (HR Lead capability, or Department HR for one of the member's
+   departments).
+2. RLS: members, member departments, role assignments, onboarding, volunteering, leave and conduct reads
+   add the helper. `api.*`: leave, onboarding review, activity flags, welcome, conduct,
+   people issues and `api.my_needs` use it. New: `api.hr_set_department_hr` (HR Lead appoints or ends
+   Department HR, with a reason and audit entry) and `api.hr_coverage()`.
 3. Tests for every changed function: allowed (own department), blocked (other department, own record,
    organisation-only actions).
-4. Frontend: labels, Members "Your departments", HR coverage, Needs you, role names with departments.
+4. Frontend: labels, Members for Department HR, HR coverage with "Set Department HR", Leave, Conduct in the
+   menu, role names with departments. Needs you is counted by the server.
 
-### Open decisions (recommended answer first)
-1. **Department HR powers.** *Recommended:* the table above (records, leave, onboarding, volunteering,
+### Decisions (owner, 11 Dec 2026)
+Asked with the recommended answer first; the owner's choice is in bold.
+1. **Department HR powers: the recommended table.** *Recommended:* the table above (records, leave, onboarding, volunteering,
    conduct for their departments; no invites, tier, status, department changes or complaints). *Other:*
    also let them invite members into their departments.
-2. **Who sees leave.** *Recommended:* department heads see leave for their own departments' members only;
+2. **Who sees leave: keep decision R6** (every head sees everyone's leave). *Recommended was:* department heads see leave for their own departments' members only;
    HR Lead, Integrated Operations and the board keep everyone's. *Other:* keep decision R6 (every head
    sees everyone's leave).
-3. **Who appoints Department HR.** *Recommended:* the Council appointment workflow, like every other role.
-   *Other:* the HR Lead appoints Department HR directly, with an audit entry.
-4. **Moving today's HR holders.** *Recommended:* additive migration; the Council appoints Department HR and
+3. **Who appoints Department HR: the HR Lead, directly, with an audit entry.** *Recommended was:* the
+   Council appointment workflow. The Council can still appoint it too; the HR Lead cannot appoint
+   themself, and nobody else gets a new appointing route.
+4. **Moving today's HR holders: the recommended way.** *Recommended:* additive migration; the Council appoints Department HR and
    then removes organisation-wide HR one person at a time. *Other:* Claude lists the member IDs holding HR
    and the owner says which to convert in one migration (needs a second sign-off, as it removes access).

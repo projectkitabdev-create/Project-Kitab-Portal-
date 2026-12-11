@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useCanSeeAllLeaves } from '../lib/access';
+import { useCanSeeAllLeaves, useHrDepartments } from '../lib/access';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader, Status } from '../components/Ui';
@@ -26,7 +26,11 @@ const span = (l: Leave) => l.starts_on === l.ends_on ? formatDate(l.starts_on) :
  * managers and above see everyone's, so they can plan around who is away.
  */
 export function LeavesPage() {
-  const all = useCanSeeAllLeaves();
+  const everyone = useCanSeeAllLeaves();
+  // Department HR sees and decides its own departments' leave (migration 6600); api.leaves() sends only those.
+  const hrDepartments = useHrDepartments();
+  const hrOnly = !everyone && hrDepartments.length > 0;
+  const all = everyone || hrOnly;
   const [asking, setAsking] = useState(false);
   const [openRef, setOpenRef] = useState<string | null>(null);
   const { data, error, loading, reload } = useLoad(() => rpc<Leave[]>('leaves'), []);
@@ -45,7 +49,8 @@ export function LeavesPage() {
     <div className="page box">
       <PageHeader eyebrow="Time away" title="Leave"
         action={!asking ? <button type="button" className="btn btn-primary" onClick={() => setAsking(true)}>Ask for leave</button> : undefined}
-        lead={all ? 'Ask for time away, and see who is away across the organisation. HR approves or declines each request.'
+        lead={hrOnly ? 'Ask for time away, and see who is away in the departments you are HR for. You approve or decline their requests.'
+          : all ? 'Ask for time away, and see who is away across the organisation. HR approves or declines each request.'
           : 'Ask for time away. HR approves or declines it, and you are told here and in your inbox.'} />
       <Notice notice={action.notice} />
       {asking && <AskForm action={action} onDone={() => setAsking(false)} />}

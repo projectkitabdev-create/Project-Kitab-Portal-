@@ -12,7 +12,8 @@ insert into test.old_lists values
   ('department_head', array['department_director', 'division_director', 'department_manager', 'acting_manager']),
   ('board', array['executive_council', 'managing_trustee']),
   ('issue_handler', array['department_director', 'division_director', 'department_manager', 'acting_manager', 'integrated_operations',
-                          'integrated_operations_director', 'executive_council', 'managing_trustee', 'hr_admin']),
+                          'integrated_operations_director', 'executive_council', 'managing_trustee', 'hr_admin',
+                          'department_hr']),  -- department_hr added by migration 6600
   ('leave_viewer', array['department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations',
                          'integrated_operations_director', 'hr_admin', 'executive_council', 'managing_trustee']),
   ('dashboard', array['department_manager', 'acting_manager', 'department_director', 'division_director', 'integrated_operations',
@@ -23,7 +24,8 @@ insert into test.old_lists values
   ('workflow_designer', array['department_director', 'division_director', 'department_manager', 'acting_manager', 'integrated_operations',
                               'executive_council', 'managing_trustee', 'hr_admin']),
   ('onboarding_template_role', array['department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations',
-                                     'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee']),
+                                     'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee',
+                                     'department_hr']),  -- department_hr added by migration 6600
   ('council_reviewed_volunteering', array['integrated_operations', 'executive_council']),
   ('no_show_protected', array['integrated_operations', 'campaigns_leadership', 'executive_council']),
   ('digest_recipient', array['executive_council', 'managing_trustee', 'integrated_operations', 'integrated_operations_director']);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { setSoundEnabled, soundEnabled } from '../lib/sound';
 import { useProfile } from '../lib/session';
-import { plainWords, roleLabel, tierLabel } from '../lib/labels';
+import { describeRoles, plainWords, roleLabel, tierLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { rows, useLoad } from '../lib/data';
@@ -221,12 +221,7 @@ export function ProfilePage() {
           <p className="muted">You have no appointed roles. Appointments are made by the Executive Council.</p>
         ) : (
           <ul>
-            {appointed.map((r) => (
-              <li key={`${r.roleCode}-${r.departmentId ?? 'org'}`}>
-                {roleLabel(r.roleCode)}
-                {r.departmentId ? ` · ${departmentName(byId, r.departmentId)}` : ' · organisation-wide'}
-              </li>
-            ))}
+            {describeRoles(appointed, (id) => departmentName(byId, id)).map((line) => <li key={line}>{line}</li>)}
           </ul>
         )}
         <details>

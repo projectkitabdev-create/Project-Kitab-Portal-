@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
-import { eventLabel, formatDateTime, roleLabel, TIER_LABELS, tierLabel } from '../lib/labels';
+import { describeRoles, eventLabel, formatDateTime, joinNames, TIER_LABELS, tierLabel } from '../lib/labels';
+import { useHrDepartments } from '../lib/access';
 import { departmentName, useDepartments, type Department } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
@@ -26,20 +27,25 @@ export function MembersPage() {
   const isCouncilReader = profile.roles.some((r) => ['executive_council', 'managing_trustee'].includes(r.roleCode)) && can('admin.members.read');
   const canAudit = can('hr.audit.read') || isCouncilReader;
   const councilVoter = profile.roles.some((r) => r.roleCode === 'executive_council') && can('admin.members.manage');
+  // Department HR (migration 6600) sees only its own departments' members; RLS gives it no one else.
+  const hrDepts = useHrDepartments();
+  const orgReader = can('hr.members.read') || can('admin.members.read');
+  const hrLead = profile.roles.some((r) => r.roleCode === 'hr_admin') && can('hr.members.manage');
   const { data, error, loading, reload } = useLoad(async () => {
-    const [members, memberDepts, roles, invites, runs, audit, roleDefs] = await Promise.all([
+    const [members, memberDepts, roles, invites, runs, audit, roleDefs, coverage] = await Promise.all([
       rows<Member>(supabase.from('members').select('member_id, display_name, email_lower, member_type, status, tier, primary_department_id').order('display_name')),
       rows<{ member_id: string; department_id: string }>(supabase.from('member_departments').select('member_id, department_id')),
       rows<{ member_id: string; role_code: string; department_id: string | null }>(supabase.from('role_assignments').select('member_id, role_code, department_id').is('revoked_at', null)),
-      rows<Invite>(supabase.from('member_invitations').select('invitation_id, member_id, email_lower, display_name, tier, department_ids, status, expires_at, is_founding').order('created_at', { ascending: false }).range(0, 99)),
-      can('hr.onboarding.read') ? rows<{ member_id: string; status: string; review_status: string; member_completed_at: string | null }>(
+      !orgReader ? Promise.resolve([] as Invite[]) : rows<Invite>(supabase.from('member_invitations').select('invitation_id, member_id, email_lower, display_name, tier, department_ids, status, expires_at, is_founding').order('created_at', { ascending: false }).range(0, 99)),
+      can('hr.onboarding.read') || hrDepts.length > 0 ? rows<{ member_id: string; status: string; review_status: string; member_completed_at: string | null }>(
         supabase.from('onboarding_runs').select('member_id, status, review_status, member_completed_at')) : Promise.resolve([]),
       canAudit ? rows<Audit>(supabase.from('audit_log').select('created_at, module, event_type, actor_member_id, target_member_id, reason').order('created_at', { ascending: false }).range(0, 49)) : Promise.resolve([]),
       // The roles a Council voter can give while inviting (the same list as Council → New appointment).
-      councilVoter ? rows<RoleDef>(supabase.from('role_definitions').select('role_code, name, scope_kind').eq('member_type', 'appointed_role').order('name')) : Promise.resolve([])
+      councilVoter ? rows<RoleDef>(supabase.from('role_definitions').select('role_code, name, scope_kind').eq('member_type', 'appointed_role').order('name')) : Promise.resolve([]),
+      orgReader ? rpc<Coverage[]>('hr_coverage') : Promise.resolve([] as Coverage[])
     ]);
-    return { members, memberDepts, roles, invites, runs, audit, roleDefs };
-  }, [canAudit, councilVoter]);
+    return { members, memberDepts, roles, invites, runs, audit, roleDefs, coverage };
+  }, [canAudit, councilVoter, orgReader, hrDepts.join()]);
   const action = useAction(reload);
   const [editing, setEditing] = useState('');
   const [inviting, setInviting] = useState(false);
@@ -48,8 +54,8 @@ export function MembersPage() {
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page box"><SkeletonList label="Loading members" /></div>;
   const d = data!;
-  const rolesOf = (id: string) => d.roles.filter((r) => r.member_id === id && r.role_code !== 'regular_member')
-    .map((r) => roleLabel(r.role_code) + (r.department_id ? ` (${departmentName(byId, r.department_id)})` : '')).join(', ');
+  const rolesOf = (id: string) => describeRoles(d.roles.filter((r) => r.member_id === id).map((r) => ({ roleCode: r.role_code, departmentId: r.department_id })),
+    (x) => departmentName(byId, x)).join(' · ');
   const deptsOf = (id: string) => d.memberDepts.filter((x) => x.member_id === id).map((x) => x.department_id);
   const nameOf = (id: string | null) => (id && d.members.find((m) => m.member_id === id)?.display_name) || id || '—';
   const activeDepts = Object.values(byId).filter((x) => x.status === 'active');
@@ -61,7 +67,8 @@ export function MembersPage() {
   const away = d.members.filter((m) => m.status === 'inactive' || m.status === 'suspended').length;
   const openInvites = d.invites.filter((i) => i.status === 'invited');
   const pendingReviews = d.runs.filter((r) => r.review_status === 'pending_hr_or_department_review');
-  const canReview = can('hr.onboarding.review');
+  const canReview = can('hr.onboarding.review') || hrDepts.length > 0;
+  const hrDeptNames = joinNames(hrDepts.map((x) => departmentName(byId, x)).sort((a, b) => a.localeCompare(b)));
   const soon = Date.now() + 7 * 86400000;
   // What bulk invite checks each pasted email against. An invited member whose invitation has
   // lapsed counts as inactive, because the server sends it again (as "Invite a member" does).
@@ -71,7 +78,8 @@ export function MembersPage() {
   return (
     <div className="page box">
       <PageHeader eyebrow="The organisation" title="Members"
-        lead="Invite members and keep their departments, status and tier up to date. Every change needs a reason and is audited."
+        lead={orgReader ? 'Invite members and keep their departments, status and tier up to date. Every change needs a reason and is audited.'
+          : `You are HR for ${hrDeptNames}. These are their members: their records, inductions and activity. HR Leads make changes to records.`}
         action={canManage ? (
           <div className="actions">
             <button type="button" className="btn btn-secondary" onClick={() => setBulk(true)}>Invite several</button>
@@ -90,11 +98,11 @@ export function MembersPage() {
           <span className="stat-n">{away}</span>
           <span className="stat-hint">{away ? 'Not taking part right now' : 'Everyone is active'}</span>
         </div>
-        <div className="stat">
+        {orgReader && <div className="stat">
           <span className="stat-label">Open invitations</span>
           <span className="stat-n">{openInvites.length}</span>
           <span className="stat-hint">{openInvites.filter((i) => new Date(i.expires_at).getTime() < soon).length} expire within a week</span>
-        </div>
+        </div>}
         <div className={`stat${canReview && pendingReviews.length ? ' is-alert' : ''}`}>
           <span className="stat-label">Inductions to review</span>
           <span className="stat-n">{pendingReviews.length}</span>
@@ -134,9 +142,12 @@ export function MembersPage() {
           ])} />
       </section>
 
-      {can('hr.members.read') && <ActivityFlags />}
+      {can('hr.members.read') ? <ActivityFlags /> : hrDepts.map((x) => <ActivityFlags key={x} department={x} />)}
 
-      <section className="card" aria-labelledby="invites-heading">
+      {orgReader && <HrCoverage coverage={d.coverage} members={d.members} roles={d.roles} hrLead={hrLead} me={profile.member.memberId}
+        activeDepts={activeDepts} action={action} />}
+
+      {orgReader && <section className="card" aria-labelledby="invites-heading">
         <h2 id="invites-heading">Invitations</h2>
         <p className="subtle">Unclaimed invitations expire after 30 days. Cancelled or expired invitations can be reissued from “Invite a member”.{councilVoter ? ' Use “Give a role” to appoint someone before they sign in; the role is ready on their first sign-in.' : ''}</p>
         <DataTable caption="Invitations" headers={['Name', 'Email', 'Tier', 'Departments', 'Status', 'Expires', '']} empty="No invitations."
@@ -148,7 +159,7 @@ export function MembersPage() {
                 {councilVoter && <Link className="btn btn-text" to={`/council?appoint=${encodeURIComponent(i.member_id)}`}>Give a role<span className="visually-hidden">: {i.display_name}</span></Link>}
                 {canManage && <CancelInvite key={i.invitation_id} invite={i} action={action} />}
               </div>) : ''])} />
-      </section>
+      </section>}
 
       {canAudit && (
         <section className="card" aria-labelledby="audit-heading">
@@ -355,5 +366,85 @@ function OnboardingReviewItem({ run, who, isMe, action }: {
         </div>
       )}
     </li>
+  );
+}
+
+type Coverage = { departmentId: string; name: string; hr: { memberId: string; name: string; since: string }[]; gapSince: string | null };
+
+/**
+ * HR coverage (migration 6600): every active department and its Department HR, so a gap shows
+ * (HR Director KPI: every department has an HR member; a gap is filled within 2 weeks). The HR
+ * Lead sets who is Department HR for which departments here, with a reason; the Council can also
+ * appoint the role through its usual workflow.
+ */
+function HrCoverage({ coverage, members, roles, hrLead, me, activeDepts, action }: {
+  coverage: Coverage[]; members: Member[]; roles: { member_id: string; role_code: string; department_id: string | null }[];
+  hrLead: boolean; me: string; activeDepts: Department[]; action: ReturnType<typeof useAction>;
+}) {
+  const gaps = coverage.filter((c) => c.hr.length === 0).length;
+  const overdue = (c: Coverage) => c.gapSince !== null && Date.now() - new Date(c.gapSince).getTime() > 14 * 86400000;
+  return (
+    <section className="card" aria-labelledby="hr-coverage-heading">
+      <h2 id="hr-coverage-heading">HR coverage</h2>
+      <p className="subtle">
+        Each department’s Department HR looks after its members: records, leave, inductions and conduct notes.
+        {gaps ? ` ${gaps} ${gaps === 1 ? 'department has' : 'departments have'} no Department HR yet.` : ' Every department is covered.'}
+      </p>
+      <DataTable caption="HR coverage" headers={['Department', 'Department HR']} empty="No active departments."
+        rows={coverage.map((c) => [
+          c.name,
+          c.hr.length ? c.hr.map((h) => h.name).join(', ')
+            : <span className={overdue(c) ? 'is-alert' : 'muted'}>{c.gapSince ? `None since ${formatDate(c.gapSince)}${overdue(c) ? ', over 2 weeks' : ''}` : 'None yet'}</span>
+        ])} />
+      {hrLead && <SetDepartmentHr members={members} roles={roles} me={me} activeDepts={activeDepts} action={action} />}
+    </section>
+  );
+}
+
+function SetDepartmentHr({ members, roles, me, activeDepts, action }: {
+  members: Member[]; roles: { member_id: string; role_code: string; department_id: string | null }[];
+  me: string; activeDepts: Department[]; action: ReturnType<typeof useAction>;
+}) {
+  const [who, setWho] = useState('');
+  const [depts, setDepts] = useState<string[]>([]);
+  const [tier, setTier] = useState('tier_1');
+  const [reason, setReason] = useState('');
+  const choices = members.filter((m) => m.status === 'active' && m.member_id !== me);
+  const current = (id: string) => roles.filter((r) => r.member_id === id && r.role_code === 'department_hr' && r.department_id).map((r) => r.department_id!);
+  const otherAppointed = roles.some((r) => r.member_id === who && !['regular_member', 'department_hr'].includes(r.role_code));
+  const ending = who !== '' && depts.length === 0;
+  const pick = (id: string) => { setWho(id); setDepts(current(id)); };
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const ok = await action.run(() => rpc('hr_set_department_hr', {
+      p_member_id: who, p_department_ids: depts, p_reason: reason, p_return_tier: ending && !otherAppointed ? tier : null
+    }), ending ? 'Department HR ended.' : 'Department HR updated. They see their departments’ members from their next page load.');
+    if (ok) { setWho(''); setDepts([]); setReason(''); }
+  }
+  return (
+    <form className="form" onSubmit={(e) => void submit(e)}>
+      <h3>Set Department HR</h3>
+      <Field label="Member" hint="Their current Department HR departments are ticked below.">
+        <select value={who} onChange={(e) => pick(e.target.value)} required>
+          <option value="">Choose a member</option>
+          {choices.map((m) => <option key={m.member_id} value={m.member_id}>{m.display_name}</option>)}
+        </select>
+      </Field>
+      {who && (
+        <>
+          <DeptPicker activeDepts={activeDepts} value={depts} onChange={setDepts} legend="HR for"
+            hint="Tick every department they look after. Untick all to end the role." />
+          {ending && !otherAppointed && current(who).length > 0 && (
+            <Field label="Tier they return to" hint="They hold no other appointed role.">
+              <select value={tier} onChange={(e) => setTier(e.target.value)}>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABELS[t]}</option>)}</select>
+            </Field>
+          )}
+          <Field label="Reason" hint="10+ characters. Recorded in the audit trail.">
+            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} minLength={10} maxLength={1000} required />
+          </Field>
+          <button type="submit" className="btn btn-primary" disabled={action.busy}>{ending ? 'End Department HR' : 'Save Department HR'}</button>
+        </>
+      )}
+    </form>
   );
 }

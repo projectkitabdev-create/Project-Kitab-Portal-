@@ -1,7 +1,7 @@
 export const ROLE_LABELS: Record<string, string> = {
   executive_council: 'Executive Council',
   managing_trustee: 'Founder / Managing Trustee',
-  hr_admin: 'Human Resources',
+  hr_admin: 'HR Lead (organisation-wide)',
   integrated_operations: 'Integrated Operations',
   integrated_operations_director: 'Integrated Operations Director',
   campaigns_leadership: 'Campaigns Leadership',
@@ -9,8 +9,45 @@ export const ROLE_LABELS: Record<string, string> = {
   division_director: 'Division Director',
   department_manager: 'Department Manager',
   acting_manager: 'Acting Manager',
+  department_hr: 'Department HR',
   regular_member: 'Member'
 };
+
+/* How a department role reads with its department: "Director of Graphic Design",
+   "HR for Graphic Design and Content Writing" (migration 6600: every role names its department). */
+const ROLE_WITH_DEPARTMENT: Record<string, string> = {
+  department_director: 'Director of',
+  division_director: 'Division Director of',
+  department_manager: 'Manager of',
+  acting_manager: 'Acting Manager of',
+  department_hr: 'HR for'
+};
+
+/** "A", "A and B", "A, B and C". */
+export function joinNames(names: string[]): string {
+  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * A member's appointed roles in words, each with the departments it is for, e.g.
+ * ["Director of Graphic Design", "HR for Content Writing and Social Media Marketing", "HR Lead (organisation-wide)"].
+ * The plain member role is left out.
+ */
+export function describeRoles(roles: { roleCode: string; departmentId: string | null }[], deptName: (id: string) => string): string[] {
+  const byRole = new Map<string, string[]>();
+  for (const r of roles) {
+    if (r.roleCode === 'regular_member') continue;
+    const list = byRole.get(r.roleCode) ?? [];
+    if (r.departmentId) list.push(deptName(r.departmentId));
+    byRole.set(r.roleCode, list);
+  }
+  return [...byRole].map(([code, depts]) => {
+    const names = [...new Set(depts)].sort((a, b) => a.localeCompare(b));
+    if (!names.length) return roleLabel(code);
+    const lead = ROLE_WITH_DEPARTMENT[code];
+    return lead ? `${lead} ${joinNames(names)}` : `${roleLabel(code)} (${joinNames(names)})`;
+  });
+}
 
 export const TIER_LABELS: Record<string, string> = {
   tier_1: 'Tier 1 · Foundation',
@@ -88,7 +125,7 @@ export function eventLabel(code: string | null | undefined): string {
 
 const ROLE_PRIORITY = [
   'managing_trustee', 'executive_council', 'hr_admin', 'integrated_operations_director', 'integrated_operations', 'campaigns_leadership',
-  'division_director', 'department_director', 'department_manager', 'acting_manager', 'regular_member'
+  'division_director', 'department_director', 'department_manager', 'department_hr', 'acting_manager', 'regular_member'
 ];
 
 /** The single most senior role, for compact display. */

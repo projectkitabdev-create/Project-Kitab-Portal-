@@ -21,10 +21,19 @@ export function useManagedDepartments(): string[] {
   return [...new Set(profile.capabilities.filter((c) => c.code === 'work.read.department' && c.departmentId).map((c) => c.departmentId!))];
 }
 
-/** HR and Administration share this screen; the Council also covers HR during development. */
+/** HR and Administration share this screen; the Council also covers HR during development.
+    Department HR sees it too, with only the members of its own departments (migration 6600). */
 export function useCanSeeMembers(): boolean {
   const { can } = useSession();
-  return can('hr.members.read') || can('admin.members.read');
+  const hrDepartments = useHrDepartments();
+  return can('hr.members.read') || can('admin.members.read') || hrDepartments.length > 0;
+}
+
+/** Departments this member is Department HR for: HR for those departments' members only (migration 6600).
+    Same capability as app.department_hr_covers(). */
+export function useHrDepartments(): string[] {
+  const profile = useProfile();
+  return [...new Set(profile.capabilities.filter((c) => c.code === 'hr.department.members' && c.departmentId).map((c) => c.departmentId!))];
 }
 
 export function useCanSeeCouncil(): boolean {
