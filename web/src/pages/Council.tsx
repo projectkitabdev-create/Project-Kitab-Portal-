@@ -9,6 +9,7 @@ import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { SystemHealthCheck } from '../components/SystemHealth';
 import { Drawer } from '../components/Drawer';
+import { CouncilTitles } from '../components/CouncilTitles';
 
 type Policy = {
   version: number; appointment_approvals_required: number; council_appointment_approvals_required: number;
@@ -99,6 +100,7 @@ export function CouncilPage() {
       </section>
       <ResolutionsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
       <AppointmentsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} onNew={() => setForm('appointment')} />
+      <CouncilTitles canManage={profile.roles.some((r) => r.roleCode === 'executive_council')} me={me} nameOf={nameOf} />
       <PolicySection d={d} me={me} voter={voter} nameOf={nameOf} action={action} />
       <SystemHealthCheck />
       {form && (

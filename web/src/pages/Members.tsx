@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
+import { loadTitles, titlesOf } from '../lib/titles';
 import { describeRoles, eventLabel, formatDateTime, joinNames, TIER_LABELS, tierLabel } from '../lib/labels';
 import { useHrDepartments } from '../lib/access';
 import { departmentName, useDepartments, type Department } from '../lib/useDepartments';
@@ -32,7 +33,7 @@ export function MembersPage() {
   const orgReader = can('hr.members.read') || can('admin.members.read');
   const hrLead = profile.roles.some((r) => r.roleCode === 'hr_admin') && can('hr.members.manage');
   const { data, error, loading, reload } = useLoad(async () => {
-    const [members, memberDepts, roles, invites, runs, audit, roleDefs, coverage] = await Promise.all([
+    const [members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles] = await Promise.all([
       rows<Member>(supabase.from('members').select('member_id, display_name, email_lower, member_type, status, tier, primary_department_id').order('display_name')),
       rows<{ member_id: string; department_id: string }>(supabase.from('member_departments').select('member_id, department_id')),
       rows<{ member_id: string; role_code: string; department_id: string | null }>(supabase.from('role_assignments').select('member_id, role_code, department_id').is('revoked_at', null)),
@@ -42,9 +43,10 @@ export function MembersPage() {
       canAudit ? rows<Audit>(supabase.from('audit_log').select('created_at, module, event_type, actor_member_id, target_member_id, reason').order('created_at', { ascending: false }).range(0, 49)) : Promise.resolve([]),
       // The roles a Council voter can give while inviting (the same list as Council → New appointment).
       councilVoter ? rows<RoleDef>(supabase.from('role_definitions').select('role_code, name, scope_kind').eq('member_type', 'appointed_role').order('name')) : Promise.resolve([]),
-      orgReader ? rpc<Coverage[]>('hr_coverage') : Promise.resolve([] as Coverage[])
+      orgReader ? rpc<Coverage[]>('hr_coverage') : Promise.resolve([] as Coverage[]),
+      loadTitles()
     ]);
-    return { members, memberDepts, roles, invites, runs, audit, roleDefs, coverage };
+    return { members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles };
   }, [canAudit, councilVoter, orgReader, hrDepts.join()]);
   const action = useAction(reload);
   const [editing, setEditing] = useState('');
@@ -54,8 +56,9 @@ export function MembersPage() {
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page box"><SkeletonList label="Loading members" /></div>;
   const d = data!;
-  const rolesOf = (id: string) => describeRoles(d.roles.filter((r) => r.member_id === id).map((r) => ({ roleCode: r.role_code, departmentId: r.department_id })),
-    (x) => departmentName(byId, x)).join(' · ');
+  // Council titles (migration 6700) come first; they are names only.
+  const rolesOf = (id: string) => [...titlesOf(id, d.titles), ...describeRoles(d.roles.filter((r) => r.member_id === id).map((r) => ({ roleCode: r.role_code, departmentId: r.department_id })),
+    (x) => departmentName(byId, x))].join(' · ');
   const deptsOf = (id: string) => d.memberDepts.filter((x) => x.member_id === id).map((x) => x.department_id);
   const nameOf = (id: string | null) => (id && d.members.find((m) => m.member_id === id)?.display_name) || id || '—';
   const activeDepts = Object.values(byId).filter((x) => x.status === 'active');
