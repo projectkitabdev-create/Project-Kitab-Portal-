@@ -314,7 +314,7 @@ thought, and lets them chase the ones who have not replied.
   only "How did the drive go?" and the drive's title. Each reminder is audited with the count.
 - Volunteers see nothing new: feedback stays private to them and the drive's managers.
 
-## Event timeline (spec, 11 Dec 2026; awaiting the owner's sign-off, planned for migration 6500)
+## Event timeline (spec signed off by the owner on 11 Dec 2026; built in migration 6500)
 
 From "Events (MUN, Volfest and other big days)": a big event needs its steps started weeks ahead, not
 days. Today an event is a drive with `kind = 'event'` and shifts, and nothing tells the POC that the call
@@ -337,30 +337,32 @@ for volunteers is due three weeks out. This adds a timeline to every event, coun
 - **Needs you (POC and the department's managers):** one item per event stage that is due within 3 days
   or late, e.g. "MUN 2027: call for volunteers, due in 2 days". It clears when the stage is done. This is
   computed when the page loads (as `api.my_needs` does today), so it needs no scheduled job.
-- **Call for volunteers:** sends one in-portal notice ("Volunteers wanted: <event>, <date>") to the
-  members of the event's department and of up to 5 more departments the POC picks, skipping anyone
-  already going. Once per event. Everyone can still find the event on Drives as today.
-- **Lock the list:** after it, a new RSVP joins as a backup (see decision 3), and the POC can still add
-  or move people by hand. The POC can unlock it while the event is more than 48 hours away.
+- **Call for volunteers:** sends one in-portal notice ("Volunteers wanted for <event> on <date>") to every
+  active member, skipping the person pressing it and anyone already going. Once per event. Everyone can
+  still find the event on Drives as today.
+- **Lock the list:** after it, a new sign-up joins **on standby**, even when the event is full, and the
+  POC is told. Standby does not take a place; the POC moves someone onto the list from the event desk
+  when there is one, and they are told. The POC can unlock it while the event is more than 48 hours away.
 - **Late events:** an event created less than 21 days before its start shows "Started late: the
   timeline expects 3 weeks" on the desk, and its earlier stages show as late from day one.
 
 ### How it is built
-- `drives`: new columns `volunteers_called_at`, `list_locked_at` (timestamps; both only for events).
-- `api.call_event_volunteers(p_drive_id, p_extra_departments text[])` and
-  `api.set_event_list_locked(p_drive_id, p_locked boolean)`: drive managers only (`app.managed_drive`),
-  open events only, rate-limited, audited, with allowed and blocked tests.
-- `api.my_needs` gains event stages; `api.rsvp_drive` respects the lock.
-- Errors for: not an event, already called, locked too late to unlock, too many departments.
+- `drives`: new columns `volunteers_called_at`, `list_locked_at` (only ever set on events);
+  `drive_rsvps.standby`.
+- `api.call_event_volunteers(p_drive_id)`, `api.set_event_list_locked(p_drive_id, p_locked)` and
+  `api.promote_event_standby(p_drive_id, p_member_id)`: drive managers only, open upcoming events only,
+  rate-limited, audited. `app.event_open_stages` lists the stages not yet done with their due times.
+- `api.my_needs` gains an `events` item (call, roles, lock); briefing stays in the `drives` item.
+  `api.rsvp_drive` puts sign-ups after the lock on standby and counts places without standby.
+  `api.drive_register` returns `standby`.
+- Errors: `EVENT_ONLY`, `EVENT_ALREADY_CALLED`, `EVENT_UNLOCK_TOO_LATE`, `EVENT_NOT_ON_STANDBY`.
+- Tests: `tests/99_event_timeline.sql`.
 
-### Decisions for the owner (recommended answer first)
-1. **Events created under 3 weeks out:** allow with the "Started late" warning (recommended), or
-   require a department manager to approve them.
-2. **Who the call reaches:** the event's department plus up to 5 departments the POC picks
-   (recommended), or every active volunteer in the portal.
-3. **RSVPs after the list is locked:** join as backups the POC can promote (recommended), or are
-   refused with "The list is locked; ask the POC".
-4. **Drives too?** Events only (recommended); ordinary drives already have the 7-day / 48 h / 24 h steps.
+### Decisions (owner, 11 Dec 2026)
+1. **Events created under 3 weeks out:** allowed, with the "Started late" warning.
+2. **Who the call reaches:** every active member (not only the event's department).
+3. **Sign-ups after the list is locked:** join on standby, which the POC can move onto the list.
+4. **Drives too?** Events only; ordinary drives keep the 7-day / 48 h / 24 h steps.
 
 Not in this version: adding the event to a calendar (next on the list, "calendar auto-add"), the
 venue map and emergency contacts (the event kit item after this), and reminders sent by a scheduled job
