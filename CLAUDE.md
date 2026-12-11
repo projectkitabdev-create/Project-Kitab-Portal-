@@ -1,4 +1,4 @@
-# Working agreement: Project Kitab IT AM, new build
+# Working agreement: Project Kitab portal, new build
 
 ## Roles
 - **Claude owns the NEW build:** Supabase (Postgres, Auth, RLS) + React + Vite website (`web/`) on Cloudflare Workers Static Assets, deployed with the `cf` CLI (`npm run deploy`) + GitHub. (Workers chosen over Pages on 2026-12-01: Cloudflare's current recommendation for new static sites; still free.) All tools must be free; never introduce anything that needs billing or a payment card.

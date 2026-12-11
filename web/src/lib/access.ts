@@ -48,21 +48,21 @@ export function useCanSeeAdministration(): boolean {
   return can('hr.members.read') || can('admin.members.read');
 }
 
-/** hasIntegratedOperationsAccess_: appointed Integrated Operations or Council, with both analytics capabilities. */
+/** hasIntegratedOperationsAccess_: appointed Integrated Operations, Council or Managing Trustee (migration 6900), with both analytics capabilities. */
 export function useCanSeeOperations(): boolean {
   const profile = useProfile();
   const { can } = useSession();
   return profile.member.memberType === 'appointed_role'
-    && profile.roles.some((r) => r.roleCode === 'integrated_operations' || r.roleCode === 'executive_council')
+    && profile.roles.some((r) => ['integrated_operations', 'executive_council', 'managing_trustee'].includes(r.roleCode))
     && can('operations.read.all') && can('operations.analytics.read');
 }
 
-/** hasCampaignsRead_: appointed Campaigns Leadership or Executive Council with campaigns.read.all. */
+/** hasCampaignsRead_: appointed Campaigns Leadership, Executive Council or Managing Trustee (migration 6900) with campaigns.read.all. */
 export function useCanSeeCampaigns(): boolean {
   const profile = useProfile();
   const { can } = useSession();
   return profile.member.memberType === 'appointed_role'
-    && profile.roles.some((r) => r.roleCode === 'campaigns_leadership' || r.roleCode === 'executive_council')
+    && profile.roles.some((r) => ['campaigns_leadership', 'executive_council', 'managing_trustee'].includes(r.roleCode))
     && can('campaigns.read.all');
 }
 
@@ -87,7 +87,7 @@ export const GROUP_LABELS: Record<RoleGroup, string> = {
   workflow_designer: 'Designs or approves workflows',
   onboarding_template_role: 'Can have its own onboarding template',
   council_reviewed_volunteering: 'Volunteering reviewed by the Council',
-  no_show_protected: 'No-show entries managed by the Council',
+  no_show_protected: 'No-show entries managed by the Council and the Managing Trustee',
   digest_recipient: 'Gets the Friday issues digest',
   kpi_holder: 'Has monthly KPIs',
   kpi_reviewed_by_head: 'KPIs reviewed by their department head',

@@ -59,10 +59,14 @@ select test.ok(pg_temp.visible_as('47474747-0000-0000-0000-000000000003') = 'gd'
 select test.ok(position('gd' in pg_temp.visible_as('47474747-0000-0000-0000-000000000001')) = 0,
                'a manager does not see work in a department where they are only a member');
 select test.ok(not exists (select 1 from public.role_capabilities
-                            where role_code in ('hr_admin', 'campaigns_leadership', 'managing_trustee')
+                            where role_code in ('hr_admin', 'campaigns_leadership')
                               and (capability_code = 'work.review.all'
                                    or (capability_code = 'work.assign.all' and role_code <> 'campaigns_leadership'))),
-               'the new readers cannot review work; only Campaigns leadership may assign (migration 6110)');
+               'HR and Campaigns leadership cannot review work; only Campaigns leadership may assign (migration 6110)');
+-- The Managing Trustee has the Council's work powers since migration 6900.
+select test.ok(exists (select 1 from public.role_capabilities where role_code = 'managing_trustee' and capability_code = 'work.review.all')
+               and exists (select 1 from public.role_capabilities where role_code = 'managing_trustee' and capability_code = 'work.assign.all'),
+               'the Managing Trustee assigns and reviews work, as the Council does (migration 6900)');
 
 -- HR keeps read-only work access. (Campaigns leadership may assign since migration 6110.)
 select set_config('request.jwt.claims', '{"sub":"47474747-0000-0000-0000-000000000004"}', false);
