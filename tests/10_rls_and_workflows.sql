@@ -143,10 +143,10 @@ select test.ok((api.set_onboarding_item('department_dept_a_v1', 'dept_intro', tr
 select api.set_onboarding_item('department_dept_a_v1', 'dept_intro', false);
 select api.set_onboarding_item('department_dept_a_v1', 'dept_intro', true);
 reset role;
-select test.ok((select count(*) = 4 and min(n) = 2 and max(n) = 2 from (
+select test.ok((select count(*) = 5 and min(n) = 2 and max(n) = 2 from (
                  select recipient_member_id, count(*) n from public.notifications
                  where event_type = 'onboarding.member_completed' group by 1) x),
-               'HR + 3 Council reviewers each notified once per transition into pending review (not on every tick)');
+               'HR + 3 Council reviewers + the Managing Trustee (migration 6900) each notified once per transition into pending review (not on every tick)');
 -- DATA-002: dept_b and tier templates do not exist, yet member 2's plan still resolves
 -- (organisation items only) instead of failing the whole onboarding page.
 select test.ok((select total = 2 from app.onboarding_counts('PK-M2')), 'missing department/tier templates do not break onboarding (DATA-002 fixed)');
@@ -163,7 +163,8 @@ select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-0000000
 set role authenticated;
 select test.ok(app.can_read_council(), 'Managing Trustee can read the Council centre');
 select test.expect_error($$select api.council_review_policy((select proposal_id from public.governance_policy_proposals limit 1), 'approve', 'Trustee approving policy')$$, 'EXEC_COUNCIL_VOTE_NOT_AUTHORISED');
-select test.expect_error($$select api.admin_create_invitation('X Person', 'x@example.org', 'tier_1', array['dept_a'], 'dept_a', 'Trustee inviting a member')$$, 'ADMIN_NOT_AUTHORISED');
+-- The Managing Trustee has the Council's member powers, so can invite (migration 6900).
+select test.ok((api.admin_create_invitation('X Person', 'x@example.org', 'tier_1', array['dept_a'], 'dept_a', 'Trustee inviting a member')) is not null, 'Managing Trustee can invite a member');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-000000000006"}', false);

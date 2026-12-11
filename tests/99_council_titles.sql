@@ -45,11 +45,7 @@ select test.expect_error($q$select api.council_retire_title('general_secretary',
 select test.expect_error($q$insert into public.council_titles (title_code, name) values ('x_title', 'X title')$q$, 'permission denied');
 select test.expect_error($q$insert into public.member_council_titles (title_code, member_id, reason) values ('general_secretary', 'PK-CT-M', 'x')$q$, 'permission denied');
 reset role;
--- A Managing Trustee is not an Executive Council member.
-select set_config('request.jwt.claims', '{"sub":"67006700-0000-0000-0000-000000000004"}', false);
-set role authenticated;
-select test.expect_error($q$select api.council_create_title('Treasurer', '', 'A synthetic new title.')$q$, 'COUNCIL_TITLE_NOT_AUTHORISED');
-reset role;
+-- The Managing Trustee manages titles as the Council does (migration 6900): tests/99_trustee_matches_council.sql.
 select test.ok(not has_function_privilege('anon', 'api.council_assign_title(text, text, text)', 'execute'), 'council titles: anon cannot assign');
 select test.ok(not has_function_privilege('anon', 'api.council_create_title(text, text, text)', 'execute'), 'council titles: anon cannot create');
 select test.ok(not has_table_privilege('anon', 'public.member_council_titles', 'select'), 'council titles: anon cannot read holders');

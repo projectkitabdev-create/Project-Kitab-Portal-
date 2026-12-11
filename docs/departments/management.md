@@ -98,3 +98,19 @@ The owner asked for Executive Council titles that are "there in name" and change
   3. One holder per title. Giving a title to someone else ends the previous holder's.
 - **Also:** a Council member cannot give a title to themself; another Council member does.
 - **Where:** Council → Council titles (**Give title**, **Take title away**, **Retire title**, **Add a title**).
+
+## Managing Trustee has the Council's powers (owner decision and build, 11 Dec 2026; migration 6900)
+The owner asked whether the Executive Council and the Founder / Managing Trustee have the same powers and level of
+authority. They did not: the Council held 20 capabilities and the Managing Trustee 4. The owner decided they should match.
+- **Capabilities:** the Managing Trustee now holds every capability the Council holds (HR members, tiers, onboarding
+  review, volunteering, the HR audit log, all work, operations, campaigns, and review of managers' and executives'
+  volunteering hours).
+- **Role groups:** the Managing Trustee joins the two groups only the Council was in. Their own volunteering hours go
+  to executive review, and they cannot be put on the no-show list.
+- **Named checks:** every check that named the Council role directly also accepts the Managing Trustee: handling
+  complaints against HR, managing the no-show list, onboarding review, the operations snapshot, campaigns, and
+  creating, giving, taking away and retiring Council titles. The Trustee is told about the same submissions.
+- **Unchanged:** Council membership. Only Council members vote on resolutions, appointments and policy, count towards
+  the Council's size and hold a Council title. The final sign-off on major decisions stays with the Managing Trustee.
+- **Record:** applied as a role template change and written to the audit log (decided by the owner, not by a Council
+  request).

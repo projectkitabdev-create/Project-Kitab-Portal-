@@ -803,7 +803,7 @@ export const MANUAL: ManualSection[] = [
         id: 'council-titles', title: 'Council titles',
         page: { to: '/council', label: 'Council' },
         what: 'Titles such as Chief Executive Officer, Strategy Director and General Secretary. A title is a name only: it shows on the holder’s profile, member card and the Members list, and changes nothing they can do.',
-        who: 'Any Executive Council member.',
+        who: 'Any Executive Council member, or the Managing Trustee.',
         steps: [
           'On **Council**, under **Council titles**, choose a title, the Council member to give it to and a reason (10+ characters). Press **Give title**.',
           'To end it, choose the title, give a reason and press **Take title away**. **Retire title** removes a title no longer used.',
