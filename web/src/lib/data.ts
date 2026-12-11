@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { haptic } from './feedback';
 import { api } from './supabase';
 import { messageFor } from './errors';
 import { OFFLINE_WRITE_MESSAGE, hashKey, isNetworkFailure, markStale, readSaved, saveRead, useOnRetry } from './offline';
@@ -86,6 +87,7 @@ export function useAction(after?: () => Promise<void> | void) {
   const run = useCallback(async (action: () => Promise<unknown>, success: string): Promise<boolean> => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setNotice({ kind: 'error', text: OFFLINE_WRITE_MESSAGE });
+      haptic('error');
       return false;
     }
     setBusy(true);
@@ -93,11 +95,13 @@ export function useAction(after?: () => Promise<void> | void) {
     try {
       await action();
       setNotice({ kind: 'ok', text: success });
+      haptic('success');
       window.dispatchEvent(new Event(SAVED_EVENT));
       if (after) await after();
       return true;
     } catch (e) {
       setNotice({ kind: 'error', text: messageFor(e, 'That could not be saved.') });
+      haptic('error');
       return false;
     } finally {
       setBusy(false);

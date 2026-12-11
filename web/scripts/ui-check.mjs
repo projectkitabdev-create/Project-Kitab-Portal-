@@ -841,6 +841,19 @@ const scenarios = [
   { name: 'nav-operations', path: '/', session: true, profile: PERSONAS.operations, act: (page, problems) => shellNav(page, problems, ['Operations', 'Requests'], 'operations') },
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
+  // Haptics: the Vibration card shows only on touch devices; turning it on buzzes once (success pattern).
+  { name: 'profile-vibration', path: '/profile', session: true, wait: 1200,
+    init: () => { window.__buzz = []; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (p) => { window.__buzz.push(p); return true; } }); },
+    act: async (page, problems) => {
+      const phoneWidth = (page.viewportSize()?.width ?? 1440) < 600;
+      const card = page.getByRole('region', { name: 'Vibration' });
+      if (!phoneWidth) { if (await card.count()) problems.push('the Vibration card shows on a desktop'); return; }
+      if (!(await card.count())) { problems.push('the Vibration card is missing on a phone'); return; }
+      await card.getByRole('checkbox').check();
+      const buzz = await page.evaluate(() => window.__buzz);
+      if (JSON.stringify(buzz) !== JSON.stringify([[12, 60, 18]])) problems.push(`turning vibration on buzzed ${JSON.stringify(buzz)}`);
+      if (await page.evaluate(() => localStorage.getItem('pk-vibration')) !== 'on') problems.push('the setting was not saved on this device');
+    } },
   // Member card: opens over the page, turns over, closes with Escape; the design switch saves.
   { name: 'profile-card', path: '/profile', session: true, act: async (page, problems) => {
     await page.getByRole('button', { name: /^Open your member card/ }).click(); await page.waitForTimeout(700);
