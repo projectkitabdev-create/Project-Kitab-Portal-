@@ -288,6 +288,7 @@ const RPCS = {
       { departmentId: 'content_writing', name: 'Content Writing', divisionId: 'multimedia', divisionName: 'Multimedia', mine: true, members: 9, openWork: 11, overdue: 2, awaitingReview: 3, hoursLast30Days: 22, upcomingDrives: 0, requestsWaiting: 1, awayToday: 1 },
       { departmentId: 'pr', name: 'PR and Outreach', divisionId: 'outreach', divisionName: 'Outreach', mine: true, members: 7, openWork: 6, overdue: 1, awaitingReview: 1, hoursLast30Days: 31.5, upcomingDrives: 2, requestsWaiting: 2, awayToday: 0 }] },
   admin_create_invitation: { ok: true, memberId: 'PK-MBR-SYNTH10', invitationId: 'INV-10', reissued: false },
+  admin_bulk_create_invitations: { ok: true, invited: 1, reissued: 0, skipped: 1, results: [{ row: 1, status: 'invited', memberId: 'PK-MBR-SYNTH11' }, { row: 2, status: 'skipped', code: 'RATE_LIMITED' }] },
   intro_mark_stop: { stopsDone: ['welcome'], completedAt: null },
   intro_complete: { stopsDone: ['welcome'], completedAt: new Date(NOW).toISOString() },
   workflow_proposals: { canApproveHr: true, canApproveIo: false, proposeFor: [{ id: 'content_writing', name: 'Content Writing' }],
@@ -1942,6 +1943,36 @@ const scenarios = [
     const app = calls.find((c) => c.name === 'council_request_appointment');
     if (inv?.body.p_tier !== 'tier_1') problems.push(`the invitation sent ${JSON.stringify(inv?.body)}`);
     if (app?.body.p_target !== 'PK-MBR-SYNTH10' || app?.body.p_role_code !== 'department_manager' || app?.body.p_department_ids?.join() !== 'content_writing') problems.push(`the role request sent ${JSON.stringify(app?.body)}`);
+  } },
+  // Members → Invite several: pasted lines are checked before sending, only good rows go, and each comes back with its result.
+  { name: 'members-bulk-invite', path: '/members', session: true, wait: 1200, act: async (page, problems) => {
+    await page.getByRole('button', { name: 'Invite several' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Invite several members' });
+    await dlg.getByLabel('Content Writing').check();
+    await dlg.getByLabel('People').fill([
+      'name,email,tier,departments',
+      'Sample One, one@example.org',
+      'Sample Two, two@example.org, 2, PR and Outreach; Content Writing',
+      'Sample Copy, ONE@example.org',
+      'Sample Member, member@example.org',
+      'Sample Invited, new@example.org',
+      'Sample Nowhere, nowhere@example.org, 1, Astronomy',
+      'Sample Bad, not-an-email',
+      'Sample Me, founder@example.org'].join('\n'));
+    const status = (await dlg.getByRole('status').filter({ hasText: 'ready' }).textContent()) ?? '';
+    if (!status.includes('2 ready, 6 to fix')) problems.push(`the check said "${status}"`);
+    const check = (await dlg.getByRole('region', { name: 'People to invite' }).textContent()) ?? '';
+    for (const why of ['Already listed above', 'Already a member', 'Already has an open invitation', 'No active department called “Astronomy”', 'isn’t a full email', 'your own email'])
+      if (!check.includes(why)) problems.push(`no "${why}" in the check`);
+    await dlg.getByLabel('Reason').fill('Spring volunteer intake from the campus drive.');
+    await dlg.getByRole('button', { name: 'Invite 2 people' }).click();
+    await page.waitForTimeout(600);
+    const sent = (page.rpcCalls ?? []).find((c) => c.name === 'admin_bulk_create_invitations')?.body ?? {};
+    const r = sent.p_rows ?? [];
+    if (r.length !== 2 || r[0].email !== 'one@example.org' || r[0].tier !== 'tier_1' || r[0].departmentIds?.join() !== 'content_writing'
+        || r[1].tier !== 'tier_2' || r[1].departmentIds?.join() !== 'pr,content_writing' || r[1].primaryDepartmentId !== 'pr') problems.push(`bulk invite sent ${JSON.stringify(sent)}`);
+    const results = (await dlg.getByRole('region', { name: 'Bulk invite results' }).textContent().catch(() => '')) ?? '';
+    if (!results.includes('Invited') || !results.includes('Skipped: You’ve done this a lot today')) problems.push(`the results read "${results}"`);
   } },
   // The two separate follow-up lists: inactive (6+ weeks, leaders too) and the manual no-show list.
   { name: 'activity-flags', path: '/members', session: true, wait: 1500, act: async (page, problems) => {

@@ -63,3 +63,23 @@ Snapshots stay short: a few numbers and one line on open issues. Long write-ups 
 | Escalation in 48 h | none | The shared issue tracker (see `README.md`, feature E) |
 | Monthly snapshot chain (2nd, 3rd, 5th) | none | Auto-filled snapshot forms; the numbers come from the portal, HR adds one line (feature F) |
 | One HR member per department, gaps filled in 2 weeks | Department membership | An "assigned HR member" per department, with a coverage alert |
+
+## Bulk invite (spec, 11 Dec 2026; migration 6400)
+For intakes, HR can invite many people at once instead of one by one.
+- **Who:** the same people who can use "Invite a member" (`hr.members.manage`). No new role, and no
+  change to who can read member data: it creates the same invitations the single form does.
+- **Where:** Members → **Invite several**. Paste one person per line (name, Google email, then
+  optionally a tier 1/2/3 and departments separated by ";", first one primary), or choose a CSV file
+  with the same columns. Blank cells take the tier and departments chosen in the form. A header line is
+  skipped.
+- **Checked before sending:** every line is shown with "Ready" or its problem: missing name, bad email,
+  your own email, listed twice, already a member, already has an open invitation, unknown department or
+  tier. Only ready lines are sent. One reason (10+ characters) covers the whole list.
+- **Server:** `api.admin_bulk_create_invitations(rows, reason)` runs each row through
+  `api.admin_create_invitation`, so the rules are identical. One bad row never stops the others; each
+  comes back invited, sent again (a lapsed or cancelled invitation) or skipped with its reason. Each
+  invitation keeps its own audit entry, and the list is audited once more with its counts.
+- **Limits:** at most 40 people per list, and the existing limit of 40 invitations a day per inviter is
+  shared with the single form (not raised). Rows past the daily limit come back skipped ("try again
+  later") and can be sent the next day.
+- **Not included:** inviting straight into a role (Council voters still use "Invite a member" for that).

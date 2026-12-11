@@ -9,6 +9,8 @@ import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
 import { ActivityFlags } from '../components/ActivityFlags';
 import { Drawer } from '../components/Drawer';
+import { DeptPicker } from '../components/DeptPicker';
+import { BulkInvite } from './BulkInvite';
 
 type Member = { member_id: string; display_name: string; email_lower: string; member_type: string; status: string; tier: string | null; primary_department_id: string | null };
 type Invite = { invitation_id: string; member_id: string; email_lower: string; display_name: string; tier: string | null; department_ids: string[]; status: string; expires_at: string; is_founding: boolean };
@@ -41,6 +43,7 @@ export function MembersPage() {
   const action = useAction(reload);
   const [editing, setEditing] = useState('');
   const [inviting, setInviting] = useState(false);
+  const [bulk, setBulk] = useState(false);
 
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page box"><SkeletonList label="Loading members" /></div>;
@@ -53,20 +56,29 @@ export function MembersPage() {
   const canManage = can('hr.members.manage');
   const canTier = can('hr.tiers.manage');
   const editMember = d.members.find((m) => m.member_id === editing);
-  const closeDrawer = () => { setEditing(''); setInviting(false); };
+  const closeDrawer = () => { setEditing(''); setInviting(false); setBulk(false); };
   const active = d.members.filter((m) => m.status === 'active').length;
   const away = d.members.filter((m) => m.status === 'inactive' || m.status === 'suspended').length;
   const openInvites = d.invites.filter((i) => i.status === 'invited');
   const pendingReviews = d.runs.filter((r) => r.review_status === 'pending_hr_or_department_review');
   const canReview = can('hr.onboarding.review');
   const soon = Date.now() + 7 * 86400000;
+  // What bulk invite checks each pasted email against. An invited member whose invitation has
+  // lapsed counts as inactive, because the server sends it again (as "Invite a member" does).
+  const openEmails = new Set(openInvites.filter((i) => new Date(i.expires_at).getTime() > Date.now()).map((i) => i.email_lower));
+  const known = d.members.map((m) => ({ email: m.email_lower, status: m.status === 'invited' && !openEmails.has(m.email_lower) ? 'inactive' : m.status }));
 
   return (
     <div className="page box">
       <PageHeader eyebrow="The organisation" title="Members"
         lead="Invite members and keep their departments, status and tier up to date. Every change needs a reason and is audited."
-        action={canManage ? <button type="button" className="btn btn-primary" onClick={() => setInviting(true)}>Invite a member</button> : undefined} />
-      {!editing && !inviting && <Notice notice={action.notice} />}
+        action={canManage ? (
+          <div className="actions">
+            <button type="button" className="btn btn-secondary" onClick={() => setBulk(true)}>Invite several</button>
+            <button type="button" className="btn btn-primary" onClick={() => setInviting(true)}>Invite a member</button>
+          </div>
+        ) : undefined} />
+      {!editing && !inviting && !bulk && <Notice notice={action.notice} />}
       <section className="stats" aria-label="Summary">
         <div className="stat">
           <span className="stat-label">Active members</span>
@@ -90,13 +102,14 @@ export function MembersPage() {
         </div>
       </section>
       {canReview && <OnboardingReviews pending={pendingReviews} nameOf={nameOf} me={profile.member.memberId} action={action} />}
-      {(editMember || inviting) && (
-        <Drawer label={editMember ? `Edit ${editMember.display_name}` : 'Invite a member'} onClose={closeDrawer}>
+      {(editMember || inviting || bulk) && (
+        <Drawer label={editMember ? `Edit ${editMember.display_name}` : bulk ? 'Invite several members' : 'Invite a member'} onClose={closeDrawer}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={closeDrawer}>Close<span className="visually-hidden"> the form</span></button>
           <Notice notice={action.notice} />
           {editMember
             ? <EditMember key={editMember.member_id} m={editMember} depts={deptsOf(editMember.member_id)} activeDepts={activeDepts}
                 canManage={canManage} canTier={canTier} action={action} />
+            : bulk ? <BulkInvite activeDepts={activeDepts} known={known} myEmail={profile.member.email} action={action} />
             : <InviteForm activeDepts={activeDepts} action={action} onDone={closeDrawer} roleDefs={d.roleDefs} />}
         </Drawer>
       )}
@@ -145,30 +158,6 @@ export function MembersPage() {
         </section>
       )}
     </div>
-  );
-}
-
-/** A member belongs to between 1 and 10 departments (the database checks the same limit). */
-const MAX_DEPTS = 10;
-
-function DeptPicker({ activeDepts, value, onChange }: { activeDepts: Department[]; value: string[]; onChange: (v: string[]) => void }) {
-  const full = value.length >= MAX_DEPTS;
-  return (
-    <fieldset className="checkbox-group">
-      <legend className="field-label">Departments</legend>
-      <p className="muted field-hint">
-        {full ? `That’s the most a member can belong to (${MAX_DEPTS}). Untick one to choose another.`
-          : `Up to ${MAX_DEPTS}. Organisation roles, such as the Trustee, already reach every department.`}
-      </p>
-      {activeDepts.map((d) => (
-        <label key={d.department_id} className="check-row">
-          <input type="checkbox" checked={value.includes(d.department_id)}
-            disabled={full && !value.includes(d.department_id)}
-            onChange={(e) => onChange(e.target.checked ? [...value, d.department_id] : value.filter((x) => x !== d.department_id))} />
-          <span>{d.name}</span>
-        </label>
-      ))}
-    </fieldset>
   );
 }
 
