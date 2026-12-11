@@ -535,6 +535,38 @@ const SESSION = {
 
 // roles: extra role rows for one scenario (e.g. a department head), on top of the Council member's.
 // refuse: { rpcName: 'CODE' } makes those calls fail as the server would (e.g. RATE_LIMITED, migration 4101).
+// A fake Supabase Realtime socket (Phoenix protocol, serializer 2.0.0: [join_ref, ref, topic, event, payload]).
+// Every channel join is accepted with ids for its postgres_changes filters, and page.realtimeInsert(table, row)
+// sends an INSERT to every channel listening to that table, as Realtime would after RLS.
+async function fakeRealtime(page) {
+  const joined = new Map();   // topic -> { joinRef, bindings: [{ id, event, schema, table, filter }] }
+  let socket = null; let nextId = 1000;
+  await page.routeWebSocket(/uicheckmock\.supabase\.co\/realtime\//, (ws) => {
+    socket = ws;
+    ws.onMessage((raw) => {
+      let msg; try { msg = JSON.parse(String(raw)); } catch { return; }
+      const [joinRef, ref, topic, event, payload] = msg;
+      const reply = (response = {}) => ws.send(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response }]));
+      if (event === 'phx_join') {
+        const bindings = (payload?.config?.postgres_changes ?? []).map((b) => ({ ...b, id: nextId++ }));
+        joined.set(topic, { joinRef, bindings });
+        return reply({ postgres_changes: bindings });
+      }
+      if (event === 'phx_leave') joined.delete(topic);
+      if (ref) reply();
+    });
+  });
+  page.realtimeInsert = (table, record) => {
+    for (const [topic, { joinRef, bindings }] of joined) {
+      const ids = bindings.filter((b) => b.table === table && (b.event === '*' || b.event === 'INSERT')).map((b) => b.id);
+      if (!ids.length || !socket) continue;
+      socket.send(JSON.stringify([joinRef, null, topic, 'postgres_changes', { ids, data: {
+        type: 'INSERT', schema: 'public', table, commit_timestamp: new Date().toISOString(), errors: null,
+        columns: Object.keys(record).map((name) => ({ name, type: 'text' })), record } }]));
+    }
+  };
+}
+
 async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], tables = {}, rpcs = {}, stall = [], refuse = {}, profile = PROFILE } = {}) {
   await page.route('https://uicheckmock.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
@@ -567,7 +599,9 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
       (page.rpcCalls ??= []).push({ name: rpcName, body: route.request().postDataJSON() });
       if (refuse[rpcName]) return route.fulfill({ status: 400, contentType: 'application/json',
         body: JSON.stringify({ code: 'P0001', message: refuse[rpcName], details: null, hint: null }) });
-      return json(rpcName in rpcs ? rpcs[rpcName] : rpcName in RPCS ? RPCS[rpcName] : { ok: true });
+      const answer = rpcName in rpcs ? rpcs[rpcName] : rpcName in RPCS ? RPCS[rpcName] : { ok: true };
+      // A function answer depends on the call (message_alert answers per message).
+      return json(typeof answer === 'function' ? answer(route.request().postDataJSON()) : answer);
     }
     const table = (url.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
     if (table && empty.includes(table)) return json([], { 'content-range': '*/0' });
@@ -1741,6 +1775,55 @@ const scenarios = [
     }
     await page.screenshot({ path: join(OUT, 'messages-list-' + page.viewportSize().width + '.png') });
   } },
+  // Migration 6800: a new message pops up in the corner, and not while its conversation is open.
+  { name: 'message-alerts', path: '/', session: true, wait: 1500, realtime: true,
+    rpcs: { message_alert: ({ p_message }) => ({
+      'MSG-AL1': { messageId: 'MSG-AL1', channelId: 'announce', threadId: null, kind: 'announcement', title: 'New announcement',
+                   sender: 'Synthetic Head', firstLine: 'Drive on Saturday: bring water and a cap.' },
+      'MSG-AL2': { messageId: 'MSG-AL2', channelId: 'announce', threadId: null, kind: 'announcement', title: 'New announcement',
+                   sender: 'Synthetic Head', firstLine: 'One more thing about Saturday.' },
+      'MSG-AL3': { messageId: 'MSG-AL3', channelId: 'dep:DEP-SYN1', threadId: null, kind: 'mention', title: 'You were mentioned in Synthetic Outreach',
+                   sender: 'Synthetic Member', firstLine: 'Can you check the poster text before Friday?' },
+      'MSG-AL4': { messageId: 'MSG-AL4', channelId: 'grp:hr', threadId: null, kind: 'message', title: 'New message in Human Resources',
+                   sender: 'Synthetic Volunteer', firstLine: 'Leave forms are in.' } })[p_message] ?? null },
+    act: async (page, problems) => {
+      const phone = page.viewportSize().width < 700;
+      const asked = (id) => (page.rpcCalls ?? []).some((c) => c.name === 'message_alert' && c.body?.p_message === id);
+      const row = (id, channel) => ({ message_id: id, channel_id: channel, author_member_id: 'PK-MBR-SYNTH03', body: 'not used' });
+      const alerts = page.locator('.msg-alert');
+      if ((await page.locator('.msg-alerts[aria-live="polite"]').count()) !== 1) problems.push('there is no polite live region for pop-ups');
+      // Someone else's message elsewhere: a pop-up with the sender, the first line and Open.
+      page.realtimeInsert('messages', row('MSG-AL1', 'announce')); await page.waitForTimeout(700);
+      if (!asked('MSG-AL1')) problems.push('a new message over Realtime did not ask message_alert');
+      if ((await alerts.count()) !== 1) problems.push('a new announcement shows ' + (await alerts.count()) + ' pop-ups, expected 1');
+      const text = (await alerts.first().textContent()) ?? '';
+      for (const t of ['New announcement', 'Synthetic Head', 'Drive on Saturday']) if (!text.includes(t)) problems.push('the pop-up does not show ' + t);
+      const box = await alerts.first().boundingBox(); const vw = page.viewportSize();
+      if (!box) problems.push('the pop-up is not on screen');
+      else if (phone) {
+        const bar = await page.locator('.tabbar').boundingBox();
+        if (bar && box.y + box.height > bar.y - 4) problems.push('the pop-up covers the tab bar');
+      } else if (box.x + box.width < vw.width - 64 || box.y + box.height < vw.height - 64) problems.push('the pop-up is not in the bottom-right corner');
+      await page.screenshot({ path: join(OUT, 'message-alerts-toast-' + vw.width + '.png') });
+      // Open goes to the conversation and clears the pop-up.
+      await alerts.first().getByRole('button', { name: /^Open/ }).click(); await page.waitForTimeout(900);
+      if (!page.url().includes('/messages?c=announce')) problems.push('Open went to ' + page.url());
+      if (await alerts.count()) problems.push('the pop-up stays after opening its conversation');
+      // A message in the conversation the member is reading: no pop-up.
+      page.realtimeInsert('messages', row('MSG-AL2', 'announce')); await page.waitForTimeout(700);
+      if (!asked('MSG-AL2')) problems.push('the second message was not asked about');
+      if (await alerts.count()) problems.push('a pop-up showed for the conversation that is open');
+      // Two more elsewhere stack; Dismiss removes one.
+      page.realtimeInsert('messages', row('MSG-AL3', 'dep:DEP-SYN1')); await page.waitForTimeout(500);
+      page.realtimeInsert('messages', row('MSG-AL4', 'grp:hr')); await page.waitForTimeout(700);
+      if ((await alerts.count()) !== 2) problems.push('two new messages show ' + (await alerts.count()) + ' pop-ups, expected 2');
+      await page.getByRole('button', { name: 'Dismiss: New message in Human Resources' }).click(); await page.waitForTimeout(300);
+      if ((await alerts.count()) !== 1) problems.push('Dismiss did not remove the pop-up');
+      // My own message never pops up (no question asked).
+      page.realtimeInsert('messages', { ...row('MSG-AL5', 'grp:hr'), author_member_id: 'PK-MBR-SYNTH01' }); await page.waitForTimeout(400);
+      if (asked('MSG-AL5')) problems.push('my own message was asked about');
+      await page.screenshot({ path: join(OUT, 'message-alerts-stack-' + vw.width + '.png') });
+    } },
   { name: 'messages-empty', path: '/messages', session: true, wait: 1200, profile: PERSONAS.volunteer, rpcs: { my_channels: [] },
     act: async (page, problems) => {
       if (!(await page.getByText('No conversations yet').count())) problems.push('an empty list has no empty state');
@@ -2478,6 +2561,7 @@ for (const vp of viewports) {
     await page.addInitScript((t) => localStorage.setItem('pk-theme', t), THEME);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    if (s.realtime) await fakeRealtime(page);
     await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {}, rpcs: s.rpcs ?? {}, stall: s.stall ?? [], refuse: s.refuse ?? {}, profile: s.profile ?? PROFILE });
     if (s.session) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);

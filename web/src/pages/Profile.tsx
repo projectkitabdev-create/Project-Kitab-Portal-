@@ -18,6 +18,7 @@ import { CardShare } from '../components/CardShare';
 import { Notice, ViewSwitch } from '../components/Ui';
 import { PushSetting } from '../components/PushSetting';
 import { VibrationSetting } from '../components/VibrationSetting';
+import { messageChimeOn, setMessageChimeOn } from '../lib/feedback';
 
 type CapabilityRow = { capability_code: string; label: string; capability_group: string };
 
@@ -241,15 +242,20 @@ export function ProfilePage() {
   );
 }
 
-/** Interaction sounds, on by default, kept per device. */
+/** Interaction sounds and the new-message chime, both on by default, kept per device. */
 function SoundSetting() {
   const [on, setOn] = useState(soundEnabled);
+  const [chime, setChime] = useState(messageChimeOn);
   return (
     <section className="card" aria-labelledby="sound-heading">
       <h2 id="sound-heading">Sounds</h2>
       <label className="check-row">
         <input type="checkbox" checked={on} onChange={(e) => { setSoundEnabled(e.target.checked); setOn(e.target.checked); }} />
         <span>Play small sounds when you press buttons, tick boxes and hover over your member card. This is saved on this device only.</span>
+      </label>
+      <label className="check-row">
+        <input type="checkbox" checked={chime} onChange={(e) => { setMessageChimeOn(e.target.checked); setChime(e.target.checked); }} />
+        <span>Play a chime when a new message or announcement pops up while the portal is open. Also saved on this device only.</span>
       </label>
     </section>
   );

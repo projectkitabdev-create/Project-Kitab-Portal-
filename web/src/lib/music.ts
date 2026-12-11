@@ -279,12 +279,25 @@ export async function chime(): Promise<void> {
   });
 }
 
-/** Small interface sounds; callers check the member's "Sounds" setting first (lib/feedback.ts). */
-export function uiSound(kind: 'tick' | 'pop') {
+/** Small interface sounds; callers check the member's setting first (lib/feedback.ts).
+ *  'message' is the new-message chime: two glassy bell notes, a fifth apart and falling, unlike
+ *  the wheel's click (tick) and rising chirp (pop). */
+export function uiSound(kind: 'tick' | 'pop' | 'message') {
   const c = ensure(); if (!c) return;
   if (c.state === 'suspended') void c.resume();
+  // Before the first tap the browser keeps audio locked; a chime must not play late on that tap.
+  if (kind === 'message' && c.state !== 'running') return;
   const t = c.currentTime + 0.005;
-  if (kind === 'tick') {
+  if (kind === 'message') {
+    ([[1318.5, 0], [987.8, 0.13]] as const).forEach(([f, dt]) => {
+      [1, 2.76, 4.1].forEach((ratio, i) => {
+        const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f * ratio;
+        const g = c.createGain(); g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime([0.09, 0.02, 0.008][i], t + dt + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + dt + [0.9, 0.35, 0.18][i]);
+        o.connect(g).connect(uiBus); o.start(t + dt); o.stop(t + dt + 0.95);
+      });
+    });
+  } else if (kind === 'tick') {
     hit(c, t, { freq: 3200, q: 2, gain: 0.18, decay: 0.022, dest: uiBus });
     const o = c.createOscillator(); o.frequency.value = 1900;
     const g = c.createGain(); g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.03);

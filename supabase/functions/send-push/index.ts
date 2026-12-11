@@ -26,7 +26,8 @@ const VIEW_ROUTES: Record<string, string> = {
   management: '/management', hr: '/members', administration: '/administration', executive: '/council',
   operations: '/operations', campaigns: '/campaigns', drives: '/drives', issues: '/issues', requests: '/requests',
   workflows: '/workflows', leaves: '/leaves', complaints: '/complaints', reports: '/reports', partners: '/partners',
-  places: '/places', calendar: '/calendar', welcome: '/drives?view=welcome'
+  places: '/places', calendar: '/calendar', welcome: '/drives?view=welcome', internships: '/internships', conduct: '/conduct',
+  messages: '/messages'
 };
 
 // Same rule as migration 4000: only real browser push services.
@@ -69,7 +70,7 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
   const { data: note, error: noteError } = await db.from('notifications')
-    .select('notification_id, recipient_member_id, title, action_view, priority')
+    .select('notification_id, recipient_member_id, title, action_view, priority, module, related_record_id')
     .eq('notification_id', notificationId).maybeSingle();
   if (noteError) return json(500, { error: 'read' });
   if (!note) return json(404, { error: 'notification' });
@@ -78,11 +79,14 @@ Deno.serve(async (req) => {
     .select('endpoint, p256dh, auth').eq('member_id', note.recipient_member_id);
   if (devError) return json(500, { error: 'read' });
 
-  const payload = JSON.stringify({
-    title: note.title,
-    url: VIEW_ROUTES[note.action_view ?? ''] ?? '/inbox',
-    tag: note.notification_id
-  });
+  // Message pushes open the conversation and share one tag per conversation, so a burst in one
+  // channel replaces its earlier banner instead of stacking. The service worker also skips the
+  // banner when the portal is open and focused: the page shows its own pop-up then.
+  const channel = note.module === 'messages' && typeof note.related_record_id === 'string'
+    && /^[A-Za-z0-9:_-]{1,80}$/.test(note.related_record_id) ? note.related_record_id : null;
+  const payload = JSON.stringify(channel
+    ? { title: note.title, url: '/messages?c=' + encodeURIComponent(channel), tag: 'msg:' + channel, kind: 'message' }
+    : { title: note.title, url: VIEW_ROUTES[note.action_view ?? ''] ?? '/inbox', tag: note.notification_id });
   const as = await appServer();
   const urgency = note.priority === 'high' ? webpush.Urgency.High : webpush.Urgency.Normal;
 

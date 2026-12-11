@@ -75,6 +75,23 @@ export function haptic(kind: Haptic) {
   } catch { /* unsupported */ }
 }
 
+/*
+ * The new-message chime: its own setting, ON unless the member turns it off (Profile → Sounds),
+ * on this device only. Owner's choice, 11 Dec 2026: members should hear new messages without
+ * hunting for a setting. Browsers keep audio locked until the first tap on the page, so a message
+ * before that is silent.
+ */
+const CKEY = 'pk-message-chime';
+export function messageChimeOn(): boolean {
+  try { return localStorage.getItem(CKEY) !== 'off'; } catch { return true; }
+}
+export function setMessageChimeOn(on: boolean) {
+  try { localStorage.setItem(CKEY, on ? 'on' : 'off'); } catch { /* private mode: setting lasts this visit */ }
+}
+
+/** A new message or announcement popped up: the chime and a light buzz, each if the member allows it. */
+export function messageFeedback() { if (messageChimeOn()) uiSound('message'); haptic('light'); }
+
 /** The task wheel clicking past a card. */
 export function tickFeedback() { if (soundsOn()) uiSound('tick'); haptic('tick'); }
 /** Opening something chosen (a task from the wheel). */
