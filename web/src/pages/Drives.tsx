@@ -17,9 +17,9 @@ import { useCanSeePartners } from '../lib/access';
 export type Drive = {
   drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; starts_at: string; ends_at: string;
   details: string; capacity: number | null; poc_member_id: string; status: 'open' | 'completed' | 'cancelled'; briefed_at: string | null;
-  reminders_sent_at: string | null; feedback_reminded_at?: string | null; photo_url: string | null; closed_at: string | null; cancel_reason: string | null;
+  reminders_sent_at: string | null; feedback_reminded_at?: string | null; volunteers_called_at?: string | null; list_locked_at?: string | null; created_at?: string; photo_url: string | null; closed_at: string | null; cancel_reason: string | null;
 };
-type Rsvp = { drive_id: string; member_id: string; status: 'going' | 'cancelled'; confirmed_at: string | null; late_notice_at: string | null; cancelled_late: boolean; outcome: string | null };
+type Rsvp = { drive_id: string; member_id: string; status: 'going' | 'cancelled'; confirmed_at: string | null; late_notice_at: string | null; cancelled_late: boolean; outcome: string | null; standby?: boolean };
 type Attendance = { drive_id: string; member_id: string; arrived_at: string; left_at: string | null; hours: number | null; outcome: string | null };
 type Feedback = { drive_id: string; member_id: string; rating: number; went_well: string; improve: string; submitted_at: string };
 type Count = { drive_id: string; going: number; confirmed: number };
@@ -30,6 +30,7 @@ type Brief = { drive_id: string; reporting_point: string; map_url: string | null
 type RegisterRow = {
   member_id: string; display_name: string; rsvp_status: string; confirmed_at: string | null; late_notice_at: string | null; cancelled_late: boolean;
   arrived_at: string | null; left_at: string | null; hours: number | null; attendance_outcome: string | null; rsvp_outcome: string | null; past_no_shows: number; on_no_show_list: boolean;
+  standby?: boolean;
 };
 type Action = ReturnType<typeof useAction>;
 
@@ -37,7 +38,7 @@ const HOUR = 3600e3;
 const SHIFT_COLUMNS = 'shift_id, drive_id, role, starts_at, ends_at, places, notes';
 const SHIFT_MEMBER_COLUMNS = 'shift_id, drive_id, member_id, backup';
 const BRIEF_COLUMNS = 'drive_id, reporting_point, map_url, dress_code, bring, contact, group_url, notes, updated_at';
-const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, photo_url, closed_at, cancel_reason';
+const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric' }).format(new Date(iso));
 const month = (iso: string) => new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(iso));
@@ -83,7 +84,7 @@ function DriveList() {
     const since = new Date(Date.now() - 45 * 24 * HOUR).toISOString();
     const [drives, rsvps, attendance, feedback, counts, myShiftRows, briefs] = await Promise.all([
       rows<Drive>(supabase.from('drives').select(DRIVE_COLUMNS).gte('starts_at', since).order('starts_at').range(0, 199)),
-      rows<Rsvp>(supabase.from('drive_rsvps').select('drive_id, member_id, status, confirmed_at, late_notice_at, cancelled_late, outcome').eq('member_id', me)),
+      rows<Rsvp>(supabase.from('drive_rsvps').select('drive_id, member_id, status, confirmed_at, late_notice_at, cancelled_late, outcome, standby').eq('member_id', me)),
       rows<Attendance>(supabase.from('drive_attendance').select('drive_id, member_id, arrived_at, left_at, hours, outcome').eq('member_id', me)),
       rows<Feedback>(supabase.from('drive_feedback').select('drive_id, member_id, rating, went_well, improve, submitted_at').eq('member_id', me)),
       rpc<Count[]>('drive_going_counts'),
@@ -188,7 +189,9 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
   const start = new Date(d.starts_at).getTime();
   const end = new Date(d.ends_at).getTime();
   const going = rsvp?.status === 'going';
-  const full = d.capacity != null && (count?.going ?? 0) >= d.capacity;
+  // Once an event's list is locked, anyone can still join on standby (migration 6500).
+  const locked = !!d.list_locked_at;
+  const full = !locked && d.capacity != null && (count?.going ?? 0) >= d.capacity;
   const call = (name: string, success: string, extra: Record<string, unknown> = {}) =>
     void action.run(() => rpc(name, { p_drive_id: d.drive_id, ...extra }), success);
   const [pullingOut, setPullingOut] = useState(false);
@@ -199,6 +202,7 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
   else if (att?.outcome === 'late_not_counted') state = 'You arrived more than 15 minutes late without telling anyone, so this drive doesn’t count.';
   else if (rsvp?.outcome === 'no_show') state = 'You said you were going but weren’t marked as arriving.';
   else if (att) state = att.left_at ? 'Your attendance is recorded. Hours are added when the POC closes the drive.' : 'You’re marked as arrived. Check out with the POC when you leave.';
+  else if (going && rsvp?.standby) state = 'You’re on standby. The list was full or locked; the POC will tell you if a place opens.';
   else if (going && rsvp?.late_notice_at) state = 'You’re going. The POC knows you’re running late.';
   else if (going && rsvp?.confirmed_at) state = 'You’re going, and you’ve confirmed.';
   else if (going) state = 'You’re going.';
@@ -261,7 +265,7 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
         ) : (
           <div className="actions">
             {canJoin && <button type="button" className="btn btn-primary" disabled={action.busy || full}
-              onClick={() => call('rsvp_drive', 'You’re going. Watch for the briefing.', { p_going: true })}>{full ? 'Full' : 'I’m going'}</button>}
+              onClick={() => call('rsvp_drive', locked ? 'You’re on standby. The POC will tell you if a place opens.' : 'You’re going. Watch for the briefing.', { p_going: true })}>{full ? 'Full' : locked ? 'Join on standby' : 'I’m going'}</button>}
             {canConfirm && <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => call('confirm_drive', 'Thanks for confirming.')}>Still coming</button>}
             {canLate && <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => call('tell_drive_running_late', 'The POC knows you’re running late.')}>Running late</button>}
             {canPullOut && <button type="button" className="btn btn-text" onClick={() => setPullingOut(true)}>Can’t come</button>}
@@ -432,7 +436,9 @@ function DriveDesk({ driveId }: { driveId: string }) {
   const now = Date.now();
   const start = new Date(d.starts_at).getTime();
   const end = new Date(d.ends_at).getTime();
-  const going = data!.register.filter((r) => r.rsvp_status === 'going');
+  const going = data!.register.filter((r) => r.rsvp_status === 'going' && !r.standby);
+  const standby = data!.register.filter((r) => r.rsvp_status === 'going' && r.standby);
+  const isEvent = d.kind === 'event';
   const pulled = data!.register.filter((r) => r.rsvp_status === 'cancelled');
   const open = d.status === 'open';
   const remindOpen = open && now >= start - 48 * HOUR && now < start;
@@ -473,10 +479,18 @@ function DriveDesk({ driveId }: { driveId: string }) {
         </div>
       </section>
 
+      {isEvent && <EventTimeline d={d} now={now} rolesDone={shiftsFilled && (data!.shiftMembers.some((m) => m.backup) || standby.length > 0)}
+        afterDone={d.status === 'completed' && !!d.photo_url && data!.feedback.length > 0} />}
       <ol className="drive-steps">
-        <Step done={going.length > 0} title="Spread the word">
-          <p>{going.length} going{d.capacity != null ? ` of ${d.capacity} places` : ''}. Post the drive on the on-field group 7 days before.</p>
-        </Step>
+        {isEvent ? (
+          <Step done={!!d.volunteers_called_at && !!d.list_locked_at} title="Call for volunteers, then lock the list">
+            <EventCallStep d={d} going={going.length} standby={standby} now={now} action={action} />
+          </Step>
+        ) : (
+          <Step done={going.length > 0} title="Spread the word">
+            <p>{going.length} going{d.capacity != null ? ` of ${d.capacity} places` : ''}. Post the drive on the on-field group 7 days before.</p>
+          </Step>
+        )}
         <Step done={shiftsFilled} title="Roles and shifts">
           <ShiftPlanner d={d} shifts={shifts} members={data!.shiftMembers} going={going} action={action} editable={open && now < end} />
         </Step>
@@ -663,6 +677,105 @@ function ShiftForm({ d, shift, action, onDone }: { d: Drive; shift?: Shift; acti
         </div>
       )}
     </form>
+  );
+}
+
+const DAY = 24 * HOUR;
+const shortDate = (ms: number) => new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(ms));
+
+/** When a stage is due, or how late it is, in words. */
+export function dueText(due: number, now: number): { text: string; late: boolean } {
+  const days = Math.floor((due - now) / DAY);
+  if (now > due) {
+    const lateDays = Math.max(1, Math.floor((now - due) / DAY));
+    return { text: lateDays === 1 ? '1 day late' : `${lateDays} days late`, late: true };
+  }
+  if (days === 0) return { text: 'Due today', late: false };
+  if (days === 1) return { text: 'Due tomorrow', late: false };
+  return { text: `Due ${shortDate(due)}`, late: false };
+}
+
+/**
+ * The event timeline (VM spec "Event timeline", migration 6500): seven stages counted back from the
+ * start, each done, due or late. Only events have it; ordinary drives keep their four-step plan.
+ */
+function EventTimeline({ d, now, rolesDone, afterDone }: { d: Drive; now: number; rolesDone: boolean; afterDone: boolean }) {
+  const start = Date.parse(d.starts_at);
+  const end = Date.parse(d.ends_at);
+  const created = d.created_at ? Date.parse(d.created_at) : start - 30 * DAY;
+  const startedLate = created > start - 21 * DAY;
+  const stages = [
+    { title: 'Brief in', due: start - 21 * DAY, done: true },
+    { title: 'Call for volunteers', due: start - 14 * DAY, done: !!d.volunteers_called_at },
+    { title: 'Roles and backups', due: start - 7 * DAY, done: rolesDone },
+    { title: 'Lock the list', due: start - 7 * DAY, done: !!d.list_locked_at },
+    { title: 'Brief everyone', due: start - DAY, done: !!d.briefed_at },
+    { title: 'On the day', due: start, done: now >= end || d.status === 'completed' },
+    { title: 'Photos, feedback, hours', due: end + DAY, done: afterDone }
+  ];
+  const cancelled = d.status === 'cancelled';
+  return (
+    <section className="event-timeline" aria-label="Event timeline">
+      <h2 className="event-timeline-h">Timeline</h2>
+      {startedLate && <p className="field-hint">Started late: the timeline expects 3 weeks.</p>}
+      <ol>
+        {stages.map((st) => {
+          const due = st.done ? null : dueText(st.due, now);
+          return (
+            <li key={st.title} className={st.done ? 'is-done' : due?.late && !cancelled ? 'is-late' : ''}>
+              <span className="event-timeline-dot" aria-hidden="true" />
+              <span className="event-timeline-title">{st.title}</span>
+              <span className="event-timeline-when">{st.done ? 'Done' : cancelled ? '—' : due!.text}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/** Calling for volunteers and locking the list; people who joined after the lock wait on standby. */
+function EventCallStep({ d, going, standby, now, action }: { d: Drive; going: number; standby: RegisterRow[]; now: number; action: Action }) {
+  const start = Date.parse(d.starts_at);
+  const upcoming = d.status === 'open' && now < start;
+  const canUnlock = start - now > 48 * HOUR;
+  const run = (name: string, args: Record<string, unknown>, success: string) =>
+    void action.run(() => rpc(name, { p_drive_id: d.drive_id, ...args }), success);
+  return (
+    <>
+      <p>{going} going{d.capacity != null ? ` of ${d.capacity} places` : ''}. Two to three weeks before, call for volunteers, with backups. One week before, lock the list.</p>
+      {d.volunteers_called_at
+        ? <p className="drive-ok">Volunteers called {shortDate(Date.parse(d.volunteers_called_at))}.</p>
+        : upcoming && <button type="button" className="btn btn-primary" disabled={action.busy}
+            onClick={() => run('call_event_volunteers', {}, 'Every active member has been told.')}>Call for volunteers</button>}
+      {!d.volunteers_called_at && upcoming && <p className="field-hint">Sends one notice to every active member who isn’t already going.</p>}
+      {d.list_locked_at ? (
+        <>
+          <p className="drive-ok">List locked {shortDate(Date.parse(d.list_locked_at))}. New sign-ups join on standby.</p>
+          {upcoming && (canUnlock
+            ? <button type="button" className="btn btn-text" disabled={action.busy} onClick={() => run('set_event_list_locked', { p_locked: false }, 'List unlocked.')}>Unlock the list</button>
+            : <p className="field-hint">The list can’t be unlocked in the last 48 hours.</p>)}
+        </>
+      ) : upcoming && (
+        <button type="button" className="btn btn-secondary" disabled={action.busy}
+          onClick={() => run('set_event_list_locked', { p_locked: true }, 'List locked. New sign-ups will join on standby.')}>Lock the list</button>
+      )}
+      {standby.length > 0 && (
+        <div className="event-standby">
+          <h3>On standby</h3>
+          <ul className="plain-list">
+            {standby.map((r) => (
+              <li key={r.member_id}>
+                <span>{r.display_name}</span>
+                {d.status === 'open' && <button type="button" className="btn btn-text" disabled={action.busy}
+                  onClick={() => run('promote_event_standby', { p_member_id: r.member_id }, `${r.display_name} is on the list.`)}>
+                  Move onto the list<span className="visually-hidden">: {r.display_name}</span></button>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
   );
 }
 

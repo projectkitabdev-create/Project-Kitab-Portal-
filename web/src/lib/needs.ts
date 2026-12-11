@@ -23,6 +23,7 @@ const NEEDS: Record<string, { to: string; label: string; icon: string; reason: (
   workflows: { to: '/workflows', label: 'Workflows', icon: 'workflows', reason: (n) => `${plural(n, 'workflow', 'workflows')} to approve` },
   internships: { to: '/internships', label: 'Internships', icon: 'internships', reason: (n) => `${plural(n, 'report', 'reports')} due from you` },
   drives: { to: '/drives', label: 'Drives', icon: 'drives', reason: (n) => `${plural(n, 'drive needs', 'drives need')} a briefing` },
+  events: { to: '/drives', label: 'Events', icon: 'drives', reason: (n) => `${plural(n, 'event step', 'event steps')} due or late` },
   welcome: { to: '/drives?view=welcome', label: 'New volunteers', icon: 'drives', reason: (n) => `${plural(n, 'volunteer', 'volunteers')} to welcome` }
 };
 
