@@ -227,7 +227,7 @@ export function FocusPage() {
             </label>
             <label className="focus-toggle">
               <input type="checkbox" checked={sounds} onChange={(e) => setSoundsOn(e.target.checked)} />
-              <span>Sounds and vibration in the portal (the task wheel ticks)</span>
+              <span>Sounds in the portal (the task wheel ticks)</span>
             </label>
           </div>
           <p className="focus-note">{music.audioSupported()

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { haptic } from '../lib/feedback';
 import { sounds } from '../lib/sound';
 import qrcode from 'qrcode-generator';
 import type { CardStyle } from '../lib/card';
@@ -308,7 +309,7 @@ export function MemberCard({ data }: { data: CardFaceData }) {
       const { cur, home } = settle();
       flyTo(cur || 'none', overSmall(home), done);
     };
-    const toggle = () => setFlipped(!isFlipped);
+    const toggle = () => { haptic('light'); setFlipped(!isFlipped); };
     const cancel = (e: Event) => { e.preventDefault(); close(); };
     hit.addEventListener('click', open);
     big.addEventListener('click', toggle);

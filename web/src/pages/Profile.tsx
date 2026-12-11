@@ -17,6 +17,7 @@ import { MemberCard, type CardFaceData } from '../components/MemberCard';
 import { CardShare } from '../components/CardShare';
 import { Notice, ViewSwitch } from '../components/Ui';
 import { PushSetting } from '../components/PushSetting';
+import { VibrationSetting } from '../components/VibrationSetting';
 
 type CapabilityRow = { capability_code: string; label: string; capability_group: string };
 
@@ -216,6 +217,7 @@ export function ProfilePage() {
       </section>
 
       <PushSetting />
+      <VibrationSetting />
       <SoundSetting />
 
       <section className="card" aria-labelledby="roles-heading">
