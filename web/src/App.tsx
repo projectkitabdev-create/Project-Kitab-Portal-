@@ -14,6 +14,7 @@ import { PAGES, prefetch } from './lib/routes';
 import { useNavItems } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LiveNotifications } from './lib/liveNotifications';
+import { MessageAlerts } from './components/MessageAlerts';
 
 // Shown once per member, so its code and styles load only when it is needed.
 const PortalIntro = lazy(() => import('./components/intro/PortalIntro').then((m) => ({ default: m.PortalIntro })));
@@ -155,6 +156,7 @@ function IntroGate() {
   return (
     <AppShell>
       <LiveNotifications />
+      <MessageAlerts />
       <WorkspaceRoutes />
     </AppShell>
   );

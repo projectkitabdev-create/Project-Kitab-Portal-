@@ -133,6 +133,32 @@ Pushes use the existing `send-push` Edge Function and `push_subscriptions` table
 the channel name and "New message", never the message text: lock screens can be seen by others,
 including children at drives. The same rule already applies to notifications.
 
+### Message alerts (owner's request, 11 Dec 2026; migration 6800)
+
+"If someone is messaged, or an announcement is made, they receive a push notification. If they are in
+the app, it appears as a pop-up in the bottom corner with a unique notification sound."
+
+- **Push.** Unchanged rules from the table above: mentions, replies to your threads, and every message
+  in an "Every message" channel (Announcements and drive days by default) push to each device the member
+  turned on. Never to the sender. A busy channel keeps one unread notification, so a burst is one push.
+  There are no direct messages (decision of 7 Dec 2026), so "someone is messaged" means a mention or a
+  reply. The lock screen shows the title ("New message in Announcements", "You were mentioned in …") and
+  "Open the portal", never the text. A message push now opens that conversation, and pushes from one
+  conversation share one banner (tag `msg:<channel>`), so a newer one replaces the older.
+- **Pop-up while the portal is open.** A new message arrives over Realtime; `api.message_alert` says
+  whether it should pop up for this member, by the same rules as the push, and returns the title, the
+  sender, the start of the message and where to open it. The pop-up sits bottom right on a laptop and
+  above the tab bar on a phone, shows **Open** and **Dismiss**, hides after 7 seconds (not while pointed
+  at or focused), stacks at most three, one per conversation, and is read out politely by screen readers.
+  None while the member is reading that conversation (or that thread, for a reply).
+- **No double alert.** While the portal is on screen the service worker skips the banner for a message
+  push and the page pops up instead; while it is hidden, only the banner. Exception: Safari and iPhone
+  always get the banner, because Apple ends a push subscription whose pushes show nothing.
+- **The chime.** Two glassy falling bell notes, unlike the wheel's click and chirp. Its own switch in
+  Profile → Sounds, **on by default** (owner's choice, 11 Dec 2026), this device only. Browsers keep sound
+  locked until the first tap on the page, so a message before that is silent. A burst chimes once. Phones
+  with Vibration on also get a light buzz.
+
 ## 6. Data model (proposed)
 
 All tables are in `public`. Members get SELECT only through RLS.

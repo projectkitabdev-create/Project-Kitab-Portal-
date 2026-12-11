@@ -687,6 +687,46 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .fx-text { line-height: 1.35; }
 .fx-fleck { display: none; }
 
+/* New-message pop-ups (components/MessageAlerts.tsx) ======================
+   Bottom right on a laptop; on a phone, full width above the tab bar and the safe area. Above an
+   open conversation (z 60-61), below the feedback slip (200). Newest at the bottom, at most three. */
+.msg-alerts {
+  position: fixed; z-index: 150; right: var(--sp-5); bottom: var(--sp-5); width: min(380px, calc(100vw - 2 * var(--sp-4)));
+  display: flex; flex-direction: column; gap: var(--sp-2); pointer-events: none;
+}
+@media (max-width: 699.98px) {
+  .msg-alerts { left: calc(var(--sp-3) + env(safe-area-inset-left, 0px)); right: calc(var(--sp-3) + env(safe-area-inset-right, 0px)); width: auto;
+    bottom: calc(var(--tabbar-height) + 10px + var(--sp-3) + env(safe-area-inset-bottom, 0px)); }
+  body:has(.msg-page.has-open) .msg-alerts { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+}
+.msg-alert {
+  pointer-events: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2) var(--sp-3); align-items: start;
+  padding: var(--sp-3); background: var(--surface-raised); color: var(--ink);
+  border: 1px solid var(--line-strong); border-left: 4px solid var(--kitab-teal-300); border-radius: var(--radius-lg); box-shadow: var(--shadow-float);
+  animation: msg-alert-in 240ms var(--ease-out);
+}
+.msg-alert.is-announcement { border-left-color: var(--action); }
+.msg-alert.is-mention, .msg-alert.is-reply { border-left-color: var(--st-done); }
+.msg-alert-av {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--kitab-navy); color: #ffffff; font-weight: 700;
+}
+.msg-alert-text { min-width: 0; }
+.msg-alert-text p { margin: 0; }
+.msg-alert-title { font-weight: 700; line-height: 1.3; }
+.msg-alert-line { color: var(--ink-muted); line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.msg-alert-line b { color: var(--ink); font-weight: 600; }
+.msg-alert-actions { grid-column: 2; display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); }
+.msg-alert-close {
+  width: var(--control); height: var(--control); display: inline-grid; place-items: center; flex: none;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: transparent; color: var(--ink-muted);
+}
+@media (max-width: 899.98px) { .msg-alert-close { width: var(--target); height: var(--target); } }
+@media (hover: hover) and (pointer: fine) { .msg-alert-close:hover { border-color: var(--line-strong); color: var(--ink); } }
+@keyframes msg-alert-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .msg-alert { animation: msg-alert-fade 160ms ease-out; } }
+@keyframes msg-alert-fade { from { opacity: 0; } }
+
 /* Onboarding: "Your First Chapter" =========================================
    A book with one page per induction step and a Kitab Passport of stamps.
    Organisation palette; a department's chapter takes that department's colour (--c). */

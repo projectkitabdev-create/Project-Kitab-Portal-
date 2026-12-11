@@ -14,6 +14,7 @@ type Notification = {
   title: string;
   body: string;
   action_view: string | null;
+  related_record_id?: string | null;
   priority: 'low' | 'normal' | 'high';
   is_read: boolean;
   created_at: string;
@@ -24,7 +25,8 @@ const PAGE_SIZE = 20;
 const VIEW_ROUTES: Record<string, string> = {
   home: '/', profile: '/profile', work: '/work', onboarding: '/onboarding', volunteering: '/volunteering',
   management: '/management', hr: '/members', administration: '/administration', executive: '/council', operations: '/operations', campaigns: '/campaigns', drives: '/drives', issues: '/issues', requests: '/requests', workflows: '/workflows', leaves: '/leaves', complaints: '/complaints',
-  reports: '/reports', partners: '/partners', places: '/places', calendar: '/calendar', welcome: '/drives?view=welcome', internships: '/internships', conduct: '/conduct'
+  reports: '/reports', partners: '/partners', places: '/places', calendar: '/calendar', welcome: '/drives?view=welcome', internships: '/internships', conduct: '/conduct',
+  messages: '/messages'
 };
 
 /** Where an update came from, in words a member uses. */
@@ -60,7 +62,7 @@ export function InboxPage() {
     setError('');
     const { data, error: err } = await supabase
       .from('notifications')
-      .select('notification_id, module, title, body, action_view, priority, is_read, created_at')
+      .select('notification_id, module, title, body, action_view, related_record_id, priority, is_read, created_at')
       .order('created_at', { ascending: false })
       .range(offset, offset + PAGE_SIZE - 1);
     if (err) {
@@ -144,7 +146,9 @@ export function InboxPage() {
           <ul className="inbox-list">
             {shown.length === 0 && <li className="inbox-item"><p className="muted">No unread updates. <button type="button" className="btn btn-text" onClick={() => setOnlyUnread(false)}>Show all</button></p></li>}
             {shown.map((n) => {
-              const route = n.action_view ? VIEW_ROUTES[n.action_view] : undefined;
+              // A message notification opens its conversation (related_record_id is the channel).
+              const route = n.action_view === 'messages' && n.related_record_id ? `/messages?c=${encodeURIComponent(n.related_record_id)}`
+                : n.action_view ? VIEW_ROUTES[n.action_view] : undefined;
               return (
                 <li key={n.notification_id} className={`inbox-item${n.is_read ? '' : ' is-unread'}`}>
                   <div className="meta">

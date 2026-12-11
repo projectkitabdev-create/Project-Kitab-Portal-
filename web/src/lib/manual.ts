@@ -101,6 +101,21 @@ export const MANUAL: ManualSection[] = [
         ]
       },
       {
+        id: 'message-popups', title: 'New-message pop-ups and the chime',
+        page: { to: '/profile', label: 'My profile' },
+        what: 'While the portal is open, a new announcement, a mention or a reply to your thread pops up in the bottom corner with a short chime.',
+        steps: [
+          'Press **Open** on the pop-up to go to the conversation, or **Dismiss** to close it. It also closes by itself after a few seconds.',
+          'To turn the chime off, open **My profile**, then the **Sounds** card, and untick the message chime.',
+          'Choose which conversations pop up under **Notify me about** in each conversation.'
+        ],
+        rules: [
+          'Nothing pops up for the conversation you are reading.',
+          'When the portal is open you get the pop-up, not a phone or laptop notification as well. iPhone and Safari still show both.',
+          'Browsers only allow sound after you tap or click somewhere in the portal.'
+        ]
+      },
+      {
         id: 'profile-card', title: 'Your profile and member card',
         page: { to: '/profile', label: 'My profile' },
         what: 'Your profile shows how Project Kitab records your membership: Member ID, tier, departments and roles.',
