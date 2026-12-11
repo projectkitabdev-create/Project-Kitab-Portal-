@@ -313,3 +313,57 @@ thought, and lets them chase the ones who have not replied.
   (`api.remind_drive_feedback`, migration 6300; `drives.feedback_reminded_at` records the last one). The notice says
   only "How did the drive go?" and the drive's title. Each reminder is audited with the count.
 - Volunteers see nothing new: feedback stays private to them and the drive's managers.
+
+## Event timeline (spec signed off by the owner on 11 Dec 2026; built in migration 6500)
+
+From "Events (MUN, Volfest and other big days)": a big event needs its steps started weeks ahead, not
+days. Today an event is a drive with `kind = 'event'` and shifts, and nothing tells the POC that the call
+for volunteers is due three weeks out. This adds a timeline to every event, counted back from its start.
+
+### The stages
+| Stage | Due | Done when | Already built? |
+|---|---|---|---|
+| 1. Brief in | 21 days before | The event is in the portal with date, venue, timings, details, and a headcount (`capacity`) | Yes: creating the event |
+| 2. Call for volunteers | 14 days before | The POC presses **Call for volunteers** (new) | New |
+| 3. Roles and backups | 7 days before | Every shift has its places filled, and at least one backup across the event | Shifts and backups exist (migration 4800); the check is new |
+| 4. Lock the list | 7 days before | The POC presses **Lock the list** (new) | New |
+| 5. Brief everyone | 1 day before | Briefing pack written and marked done | Yes (migration 5000) |
+| 6. On the day | The day | 48 h and 24 h confirmations, register by role | Yes |
+| 7. After | Within 24 hours of the end | Closed with hours, photo link, feedback | Yes (feedback summary in migration 6300) |
+
+### What people see
+- **Event desk:** the seven steps of the drive desk become the timeline above for events, each with its
+  due date ("due Fri 2 Jan", "3 days late", "done Mon 22 Dec"). Drives keep the four-step plan.
+- **Needs you (POC and the department's managers):** one item per event stage that is due within 3 days
+  or late, e.g. "MUN 2027: call for volunteers, due in 2 days". It clears when the stage is done. This is
+  computed when the page loads (as `api.my_needs` does today), so it needs no scheduled job.
+- **Call for volunteers:** sends one in-portal notice ("Volunteers wanted for <event> on <date>") to every
+  active member, skipping the person pressing it and anyone already going. Once per event. Everyone can
+  still find the event on Drives as today.
+- **Lock the list:** after it, a new sign-up joins **on standby**, even when the event is full, and the
+  POC is told. Standby does not take a place; the POC moves someone onto the list from the event desk
+  when there is one, and they are told. The POC can unlock it while the event is more than 48 hours away.
+- **Late events:** an event created less than 21 days before its start shows "Started late: the
+  timeline expects 3 weeks" on the desk, and its earlier stages show as late from day one.
+
+### How it is built
+- `drives`: new columns `volunteers_called_at`, `list_locked_at` (only ever set on events);
+  `drive_rsvps.standby`.
+- `api.call_event_volunteers(p_drive_id)`, `api.set_event_list_locked(p_drive_id, p_locked)` and
+  `api.promote_event_standby(p_drive_id, p_member_id)`: drive managers only, open upcoming events only,
+  rate-limited, audited. `app.event_open_stages` lists the stages not yet done with their due times.
+- `api.my_needs` gains an `events` item (call, roles, lock); briefing stays in the `drives` item.
+  `api.rsvp_drive` puts sign-ups after the lock on standby and counts places without standby.
+  `api.drive_register` returns `standby`.
+- Errors: `EVENT_ONLY`, `EVENT_ALREADY_CALLED`, `EVENT_UNLOCK_TOO_LATE`, `EVENT_NOT_ON_STANDBY`.
+- Tests: `tests/99_event_timeline.sql`.
+
+### Decisions (owner, 11 Dec 2026)
+1. **Events created under 3 weeks out:** allowed, with the "Started late" warning.
+2. **Who the call reaches:** every active member (not only the event's department).
+3. **Sign-ups after the list is locked:** join on standby, which the POC can move onto the list.
+4. **Drives too?** Events only; ordinary drives keep the 7-day / 48 h / 24 h steps.
+
+Not in this version: adding the event to a calendar (next on the list, "calendar auto-add"), the
+venue map and emergency contacts (the event kit item after this), and reminders sent by a scheduled job
+(the portal has none yet; Needs you covers it).

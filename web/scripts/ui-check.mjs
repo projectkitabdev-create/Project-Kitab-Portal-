@@ -157,7 +157,9 @@ const TABLES = {
     { drive_id: 'DRV-1', department_id: 'pr', kind: 'drive', title: 'Reading circle at the community library', location: 'Community library, Connaught Place', starts_at: ISO(-30), ends_at: ISO(-32), details: 'Bring the picture-book kit. Report to the front desk.', capacity: 12, poc_member_id: 'PK-MBR-SYNTH02', status: 'open', briefed_at: null, reminders_sent_at: null, photo_url: null, closed_at: null, cancel_reason: null },
     { drive_id: 'DRV-2', department_id: 'content_writing', kind: 'event', title: 'Volfest helpers', location: 'SRM campus, main hall', starts_at: ISO(-144), ends_at: ISO(-150), details: '', capacity: 20, poc_member_id: 'PK-MBR-SYNTH02', status: 'open', briefed_at: null, reminders_sent_at: null, photo_url: null, closed_at: null, cancel_reason: null },
     { drive_id: 'DRV-3', department_id: 'pr', kind: 'drive', title: 'Story hour at the shelter', location: 'Night shelter, Ghaziabad', starts_at: ISO(4), ends_at: ISO(2), details: '', capacity: null, poc_member_id: 'PK-MBR-SYNTH01', status: 'open', briefed_at: ISO(30), reminders_sent_at: ISO(40), photo_url: null, closed_at: null, cancel_reason: null },
-    { drive_id: 'DRV-4', department_id: 'pr', kind: 'drive', title: 'Maths games at the school', location: 'Government school, sector 12', starts_at: ISO(52), ends_at: ISO(50), details: '', capacity: 15, poc_member_id: 'PK-MBR-SYNTH02', status: 'completed', briefed_at: ISO(80), reminders_sent_at: null, photo_url: 'https://drive.example.org/folder/maths-games', closed_at: ISO(48), cancel_reason: null }],
+    { drive_id: 'DRV-4', department_id: 'pr', kind: 'drive', title: 'Maths games at the school', location: 'Government school, sector 12', starts_at: ISO(52), ends_at: ISO(50), details: '', capacity: 15, poc_member_id: 'PK-MBR-SYNTH02', status: 'completed', briefed_at: ISO(80), reminders_sent_at: null, photo_url: 'https://drive.example.org/folder/maths-games', closed_at: ISO(48), cancel_reason: null },
+    // Migration 6500: an event ten days away, called but not locked, created only twelve days before it starts.
+    { drive_id: 'DRV-5', department_id: 'pr', kind: 'event', title: 'Volfest at the auditorium', location: 'City auditorium', starts_at: ISO(-240), ends_at: ISO(-246), details: '', capacity: 40, poc_member_id: 'PK-MBR-SYNTH01', status: 'open', briefed_at: null, reminders_sent_at: null, photo_url: null, closed_at: null, cancel_reason: null, volunteers_called_at: ISO(40), list_locked_at: null, created_at: ISO(48) }],
   drive_rsvps: [
     { drive_id: 'DRV-1', member_id: 'PK-MBR-SYNTH01', status: 'going', confirmed_at: null, late_notice_at: null, cancelled_late: false, outcome: null },
     { drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH01', status: 'going', confirmed_at: ISO(20), late_notice_at: null, cancelled_late: false, outcome: null },
@@ -375,6 +377,9 @@ const RPCS = {
   my_needs: [{ key: 'reviews', count: 5, oldestAt: ISO(72) }, { key: 'leave', count: 1, oldestAt: ISO(20) }, { key: 'drives', count: 2, oldestAt: ISO(-30) }],
   // Migration 6300: drive feedback reminders.
   remind_drive_feedback: { ok: true, reminded: 1 },
+  call_event_volunteers: { ok: true, told: 12 },
+  set_event_list_locked: { ok: true, locked: true },
+  promote_event_standby: { ok: true },
   toggle_reaction: { ok: true, on: true }, pin_message: { ok: true }, unpin_message: { ok: true },
   edit_message: { ok: true, changed: true }, mark_channel_unread: { ok: true },
   new_volunteers: [
@@ -1428,7 +1433,7 @@ const scenarios = [
     const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
     const card = (title) => page.locator('article.drive', { has: page.locator('h3', { hasText: title }) });
     const upcoming = await page.locator('#upcoming-heading ~ ul .drive h3').allTextContents();
-    if (upcoming.join('|') !== 'Reading circle at the community library|Volfest helpers') problems.push(`Coming up lists ${upcoming.join(', ')}`);
+    if (upcoming.join('|') !== 'Reading circle at the community library|Volfest helpers|Volfest at the auditorium') problems.push(`Coming up lists ${upcoming.join(', ')}`);
     const earlier = await page.locator('#earlier-heading ~ ul .drive h3').allTextContents();
     if (earlier.join('|') !== 'Story hour at the shelter|Maths games at the school') problems.push(`Earlier lists ${earlier.join(', ')}`);
     if (!(await card('Volfest helpers').textContent()).includes('20 going of 20 places')) problems.push('the event does not show it is full');
@@ -1504,6 +1509,18 @@ const scenarios = [
     await press(page.getByRole('button', { name: 'Save link' }), 'save link');
     if (lastCall('set_drive_photo_link')?.body.p_url !== 'https://drive.example.org/folder/story-hour') problems.push('the photo link was not saved');
     await page.screenshot({ path: join(OUT, `drive-desk-${page.viewportSize().width}.png`), fullPage: true });
+  } },
+  { name: 'event-desk', path: '/drives?drive=DRV-5', session: true, wait: 1500, act: async (page, problems) => {
+    const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
+    const tl = (await page.locator('.event-timeline').textContent()) ?? '';
+    if (!tl.includes('Started late: the timeline expects 3 weeks')) problems.push('the late start is not shown on the event timeline');
+    if ((await page.locator('.event-timeline li').count()) !== 7) problems.push('the event timeline does not show seven stages');
+    if ((await page.locator('.event-timeline li.is-done').count()) !== 2) problems.push('brief in and the call should be the only stages done');
+    if (!(await page.locator('.event-timeline li', { hasText: 'Lock the list' }).textContent()).includes('Due')) problems.push('the lock does not say when it is due');
+    if (await page.getByRole('button', { name: 'Call for volunteers' }).count()) problems.push('the call can be sent twice');
+    await page.getByRole('button', { name: 'Lock the list' }).click({ timeout: 8000 });
+    await page.waitForTimeout(400);
+    if (lastCall('set_event_list_locked')?.body.p_locked !== true) problems.push('Lock the list did not lock it');
   } },
   { name: 'drive-desk-shifts', path: '/drives?drive=DRV-1', session: true, wait: 1500, act: async (page, problems) => {
     const phone = page.viewportSize().width < 600;

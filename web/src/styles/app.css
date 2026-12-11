@@ -1124,6 +1124,18 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .drive-step p { margin: 0; max-width: 65ch; }
 .drive-step > .btn { justify-self: start; }
 .drive-ok { color: var(--success); font-weight: 700; }
+/* Event timeline (migration 6500): seven stages counted back from the start, done, due or late. */
+.event-timeline { margin-bottom: var(--sp-4); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius-lg, 16px); background: var(--surface); }
+.event-timeline-h { margin: 0 0 var(--sp-2); font-size: var(--fs-16, 1rem); }
+.event-timeline ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.event-timeline li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: var(--sp-2); padding: 6px 0; font-size: var(--fs-14); }
+.event-timeline-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line-strong); }
+.event-timeline li.is-done .event-timeline-dot { background: var(--st-done); border-color: var(--st-done); }
+.event-timeline li.is-late .event-timeline-dot { border-color: var(--st-late); }
+.event-timeline-when { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.event-timeline li.is-late .event-timeline-when { color: var(--st-late); font-weight: 700; }
+.event-standby h3 { margin: var(--sp-2) 0 0; font-size: var(--fs-14); }
+.event-standby li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 
 .register { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
 .register-row { display: grid; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--line); }
