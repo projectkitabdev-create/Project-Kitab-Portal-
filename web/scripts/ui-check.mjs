@@ -846,6 +846,19 @@ const scenarios = [
   { name: 'nav-operations', path: '/', session: true, profile: PERSONAS.operations, act: (page, problems) => shellNav(page, problems, ['Operations', 'Requests'], 'operations') },
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
+  // Haptics: the Vibration card shows only on touch devices; turning it on buzzes once (success pattern).
+  { name: 'profile-vibration', path: '/profile', session: true, wait: 1200,
+    init: () => { window.__buzz = []; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (p) => { window.__buzz.push(p); return true; } }); },
+    act: async (page, problems) => {
+      const phoneWidth = (page.viewportSize()?.width ?? 1440) < 600;
+      const card = page.getByRole('region', { name: 'Vibration' });
+      if (!phoneWidth) { if (await card.count()) problems.push('the Vibration card shows on a desktop'); return; }
+      if (!(await card.count())) { problems.push('the Vibration card is missing on a phone'); return; }
+      await card.getByRole('checkbox').check();
+      const buzz = await page.evaluate(() => window.__buzz);
+      if (JSON.stringify(buzz) !== JSON.stringify([[12, 60, 18]])) problems.push(`turning vibration on buzzed ${JSON.stringify(buzz)}`);
+      if (await page.evaluate(() => localStorage.getItem('pk-vibration')) !== 'on') problems.push('the setting was not saved on this device');
+    } },
   // Member card: opens over the page, turns over, closes with Escape; the design switch saves.
   { name: 'profile-card', path: '/profile', session: true, act: async (page, problems) => {
     await page.getByRole('button', { name: /^Open your member card/ }).click(); await page.waitForTimeout(700);
@@ -2093,6 +2106,13 @@ const scenarios = [
     if (await next.isDisabled()) problems.push('doing the action did not unlock Next');
     const saved = (page.rpcCalls ?? []).filter((c) => c.name === 'intro_mark_stop').map((c) => c.body.p_stop);
     if (saved.join() !== 'welcome') problems.push(`stops saved: ${JSON.stringify(saved)}`);
+    // Phones: the skyline band scrolls away with the stop instead of covering it.
+    if ((page.viewportSize()?.width ?? 1440) <= 860) {
+      await page.locator('.pi').evaluate((el) => el.scrollTo({ top: 260, behavior: 'instant' }));
+      await page.waitForTimeout(150);
+      const top = await page.locator('.pi-street').evaluate((el) => el.getBoundingClientRect().top);
+      if (top > -100) problems.push(`the skyline band stays on screen over the stop when scrolled (top ${Math.round(top)}px)`);
+    }
   } },
   // Joint onboarding, host: open a session, the street lobby shows who is waiting, Start together counts down.
   { name: 'joint', path: '/joint-onboarding', session: true, wait: 1200, act: async (page, problems) => {

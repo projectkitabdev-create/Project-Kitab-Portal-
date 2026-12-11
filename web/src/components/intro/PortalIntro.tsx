@@ -7,6 +7,7 @@ import { departmentName, useDepartments } from '../../lib/useDepartments';
 import { useCanSeeDashboard, useManagedDepartments } from '../../lib/access';
 import { useNavItems } from '../AppShell';
 import { stopsFor, type Who } from './stops';
+import { haptic } from '../../lib/feedback';
 import '../../styles/intro.css';
 
 /*
@@ -109,6 +110,7 @@ export function PortalIntro({ stopsDone, onFinished }: { stopsDone: string[]; on
   const markDone = useCallback((id: string) => {
     setDone((prev) => { if (prev.has(id)) return prev; const next = new Set(prev); next.add(id); return next; });
     setLive('Done. Next is ready.');
+    haptic('success');
   }, []);
 
   const go = (i: number) => {
