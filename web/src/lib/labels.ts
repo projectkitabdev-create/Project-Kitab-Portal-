@@ -45,6 +45,7 @@ const EVENT_LABELS: Record<string, string> = {
   'admin.division_updated': 'Division changed',
   'admin.member_invited': 'Member invited',
   'admin.member_invitation_reissued': 'Invitation sent again',
+  'admin.members_bulk_invited': 'Several members invited',
   'admin.member_invitation_cancelled': 'Invitation cancelled',
   'admin.member_invitation_linked': 'Invited member signed in',
   'admin.onboarding_template_published': 'Onboarding checklist published',

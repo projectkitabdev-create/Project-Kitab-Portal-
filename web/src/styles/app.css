@@ -638,6 +638,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .checkbox-group { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-4) var(--sp-3); margin: 0; }
 .checkbox-group legend { padding: 0 var(--sp-1); font-weight: 700; font-size: var(--fs-14); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.bulk-problem { color: var(--danger); font-weight: 600; }
 
 /* Items & lists ============================================================ */
 .item-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
