@@ -21,3 +21,8 @@
 .push-card .push-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .push-card ol { margin: var(--sp-2) 0 0; padding-left: 1.25rem; }
 .push-card ol li + li { margin-top: var(--sp-1); }
+
+/* Profile → Vibration (haptics on this phone). */
+.vibration-toggle { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); cursor: pointer; }
+.vibration-toggle input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.vibration-card .field-hint { margin: var(--sp-2) 0 0; }
