@@ -26,8 +26,8 @@ insert into test.old_lists values
   ('onboarding_template_role', array['department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations',
                                      'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee',
                                      'department_hr']),  -- department_hr added by migration 6600
-  ('council_reviewed_volunteering', array['integrated_operations', 'executive_council']),
-  ('no_show_protected', array['integrated_operations', 'campaigns_leadership', 'executive_council']),
+  ('council_reviewed_volunteering', array['integrated_operations', 'executive_council', 'managing_trustee']),  -- managing_trustee added by migration 6900
+  ('no_show_protected', array['integrated_operations', 'campaigns_leadership', 'executive_council', 'managing_trustee']),  -- managing_trustee added by migration 6900
   ('digest_recipient', array['executive_council', 'managing_trustee', 'integrated_operations', 'integrated_operations_director']);
 
 -- 1. The table holds exactly the old lists, no more and no fewer. Groups added later for new
@@ -109,7 +109,7 @@ begin
     if (r.member_id in (select app.issue_handlers('board', null))) is distinct from (r.role_code in ('executive_council', 'managing_trustee')) then
       raise exception 'FAIL: issue_handlers(board) for %', r.role_code; end if;
     -- No-show list: the Council always; IO and Campaigns Leadership for unprotected members; heads in their department.
-    if app.can_manage_no_show_list('PK-RG-SUBJECT') is distinct from (r.role_code in ('executive_council', 'integrated_operations', 'campaigns_leadership',
+    if app.can_manage_no_show_list('PK-RG-SUBJECT') is distinct from (r.role_code in ('executive_council', 'managing_trustee', 'integrated_operations', 'campaigns_leadership',
          'department_director', 'division_director', 'department_manager', 'acting_manager')) then
       raise exception 'FAIL: can_manage_no_show_list for %', r.role_code; end if;
 
@@ -134,8 +134,8 @@ select set_config('request.jwt.claims', json_build_object('sub', (select auth_id
 select test.ok(app.can_manage_no_show_list('PK-RG-INTEGRATED_OPERATIONS'), 'role groups: the Council manages a no_show_protected member');
 
 -- Volunteering routing (submit_volunteering_entry) and the digest list read the groups.
-select test.ok(app.role_group_roles('council_reviewed_volunteering') = array['executive_council', 'integrated_operations'],
-               'role groups: Integrated Operations and the Council route their own volunteering to the Council');
+select test.ok(app.role_group_roles('council_reviewed_volunteering') = array['executive_council', 'integrated_operations', 'managing_trustee'],
+               'role groups: Integrated Operations, the Council and the Managing Trustee route their own volunteering to the Council');
 
 -- 4. A new role joins a rule by a row only: no function changes.
 insert into public.role_definitions (role_code, name, description, member_type, scope_kind, is_protected, is_council_role)

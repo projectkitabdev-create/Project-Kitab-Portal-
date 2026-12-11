@@ -100,7 +100,7 @@ export function CouncilPage() {
       </section>
       <ResolutionsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
       <AppointmentsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} onNew={() => setForm('appointment')} />
-      <CouncilTitles canManage={profile.roles.some((r) => r.roleCode === 'executive_council')} me={me} nameOf={nameOf} />
+      <CouncilTitles canManage={profile.roles.some((r) => r.roleCode === 'executive_council' || r.roleCode === 'managing_trustee')} me={me} nameOf={nameOf} />
       <PolicySection d={d} me={me} voter={voter} nameOf={nameOf} action={action} />
       <SystemHealthCheck />
       {form && (
