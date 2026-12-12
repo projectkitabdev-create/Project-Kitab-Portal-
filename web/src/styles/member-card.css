@@ -62,8 +62,11 @@ span.L-wm { background: currentColor; -webkit-mask: url(/brand/wordmark.png) cen
 .L-name { font: 600 9.4cqw/1.04 var(--font-display); letter-spacing: -0.02em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 .L .L-role { margin-top: 1.8cqw; font-size: 4.2cqw; font-weight: 700; text-align: center; }
 .L-depts { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2cqw 4cqw; margin-top: 2.6cqw; font-size: 3.8cqw; }
-.L-depts span { display: inline-flex; align-items: center; gap: 1.4cqw; }
-.L-depts span::before { content: ""; width: 2.6cqw; height: 2.6cqw; border-radius: 0.7cqw; background: var(--d); box-shadow: 0 0 0 0.3cqw rgb(0 0 0 / 0.2); }
+.L-depts > span { display: inline-flex; align-items: center; gap: 1.4cqw; min-width: 0; max-width: 100%; }
+/* One line per department; a long name ends in an ellipsis instead of wrapping. */
+.L-dn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.L-depts .L-more { font-weight: 700; white-space: nowrap; }
+.L-depts > span:not(.L-more)::before { content: ""; width: 2.6cqw; height: 2.6cqw; border-radius: 0.7cqw; background: var(--d); box-shadow: 0 0 0 0.3cqw rgb(0 0 0 / 0.2); }
 .L-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 4cqw;
   padding-top: 3.2cqw; border-top: 0.35cqw solid var(--rule); font-size: 3.8cqw; line-height: 1.3; }
 .L-foot code, .L-head code { font: 700 3.8cqw/1 var(--font-mono); letter-spacing: 0.08em; }

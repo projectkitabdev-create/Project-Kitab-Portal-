@@ -914,6 +914,46 @@ const scenarios = [
     if (!(await page.locator('.idc .mc-torn').count())) problems.push('the Torn sheet design did not show');
     if (!(page.rpcCalls ?? []).some((c) => c.name === 'set_card_style' && c.body?.p_style === 'torn_sheet')) problems.push('the design choice was not saved');
   } },
+  // A member in seven departments, some with long names: the card front must still fit its face,
+  // on both designs, with nothing cut off or overlapping the footer.
+  { name: 'profile-card-many', path: '/profile', session: true, wait: 1000,
+    departments: ['library_partnerships', 'community_engagement', 'design', 'events_and_drives', 'finance'],
+    tables: { departments: [...DEPARTMENTS,
+      { department_id: 'library_partnerships', name: 'Library Partnerships and School Outreach', division_id: 'outreach', status: 'active' },
+      { department_id: 'community_engagement', name: 'Community Engagement', division_id: 'outreach', status: 'active' },
+      { department_id: 'design', name: 'Design', division_id: 'multimedia', status: 'active' },
+      { department_id: 'events_and_drives', name: 'Events and Drives', division_id: 'outreach', status: 'active' },
+      { department_id: 'finance', name: 'Finance', division_id: 'operations', status: 'active' }] },
+    act: async (page, problems) => {
+    const fits = async (where) => {
+      const bad = await page.evaluate((sel) => {
+        const face = document.querySelector(sel); if (!face) return 'no card face';
+        const f = face.getBoundingClientRect();
+        const out = [...face.querySelectorAll('.L-name, .L-role, .L-depts, .L-foot, .L-tagline')].filter((el) => {
+          const r = el.getBoundingClientRect(); return r.height > 0 && (r.bottom > f.bottom + 1 || r.top < f.top - 1);
+        }).map((el) => el.className);
+        const depts = face.querySelector('.L-depts')?.getBoundingClientRect(); const foot = face.querySelector('.L-foot')?.getBoundingClientRect();
+        if (depts && foot && depts.bottom > foot.top + 1) out.push('departments run into the footer');
+        return out.join(', ');
+      }, where);
+      if (bad) problems.push(`${where}: ${bad}`);
+    };
+    await fits('.idc .idc-front');
+    await page.getByRole('button', { name: /^Open your member card/ }).click(); await page.waitForTimeout(800);
+    await fits('.idc-big .idc-front');
+    await page.screenshot({ path: join(OUT, `profile-card-many-sun-${page.viewportSize().width}.png`) });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(800);
+    await page.getByRole('button', { name: 'Torn sheet' }).click(); await page.waitForTimeout(300);
+    await fits('.idc .idc-front');
+    await page.getByRole('button', { name: /^Open your member card/ }).click(); await page.waitForTimeout(800);
+    await fits('.idc-big .idc-front');
+    await page.screenshot({ path: join(OUT, `profile-card-many-torn-${page.viewportSize().width}.png`) });
+    const front = (await page.locator('.idc-big .idc-front .L-depts').textContent()) ?? '';
+    if (!front.startsWith('Content Writing') || !front.includes('+6 more')) problems.push(`the front's departments read "${front}"`);
+    await page.getByRole('button', { name: 'Show back' }).click(); await page.waitForTimeout(800);
+    await page.screenshot({ path: join(OUT, `profile-card-many-back-${page.viewportSize().width}.png`) });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(800);
+  } },
   // Share to a story: a 1080x1920 image of the card front, with no member ID and no verification code.
   { name: 'profile-share', path: '/profile', session: true, act: async (page, problems) => {
     await page.getByRole('button', { name: 'Share to a story' }).click();

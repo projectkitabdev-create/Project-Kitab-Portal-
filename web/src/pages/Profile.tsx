@@ -174,7 +174,9 @@ export function ProfilePage() {
       ? (appointed[0] ? roleLabel(appointed[0].roleCode) : 'Appointed role')
       : ['Volunteer', tier].filter(Boolean).join(' · ')),
     membershipLine: m.memberType === 'appointed_role' ? 'Appointed role' : ['Regular member', tier?.split(' · ')[0]].filter(Boolean).join(' · '),
-    departments: profile.departments.map((id) => ({ id, name: departmentName(byId, id), colour: departmentColour(byId, id) })),
+    // Primary department first: the card front names at most two (MemberCard, Details).
+    departments: [...profile.departments].sort((x, y) => Number(y === m.primaryDepartmentId) - Number(x === m.primaryDepartmentId))
+      .map((id) => ({ id, name: departmentName(byId, id), colour: departmentColour(byId, id) })),
     memberSince: card.memberSince,
     photoUrl: photo,
     credit: contribution ? { hours: contribution.totals.hours, tasks: contribution.totals.tasks, certificates: contribution.totals.certificates } : null,
