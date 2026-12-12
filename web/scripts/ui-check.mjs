@@ -1774,6 +1774,13 @@ const scenarios = [
     await field.press('Enter'); await page.waitForTimeout(400);
     const s = lastCall('send_message');
     if (s?.body.p_channel !== 'dep:DEP-SYN1' || !String(s.body.p_body).includes('@Synthetic Head') || JSON.stringify(s.body.p_mentions) !== '["PK-MBR-SYNTH03"]') problems.push('Send sent ' + JSON.stringify(s?.body));
+    // @all: offered first in the list, sent as the word 'all' for the server to expand.
+    await field.fill('@a');
+    const first = page.getByRole('list', { name: 'People to mention' }).getByRole('button').first();
+    if (!/Everyone in this conversation/.test((await first.textContent()) ?? '')) problems.push('typing @a does not offer @all first');
+    await first.click(); await field.press('End'); await field.type('the room is booked'); await field.press('Enter'); await page.waitForTimeout(400);
+    const sa = lastCall('send_message');
+    if (sa?.body.p_body !== '@all the room is booked' || JSON.stringify(sa?.body.p_mentions) !== '["all"]') problems.push('@all sent ' + JSON.stringify(sa?.body));
     await page.locator('.msg-title').click(); await page.waitForTimeout(300);
     await page.getByRole('radio', { name: 'Nothing' }).click(); await page.waitForTimeout(400);
     const n = lastCall('set_channel_notify');

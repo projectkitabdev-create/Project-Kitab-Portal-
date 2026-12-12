@@ -31,6 +31,10 @@ export type Conversation = {
 };
 type Thread = { channelId: string; label: string; canPost: boolean; parent: Message; replies: Message[] };
 type Person = { memberId: string; name: string; badge: string };
+// @all mentions everyone in the conversation; the server expands it (migration 7000) and limits it
+// to six an hour per member.
+const EVERYONE: Person = { memberId: 'all', name: 'all', badge: 'Everyone in this conversation' };
+const saysAll = (body: string) => /(?:^|\s)@all\b/i.test(body);
 
 const GROUPS: [string, Kind[]][] = [
   ['Announcements', ['announce']], ['Teams', ['department', 'group']], ['Divisions', ['division']],
@@ -226,7 +230,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread 
 
   if (convo.error && !data) return <div className="msg-convo"><ErrorState message={convo.error} onRetry={() => void convo.reload()} /></div>;
   if (!data) return <div className="msg-convo"><SkeletonList label="Loading messages" /></div>;
-  const names = (people.data ?? []).map((p) => p.name);
+  const names = ['all', ...(people.data ?? []).map((p) => p.name)];
   const firstNew = data.messages.find((m) => !m.mine && readMark !== undefined && (readMark === null || m.at > readMark))?.messageId;
   const ctx = { canPost: data.canPost, canPin: data.canPin, open: data.state === 'open', inThread: false };
 
@@ -306,7 +310,7 @@ function ThreadPanel({ messageId, tick, onClose }: { messageId: string; tick: nu
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [data?.replies.length]);
-  const names = (people.data ?? []).map((p) => p.name);
+  const names = ['all', ...(people.data ?? []).map((p) => p.name)];
   const ctx = { canPost: data?.canPost ?? false, canPin: false, open: data?.canPost ?? false, inThread: true };
   const item = (m: Message) => (
     <MessageItem key={m.messageId} m={m} names={names} people={people.data ?? []} open={ctx.open}
@@ -410,6 +414,7 @@ function EditBox({ m, people, onDone, onCancel, onError }: { m: Message; people:
     try {
       // Keep the people still named in the text; the picker is for new messages.
       const mentions = people.filter((p) => body.includes(`@${p.name}`)).map((p) => p.memberId);
+      if (saysAll(body)) mentions.push('all');
       await rpc('edit_message', { p_message: m.messageId, p_body: body, p_mentions: mentions });
       onDone();
     } catch (err) { onError(messageFor(err)); setBusy(false); }
@@ -459,7 +464,8 @@ function highlight(text: string, names: string[]) {
   if (names.length === 0 || !text.includes('@')) return text;
   const esc = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length);
   const parts = text.split(new RegExp(`(@(?:${esc.join('|')}))`, 'g'));
-  return parts.map((p, i) => (i % 2 === 1 ? <span key={i} className="msg-at">{p}</span> : p));
+  // "@all" counts only as a word of its own, not the start of "@allison".
+  return parts.map((p, i) => (i % 2 === 1 && !(p === '@all' && /^\w/.test(parts[i + 1] ?? '')) ? <span key={i} className="msg-at">{p}</span> : p));
 }
 
 function Composer({ channelId, parent, label, people, onSent }: { channelId: string; parent?: string; label: string; people: Person[]; onSent: () => void }) {
@@ -469,7 +475,7 @@ function Composer({ channelId, parent, label, people, onSent }: { channelId: str
   const [busy, setBusy] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const query = /(?:^|\s)@([^\s@]{0,20})$/.exec(text)?.[1];
-  const matches = useMemo(() => (query === undefined ? [] : people.filter((p) => p.name.toLowerCase().startsWith(query.toLowerCase())).slice(0, 6)), [query, people]);
+  const matches = useMemo(() => (query === undefined ? [] : [EVERYONE, ...people].filter((p) => p.name.toLowerCase().startsWith(query.toLowerCase())).slice(0, 6)), [query, people]);
   const fieldId = `compose-${parent ?? channelId}`;
 
   const pick = (p: Person) => {
@@ -483,7 +489,8 @@ function Composer({ channelId, parent, label, people, onSent }: { channelId: str
     if (!body || busy) return;
     setBusy(true); setError(null);
     try {
-      const mentions = picked.filter((p) => body.includes(`@${p.name}`)).map((p) => p.memberId);
+      const mentions = picked.filter((p) => p !== EVERYONE && body.includes(`@${p.name}`)).map((p) => p.memberId);
+      if (saysAll(body)) mentions.push('all');
       await rpc('send_message', parent ? { p_channel: channelId, p_body: body, p_mentions: mentions, p_parent: parent }
         : { p_channel: channelId, p_body: body, p_mentions: mentions });
       setText(''); setPicked([]); onSent();
@@ -514,7 +521,7 @@ function Composer({ channelId, parent, label, people, onSent }: { channelId: str
           enterKeyHint="send" onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
         <button type="submit" className="msg-send" disabled={!text.trim() || busy} aria-label={parent ? 'Send reply' : 'Send'}><NavIcon name="send" /></button>
       </div>
-      {!parent && <p className="msg-hint">Type @ to mention someone. Enter sends; Shift+Enter adds a line. Right-click or press and hold a message for more.</p>}
+      {!parent && <p className="msg-hint">Type @ to mention someone, or @all for everyone here. Enter sends; Shift+Enter adds a line. Right-click or press and hold a message for more.</p>}
     </form>
   );
 }
