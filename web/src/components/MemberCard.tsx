@@ -134,12 +134,20 @@ function Photo({ d }: { d: CardFaceData }) {
 
 function Details({ d }: { d: CardFaceData }) {
   const since = monthYear(d.memberSince);
+  // A card has room for two departments. With more, it names the first (the primary) and counts
+  // the rest; the back lists them all. Before 12 Dec 2026 a member in five or more departments
+  // pushed the member ID and tagline off the card.
+  const shown = d.departments.length <= 2 ? d.departments : d.departments.slice(0, 1);
+  const more = d.departments.length - shown.length;
   return (
     <>
       <p className="L-name">{d.name}</p>
       <p className="L-role">{d.roleLine}</p>
       {d.departments.length > 0 && (
-        <div className="L-depts">{d.departments.map((x) => <span key={x.id} style={{ ['--d' as string]: x.colour }}>{x.name}</span>)}</div>
+        <div className="L-depts">
+          {shown.map((x) => <span key={x.id} style={{ ['--d' as string]: x.colour }}><span className="L-dn">{x.name}</span></span>)}
+          {more > 0 && <span className="L-more">+{more} more<span className="visually-hidden"> {more === 1 ? 'department' : 'departments'}, listed on the back</span></span>}
+        </div>
       )}
       <div className="L-foot">
         <div className="L-id"><code>{d.memberId}</code>{since && <span>Member since {since}</span>}</div>
@@ -164,7 +172,9 @@ function BackDetails({ d }: { d: CardFaceData }) {
       )}
       <dl className="L-dl">
         <dt>Membership</dt><dd>{d.membershipLine}</dd>
-        <dt>Departments</dt><dd>{d.departments.length ? d.departments.map((x) => x.name).join(', ') : 'None yet'}</dd>
+        {/* Three names at most, so the footer stays on the card; Profile and Verify list them all. */}
+        <dt>Departments</dt><dd>{d.departments.length === 0 ? 'None yet' : d.departments.length <= 3 ? d.departments.map((x) => x.name).join(', ')
+          : `${d.departments.slice(0, 3).map((x) => x.name).join(', ')} and ${d.departments.length - 3} more`}</dd>
         <dt>Joined</dt><dd>{fullDate(d.memberSince)}</dd>
       </dl>
     </>

@@ -154,3 +154,7 @@ over. What changed:
   and on a phone, which has no rail, the Needs you rows under "Also yours" still do.
 - **Fonts:** Newsreader loads in one weight (600) instead of three. The Focus clock and a drive card's day use
   Bricolage at 400.
+
+## Member card: many departments (12 Dec 2026)
+
+The front names at most two departments, primary first; with three or more it names the primary and adds "+N more". Long names end in an ellipsis on one line. The back lists up to three names and "and N more"; Profile and Verify list them all. Before this, a member in five or more departments pushed the member ID and tagline off the card.
