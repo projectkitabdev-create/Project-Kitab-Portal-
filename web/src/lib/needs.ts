@@ -11,7 +11,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** Where each need leads, and how it reads. Unknown keys from a newer database are skipped. */
 const NEEDS: Record<string, { to: string; label: string; icon: string; reason: (n: number) => string }> = {
-  reviews: { to: '/management', label: 'Reviews', icon: 'management', reason: (n) => `${plural(n, 'submission', 'submissions')} to review` },
+  reviews: { to: '/workspace?view=review', label: 'Reviews', icon: 'management', reason: (n) => `${plural(n, 'submission', 'submissions')} to review` },
   volunteering: { to: '/volunteering', label: 'Volunteering hours', icon: 'volunteering', reason: (n) => `${plural(n, 'entry', 'entries')} to review` },
   requests: { to: '/requests', label: 'Requests', icon: 'requests', reason: (n) => `${plural(n, 'request', 'requests')} to accept` },
   issues: { to: '/issues', label: 'Issues', icon: 'issues', reason: (n) => `${plural(n, 'issue', 'issues')} at your level` },
@@ -24,7 +24,7 @@ const NEEDS: Record<string, { to: string; label: string; icon: string; reason: (
   internships: { to: '/internships', label: 'Internships', icon: 'internships', reason: (n) => `${plural(n, 'report', 'reports')} due from you` },
   drives: { to: '/drives', label: 'Drives', icon: 'drives', reason: (n) => `${plural(n, 'drive needs', 'drives need')} a briefing` },
   events: { to: '/drives', label: 'Events', icon: 'drives', reason: (n) => `${plural(n, 'event step', 'event steps')} due or late` },
-  welcome: { to: '/drives?view=welcome', label: 'New volunteers', icon: 'drives', reason: (n) => `${plural(n, 'volunteer', 'volunteers')} to welcome` }
+  welcome: { to: '/drives?view=pipeline', label: 'New volunteers', icon: 'drives', reason: (n) => `${plural(n, 'volunteer', 'volunteers')} to welcome` }
 };
 
 // One shared copy for the rail, the tab bar and Today, so the page loads it once.

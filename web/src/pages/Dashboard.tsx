@@ -1,6 +1,10 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { rpc, humanize, useLoad, formatDate } from '../lib/data';
 import { formatDateTime, tierLabel } from '../lib/labels';
-import { DataTable, PageHeader } from '../components/Ui';
+import { DataTable, PageHeader, PageTabs, useTab } from '../components/Ui';
+import { useCanHostJointOnboarding, useCanSeeDashboard, useCanSeeOperations } from '../lib/access';
+import { OperationsPage } from './Operations';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 
 /* The organisation at a glance, for department managers and everyone above them. Every
@@ -41,14 +45,30 @@ function Stat({ label, n, hint, alert }: { label: string; n: number | string; hi
   );
 }
 
+/**
+ * The organisation page: Overview (counts for every department) and Delivery (Operations' snapshot and
+ * follow-up lists, folded in by the owner on 12 Dec 2026). Each tab shows to those who could open it before.
+ */
 export function DashboardPage() {
+  const overview = useCanSeeDashboard();
+  const delivery = useCanSeeOperations();
+  const tabs = [...(overview ? [{ value: 'overview', label: 'Overview' }] : []), ...(delivery ? [{ value: 'operations', label: 'Delivery and follow-up' }] : [])];
+  const tab = useTab(tabs);
+  const switcher = <PageTabs tabs={tabs} />;
+  return tab === 'operations' ? <OperationsPage tabs={switcher} /> : <Overview tabs={switcher} />;
+}
+
+function Overview({ tabs }: { tabs: ReactNode }) {
+  const joint = useCanHostJointOnboarding();
   const { data, error, loading, reload } = useLoad<Snapshot>(() => rpc<Snapshot>('organisation_dashboard'), []);
   const departmentNames = new Map((data?.departments ?? []).map((d) => [d.departmentId, d.name]));
 
   return (
     <div className="page box dashboard">
       <PageHeader eyebrow="The organisation" title="Dashboard"
-        lead="Every department in numbers: people, work, volunteering, drives, requests and campaigns. It names nobody; open a department's own pages to follow something up." />
+        lead="Every department in numbers: people, work, volunteering, drives, requests and campaigns. It names nobody; open a department's own pages to follow something up."
+        action={joint ? <Link className="btn btn-secondary" to="/joint-onboarding">Start joint onboarding</Link> : undefined} />
+      {tabs}
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} />
         : loading && !data ? <SkeletonList label="Loading the dashboard" />
         : data && (

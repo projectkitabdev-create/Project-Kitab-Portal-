@@ -4,7 +4,7 @@ import { rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
-import { useWelcomeRights } from './Welcome';
+import { WelcomeList, useWelcomeRights } from './Welcome';
 
 /** Migration 5100: each volunteer's way from the welcome to bringing a friend. */
 export type JourneyVolunteer = {
@@ -36,27 +36,38 @@ const stageLabel = (s: Stage) => STAGES.find((x) => x.id === s)!.label;
  * The volunteer journey: added, welcomed, first drive, second drive, regular, brought a friend.
  * The same people who see the welcome list see it (owner, 9 Dec 2026).
  */
-export function JourneyList() {
+/**
+ * The volunteer pipeline (Drives, ?view=pipeline): the welcome list and the journey on one page.
+ * They were two Drives views until the owner merged them on 12 Dec 2026.
+ */
+export function VolunteerPipeline() {
   const { reader } = useWelcomeRights();
-  const { data, error, loading, reload } = useLoad(() => reader ? rpc<JourneyVolunteer[]>('volunteer_journey') : Promise.resolve([] as JourneyVolunteer[]), [reader]);
+  return (
+    <div className="page box">
+      <Link className="btn btn-text" to="/drives">Back to all drives</Link>
+      <PageHeader eyebrow="Volunteer Management" title="Volunteer pipeline"
+        lead="Every new volunteer, from the first welcome to bringing a friend. Welcome them first, then ask how they heard about us and nudge anyone who has stopped coming." />
+      {reader ? <><WelcomeList /><JourneyList /></>
+        : <EmptyState title="Not for your role">The volunteer pipeline is for the Volunteer Management team, HR and the board.</EmptyState>}
+    </div>
+  );
+}
+
+/** Stage two of the pipeline: everyone added since the welcome list started, by stage. */
+function JourneyList() {
+  const { data, error, loading, reload } = useLoad(() => rpc<JourneyVolunteer[]>('volunteer_journey'), []);
   const action = useAction(reload);
   const [stage, setStage] = useState<Stage | null>(null);
-  const back = <Link className="btn btn-text" to="/drives">Back to all drives</Link>;
-
-  if (!reader) return <div className="page box">{back}<EmptyState title="Not for your role">The volunteer journey is for the Volunteer Management team, HR and the board.</EmptyState></div>;
-  if (error && !data) return <div className="page box">{back}<ErrorState message={error} onRetry={() => void reload()} /></div>;
   const list = data ?? [];
   const nudges = list.filter((v) => v.nudge);
   const shown = list.filter((v) => !v.nudge && (!stage || v.stage === stage));
 
   return (
-    <div className="page box">
-      {back}
-      <PageHeader eyebrow="Volunteer Management" title="Volunteer journey"
-        lead="Every volunteer added since the welcome list started, from the welcome to bringing a friend. Ask each one how they heard about us, and nudge anyone who has stopped coming."
-        action={<Link className="btn btn-secondary" to="/drives?view=welcome">Welcome list</Link>} />
+    <section className="volunteer-stage" aria-labelledby="journey-stage">
+      <h2 id="journey-stage">2. The journey</h2>
+      <p className="muted">Ask each volunteer how they heard about us, and nudge anyone who has stopped coming.</p>
       <Notice notice={action.notice} />
-      {loading && !data ? <SkeletonList label="Loading the journey" /> : (
+      {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : loading && !data ? <SkeletonList label="Loading the journey" /> : (
         <>
           <section className="journey-stages" aria-label="Stages">
             {STAGES.map((s) => {
@@ -72,22 +83,20 @@ export function JourneyList() {
             })}
           </section>
           {nudges.length > 0 && (
-            <section aria-labelledby="nudge-heading">
-              <h2 id="nudge-heading">Needs a nudge</h2>
+            <div>
+              <h3 id="nudge-heading">Needs a nudge</h3>
               <ul className="register journey-list">{nudges.map((v) => <JourneyRow key={v.memberId} v={v} action={action} />)}</ul>
-            </section>
+            </div>
           )}
-          <section aria-labelledby="journey-heading">
-            <h2 id="journey-heading">{stage ? stageLabel(stage) : 'Everyone'}</h2>
-            {list.length === 0
-              ? <EmptyState title="Nobody on the journey yet">Volunteers appear here from the day HR adds them.</EmptyState>
-              : shown.length === 0
-                ? <p className="muted">Nobody else at this stage.</p>
-                : <ul className="register journey-list">{shown.map((v) => <JourneyRow key={v.memberId} v={v} action={action} />)}</ul>}
-          </section>
+          <h3 id="journey-heading">{stage ? stageLabel(stage) : 'Everyone'}</h3>
+          {list.length === 0
+            ? <EmptyState title="Nobody on the journey yet">Volunteers appear here from the day HR adds them.</EmptyState>
+            : shown.length === 0
+              ? <p className="muted">Nobody else at this stage.</p>
+              : <ul className="register journey-list">{shown.map((v) => <JourneyRow key={v.memberId} v={v} action={action} />)}</ul>}
         </>
       )}
-    </div>
+    </section>
   );
 }
 

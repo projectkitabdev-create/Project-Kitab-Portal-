@@ -1,9 +1,10 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { inGroup, useCanSeeCouncil, useManagedDepartments } from '../lib/access';
 import { useNavItems } from '../components/AppShell';
-import { PageHeader, ViewSwitch } from '../components/Ui';
+import { PageHeader, PageTabs, ViewSwitch, useTab } from '../components/Ui';
+import { GuidePage } from './Guide';
 import { EmptyState } from '../components/States';
 import { AUDIENCE_LABELS, MANUAL, type Audience, type Topic } from '../lib/manual';
 
@@ -36,6 +37,13 @@ const topicText = (t: Topic) => [t.title, t.what, t.who ?? '', ...(t.steps ?? []
  * It opens on the member's own roles; "Every role" shows the rest. Print gives a clean copy to share.
  */
 export function ManualPage() {
+  const tabs = [{ value: 'overview', label: 'Overview' }, { value: 'manual', label: 'Manual' }];
+  const switcher = <PageTabs tabs={tabs} />;
+  // Getting started became the first tab on 12 Dec 2026 (owner's page merges).
+  return useTab(tabs) === 'manual' ? <ManualBody tabs={switcher} /> : <GuidePage tabs={switcher} />;
+}
+
+function ManualBody({ tabs }: { tabs: ReactNode }) {
   const mine = useAudiences();
   const visible = new Set(useNavItems().filter((n) => n.show).map((n) => n.to));
   const [scope, setScope] = useState<'mine' | 'all'>('mine');
@@ -54,6 +62,7 @@ export function ManualPage() {
       <PageHeader eyebrow="Help" title="Portal manual"
         lead="How to do each task in the portal: who can do it, the steps, the rules, and who is told next."
         action={<button type="button" className="btn btn-secondary" onClick={() => window.print()}>Print</button>} />
+      {tabs}
 
       <div className="manual-controls">
         <label className="field manual-search">

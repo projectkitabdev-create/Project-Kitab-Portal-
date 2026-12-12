@@ -7,6 +7,8 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
+import { Link } from 'react-router-dom';
+import { useCanHostJointOnboarding } from '../lib/access';
 import { RefButton, useRecordDrawer } from '../components/RecordHistory';
 
 type Campaign = { campaign_id: string; ref?: string; title: string; summary: string; status: string; stage: string; start_date: string | null; target_date: string; updated_at: string };
@@ -28,6 +30,7 @@ const byDue = <T extends { due_date: string | null; title: string }>(a: T, b: T)
 export function CampaignsPage() {
   const { can } = useSession();
   const manage = can('campaigns.manage');
+  const joint = useCanHostJointOnboarding();
   const { byId } = useDepartments();
   const { data, error, loading, reload } = useLoad<Data>(async () => {
     const [campaigns, depts, milestones, workstreams, activity, transitions] = await Promise.all([
@@ -61,7 +64,12 @@ export function CampaignsPage() {
     <div className="page box">
       <PageHeader eyebrow="The organisation" title="Campaigns"
         lead="Each campaign with its milestones and the deliverables departments owe it. Personal tasks stay in My work."
-        action={manage ? <button type="button" className="btn btn-primary" onClick={() => setForm({ kind: 'new' })}>New campaign</button> : undefined} />
+        action={manage || joint ? (
+          <div className="actions">
+            {joint && <Link className="btn btn-secondary" to="/joint-onboarding">Start joint onboarding</Link>}
+            {manage && <button type="button" className="btn btn-primary" onClick={() => setForm({ kind: 'new' })}>New campaign</button>}
+          </div>
+        ) : undefined} />
       <Notice notice={action.notice} />
       <section className="stats stats-3" aria-label="Summary">
         <div className="stat">

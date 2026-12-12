@@ -742,14 +742,14 @@ async function shellNav(page, problems, pinned, tag) {
   const pins = await labels('[aria-labelledby="rail-pinned"] .nav-label');
   if (pins.join('|') !== pinned.join('|')) problems.push(`Pinned reads ${pins.join(', ')}, expected ${pinned.join(', ')}`);
   if (((await page.locator('.rail-link[aria-current="page"] .nav-label').textContent()) ?? '').trim() !== 'Today') problems.push('Today is not the current rail link');
-  // All pages: Ctrl K opens it grouped; pinning Places adds it to the rail.
+  // All pages: Ctrl K opens it grouped; pinning Manual adds it to the rail.
   await page.keyboard.press('Control+k'); await page.waitForTimeout(150);
   const finder = page.getByRole('dialog', { name: /All pages/ });
   if (!(await finder.isVisible())) { problems.push('Ctrl K did not open All pages'); return; }
   if (!(await finder.locator('.finder-group').count())) problems.push('All pages is not grouped');
-  await finder.getByRole('button', { name: 'Pin Places to the rail' }).click(); await page.waitForTimeout(100);
+  await finder.getByRole('button', { name: 'Pin Manual to the rail' }).click(); await page.waitForTimeout(100);
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
-  if (!(await labels('[aria-labelledby="rail-pinned"] .nav-label')).includes('Places')) problems.push('pinning Places did not add it to the rail');
+  if (!(await labels('[aria-labelledby="rail-pinned"] .nav-label')).includes('Manual')) problems.push('pinning Manual did not add it to the rail');
   await page.screenshot({ path: join(OUT, `nav-${tag}-rail.png`) });
   const you = page.getByRole('button', { name: /^Your menu: / });
   await you.click(); await page.waitForTimeout(200);
@@ -881,9 +881,9 @@ const scenarios = [
   // Navigation, Draft C: All pages, four links, Needs you and pins on laptops; on phones the floating
   // tab bar (Today, My work, Messages, All pages). The argument is the persona's pins left after Needs you.
   { name: 'nav', path: '/', session: true, act: (page, problems) => shellNav(page, problems, ['Council', 'Dashboard'], 'council') },
-  { name: 'nav-volunteer', path: '/', session: true, profile: PERSONAS.volunteer, act: (page, problems) => shellNav(page, problems, ['Board'], 'volunteer') },
-  { name: 'nav-head', path: '/', session: true, profile: PERSONAS.head, act: (page, problems) => shellNav(page, problems, ['Board'], 'head') },
-  { name: 'nav-operations', path: '/', session: true, profile: PERSONAS.operations, act: (page, problems) => shellNav(page, problems, ['Operations', 'Requests'], 'operations') },
+  { name: 'nav-volunteer', path: '/', session: true, profile: PERSONAS.volunteer, act: (page, problems) => shellNav(page, problems, [], 'volunteer') },
+  { name: 'nav-head', path: '/', session: true, profile: PERSONAS.head, act: (page, problems) => shellNav(page, problems, [], 'head') },
+  { name: 'nav-operations', path: '/', session: true, profile: PERSONAS.operations, act: (page, problems) => shellNav(page, problems, ['Dashboard', 'Requests'], 'operations') },
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
   // Haptics: the Vibration card shows only on touch devices; turning it on buzzes once (success pattern).
@@ -1156,7 +1156,7 @@ const scenarios = [
     if (text.includes('Workflow approvals')) problems.push('approval steps shown to someone who is not HR or IO');
   } },
   // Portal manual: opens on your own roles, searches every task, and shows every role on request.
-  { name: 'manual', path: '/manual', session: true, wait: 1200, act: async (page, problems) => {
+  { name: 'manual', path: '/manual?view=manual', session: true, wait: 1200, act: async (page, problems) => {
     const main = page.locator('main');
     const text = (await main.textContent().catch(() => '')) ?? '';
     if (!text.includes('Portal manual') || !text.includes('Contents')) problems.push('the manual or its contents is missing');
@@ -1167,7 +1167,7 @@ const scenarios = [
     if (!found.includes('On the day: arrive on time') || found.includes('Ask for leave')) problems.push('search does not narrow to the 15-minute rule');
     await page.getByLabel('Search the manual').fill('');
   } },
-  { name: 'manual-volunteer', path: '/manual', session: true, wait: 1200, profile: PERSONAS.volunteer, act: async (page, problems) => {
+  { name: 'manual-volunteer', path: '/manual?view=manual', session: true, wait: 1200, profile: PERSONAS.volunteer, act: async (page, problems) => {
     const main = page.locator('main');
     const text = (await main.textContent().catch(() => '')) ?? '';
     if (!text.includes('Go on a drive') || !text.includes('Ask for leave')) problems.push('the member tasks are missing');
@@ -1604,7 +1604,7 @@ const scenarios = [
     if (saved?.body.p_role !== 'Games corner' || saved.body.p_places !== 3 || saved.body.p_shift_id !== null || saved.body.p_drive_id !== 'DRV-1') problems.push('Add shift sent ' + JSON.stringify(saved?.body));
     await page.screenshot({ path: join(OUT, 'drive-desk-shifts-' + page.viewportSize().width + '.png'), fullPage: true });
   } },
-  { name: 'journey', path: '/drives?view=journey', session: true, wait: 1500, act: async (page, problems) => {
+  { name: 'journey', path: '/drives?view=pipeline', session: true, wait: 1500, act: async (page, problems) => {
     const phone = page.viewportSize().width < 600;
     const press = async (loc, step) => {
       try { if (phone) await loc.tap({ timeout: 8000 }); else await loc.click({ timeout: 8000 }); }
@@ -2055,7 +2055,7 @@ const scenarios = [
       await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
     }
   } },
-  { name: 'management', path: '/management', session: true },
+  { name: 'management', path: '/workspace?view=review', session: true },
   // Members: the summary tiles, and Invite a member opens in a drawer.
   { name: 'members', path: '/members', session: true, wait: 1200, act: async (page, problems) => {
     const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';

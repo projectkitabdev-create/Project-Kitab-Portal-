@@ -4,7 +4,7 @@ import { useProfile, useSession } from '../lib/session';
 import { inGroup } from '../lib/access';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { Field, Notice, PageHeader } from '../components/Ui';
+import { Field, Notice } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 
 /** Migration 4900: new volunteers and their welcome. */
@@ -39,48 +39,39 @@ export function WelcomeNudge() {
     <p className={`welcome-nudge${overdue ? ' is-alert' : ''}`}>
       <strong>{waiting.length} new {waiting.length === 1 ? 'volunteer' : 'volunteers'} to welcome</strong>
       {overdue > 0 && <>, {overdue} overdue</>}.{' '}
-      <Link to="/drives?view=welcome">Open the welcome list</Link>
+      <Link to="/drives?view=pipeline">Open the volunteer pipeline</Link>
     </p>
   );
 }
 
-/** The VM team's list: welcome every new volunteer within 3 days of being added, never later than 5. */
+/** Stage one of the volunteer pipeline: welcome every new volunteer within 3 days of being added, never later than 5. */
 export function WelcomeList() {
-  const { reader } = useWelcomeRights();
-  const { data, error, loading, reload } = useLoad(() => reader ? rpc<NewVolunteer[]>('new_volunteers') : Promise.resolve([] as NewVolunteer[]), [reader]);
+  const { data, error, loading, reload } = useLoad(() => rpc<NewVolunteer[]>('new_volunteers'), []);
   const action = useAction(reload);
-  const back = <Link className="btn btn-text" to="/drives">Back to all drives</Link>;
-
-  if (!reader) return <div className="page box">{back}<EmptyState title="Not for your role">The welcome list is for the Volunteer Management team, HR and the board.</EmptyState></div>;
-  if (error && !data) return <div className="page box">{back}<ErrorState message={error} onRetry={() => void reload()} /></div>;
   const list = data ?? [];
   const waiting = list.filter((v) => v.state !== 'welcomed');
   const welcomed = list.filter((v) => v.state === 'welcomed').sort((x, y) => (y.welcomedAt ?? '').localeCompare(x.welcomedAt ?? ''));
 
   return (
-    <div className="page box">
-      {back}
-      <PageHeader eyebrow="Volunteer Management" title="Welcome new volunteers"
-        lead="Welcome each new volunteer within 3 days of being added, and never later than 5. A call or a message from a real person is what keeps them coming."
-        action={<Link className="btn btn-secondary" to="/drives?view=journey">Volunteer journey</Link>} />
+    <section className="volunteer-stage" aria-labelledby="welcome-stage">
+      <h2 id="welcome-stage">1. Welcome</h2>
+      <p className="muted">Welcome each new volunteer within 3 days of being added, and never later than 5. A call or a message from a real person is what keeps them coming.</p>
       <Notice notice={action.notice} />
-      {loading && !data ? <SkeletonList label="Loading new volunteers" /> : (
+      {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : loading && !data ? <SkeletonList label="Loading new volunteers" /> : (
         <>
-          <section aria-labelledby="waiting-heading">
-            <h2 id="waiting-heading">To welcome</h2>
-            {waiting.length === 0
-              ? <EmptyState title="Everyone has been welcomed">New volunteers appear here as soon as HR adds them.</EmptyState>
-              : <ul className="register welcome-list">{waiting.map((v) => <WaitingRow key={v.memberId} v={v} action={action} />)}</ul>}
-          </section>
+          <h3>To welcome</h3>
+          {waiting.length === 0
+            ? <EmptyState title="Everyone has been welcomed">New volunteers appear here as soon as HR adds them.</EmptyState>
+            : <ul className="register welcome-list">{waiting.map((v) => <WaitingRow key={v.memberId} v={v} action={action} />)}</ul>}
           {welcomed.length > 0 && (
-            <section aria-labelledby="welcomed-heading">
-              <h2 id="welcomed-heading">Welcomed</h2>
+            <>
+              <h3>Welcomed</h3>
               <ul className="register welcome-list">{welcomed.map((v) => <WelcomedRow key={v.memberId} v={v} action={action} />)}</ul>
-            </section>
+            </>
           )}
         </>
       )}
-    </div>
+    </section>
   );
 }
 

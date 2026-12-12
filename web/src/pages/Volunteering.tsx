@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { useIsVolunteeringReviewer } from '../lib/access';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
+import { DataTable, Field, Notice, PageHeader, PageTabs, Status, useTab } from '../components/Ui';
+import { ContributionPage } from './Contribution';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { VolunteeringHRPanel } from './VolunteeringHR';
 import { Drawer } from '../components/Drawer';
@@ -39,7 +40,17 @@ type Action = ReturnType<typeof useAction>;
 const ENTRY_COLUMNS = 'entry_id, member_id, department_id, activity_label, activity_date, calculated_hours, max_awarded_hours, approved_hours, status, review_route, late_band, review_due_at, output_description, evidence_url, requires_output, review_note, submitted_at, pre_approval_reference';
 const hours = (n: number | null | undefined) => `${Number(n ?? 0).toFixed(2).replace(/\.?0+$/, '')} h`;
 
+/** Hours (logging, milestones, certificates) and My record (it was My contribution until 12 Dec 2026). */
 export function VolunteeringPage() {
+  const { can } = useSession();
+  const reviewer = useIsVolunteeringReviewer();
+  const hours = can('volunteer.hours.read.self') || reviewer;
+  const tabs = [...(hours ? [{ value: 'hours', label: 'Hours' }] : []), { value: 'record', label: 'My record' }];
+  const switcher = <PageTabs tabs={tabs} />;
+  return useTab(tabs) === 'record' ? <ContributionPage tabs={switcher} /> : <Hours tabs={switcher} />;
+}
+
+function Hours({ tabs }: { tabs: ReactNode }) {
   const profile = useProfile();
   const { can } = useSession();
   const reviewer = useIsVolunteeringReviewer();
@@ -86,6 +97,7 @@ export function VolunteeringPage() {
       <PageHeader eyebrow="Your contribution" title="Volunteering"
         lead="Log your volunteering, see your verified hours and milestones, and request your certificates."
         action={canLog ? <button type="button" className="btn btn-primary" onClick={() => setLogging(true)}>Log volunteering</button> : undefined} />
+      {tabs}
       {!logging && <Notice notice={action.notice} />}
       {logging && canLog && (
         <Drawer label="Log volunteering" onClose={() => setLogging(false)}>

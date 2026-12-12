@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
-import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession } from './lib/session';
 import { AppShell } from './components/AppShell';
 import { CenterPanel, LoadingPanel, SkeletonList } from './components/States';
@@ -77,6 +77,11 @@ function WorkspaceRoutes() {
           <Route path="/internships" element={<Internships />} />
           <Route path="/conduct" element={<Conduct />} />
           <Route path="/verify/:memberId" element={<Verify />} />
+          {/* Pages folded into others (12 Dec 2026): old links and bookmarks still land. */}
+          <Route path="/operations" element={<Navigate to="/dashboard?view=operations" replace />} />
+          <Route path="/management" element={<Navigate to="/workspace?view=review" replace />} />
+          <Route path="/guide" element={<Navigate to="/manual" replace />} />
+          <Route path="/contribution" element={<Navigate to="/volunteering?view=record" replace />} />
           {allowed.map((i) => { const Page = PAGES[i.to]; return <Route key={i.to} path={i.to} element={<Page />} />; })}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

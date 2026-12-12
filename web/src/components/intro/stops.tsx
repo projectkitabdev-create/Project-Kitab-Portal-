@@ -219,7 +219,7 @@ export function stopsFor(who: Who, can: { work: boolean; team: boolean; dashboar
       body: 'Your card lives on My profile. The code on the back lets a coordinator check your membership is current. You can add a photo and share the front to a story.',
       task: 'Turn your card over.', Practice: CardPractice },
     { id: 'finish', kicker: 'You are in', title: `Welcome to Project Kitab, ${who.first}.`,
-      body: 'That is the portal. Getting started, in the menu under your name, has the same tour as a list whenever you want it.', last: true }
+      body: 'That is the portal. The Manual, in the menu under your name, has the same tour as a list whenever you want it.', last: true }
   ];
   return all.filter((s): s is Stop => Boolean(s));
 }
