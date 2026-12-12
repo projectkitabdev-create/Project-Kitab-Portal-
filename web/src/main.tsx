@@ -2,13 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 /* Atkinson Hyperlegible Next for text, Newsreader for titles and figures, and Bricolage
    Grotesque as the display face for big titles only (DESIGN.md, Typography).
-   Newsreader is three static weights (about 24 KB each) instead of the 132 KB variable font;
+   Newsreader is one static weight, 600 (about 24 KB), instead of the 132 KB variable font;
+   its lighter uses moved to Bricolage or 600 in the 12 Dec 2026 page-weight pass.
    a browser fetches only the weights a page shows. The body font and Bricolage latin are
    preloaded (vite.config.ts). Homemade Apple, the handwritten tagline face, loads only with the
    member card (styles/member-card.css); elsewhere the tagline uses the system script face. */
 import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
-import '@fontsource/newsreader/400.css';
-import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/600.css';
 import '@fontsource-variable/bricolage-grotesque/wght.css';
 import { App } from './App';

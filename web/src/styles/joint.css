@@ -34,7 +34,7 @@
 .jl-head { position: absolute; left: 0; right: 0; top: calc(48px + env(safe-area-inset-top, 0px)); text-align: center; padding: 0 20px; }
 .jl-kicker { margin: 0; color: var(--jl-teal); font-size: 13px; font-weight: 800; }
 .jl-head h1:focus, .jl-head h1:focus-visible { outline: none; box-shadow: none; }
-.jl-head h1 { margin: 6px 0 0; font: 500 clamp(26px, 4vw, 40px)/1.1 var(--font-display); text-wrap: balance; outline: none; transition: color 1200ms var(--ease-out); }
+.jl-head h1 { margin: 6px 0 0; font: 600 clamp(26px, 4vw, 40px)/1.1 var(--font-display); text-wrap: balance; outline: none; transition: color 1200ms var(--ease-out); }
 
 /* The street: one house per seat, more appear as more people arrive */
 .jl-street { position: absolute; left: 0; right: 0; bottom: calc(var(--jl-panel-h) + 16px); margin: 0; padding: 0 16px; list-style: none;
@@ -69,7 +69,7 @@
 .jl-panel { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; width: min(720px, calc(100% - 24px));
   display: grid; gap: 12px; padding: 16px 18px; border-radius: 16px; background: var(--jl-surface); border: 1px solid var(--jl-line); }
 .jl-panel-head { display: flex; gap: 6px 12px; align-items: baseline; flex-wrap: wrap; }
-.jl-panel h2 { margin: 0; font: 500 20px/1.2 var(--font-display); }
+.jl-panel h2 { margin: 0; font: 600 20px/1.2 var(--font-display); }
 .jl-sub { margin: 0; color: var(--jl-ink-3); font-size: 13px; font-weight: 700; }
 .jl-live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--jl-done); margin-right: 6px; }
 .jl-note { margin: 0; color: var(--jl-ink-2); }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { rows, rpc, useAction, useLoad } from '../lib/data';
 import { loadTitles } from '../lib/titles';
-import { DataTable, Field, Notice } from './Ui';
+import { DataTable, Field, Notice, Reveal } from './Ui';
 
 type Action = ReturnType<typeof useAction>;
 
@@ -35,7 +35,7 @@ export function CouncilTitles({ canManage, me, nameOf }: {
       <DataTable caption="Council titles" headers={['Title', 'Held by']} empty="No titles yet."
         rows={active.map((t) => [t.name, holderOf(t.title_code) ? nameOf(holderOf(t.title_code)) : <span className="muted">No one</span>])} />
       {canManage && <ManageTitle titles={active} holderOf={holderOf} council={data.council.filter((id) => id !== me)} nameOf={nameOf} run={run} busy={local.busy} />}
-      {canManage && <CreateTitle run={run} busy={local.busy} />}
+      {canManage && <Reveal label="Add a title"><CreateTitle run={run} busy={local.busy} /></Reveal>}
     </section>
   );
 }

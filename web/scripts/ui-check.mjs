@@ -804,7 +804,9 @@ const scenarios = [
   // page's only primary button, the bento areas, the week tray's sockets, the well, and a day filter.
   { name: 'home', path: '/', session: true, wait: 1200, act: async (page, problems) => {
     const summary = ((await page.locator('.home-summary').textContent()) ?? '').trim();
-    if (summary !== 'You have 1 overdue task and 1 change request. Waiting on you: 5 submissions to review and 1 leave request to decide, and 1 more thing.') problems.push(`the summary reads "${summary}"`);
+    // What needs you is said once: in the rail here, so the header line and the Needs you rows leave it out.
+    if (summary !== 'You have 1 overdue task and 1 change request.') problems.push(`the summary reads "${summary}"`);
+    if ((page.viewportSize()?.width ?? 1440) >= 700 && await page.locator('#rest-needs').isVisible()) problems.push('Home repeats the rail\'s Needs you on a laptop');
     if (!/^Your work/.test(((await page.locator('main h1').textContent()) ?? '').trim())) problems.push('the title is not "Your work"');
     const day = String(Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()).slice(8, 10)));
     if (((await page.locator('.coin-date b').textContent()) ?? '').trim() !== day) problems.push('the date coin does not show today in India');
@@ -1509,6 +1511,9 @@ const scenarios = [
     // Feedback on the finished drive.
     const maths = card('Maths games');
     if (!(await maths.textContent()).includes('1.5 hours added')) problems.push('the finished drive does not show the hours added');
+    // The form is folded behind one button (page-weight pass, 12 Dec 2026).
+    if (await maths.getByLabel('What went well').count()) problems.push('the feedback form is open before Give feedback');
+    await press(maths.getByRole('button', { name: 'Give feedback' }), 'give feedback');
     await press(maths.locator('.rating-option', { hasText: '4' }), 'rating');
     await maths.getByLabel('What went well').fill('The number-line game worked well.');
     await press(maths.getByRole('button', { name: 'Send feedback' }), 'send feedback');
@@ -1527,8 +1532,7 @@ const scenarios = [
       problems.push(`plan sent ${JSON.stringify(made?.body)}`);
     await page.waitForTimeout(300);
     if (await page.getByRole('dialog', { name: 'Plan a drive' }).count()) problems.push('the plan drawer stayed open after planning');
-    const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
-    if (!stats.includes('Coming up') || !stats.includes('Your hours')) problems.push(`summary wrong: ${stats}`);
+    if (await page.getByRole('region', { name: 'Summary' }).count()) problems.push('Drives still has the summary tiles');
     await page.screenshot({ path: join(OUT, `drives-actions-${page.viewportSize().width}.png`), fullPage: true });
   } },
   // The POC's desk: the steps, the register, leaving times, photo link.
@@ -2148,10 +2152,15 @@ const scenarios = [
     if (rem?.body.p_member_id !== 'PK-MBR-SYNTH08') problems.push(`removing sent ${JSON.stringify(rem?.body)}`);
   } },
 
-  // Council: the summary tiles, and Raise a resolution and New request open in a drawer.
+  // Council: counts in the section headings, reviews folded behind a button, and Raise a
+  // resolution and New request open in a drawer.
   { name: 'council', path: '/council', session: true, wait: 1200, act: async (page, problems) => {
-    const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
-    if (!/Open resolutionss*1/.test(stats) || !/Appointments pendings*1/.test(stats) || !/Governance policys*None/.test(stats)) problems.push(`summary wrong: ${stats}`);
+    if (await page.getByRole('region', { name: 'Summary' }).count()) problems.push('Council still has the summary tiles');
+    if (!((await page.locator('#appt-heading').textContent()) ?? '').includes('(1 pending)')) problems.push('the appointments heading has no pending count');
+    if (!((await page.locator('#res-heading + p').textContent()) ?? '').includes('1 open for voting')) problems.push('the resolutions line has no open count');
+    // Folded <details> (Propose a policy change) keep their fields in the page, hidden; count what shows.
+    if (await page.locator('.card textarea:visible').count()) problems.push('a review or vote form is open before its button');
+    if (await page.getByRole('heading', { name: 'System health' }).count()) problems.push('System health is still on Council');
     await page.getByRole('button', { name: 'Raise a resolution' }).click();
     if (!(await page.getByRole('dialog').getByLabel('Title').count())) problems.push('Raise a resolution did not open the form');
     await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
@@ -2174,12 +2183,14 @@ const scenarios = [
   { name: 'administration', path: '/administration', session: true, wait: 1200, act: async (page, problems) => {
     const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
     if (!stats.includes('Departments') || !stats.includes('Onboarding templates')) problems.push(`summary wrong: ${stats}`);
+    if (!(await page.getByRole('heading', { name: 'System health' }).count())) problems.push('System health is not on Administration for a Council member');
   } },
   // Operations: the period picker in the header asks for the new window.
   // Dashboard: the organisation in counts, every department in one table, the viewer's own marked.
   { name: 'dashboard', path: '/dashboard', session: true, wait: 1200, act: async (page, problems) => {
-    const top = (await page.getByRole('region', { name: 'The organisation today' }).textContent()) ?? '';
-    if (!/Active members\s*42/.test(top) || !/Overdue\s*3/.test(top)) problems.push(`the counts read "${top}"`);
+    const top = (await page.getByRole('region', { name: 'Needs action' }).textContent()) ?? '';
+    if (!/Overdue\s*3/.test(top) || (await page.locator('.stats .stat').count()) !== 3) problems.push(`the counts read "${top}"`);
+    if (!/Active members|42 active/.test((await page.locator('#dash-people').locator('..').textContent()) ?? '')) problems.push('the People card lost the active count');
     const rows = await page.locator('.data-table tbody tr').count();
     if (rows !== 2) problems.push(`the department table has ${rows} rows`);
     if (!(await page.locator('.dash-dept', { hasText: 'Yours' }).count())) problems.push('the viewer\'s departments are not marked');

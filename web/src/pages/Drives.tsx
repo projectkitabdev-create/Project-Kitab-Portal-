@@ -5,7 +5,7 @@ import { useProfile, useSession } from '../lib/session';
 import { rows, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
-import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
+import { DataTable, Field, Notice, PageHeader, Reveal, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import type { RosterRow } from '../components/TaskForm';
 import { Drawer } from '../components/Drawer';
@@ -108,12 +108,6 @@ function DriveList() {
   const all = [...(data?.drives ?? [])].sort((x, y) => x.starts_at.localeCompare(y.starts_at));
   const upcoming = all.filter((d) => d.status !== 'completed' && new Date(d.ends_at).getTime() > now && !(d.status === 'cancelled' && !data?.rsvps.some((r) => r.drive_id === d.drive_id)));
   const earlier = all.filter((d) => !upcoming.includes(d) && d.status !== 'cancelled').reverse();   // newest first
-  const myRsvp = (d: Drive) => data?.rsvps.find((r) => r.drive_id === d.drive_id);
-  const myAtt = (d: Drive) => data?.attendance.find((a) => a.drive_id === d.drive_id);
-  const goingSoon = upcoming.filter((d) => d.status === 'open' && myRsvp(d)?.status === 'going');
-  const toConfirm = goingSoon.filter((d) => !myRsvp(d)?.confirmed_at && new Date(d.starts_at).getTime() - now <= 48 * HOUR);
-  const hours = (data?.attendance ?? []).filter((a) => a.outcome === 'counted').reduce((sum, a) => sum + Number(a.hours ?? 0), 0);
-  const feedbackDue = all.filter((d) => myAtt(d) && !data?.feedback.some((f) => f.drive_id === d.drive_id) && (d.status === 'completed' || new Date(d.ends_at).getTime() <= now));
   const card = (d: Drive) => (
     <li key={d.drive_id}>
       <DriveCard d={d} now={now} manage={manages(d)} action={action}
@@ -142,28 +136,6 @@ function DriveList() {
       )}
       {loading && !data ? <SkeletonList label="Loading drives" /> : (
         <>
-          <section className="stats" aria-label="Summary">
-            <div className="stat">
-              <span className="stat-label">Coming up</span>
-              <span className="stat-n">{upcoming.filter((d) => d.status === 'open').length}</span>
-              <span className="stat-hint">Drives and events open to everyone</span>
-            </div>
-            <div className={`stat${toConfirm.length ? ' is-alert' : ''}`}>
-              <span className="stat-label">You’re going</span>
-              <span className="stat-n">{goingSoon.length}</span>
-              <span className="stat-hint">{toConfirm.length ? `${toConfirm.length} to confirm now` : goingSoon.length ? 'Nothing to confirm yet' : 'Pick one below'}</span>
-            </div>
-            <div className="stat">
-              <span className="stat-label">Your hours</span>
-              <span className="stat-n">{hours}</span>
-              <span className="stat-hint">From drives in the last 45 days</span>
-            </div>
-            <div className={`stat${feedbackDue.length ? ' is-alert' : ''}`}>
-              <span className="stat-label">Feedback to give</span>
-              <span className="stat-n">{feedbackDue.length}</span>
-              <span className="stat-hint">{feedbackDue.length ? 'Tell the POC how it went' : 'All sent'}</span>
-            </div>
-          </section>
           <section aria-labelledby="upcoming-heading">
             <h2 id="upcoming-heading">Coming up</h2>
             {upcoming.length === 0
@@ -272,7 +244,7 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
             {manage && d.status !== 'cancelled' && <Link className="btn btn-secondary" to={`/drives?drive=${encodeURIComponent(d.drive_id)}`}>Run this {d.kind}<span className="visually-hidden">: {d.title}</span></Link>}
           </div>
         )}
-        {canFeedback && <FeedbackForm d={d} action={action} />}
+        {canFeedback && <Reveal label="Give feedback"><FeedbackForm d={d} action={action} /></Reveal>}
         {fb && <p className="muted">You rated this {d.kind} {fb.rating} out of 5. Thank you.</p>}
       </div>
     </article>

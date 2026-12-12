@@ -6,6 +6,8 @@ import { roleLabel, TIER_LABELS, tierLabel } from '../lib/labels';
 import { Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { RoleTemplates } from './RoleTemplates';
+import { SystemHealthCheck } from '../components/SystemHealth';
+import { useCanSeeCouncil } from '../lib/access';
 import { StructureEditor, slugify, type Department, type Division } from './AdminStructure';
 type Template = { template_id: string; scope_type: string; scope_id: string; title: string; description: string; version: number; status: string; updated_at: string };
 type Item = { template_id: string; item_id: string; title: string; description: string; required: boolean; estimated_minutes: number; sort_order: number };
@@ -16,6 +18,7 @@ type Data = { divisions: Division[]; departments: Department[]; templates: Templ
 export function AdministrationPage() {
   const { can } = useSession();
   const canManage = can('hr.members.manage');
+  const council = useCanSeeCouncil();
   const { data, error, loading, reload } = useLoad<Data>(async () => {
     const [divisions, departments, templates, items, scopes] = await Promise.all([
       rows<Division>(supabase.from('divisions').select('division_id, name, grouping_type, status, sort_order').order('sort_order').order('name')),
@@ -80,6 +83,7 @@ export function AdministrationPage() {
       </section>
 
       <RoleTemplates />
+      {council && <SystemHealthCheck />}
     </div>
   );
 }

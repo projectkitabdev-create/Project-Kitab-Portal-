@@ -73,24 +73,15 @@ function Overview({ tabs }: { tabs: ReactNode }) {
         : loading && !data ? <SkeletonList label="Loading the dashboard" />
         : data && (
         <>
-          <section className="stats" aria-label="The organisation today">
-            <Stat label="Active members" n={data.people.activeMembers}
-              hint={`${data.people.joinedLast30Days} joined in 30 days · ${plural(data.people.openInvitations, 'invitation')} open`} />
-            <Stat label="Open work" n={data.work.open} hint={`${data.work.dueThisWeek} due this week · ${data.work.urgent} high priority`} />
+          {/* Only what someone has to act on (page-weight pass, 12 Dec 2026); the rest is in the cards below. */}
+          <section className="stats" aria-label="Needs action">
             <Stat label="Overdue" n={data.work.overdue} alert={data.work.overdue > 0}
               hint={data.work.overdue ? 'Past their deadline' : 'Nothing past its deadline'} />
-            <Stat label="Hours, last 30 days" n={hours(data.volunteering.hoursApprovedLast30Days)}
-              hint={`${hours(data.volunteering.hoursApprovedThisYear)} approved this year`} />
-          </section>
-          <section className="stats" aria-label="Waiting on someone">
             <Stat label="Waiting for review" n={data.work.awaitingReview + data.volunteering.entriesAwaitingReview}
               hint={`${plural(data.work.awaitingReview, 'task')} · ${plural(data.volunteering.entriesAwaitingReview, 'hours entry', 'hours entries')}`}
               alert={data.volunteering.reviewsOverdue > 0} />
             <Stat label="Requests open" n={data.requests.open} alert={data.requests.replyOverdue > 0}
               hint={data.requests.replyOverdue ? `${data.requests.replyOverdue} past their reply date` : `${data.requests.awaitingReply} waiting for a reply`} />
-            <Stat label="Issues open" n={data.issues.open}
-              hint={Object.entries(data.issues.byLevel).map(([l, k]) => `${k} with ${LEVELS[l] ?? humanize(l)}`).join(' · ') || 'None on the ladder'} />
-            <Stat label="Away today" n={data.people.awayToday} hint="On approved leave" />
           </section>
 
           <section className="card" aria-labelledby="dash-departments">
@@ -150,6 +141,9 @@ function Overview({ tabs }: { tabs: ReactNode }) {
             <section className="card" aria-labelledby="dash-people">
               <div className="card-header"><h2 id="dash-people">People</h2><span className="subtle">{data.people.activeMembers} active</span></div>
               <dl className="dash-facts">
+                <div><dt>Joined in the last 30 days</dt><dd className="num">{data.people.joinedLast30Days}</dd></div>
+                <div><dt>Invitations open</dt><dd className="num">{data.people.openInvitations}</dd></div>
+                <div><dt>Away today, on approved leave</dt><dd className="num">{data.people.awayToday}</dd></div>
                 {Object.entries(data.people.byTier).sort().map(([t, k]) => (
                   <div key={t}><dt>{t === 'appointed' ? 'Appointed roles' : tierLabel(t)}</dt><dd className="num">{k}</dd></div>
                 ))}
@@ -161,11 +155,17 @@ function Overview({ tabs }: { tabs: ReactNode }) {
             </section>
 
             <section className="card" aria-labelledby="dash-delivered">
-              <div className="card-header"><h2 id="dash-delivered">Last 30 days</h2></div>
+              <div className="card-header"><h2 id="dash-delivered">Work and hours</h2></div>
               <dl className="dash-facts">
-                <div><dt>Tasks approved</dt><dd className="num">{data.work.approvedLast30Days}</dd></div>
-                <div><dt>Requests delivered</dt><dd className="num">{data.requests.deliveredLast30Days}</dd></div>
-                <div><dt>Issues settled</dt><dd className="num">{data.issues.settledLast30Days}</dd></div>
+                <div><dt>Open work (now)</dt><dd className="num">{data.work.open}</dd></div>
+                <div><dt>Due this week · high priority (now)</dt><dd className="num">{data.work.dueThisWeek} · {data.work.urgent}</dd></div>
+                <div><dt>Issues open (now)</dt><dd className="num">{data.issues.open}</dd></div>
+                {Object.entries(data.issues.byLevel).map(([l, k]) => <div key={l}><dt>With {LEVELS[l] ?? humanize(l)}</dt><dd className="num">{k}</dd></div>)}
+                <div><dt>Hours approved, last 30 days</dt><dd className="num">{hours(data.volunteering.hoursApprovedLast30Days)}</dd></div>
+                <div><dt>Hours approved this year</dt><dd className="num">{hours(data.volunteering.hoursApprovedThisYear)}</dd></div>
+                <div><dt>Tasks approved, last 30 days</dt><dd className="num">{data.work.approvedLast30Days}</dd></div>
+                <div><dt>Requests delivered, last 30 days</dt><dd className="num">{data.requests.deliveredLast30Days}</dd></div>
+                <div><dt>Issues settled, last 30 days</dt><dd className="num">{data.issues.settledLast30Days}</dd></div>
                 <div><dt>Tasks sent back for changes (now)</dt><dd className="num">{data.work.changesRequested}</dd></div>
                 <div><dt>Hours reviews past due (now)</dt><dd className={`num${data.volunteering.reviewsOverdue ? ' flag-overdue' : ''}`}>{data.volunteering.reviewsOverdue}</dd></div>
               </dl>
