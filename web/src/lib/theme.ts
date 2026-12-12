@@ -14,12 +14,6 @@ export const DAY_STARTS = 6;      // hours, India time
 export const NIGHT_STARTS = 18.5;
 const META_COLOUR: Record<Theme, string> = { light: '#f3f6f8', dark: '#071721' };
 
-export const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
-  { value: 'auto', label: 'Day and night' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' }
-];
-
 export function indiaHour(at = new Date()): number {
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(at);
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);

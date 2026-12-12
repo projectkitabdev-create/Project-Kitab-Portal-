@@ -5,10 +5,9 @@
  *   cards only: navigation links and task rows are used too often to animate.
  * - Pending: if a pressed button is still busy after 400ms (Doherty threshold), it shows
  *   a progress state; faster responses never flash a spinner.
- * - Celebrate: a finished action earns a "date stamp" slip that flies on an arc from
- *   where the person tapped, lands with a squash, and is stamped (exaggeration, peak-end);
- *   a few gold flecks burst from the tap point (secondary action). Repeated successes
- *   within 8 seconds get a quiet slip only (frequency of use).
+ * - Celebrate: the first save after a 10-minute gap earns a "date stamp" slip that flies on an
+ *   arc from where the person tapped, lands with a squash, and is stamped (peak-end). Every
+ *   other save gets a quiet slip that rises and fades in (frequency of use).
  * - Coin (Geometry Box): handing work in on a page with a week tray drops a gold coin into the
  *   next socket instead (coinToTray), and the rows close the gap once (closeGap). The page then
  *   tells Notice it celebrates itself, so the slip never plays as well.
@@ -47,32 +46,9 @@ export function installMotion(): void {
 
 // --------------------------------------------------------------------------- press
 
-const PRESSABLE = '.btn, .press';
-
+/** Remembers where the last press was, so a confirmation can start from it. Press feedback itself is CSS (:active). */
 function onPointerDown(e: PointerEvent) {
   lastPointer.x = e.clientX; lastPointer.y = e.clientY; lastPointer.at = performance.now();
-  if (e.button !== 0) return;
-  const el = (e.target as Element | null)?.closest<HTMLElement>(PRESSABLE);
-  if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
-
-  const r = el.getBoundingClientRect();
-  const x = e.clientX - r.left; const y = e.clientY - r.top;
-  el.style.setProperty('--px', `${x}px`);
-  el.style.setProperty('--py', `${y}px`);
-  el.classList.add('is-pressed');
-
-  let done = false;
-  const finish = () => {
-    if (done) return;
-    done = true;
-    el.removeEventListener('pointerup', finish);
-    el.removeEventListener('pointercancel', finish);
-    el.removeEventListener('pointerleave', finish);
-    el.classList.remove('is-pressed');
-  };
-  el.addEventListener('pointerup', finish);
-  el.addEventListener('pointercancel', finish);
-  el.addEventListener('pointerleave', finish);
 }
 
 // --------------------------------------------------------------------------- pending (Doherty)
@@ -97,6 +73,7 @@ function onClickCapture(e: MouseEvent) {
 
 let layer: HTMLDivElement | null = null;
 let lastStamp = -Infinity;
+const BIG_GAP_MS = 10 * 60 * 1000;
 let currentToast: HTMLElement | null = null;
 
 function fxLayer(): HTMLDivElement {
@@ -117,11 +94,11 @@ function origin() {
 export function celebrate(text: string): void {
   if (typeof document === 'undefined') return;
   const now = performance.now();
-  const big = !reducedMotion() && now - lastStamp > 8000;
-  if (big) lastStamp = now;
-  const from = origin();
-  showSlip(text, from, big);
-  if (big && from.fresh) burst(from.x, from.y);
+  // Saves happen dozens of times a day, so the everyday confirmation is a quick, quiet fade.
+  // The flight and the stamp are kept for the first save after a long gap (audit, 12 Dec 2026).
+  const big = !reducedMotion() && now - lastStamp > BIG_GAP_MS;
+  lastStamp = now;
+  showSlip(text, origin(), big);
 }
 
 function showSlip(text: string, from: { x: number; y: number }, stamped: boolean) {
@@ -177,7 +154,7 @@ function showSlip(text: string, from: { x: number; y: number }, stamped: boolean
       slip.removeEventListener('pointercancel', up);
       slip.style.transform = '';
       if (dy > 40 || Math.abs(dy) < 4) { leave(); return; }   // a tap or a downward flick dismisses
-      slip.animate([{ transform: `translateY(${rubber(dy, 120)}px)` }, { transform: 'none' }], { duration: 300, easing: springEasing });
+      if (!reducedMotion()) slip.animate([{ transform: `translateY(${rubber(dy, 120)}px)` }, { transform: 'none' }], { duration: 300, easing: springEasing });
       timer = window.setTimeout(leave, 2400);
     };
     slip.addEventListener('pointermove', move);
@@ -187,6 +164,12 @@ function showSlip(text: string, from: { x: number; y: number }, stamped: boolean
 
   if (reducedMotion()) {
     flyX.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 });
+    return;
+  }
+  if (!stamped) {
+    // The everyday confirmation: a short rise and fade in, no flight.
+    stamp.classList.add('is-quiet');
+    flyX.animate([{ opacity: 0, transform: 'translateY(8px) scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: EASE_OUT });
     return;
   }
 
@@ -206,7 +189,6 @@ function showSlip(text: string, from: { x: number; y: number }, stamped: boolean
     { transform: 'scale(1, 1)' }
   ], { duration: FLIGHT + 120, easing: EASE_OUT });
 
-  if (!stamped) { stamp.classList.add('is-quiet'); return; }
   // The stamp: lift (anticipation), slam (exaggerated squash), rebound, rest at an angle.
   const STAMP_AT = FLIGHT + 40;
   stamp.animate([
@@ -221,27 +203,6 @@ function showSlip(text: string, from: { x: number; y: number }, stamped: boolean
     { duration: 180, delay: STAMP_AT + 190, easing: EASE_OUT });
   ink.animate([{ transform: 'scale(1)', opacity: 0.55 }, { transform: 'scale(1.9)', opacity: 0 }],
     { duration: 280, delay: STAMP_AT + 200, easing: EASE_OUT, fill: 'backwards' });
-}
-
-function burst(x: number, y: number) {
-  const host = fxLayer();
-  const count = 7;
-  for (let i = 0; i < count; i++) {
-    const p = document.createElement('span');
-    p.className = 'fx-fleck';
-    p.style.left = `${x}px`;
-    p.style.top = `${y}px`;
-    host.appendChild(p);
-    const angle = (-90 + (i - (count - 1) / 2) * 24 + (Math.random() * 10 - 5)) * (Math.PI / 180);
-    const dist = 34 + Math.random() * 26;
-    const dx = Math.cos(angle) * dist; const dy = Math.sin(angle) * dist;
-    // A short parabola: up and out, then gravity takes it.
-    p.animate([
-      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
-      { transform: `translate(calc(-50% + ${dx * 0.7}px), calc(-50% + ${dy * 0.9}px)) scale(1)`, opacity: 1, offset: 0.55 },
-      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy * 0.6 + 18}px)) scale(0.4)`, opacity: 0 }
-    ], { duration: 300, easing: EASE_OUT, fill: 'forwards' }).finished.then(() => p.remove()).catch(() => p.remove());
-  }
 }
 
 /** Exaggerated "no": a quick, decaying shake. */
@@ -259,13 +220,6 @@ export function shake(el: Element | null): void {
 export function rubber(distance: number, limit: number): number {
   const d = Math.abs(distance);
   return Math.sign(distance) * (1 - 1 / ((d * 0.55) / limit + 1)) * limit;
-}
-
-/** Spring an element back to rest after a rubber-band pull. */
-export function springBack(el: HTMLElement, fromTransform: string): void {
-  el.style.transform = '';
-  if (reducedMotion()) return;
-  el.animate([{ transform: fromTransform }, { transform: 'none' }], { duration: 300, easing: springEasing });
 }
 
 // --------------------------------------------------------------------------- coin (Geometry Box)

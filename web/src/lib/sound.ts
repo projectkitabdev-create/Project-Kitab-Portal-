@@ -125,7 +125,7 @@ export function installInteractionSounds(): void {
     else sounds.tap();
   };
   document.addEventListener('pointerdown', (e) => { if (e.button === 0) press(e.target as Element); }, { capture: true, passive: true });
-  document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) press(e.target as Element); }, { capture: true });
+  // No sound on Enter or Space: keyboard actions come too often to sound every time (audit, 12 Dec 2026).
   // Bubble phase, after React has run the change: a switch that turns sounds on is heard.
   document.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;

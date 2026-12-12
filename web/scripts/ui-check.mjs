@@ -1072,11 +1072,12 @@ const scenarios = [
     const centred = () => page.locator('.wcard.is-centered .wcard-title').textContent();
     const options = await page.getByRole('option').count();
     if (options !== 4) problems.push(`wheel shows ${options} tasks, expected the 4 open ones`);
-    if ((await centred()) !== 'Draft the December newsletter') problems.push(`wheel starts on "${await centred()}", expected the task with changes requested`);
+    // Late work comes first (audit, 12 Dec 2026): the overdue proofread, then changes requested.
+    if ((await centred()) !== 'Proofread the volunteer handbook') problems.push(`wheel starts on "${await centred()}", expected the overdue task`);
     await page.locator('.wheel').focus();
     await page.keyboard.press('ArrowDown'); await page.waitForTimeout(700);
     const second = await centred();
-    if (second === 'Draft the December newsletter') problems.push('ArrowDown did not turn the wheel');
+    if (second === 'Proofread the volunteer handbook') problems.push('ArrowDown did not turn the wheel');
     const lit = await page.evaluate(() => {
       const on = document.querySelector('.wcard.is-centered'); const off = document.querySelector('.wcard:not(.is-centered)');
       return !!on && !!off && getComputedStyle(on).backgroundColor !== getComputedStyle(off).backgroundColor;

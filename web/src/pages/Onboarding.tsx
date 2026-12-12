@@ -10,6 +10,7 @@ import { firstName } from '../lib/labels';
 import { reducedMotion } from '../lib/motion';
 import { Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
+import { haptic } from '../lib/feedback';
 
 export type Template = { template_id: string; scope_type: string; scope_id: string; title: string; description: string; version: number };
 type Item = { template_id: string; item_id: string; title: string; description: string; required: boolean; estimated_minutes: number; sort_order: number };
@@ -420,7 +421,7 @@ function Seal({ disabled, onDone }: { disabled: boolean; onDone: () => void }) {
   const finish = () => {
     if (doneRef.current) return;
     doneRef.current = true; stop(true); setProgress(1);
-    if (navigator.vibrate) try { navigator.vibrate(18); } catch { /* not supported */ }
+    haptic('light');
     onDone();
     window.setTimeout(() => { doneRef.current = false; setProgress(0); }, 1200);
   };

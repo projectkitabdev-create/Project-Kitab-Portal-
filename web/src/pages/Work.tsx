@@ -20,8 +20,15 @@ const VIEW_KEY = 'pk-work-view';
 // What to do next comes first: work sent back, then work not yet sent, then work waiting on a reviewer.
 const URGENCY: Record<string, number> = { changes_requested: 0, in_progress: 1, assigned: 2, submitted: 3 };
 
+/** Late work you can still act on comes first (audit, 12 Dec 2026), then by status and due date. */
+function isOverdue(a: Assignment): boolean {
+  if (!a.due_date || a.status === 'submitted') return false;
+  const d = new Date(); const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return a.due_date < today;
+}
 function byNext(a: Assignment, b: Assignment): number {
-  return (URGENCY[a.status] ?? 9) - (URGENCY[b.status] ?? 9)
+  return Number(isOverdue(b)) - Number(isOverdue(a))
+    || (URGENCY[a.status] ?? 9) - (URGENCY[b.status] ?? 9)
     || (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999')
     || a.assigned_at.localeCompare(b.assigned_at);
 }
@@ -255,7 +262,8 @@ function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, lineOf, autoFo
       cards.forEach((c) => {
         const d = (c.offsetTop + CARD_H / 2 - mid) / PITCH; const a = Math.min(Math.abs(d), 3);
         c.style.transform = calm ? 'none' : `perspective(760px) translateZ(${(-a * 38).toFixed(1)}px) rotateX(${(-d * 17).toFixed(2)}deg)`;
-        c.style.opacity = String(Math.max(0.18, 1 - a * 0.28));
+        // Neighbours stay readable: the card next to the centre may hold the late task.
+        c.style.opacity = String(Math.max(0.4, 1 - a * 0.2));
       });
       const idx = Math.max(0, Math.min(cards.length - 1, Math.round(wheel.scrollTop / PITCH)));
       if (idx !== currentRef.current) { currentRef.current = idx; setCurrent(idx); onIndexRef.current(idx); tickFeedback(); }

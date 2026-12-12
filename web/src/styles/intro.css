@@ -127,7 +127,7 @@
 .pi-ref { font-family: Consolas, ui-monospace, monospace; letter-spacing: .04em; }
 .pi-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 800; border: 1px solid currentColor; white-space: nowrap; }
 .pi-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.pi-chip-doing { color: var(--pi-doing); } .pi-chip-review { color: var(--pi-review); } .pi-chip-done { color: var(--pi-done); } .pi-chip-late { color: var(--pi-late); }
+.pi-chip-doing { color: var(--pi-doing); } .pi-chip-review { color: var(--pi-review); }
 .pi-mbtn { flex: none; min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--pi-line-strong); background: var(--pi-surface-3); font-weight: 700; font-size: 14px; cursor: pointer; }
 .pi .pi-mbtn.is-gold { background: var(--pi-gold); border-color: var(--pi-gold); color: var(--pi-gold-ink); }
 .pi-mbtn.is-target { position: relative; }

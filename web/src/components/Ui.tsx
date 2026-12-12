@@ -90,7 +90,7 @@ export function DataTable({ caption, headers, rows, empty }: {
       <table className="data-table">
         <caption className="visually-hidden">{caption}</caption>
         <thead><tr>{headers.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} data-label={headers[j]}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );

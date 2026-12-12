@@ -88,7 +88,7 @@ export function OperationsPage() {
                 <span className="num">{d.changesRequested}</span>, <span className={`num${d.overdue ? ' flag-overdue' : ''}`}>{d.overdue}</span>,
                 <span className="num">{d.highPriority}</span>, <span className="num">{d.completedInWindow}</span>, <span className="num">{d.onTimeCompleted}</span>,
                 <span className="num">{d.deliveryRate}%</span>])} />
-            {s.unassignedDepartment > 0 && <p className="subtle">{s.unassignedDepartment} item(s) sit in archived departments and are counted in the totals only.</p>}
+            {s.unassignedDepartment > 0 && <p className="subtle">{s.unassignedDepartment === 1 ? '1 item sits' : `${s.unassignedDepartment} items sit`} in archived departments and are counted in the totals only.</p>}
           </section>
           <p className="subtle">{data.dataNote} Generated {formatDateTime(data.serverTime)}.</p>
         </>

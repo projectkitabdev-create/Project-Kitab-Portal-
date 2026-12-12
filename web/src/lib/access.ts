@@ -181,7 +181,6 @@ export function useCanAddPartners(): boolean {
 
 /** Same lists as app.content_departments() and app.content_planning_department() (migration 4600). */
 export const CONTENT_DEPARTMENTS = ['social_media_marketing', 'content_writing', 'graphic_design'];
-export const CONTENT_PLANNING_DEPARTMENT = 'social_media_marketing';
 
 /** Content calendar (feature H): members and heads of Social Media Marketing, Content Writing and
     Graphic Design, and the board. Same rule as app.content_reader(). */

@@ -250,7 +250,6 @@ export function pause() {
   stopRain(c);
 }
 
-export const isPlaying = () => playing;
 export function setVolume(v: number) { volume = v; if (ctx && playing) master.gain.setTargetAtTime(v, ctx.currentTime, 0.1); }
 
 /** 0..1, how loud the music is right now (for the glow behind the timer). */
