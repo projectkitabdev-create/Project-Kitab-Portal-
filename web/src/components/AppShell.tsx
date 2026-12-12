@@ -199,7 +199,19 @@ function Launcher({ items, open, onClose, onRecord, pins, onTogglePin, needs, fo
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) { setQuery(''); setActive(0); d.showModal(); }
+    if (open && !d.open) {
+      setQuery(''); setActive(0);
+      // With a mouse, focus goes to the search box so typing starts at once. On a touch screen that
+      // pops the keyboard over half the sheet (owner, 12 Dec 2026), so the sheet itself takes focus
+      // and the keyboard opens only when the member taps the search box.
+      const typing = window.matchMedia('(pointer: fine)').matches;
+      const box = d.querySelector<HTMLInputElement>('.finder-field input');
+      // showModal focuses the search box; read-only for that moment, it can't call up the keyboard.
+      if (box && !typing) box.readOnly = true;
+      d.showModal();
+      if (typing) box?.focus();
+      else { d.focus(); if (box) box.readOnly = false; }
+    }
     if (!open && d.open) d.close();
   }, [open]);
 
@@ -207,11 +219,11 @@ function Launcher({ items, open, onClose, onRecord, pins, onTogglePin, needs, fo
   const pick = (n: number) => { if (n < ordered.length) go(ordered[n].to); else if (records[n - ordered.length]) { onClose(); onRecord(records[n - ordered.length].ref); } };
   let n = -1;
   return (
-    <dialog ref={ref} className="finder launcher" aria-label="All pages: go to a page or find a record" onClose={onClose}
+    <dialog ref={ref} className="finder launcher" tabIndex={-1} aria-label="All pages: go to a page or find a record" onClose={onClose}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}>
       <div className="finder-field">
         <NavIcon name="search" />
-        <input type="text" autoFocus value={query} placeholder="Go to a page, or find TSK-0142…" aria-label="Go to a page or find a record" aria-controls="finder-list"
+        <input type="text" value={query} placeholder="Go to a page, or find TSK-0142…" aria-label="Go to a page or find a record" aria-controls="finder-list"
           onChange={(e) => { setQuery(e.target.value); setActive(0); }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, total - 1)); }

@@ -725,6 +725,8 @@ async function shellNav(page, problems, pinned, tag) {
     await page.locator('.tabbar button.tab').click(); await page.waitForTimeout(400);
     const sheet = page.locator('dialog.launcher[open]');
     if (!(await sheet.count())) { problems.push('All pages did not open'); return; }
+    // A touch screen must not get the keyboard just for opening the sheet (owner, 12 Dec 2026).
+    if (await page.evaluate(() => document.activeElement?.matches('.finder-field input'))) problems.push('opening All pages on a phone focuses the search box, which opens the keyboard ');
     if (!((await sheet.textContent()) ?? '').includes('Sign out')) problems.push('All pages has no Sign out on a phone');
     if (await page.locator('.sidebar').isVisible()) problems.push('the rail shows on a phone');
     // Closed again before axe: the modal backdrop dims Today behind it, which axe reads as low contrast.
