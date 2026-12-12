@@ -251,7 +251,9 @@ strong { font-weight: 700; }
   padding: env(safe-area-inset-top, 0px) var(--sp-4) 0; border-bottom: 1px solid var(--line); background: var(--canvas);
 }
 /* Wide: the bar's ends line up with the page content below it. */
-@media (max-width: 699.98px) { .topbar { height: 56px; gap: var(--sp-3); } }
+/* Phones: 56px under the status bar. Before 12 Dec 2026 the 56px included the status-bar inset, so on an
+   iPhone the bar was almost all inset and the page showed through behind the logo row. */
+@media (max-width: 699.98px) { .topbar { height: calc(56px + env(safe-area-inset-top, 0px)); gap: var(--sp-3); } }
 .topbar-brand { display: block; flex: none; }
 .topbar-brand img { height: 30px; width: auto; display: block; }
 @media (max-width: 699.98px) { .topbar-brand { margin-right: auto; } }
@@ -431,6 +433,8 @@ kbd { font: 700 var(--fs-12)/1 var(--font-sans); border: 1px solid var(--line-st
 .finder-field { display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-4); border-bottom: 1px solid var(--line); color: var(--ink-subtle); }
 .finder-field input[type=text] { border: 0; background: transparent; box-shadow: none; padding: 0; min-height: 52px; font-size: var(--fs-16); }
 .finder-field input[type=text]:focus-visible { box-shadow: none; background: transparent; }
+/* On touch screens the sheet itself holds focus when it opens (AppShell, Launcher); no ring for that. */
+.launcher:focus { outline: none; }
 .finder-list { list-style: none; margin: 0; padding: var(--sp-2); max-height: 50vh; overflow-y: auto; }
 .finder-item { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--target); padding: 0 var(--sp-3); border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; }
 .finder-item.is-active { background: var(--teal-soft); text-decoration: none; }
