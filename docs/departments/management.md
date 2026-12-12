@@ -135,3 +135,22 @@ loses access to any data: each tab or button shows to the people who could open 
   Integrated Operations and the board. What the database lets a member read is unchanged.
 - **Old addresses still work:** /operations, /management, /guide and /contribution redirect to their new tab, and so do
   old Welcome and Journey links. Pins to a moved page follow it.
+
+## Page-weight pass (audit, 12 Dec 2026)
+
+The audit of 11 Dec found Council and Drives about 2,900px tall on a laptop and the same counts said several times
+over. What changed:
+
+- **Forms fold behind one button.** On Council, each resolution shows "Vote", each request "Review" (or "Sign off or
+  decline" for the Managing Trustee) and a pending policy "Review the proposal"; the note box opens with the button,
+  and Cancel folds it. A past drive shows "Give feedback" instead of an open rating and two text boxes.
+- **Council** drops its four summary tiles. The appointments heading says how many are pending, and a line under
+  Resolutions says how many are open, how many wait for your vote, and how many wait for the Managing Trustee. The
+  System health check moves to Administration, shown to Council members (it needs their rights).
+- **Drives** drops its four summary tiles, which repeated the list. Your hours are on Volunteering.
+- **Dashboard** keeps three tiles, the ones someone has to act on: Overdue, Waiting for review and Requests open.
+  The other counts move into the People and "Work and hours" cards.
+- **Home** says what needs you once. The header line no longer lists it; on a laptop the rail's Needs you does,
+  and on a phone, which has no rail, the Needs you rows under "Also yours" still do.
+- **Fonts:** Newsreader loads in one weight (600) instead of three. The Focus clock and a drive card's day use
+  Bricolage at 400.

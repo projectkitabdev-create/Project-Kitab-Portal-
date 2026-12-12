@@ -5,9 +5,8 @@ import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { formatDateTime, roleLabel, TIER_LABELS } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
+import { DataTable, Field, Notice, PageHeader, Reveal, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
-import { SystemHealthCheck } from '../components/SystemHealth';
 import { Drawer } from '../components/Drawer';
 import { CouncilTitles } from '../components/CouncilTitles';
 
@@ -64,11 +63,6 @@ export function CouncilPage() {
   if (loading && !data) return <div className="page box"><SkeletonList label="Loading the Council centre" /></div>;
   const d = data!;
   const nameOf = (id: string | null) => (id && d.members.find((m) => m.member_id === id)?.display_name) || id || '—';
-  const openVotes = d.decisions.filter((x) => x.status === 'open_for_vote');
-  const myTurn = voter ? openVotes.filter((x) => !d.votes.some((v) => v.decision_id === x.decision_id && v.voter_member_id === me)).length : 0;
-  const pendingAppts = d.requests.filter((r) => r.status === 'pending_approval').length;
-  const signoff = d.requests.filter((r) => r.status === 'awaiting_trustee_signoff').length + d.decisions.filter((x) => x.status === 'awaiting_trustee_signoff').length;
-  const policy = d.policies[0];
 
   return (
     <div className="page box">
@@ -76,33 +70,10 @@ export function CouncilPage() {
         lead="Governance policy, appointments and revocations, and Council resolutions. Every decision needs a written note and is audited."
         action={voter ? <button type="button" className="btn btn-primary" onClick={() => setForm('resolution')}>Raise a resolution</button> : undefined} />
       <Notice notice={action.notice} />
-      <section className="stats" aria-label="Summary">
-        <div className={`stat${myTurn ? ' is-alert' : ''}`}>
-          <span className="stat-label">Open resolutions</span>
-          <span className="stat-n">{openVotes.length}</span>
-          <span className="stat-hint">{voter ? (myTurn ? `${myTurn} waiting for your vote` : 'You have voted on all') : 'Council voters decide'}</span>
-        </div>
-        <div className="stat">
-          <span className="stat-label">Appointments pending</span>
-          <span className="stat-n">{pendingAppts}</span>
-          <span className="stat-hint">Appointments and revocations</span>
-        </div>
-        <div className="stat">
-          <span className="stat-label">Trustee sign-off</span>
-          <span className="stat-n">{signoff}</span>
-          <span className="stat-hint">{signoff ? 'Waiting for the Managing Trustee' : 'Nothing waiting'}</span>
-        </div>
-        <div className={`stat${policy ? '' : ' is-alert'}`}>
-          <span className="stat-label">Governance policy</span>
-          <span className="stat-n">{policy ? `v${policy.version}` : 'None'}</span>
-          <span className="stat-hint">{policy ? `Approved ${formatDate(policy.approved_at)}` : 'Needed before any vote'}</span>
-        </div>
-      </section>
       <ResolutionsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
       <AppointmentsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} onNew={() => setForm('appointment')} />
       <CouncilTitles canManage={profile.roles.some((r) => r.roleCode === 'executive_council' || r.roleCode === 'managing_trustee')} me={me} nameOf={nameOf} />
       <PolicySection d={d} me={me} voter={voter} nameOf={nameOf} action={action} />
-      <SystemHealthCheck />
       {form && (
         <Drawer label={form === 'resolution' ? 'Raise a resolution' : 'New appointment or revocation'} onClose={closeForm}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={closeForm}>Close<span className="visually-hidden"> the form</span></button>
@@ -144,7 +115,7 @@ function PolicySection({ d, me, voter, nameOf, action }: SectionProps) {
           <p>{pending.reason}</p>
           <p className="muted">Approvals {pending.appointment_approvals_required} / Council {pending.council_appointment_approvals_required} · quorum {pending.decision_quorum_percent}% · approval {pending.decision_approval_percent}% · minimum days {pending.minimum_voting_days} · Trustee sign-off: major {pending.founder_signoff_major_decisions ? 'yes' : 'no'}, Council appointments {pending.founder_signoff_council_appointments ? 'yes' : 'no'}</p>
           {voter && pending.requested_by_member_id !== me ? (
-            <div className="form">
+            <Reveal label="Review the proposal"><div className="form">
               <Field label="Review note" hint="10+ characters."><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} /></Field>
               <div className="actions">
                 <button type="button" className="btn btn-primary" disabled={action.busy}
@@ -152,7 +123,7 @@ function PolicySection({ d, me, voter, nameOf, action }: SectionProps) {
                 <button type="button" className="btn btn-danger" disabled={action.busy}
                   onClick={() => void action.run(() => rpc('council_review_policy', { p_proposal_id: pending.proposal_id, p_decision: 'reject', p_note: note }), 'Proposal rejected.')}>Reject</button>
               </div>
-            </div>
+            </div></Reveal>
           ) : <p className="muted">{voter ? 'Another Council voter must review your proposal.' : 'Only Council voters review proposals.'}</p>}
         </div>
       )}
@@ -212,7 +183,7 @@ function AppointmentsSection({ d, me, voter, trustee, nameOf, action, onNew }: S
   return (
     <section className="card" aria-labelledby="appt-heading">
       <div className="card-header">
-        <h2 id="appt-heading">Appointments and revocations</h2>
+        <h2 id="appt-heading">Appointments and revocations{pendingCount(d) ? ` (${pendingCount(d)} pending)` : ''}</h2>
         {voter && <button type="button" className="btn btn-secondary btn-sm" onClick={onNew}>New request</button>}
       </div>
       {d.requests.length === 0 ? <EmptyState title="No requests yet">Appointment and revocation requests will appear here.</EmptyState> : (
@@ -230,8 +201,9 @@ function AppointmentsSection({ d, me, voter, trustee, nameOf, action, onNew }: S
                   {r.trustee_signoff_required ? ' · Trustee sign-off required' : ''}
                   {r.department_ids.length ? ` · ${r.department_ids.map((x) => departmentName(byId, x)).join(', ')}` : ''}</p>
                 {r.decision_note && <p className="quote"><strong>Decision note:</strong> {r.decision_note}</p>}
-                {(canReview || canSign) && <ReviewRequest id={r.request_id} fn={canSign ? 'trustee_decide_appointment' : 'council_review_appointment'}
-                  approveLabel={canSign ? 'Sign off' : 'Approve'} action={action} />}
+                {(canReview || canSign) && <Reveal label={canSign ? 'Sign off or decline' : 'Review'} primary>
+                  <ReviewRequest id={r.request_id} fn={canSign ? 'trustee_decide_appointment' : 'council_review_appointment'}
+                    approveLabel={canSign ? 'Sign off' : 'Approve'} action={action} /></Reveal>}
               </li>
             );
           })}
@@ -308,6 +280,7 @@ function ResolutionsSection({ d, me, voter, trustee, nameOf, action }: SectionPr
   return (
     <section className="card" aria-labelledby="res-heading">
       <h2 id="res-heading">Resolutions</h2>
+      <SectionCount d={d} me={me} voter={voter} />
       {d.decisions.length === 0 ? <EmptyState title="No resolutions yet">Resolutions raised by Council members appear here for voting.</EmptyState> : (
         <ul className="item-list">
           {d.decisions.map((x) => <Resolution key={x.decision_id} x={x} votes={d.votes.filter((v) => v.decision_id === x.decision_id)} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />)}
@@ -353,7 +326,7 @@ function Resolution({ x, votes, me, voter, trustee, nameOf, action }: { x: Decis
       {x.resolution_note && <p className="quote"><strong>Resolution:</strong> {x.resolution_note}</p>}
       {x.trustee_note && <p className="quote"><strong>Trustee:</strong> {x.trustee_note}</p>}
       {x.status === 'awaiting_trustee_signoff' && trustee && x.requested_by_member_id !== me && (
-        <TrusteeDecision id={x.decision_id} action={action} />
+        <Reveal label="Sign off or decline" primary><TrusteeDecision id={x.decision_id} action={action} /></Reveal>
       )}
       {votes.length > 0 && (
         <details><summary>Votes ({votes.length})</summary>
@@ -361,7 +334,7 @@ function Resolution({ x, votes, me, voter, trustee, nameOf, action }: { x: Decis
         </details>
       )}
       {open && voter && !mine && (
-        <div className="form">
+        <Reveal label="Vote" primary><div className="form">
           <Field label="Reason for your vote" hint="10+ characters."><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} /></Field>
           <div className="actions">
             {(['approve', 'reject', 'abstain'] as const).map((vote) => (
@@ -370,7 +343,7 @@ function Resolution({ x, votes, me, voter, trustee, nameOf, action }: { x: Decis
                 {humanize(vote)}</button>
             ))}
           </div>
-        </div>
+        </div></Reveal>
       )}
       {open && voter && (
         <details><summary>Close voting and record the result</summary>
@@ -399,4 +372,18 @@ function TrusteeDecision({ id, action }: { id: string; action: Action }) {
       </div>
     </div>
   );
+}
+
+const pendingCount = (d: Data) => d.requests.filter((r) => r.status === 'pending_approval').length;
+
+/** What the old KPI row said about resolutions, now one line under the section's heading. */
+function SectionCount({ d, me, voter }: { d: Data; me: string; voter: boolean }) {
+  const open = d.decisions.filter((x) => x.status === 'open_for_vote');
+  const myTurn = voter ? open.filter((x) => !d.votes.some((v) => v.decision_id === x.decision_id && v.voter_member_id === me)).length : 0;
+  const signoff = d.requests.filter((r) => r.status === 'awaiting_trustee_signoff').length + d.decisions.filter((x) => x.status === 'awaiting_trustee_signoff').length;
+  const parts = [
+    open.length ? `${open.length} open for voting${myTurn ? `, ${myTurn} waiting for your vote` : ''}` : 'None open for voting',
+    signoff ? `${signoff} waiting for the Managing Trustee` : ''
+  ].filter(Boolean);
+  return <p className="muted">{parts.join(' · ')}.</p>;
 }

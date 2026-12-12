@@ -212,9 +212,9 @@ export function HomePage() {
       ? <>You have {overdue.length > 0 && <b>{plural(overdue.length, 'overdue task', 'overdue tasks')}</b>}{overdue.length > 0 && sentBack.length > 0 && ' and '}{sentBack.length > 0 && plural(sentBack.length, 'change request', 'change requests')}.{overdue.length ? '' : ' Everything else is on time.'}</>
       : dueThisWeek ? `${plural(dueThisWeek, 'thing is', 'things are')} due this week. Nothing is late.` : 'Nothing is late or due this week.';
 
-  // What waits on you as a leader (api.my_needs): the same feed as the rail's Needs you.
+  // What waits on you as a leader (api.my_needs): the same feed as the rail's Needs you. It shows
+  // once: in the rail on a laptop, and in Also yours on a phone, where there is no rail.
   const needs = useNeeds();
-  const needsLine: ReactNode = needs.length ? <> Waiting on you: <b>{needs.slice(0, 2).map((x) => x.reason).join(' and ')}</b>{needs.length > 2 ? `, and ${plural(needs.length - 2, 'more thing', 'more things')}` : ''}.</> : null;
 
   // The week tray: work handed in (and not sent back since) and drives confirmed, in the last seven days.
   const c = data?.contribution ?? null;
@@ -263,7 +263,7 @@ export function HomePage() {
       <header className="box-head">
         <p className="box-hello">{greeting(now.hour)}, {firstName(profile.member.displayName)}{deptLine ? <span className="box-depts"> · {deptLine}</span> : null}</p>
         <h1 id="welcome-heading">Your work{ready && <span className="box-n"> ({lines.length})</span>}</h1>
-        <p className="home-summary">{ready ? <>{summary}{needsLine}</> : ' '}</p>
+        <p className="home-summary">{ready ? summary : ' '}</p>
         <div className="coin-date" aria-hidden="true"><b>{+today.slice(8, 10)}</b><span>{fmt(today, { weekday: 'short', month: 'short' })}</span></div>
         <p className="visually-hidden">Today is {longToday(today)}.</p>
       </header>
@@ -359,7 +359,7 @@ export function HomePage() {
           )}
           {!ready ? <p className="box-empty">Loading your work…</p> : <>
             {needs.length > 0 && !picked && (
-              <section aria-labelledby="rest-needs" className="box-needs">
+              <section aria-labelledby="rest-needs" className="box-needs compact-only">
                 <h3 id="rest-needs">Needs you</h3>
                 <ul className="box-tiles">
                   {needs.map((x) => <li key={x.key}><NeedTile x={x} /></li>)}

@@ -269,8 +269,8 @@ Every status is shown as a dot plus a word, never colour alone:
 
 - **Text:** Atkinson Hyperlegible Next, 15px/1.5, tabular figures. Chosen for readability on low-end Android phones.
 - **Display (owner decision 1, 5 December 2026):** Bricolage Grotesque (variable, self-hosted, OFL), for **big titles only**: restyled page titles, lid titles and the date coin. Home's title is 800 at `clamp(56px, 7vw, 92px)` (48px on phones) with `-0.04em` tracking; lid titles are 700 at 22px (the focus lid's task title up to 44px). Only the latin subset is preloaded, so it fits the 4-second phone budget. It is never used for body text, labels, buttons or figures in tables.
-- **Titles:** Newsreader 500, sentence case, on pages not yet restyled; Newsreader stays for long reading (reports, handbook pages). Page titles 30px (25px on phones), section titles 20px. Item titles inside cards use the text face at 16px bold, not the serif.
-- **Figures:** big numbers (counters, the due slip day) use Newsreader 600 with tabular numerals.
+- **Titles:** Newsreader 600, sentence case, on pages not yet restyled; Newsreader stays for long reading (reports, handbook pages). Page titles 30px (25px on phones), section titles 20px. Item titles inside cards use the text face at 16px bold, not the serif.
+- **Figures:** big numbers (counters, the due slip day) use Newsreader 600 with tabular numerals. Newsreader ships in that one weight (page-weight pass, 12 Dec 2026); a light numeral, such as the Focus clock or a drive card's day, uses Bricolage at 400.
 - **References:** `TSK-0142` is set in the system monospace (Cascadia Mono or Consolas), 12px bold, never wrapped.
 - **Tagline:** the handwritten "har haath mein kitab" in Homemade Apple, only in the footer, on sign-in and on the face of the member card (owner approved, 4 December 2026).
 

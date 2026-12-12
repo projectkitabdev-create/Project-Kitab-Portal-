@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { humanize } from '../lib/data';
 import { celebrate, shake } from '../lib/motion';
@@ -139,6 +139,26 @@ export function ViewSwitch<T extends string>({ label, value, options, onChange }
           {o.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/**
+ * A form folded behind one button until the member opens it, so a list of resolutions, requests
+ * or past drives isn't a wall of open text boxes (page-weight pass, 12 Dec 2026). Opening it
+ * moves focus to the first field; Cancel folds it again.
+ */
+export function Reveal({ label, children, primary = false }: { label: string; children: ReactNode; primary?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open) ref.current?.querySelector<HTMLElement>('textarea, input, select')?.focus(); }, [open]);
+  if (!open) {
+    return <div className="actions"><button type="button" className={`btn ${primary ? 'btn-primary' : 'btn-secondary'}`} aria-expanded="false" onClick={() => setOpen(true)}>{label}</button></div>;
+  }
+  return (
+    <div className="reveal" ref={ref}>
+      {children}
+      <button type="button" className="btn btn-text" onClick={() => setOpen(false)}>Cancel</button>
     </div>
   );
 }
