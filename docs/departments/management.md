@@ -167,3 +167,10 @@ Owner request. Phones only (a touch screen whose shorter side is under 600px); t
 - **In the installed app**, the first screen is Turn on notifications, until this device has them on. If the phone has blocked them, it says where to allow them.
 - **Not now** skips a screen for this visit only. If anything fails to load, the portal opens anyway.
 - Order: phone setup, then the joint onboarding lobby and the first-sign-in intro, then the portal.
+
+## Portal banner (13 Dec 2026)
+The owner asked for an announcement banner across the whole portal that runs for 24 hours and "loops like an escalator".
+- A gold strip with dark text sits at the top of every page, under the phone header. The text scrolls left without end, so the loop never shows a join. Hover or keyboard focus pauses it. With reduced motion, the text stands still and wraps. Screen readers hear the text once.
+- It is set in **Members → Portal banner**. The card has the text (up to 200 characters), a live preview, and "Take it down now" while one is showing.
+- Who may post: Integrated Operations and its director, department and division directors, the Executive Council and the Managing Trustee (role group `banner_poster`, migration 7200). Posters without access to member records see only the banner card on the Members page.
+- One banner at a time. A new one replaces the one showing. Each one ends on its own 24 hours after it goes up. Posting and taking down are audited; 10 posts a day per member at most.

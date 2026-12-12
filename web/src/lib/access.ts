@@ -23,6 +23,11 @@ export function useManagedDepartments(): string[] {
 
 /** HR and Administration share this screen; the Council also covers HR during development.
     Department HR sees it too, with only the members of its own departments (migration 6600). */
+/** Who may put up or take down the portal banner (role group banner_poster, migration 7200). */
+export function useCanPostBanner(): boolean {
+  return inGroup(useProfile(), 'banner_poster');
+}
+
 export function useCanSeeMembers(): boolean {
   const { can } = useSession();
   const hrDepartments = useHrDepartments();
@@ -73,7 +78,7 @@ export type RoleGroup = 'department_head' | 'board' | 'issue_handler' | 'leave_v
   | 'joint_host' | 'workflow_designer' | 'onboarding_template_role' | 'council_reviewed_volunteering' | 'no_show_protected'
   | 'digest_recipient' | 'kpi_holder' | 'kpi_reviewed_by_head' | 'kpi_reviewed_by_director' | 'kpi_director'
   | 'kpi_reviewed_by_io_director' | 'kpi_io_director' | 'kpi_report_reader' | 'partner_register' | 'partner_head' | 'partner_reader'
-  | 'places_member' | 'places_head' | 'places_reader';
+  | 'places_member' | 'places_head' | 'places_reader' | 'banner_poster';
 
 /** Plain names for the groups, for anywhere the site has to name one. */
 export const GROUP_LABELS: Record<RoleGroup, string> = {
@@ -101,7 +106,8 @@ export const GROUP_LABELS: Record<RoleGroup, string> = {
   partner_reader: 'Reads every partner and contact',
   places_member: 'Works on the places register',
   places_head: 'Leads the places register',
-  places_reader: 'Reads the whole places register'
+  places_reader: 'Reads the whole places register',
+  banner_poster: 'Puts up the portal banner'
 };
 
 /** Does this member hold a role in the group (in this department, when one is given)? */

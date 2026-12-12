@@ -5,7 +5,8 @@ import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { loadTitles, titlesOf } from '../lib/titles';
 import { describeRoles, eventLabel, formatDateTime, joinNames, TIER_LABELS, tierLabel } from '../lib/labels';
-import { useCanHostJointOnboarding, useHrDepartments } from '../lib/access';
+import { useCanHostJointOnboarding, useCanPostBanner, useCanSeeMembers, useHrDepartments } from '../lib/access';
+import { BannerCard } from '../components/BannerCard';
 import { departmentName, useDepartments, type Department } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
@@ -22,6 +23,21 @@ type Audit = { created_at: string; module: string; event_type: string; actor_mem
 const TIERS = ['tier_1', 'tier_2', 'tier_3'];
 
 export function MembersPage() {
+  const canRead = useCanSeeMembers();
+  const poster = useCanPostBanner();
+  // Banner posters without access to member records see only the banner card (migration 7200).
+  if (!canRead) {
+    return (
+      <div className="page box">
+        <PageHeader eyebrow="The organisation" title="Members" lead="Put up an announcement for the whole portal." />
+        {poster && <BannerCard />}
+      </div>
+    );
+  }
+  return <MembersRegister poster={poster} />;
+}
+
+function MembersRegister({ poster }: { poster: boolean }) {
   const profile = useProfile();
   const joint = useCanHostJointOnboarding();
   const { can } = useSession();
@@ -92,6 +108,7 @@ export function MembersPage() {
           </div>
         ) : undefined} />
       {!editing && !inviting && !bulk && <Notice notice={action.notice} />}
+      {poster && <BannerCard />}
       <section className="stats" aria-label="Summary">
         <div className="stat">
           <span className="stat-label">Active members</span>
