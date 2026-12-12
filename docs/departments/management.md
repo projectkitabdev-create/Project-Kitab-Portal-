@@ -158,3 +158,12 @@ over. What changed:
 ## Member card: many departments (12 Dec 2026)
 
 The front names at most two departments, primary first; with three or more it names the primary and adds "+N more". Long names end in an ellipsis on one line. The back lists up to three names and "and N more"; Profile and Verify list them all. Before this, a member in five or more departments pushed the member ID and tagline off the card.
+
+## Phone setup: Home Screen, then notifications (12 Dec 2026)
+
+Owner request. Phones only (a touch screen whose shorter side is under 600px); tablets and laptops are unchanged.
+
+- **In a phone browser**, the first screen after signing in shows how to add the portal to the Home Screen: Share, Add to Home Screen on iPhone; an Install button, or the menu steps, on Android. It shows at every sign-in or reconnection until the member has opened the portal from the Home Screen once. The installed app records that against the member (`public.app_installs`, `api.mark_app_installed`, migration 7100) because on iPhone the browser cannot see the app's storage.
+- **In the installed app**, the first screen is Turn on notifications, until this device has them on. If the phone has blocked them, it says where to allow them.
+- **Not now** skips a screen for this visit only. If anything fails to load, the portal opens anyway.
+- Order: phone setup, then the joint onboarding lobby and the first-sign-in intro, then the portal.
