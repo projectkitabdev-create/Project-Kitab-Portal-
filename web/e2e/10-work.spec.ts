@@ -6,14 +6,16 @@ const title = `E2E reading list ${RUN}`;
 
 test('head assigns a task to the volunteer', async ({ as }) => {
   const page = await as('head');
-  await open(page, '/management');
-  await page.getByRole('combobox', { name: /^Department/ }).selectOption('content_writing');
-  const form = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Assign a task' }) });
+  // Department management became the Board's Review and Team tabs on 12 Dec 2026.
+  await open(page, '/workspace?dept=content_writing');
+  await page.getByRole('button', { name: 'Assign a task' }).click();
+  const form = page.getByRole('dialog').locator('section').filter({ has: page.getByRole('heading', { name: 'Assign a task' }) });
   await form.getByRole('checkbox', { name: PERSONAS.volunteer.name, exact: true }).check();
   await form.getByLabel('Title').fill(title);
   await form.getByLabel('Description').fill('Prepare the reading list for next week (synthetic e2e task).');
   await form.getByRole('button', { name: 'Assign', exact: true }).click();
-  await expectDone(page, 'Task assigned.');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await open(page, '/workspace?dept=content_writing&view=team');
   await expect(page.getByRole('region', { name: 'Department assignments' })).toContainText(title);
 });
 
@@ -30,8 +32,7 @@ test('volunteer submits the work', async ({ as }) => {
 
 test('head approves the submission', async ({ as }) => {
   const page = await as('head');
-  await open(page, '/management');
-  await page.getByRole('combobox', { name: /^Department/ }).selectOption('content_writing');
+  await open(page, '/workspace?dept=content_writing&view=review');
   const item = page.locator('li.item').filter({ has: page.getByRole('heading', { name: title }) });
   await item.getByLabel('Review note').fill('Looks good.');
   await item.getByRole('button', { name: 'Approve' }).click();
