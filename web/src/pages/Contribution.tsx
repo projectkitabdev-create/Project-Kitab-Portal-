@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useProfile } from '../lib/session';
 import { formatDate, humanize, useLoad } from '../lib/data';
@@ -13,7 +14,7 @@ import { EmptyState, ErrorState, SkeletonList } from '../components/States';
  * a certificate request, and the organisation's audit of volunteer effort. Only ever their own
  * numbers, never a ranking (decision R5).
  */
-export function ContributionPage() {
+export function ContributionPage({ tabs }: { tabs?: ReactNode }) {
   const profile = useProfile();
   const { byId } = useDepartments();
   const { data, error, loading, reload } = useLoad(loadContribution, []);
@@ -40,9 +41,10 @@ export function ContributionPage() {
 
   return (
     <div className="page page-wide contribution">
-      <PageHeader eyebrow="Your record" title="My contribution"
+      <PageHeader eyebrow="Your record" title="Volunteering"
         lead="Everything of yours that has been approved: work, volunteering hours, drives, milestones and certificates. Download it for a CV, a reference or a certificate request."
         action={c ? <button type="button" className="btn btn-secondary" onClick={() => download(c)}>Download as CSV</button> : undefined} />
+      {tabs}
 
       {loading && !c ? <SkeletonList label="Loading your record" /> : c && (
         <>

@@ -3,9 +3,9 @@ import { test, expect, open, PERSONAS, type Persona } from './helpers';
 // Every persona signs in and lands in their own workspace, and opens the screen their role is for.
 const HOME_SCREEN: Record<Persona, string> = {
   volunteer: '/work',
-  head: '/management',
+  head: '/workspace?view=review',
   hr: '/members',
-  io: '/operations',
+  io: '/dashboard?view=operations',
   council: '/council'
 };
 

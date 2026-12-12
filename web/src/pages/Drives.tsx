@@ -9,8 +9,8 @@ import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import type { RosterRow } from '../components/TaskForm';
 import { Drawer } from '../components/Drawer';
-import { WelcomeList, WelcomeNudge, useWelcomeRights } from './Welcome';
-import { JourneyList } from './Journey';
+import { WelcomeNudge, useWelcomeRights } from './Welcome';
+import { VolunteerPipeline } from './Journey';
 import { UniversityList } from './Universities';
 import { useCanSeePartners } from '../lib/access';
 
@@ -69,8 +69,8 @@ function useDriveRights() {
 export function DrivesPage() {
   const [params] = useSearchParams();
   const open = params.get('drive');
-  if (params.get('view') === 'welcome') return <WelcomeList />;
-  if (params.get('view') === 'journey') return <JourneyList />;
+  // welcome and journey were two views until 12 Dec 2026; old links open the merged pipeline.
+  if (['pipeline', 'welcome', 'journey'].includes(params.get('view') ?? '')) return <VolunteerPipeline />;
   if (params.get('view') === 'universities') return <UniversityList />;
   return open ? <DriveDesk key={open} driveId={open} /> : <DriveList />;
 }
@@ -131,7 +131,7 @@ function DriveList() {
       {!planning && <Notice notice={action.notice} />}
       {welcome.reader && <WelcomeNudge />}
       {(welcome.reader || partners) && (
-        <p className="drive-links"><Link to="/drives?view=universities">University partners and their POCs</Link> · <Link to="/internships">Internships</Link> · <Link to="/conduct">Conduct notes</Link></p>
+        <p className="drive-links">{welcome.reader && <><Link to="/drives?view=pipeline">Volunteer pipeline</Link> · </>}<Link to="/drives?view=universities">University partners and their POCs</Link> · <Link to="/internships">Internships</Link> · <Link to="/conduct">Conduct notes</Link></p>
       )}
       {planIn.length > 0 && planning && (
         <Drawer label="Plan a drive" onClose={() => setPlanning(false)}>

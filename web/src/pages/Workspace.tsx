@@ -11,12 +11,14 @@ import { Drawer } from '../components/Drawer';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
 import { useManagedDepartments } from '../lib/access';
+import { DepartmentReview, DepartmentTeam } from '../components/DepartmentPanels';
 
 type Task = {
   assignment_id: string; member_id: string; department_id: string; title: string; priority: string; status: string;
   due_date: string | null; updated_at: string; workflow_template_id: string | null; stage_id: string | null; details: Record<string, string> | null;
 };
 type Lane = { id: string; label: string; hint: string; tasks: Task[] };
+type View = 'board' | 'review' | 'team' | 'settings';
 
 const DONE_DAYS = 30;
 
@@ -89,17 +91,22 @@ function DepartmentBoard({ dept }: { dept: string }) {
   const lanes = buildLanes(tasks, templateId, workflows);
   const nameOf = (id: string) => (id === me ? 'You' : roster.find((r) => r.member_id === id)?.display_name ?? 'A member');
   const colour = departmentColour(byId, dept);
-  const settings = canAssign && params.get('view') === 'settings';
-  const setView = (v: 'board' | 'settings') => {
-    const next = new URLSearchParams(params);
-    if (v === 'settings') next.set('view', 'settings'); else next.delete('view');
-    setParams(next, { replace: true });
-  };
   const recent = Date.now() - DONE_DAYS * 86400e3;
   const finished = tasks.filter((t) => t.status === 'approved' && new Date(t.updated_at).getTime() >= recent)
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   const active = tasks.filter((t) => ['assigned', 'in_progress', 'changes_requested'].includes(t.status)).length;
   const waiting = tasks.filter((t) => t.status === 'submitted').length;
+  // Review and Team were the Department management page until 12 Dec 2026 (owner's page merges).
+  const views: { value: View; label: string }[] = [{ value: 'board', label: 'Board' },
+    ...(canReview ? [{ value: 'review' as View, label: waiting ? `Review (${waiting})` : 'Review' }] : []),
+    ...(leads ? [{ value: 'team' as View, label: 'Team' }] : []),
+    ...(canAssign ? [{ value: 'settings' as View, label: 'Workflow settings' }] : [])];
+  const view: View = views.find((v) => v.value === params.get('view'))?.value ?? 'board';
+  const setView = (v: View) => {
+    const next = new URLSearchParams(params);
+    if (v === 'board') next.delete('view'); else next.set('view', v);
+    setParams(next, { replace: true });
+  };
 
   return (
     <div className="workspace" style={{ '--c': colour } as CSSProperties}>
@@ -116,18 +123,18 @@ function DepartmentBoard({ dept }: { dept: string }) {
         </p>
         {(canReview && waiting > 0) || canAssign ? (
           <div className="actions workspace-hero-actions">
-            {canReview && waiting > 0 && <Link className="btn btn-primary" to="/management">Review {waiting} {waiting === 1 ? 'submission' : 'submissions'}</Link>}
+            {canReview && waiting > 0 && view !== 'review' && <button type="button" className="btn btn-primary" onClick={() => setView('review')}>Review {waiting} {waiting === 1 ? 'submission' : 'submissions'}</button>}
             {canAssign && <button type="button" className={`btn ${canReview && waiting > 0 ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setAssigning(true)}>Assign a task</button>}
           </div>
         ) : null}
       </header>
 
-      {canAssign && (
-        <ViewSwitch label="Show" value={settings ? 'settings' : 'board'} onChange={setView}
-          options={[{ value: 'board', label: 'Board' }, { value: 'settings', label: 'Workflow settings' }]} />
-      )}
+      {views.length > 1 && <ViewSwitch label="Show" value={view} onChange={setView} options={views} />}
 
-      {settings ? <WorkflowChooser dept={dept} current={templateId} workflows={workflows} action={action} /> : (
+      {view === 'settings' ? <WorkflowChooser dept={dept} current={templateId} workflows={workflows} action={action} />
+        : view === 'review' ? <DepartmentReview dept={dept} nameOf={nameOf} onChange={() => void reload()}
+          titleOf={(id) => tasks.find((t) => t.assignment_id === id)?.title ?? 'A task'} />
+        : view === 'team' ? <DepartmentTeam dept={dept} roster={roster} canAssign={canAssign} /> : (
       <>
 
       <div className={`workspace-body${leads && roster.length ? ' has-roster' : ''}`}>

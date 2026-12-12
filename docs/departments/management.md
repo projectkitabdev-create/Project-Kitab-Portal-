@@ -114,3 +114,24 @@ authority. They did not: the Council held 20 capabilities and the Managing Trust
   the Council's size and hold a Council title. The final sign-off on major decisions stays with the Managing Trustee.
 - **Record:** applied as a role template change and written to the audit log (decided by the owner, not by a Council
   request).
+
+## Page merges (owner decision and build, 12 Dec 2026)
+From the 11 Dec audit (plans/audit-2026-12-11.md), the owner chose seven merges to shorten the menu. Nobody gains or
+loses access to any data: each tab or button shows to the people who could open the old page.
+- **Operations → Dashboard.** The Dashboard has two tabs: **Overview** (every department in numbers) and **Delivery and
+  follow-up** (the old Operations page: the snapshot, signals and the follow-up lists). Each tab shows only to the
+  people who could open its old page.
+- **Getting started → Manual.** The tour is the Manual's first tab, **Overview**; the task-by-task manual is the
+  **Manual** tab.
+- **Department management → Board.** On a department's Board, reviewers get a **Review** tab (submissions waiting, with
+  Approve and Request changes) and leads get a **Team** tab (every assignment with Cancel, the follow-up flags and the
+  roster). "Review N submissions" on the Board opens the Review tab.
+- **My contribution → Volunteering.** Volunteering has **Hours** and **My record**. Volunteering is in everyone's menu
+  now, because everyone has a record; members without hours rights see only My record.
+- **Welcome and Journey → Volunteer pipeline.** One Drives view: stage 1, Welcome; stage 2, The journey.
+- **Joint onboarding** left the menu. Hosts start it from **Start joint onboarding** on Members, the Dashboard or
+  Campaigns, whichever of those they can open.
+- **Places** shows in the menu only for the places register's people (the places board and heads), department heads,
+  Integrated Operations and the board. What the database lets a member read is unchanged.
+- **Old addresses still work:** /operations, /management, /guide and /contribution redirect to their new tab, and so do
+  old Welcome and Journey links. Pins to a moved page follow it.

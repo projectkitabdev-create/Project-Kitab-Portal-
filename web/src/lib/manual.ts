@@ -169,7 +169,7 @@ export const MANUAL: ManualSection[] = [
         next: [
           'The person who assigned the task is told it is waiting for review.',
           'You hear back in your Inbox: approved, or changes requested with a note.',
-          'Approved work appears in **My contribution**.'
+          'Approved work appears in **Volunteering**, under **My record**.'
         ]
       },
       {
@@ -263,12 +263,12 @@ export const MANUAL: ManualSection[] = [
         ]
       },
       {
-        id: 'contribution', title: 'See your record: My contribution',
-        page: { to: '/contribution', label: 'My contribution' },
+        id: 'contribution', title: 'See your record',
+        page: { to: '/volunteering?view=record', label: 'My record' },
         what: 'Everything of yours that has been approved: tasks, hours, drives, milestones and certificates.',
         who: 'Every member.',
         steps: [
-          'Open **My contribution**.',
+          'Open **Volunteering** and choose **My record**.',
           'Press **Download as CSV** for a CV, a reference or a certificate request.'
         ]
       },
@@ -327,15 +327,15 @@ export const MANUAL: ManualSection[] = [
     topics: [
       {
         id: 'assign-review', title: 'Assign and review work',
-        page: { to: '/management', label: 'Department management' },
+        page: { to: '/workspace?view=review', label: 'Review' },
         what: 'Give tasks to your members and review what they send back.',
         who: 'Department directors and managers, for the departments they lead.',
         steps: [
           'On the **Board**, press **Assign a task**. Give a title, a description, an optional due date and a priority.',
           'Pick one member, or two or more to share it (each keeps their own progress). Press **Assign** (or **Assign to** the number of people).',
-          'Open **Department management** to see submissions waiting for you.',
+          'On the **Board**, choose **Review** to see submissions waiting for you.',
           'Read the work and the evidence link. Press **Approve**, or **Request changes** with a note (5+ characters).',
-          'To stop a task, press **Cancel assignment** and give a reason (10+ characters).'
+          'To stop a task, choose **Team**, press **Cancel** beside it, and give a reason (10+ characters).'
         ],
         rules: [
           'You cannot review your own work.',
@@ -474,13 +474,13 @@ export const MANUAL: ManualSection[] = [
       },
       {
         id: 'welcome', title: 'Welcome new volunteers and follow their journey',
-        page: { to: '/drives?view=welcome', label: 'Welcome new volunteers' },
+        page: { to: '/drives?view=pipeline', label: 'Volunteer pipeline' },
         what: 'A call or a message from a real person is what keeps new volunteers coming.',
         who: 'The Volunteer Management team and its leaders, HR and the board.',
         steps: [
-          'On **Drives**, press **Open the welcome list**.',
+          'On **Drives**, open the **Volunteer pipeline**. New volunteers to welcome come first.',
           'For each volunteer, press **Record welcome**, choose how (Call, Message, In person, At a drive), add a note, and press **Save welcome**.',
-          'Open **Volunteer journey** to see each volunteer’s stage. Volunteers who need a nudge are listed first, with the reason.',
+          'Further down, **The journey** shows each volunteer’s stage. Volunteers who need a nudge are listed first, with the reason.',
           'Ask each one how they heard about us, and press **Record how they heard**. For a friend, add the friend’s Member ID (it starts with PK-).'
         ],
         rules: [
@@ -713,7 +713,7 @@ export const MANUAL: ManualSection[] = [
         steps: [
           'On **Workflows**, approve a proposal with a policy note (which policy you updated), or **Send back** with what needs to change.',
           'On **Internships**, press **Open an internship**: choose the intern, the college, the supervisor, the start and planned end.',
-          'On **Joint onboarding**, press **Open a session**, send the link, then **Start together** when everyone is there.'
+          'On **Members**, press **Start joint onboarding**, then **Open a session**, send the link, then **Start together** when everyone is there.'
         ],
         rules: [
           'A workflow needs both HR and Integrated Operations to approve it.',
@@ -747,13 +747,13 @@ export const MANUAL: ManualSection[] = [
     topics: [
       {
         id: 'operations', title: 'See what needs attention',
-        page: { to: '/operations', label: 'Operations' },
+        page: { to: '/dashboard?view=operations', label: 'Delivery and follow-up' },
         what: 'Work across every department: what is open, waiting for review, overdue and delivered.',
         who: 'Integrated Operations and the board.',
         steps: [
-          'Open **Operations** and choose the period: last 30 days, 90 days or 12 months.',
+          'Open **Dashboard**, choose **Delivery and follow-up**, and choose the period: last 30 days, 90 days or 12 months.',
           'Read the signals and the per-department lines. Follow up with the people listed.',
-          'Open **Dashboard** for every department in numbers: people, work, hours, drives, requests and campaigns.'
+          'The **Overview** tab has every department in numbers: people, work, hours, drives, requests and campaigns.'
         ],
         rules: ['The snapshot names no members; only the follow-up lists do.']
       },
@@ -851,7 +851,7 @@ export const MANUAL: ManualSection[] = [
         steps: [
           'An MoU or a city gate opens a resolution in **Council**. Vote on it as on any resolution.',
           'On **Reports**, approve or reject standing KPIs that HR proposes.',
-          'Use **Dashboard**, **Operations** and **Records** to check the organisation at any time.'
+          'Use **Dashboard** and **Records** to check the organisation at any time.'
         ],
         next: ['The city’s lead is told when the Council decides a gate.']
       },

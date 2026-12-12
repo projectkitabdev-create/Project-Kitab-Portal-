@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useSession } from '../lib/session';
 import { rpc, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
@@ -22,7 +22,8 @@ type Snapshot = {
 const WINDOWS: [number, string][] = [[30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last 12 months'], [0, 'All time']];
 const TONE: Record<string, string> = { high: 'tone-bad', attention: 'tone-warn', info: '', good: 'tone-good' };
 
-export function OperationsPage() {
+/** Delivery and follow-up: the Dashboard's second tab (it was the Operations page until 12 Dec 2026). */
+export function OperationsPage({ tabs }: { tabs?: ReactNode }) {
   const { can } = useSession();
   const [windowDays, setWindowDays] = useState(30);
   const { data, error, loading, reload } = useLoad<Snapshot>(() => rpc<Snapshot>('integrated_operations_snapshot', { p_window_days: windowDays }), [windowDays]);
@@ -30,7 +31,7 @@ export function OperationsPage() {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="The organisation" title="Operations"
+      <PageHeader eyebrow="The organisation" title="Dashboard"
         lead="Work across every department: what is open, waiting for review, overdue and delivered. The snapshot names no members; the follow-up lists below do, so someone can reach them."
         action={(
           <label className="period-pick">
@@ -40,6 +41,7 @@ export function OperationsPage() {
             </select>
           </label>
         )} />
+      {tabs}
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : loading && !data ? <SkeletonList label="Loading the operations snapshot" /> : data && s && (
         <>
           <section className="stats" aria-label="Summary">

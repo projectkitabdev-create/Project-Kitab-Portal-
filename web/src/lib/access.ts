@@ -212,6 +212,17 @@ export function useCanAddCities(): boolean {
     || profile.departments.some((d) => byId[d]?.division_id === PLACES_EXPANSIONS_DIVISION);
 }
 
+/** Who has Places in the menu (owner, 12 Dec 2026): the places register's own people, department
+    heads and the leadership. The data's own rules are unchanged; this only hides the page. */
+export function useCanSeePlaces(): boolean {
+  const profile = useProfile();
+  const board = useIsPlacesBoard();
+  const head = useIsPlacesHead();
+  const managed = useManagedDepartments();
+  const operations = useCanSeeOperations();
+  return board || head || operations || managed.length > 0 || inGroup(profile, 'department_head');
+}
+
 /** Integrated Operations heads and the board (app.places_head): set City and Sector Leads. */
 export function useIsPlacesHead(): boolean {
   const profile = useProfile();

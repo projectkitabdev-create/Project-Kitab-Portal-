@@ -320,7 +320,7 @@ export function HomePage() {
               {coins.slice(0, 3).map((k) => <li key={k.key}><b>{k.title}</b><span>{coinDay(today, k.at)} · {k.detail}</span></li>)}
             </ol>
           ) : <p className="box-empty">{ready ? 'What you hand in lands here as a coin.' : ' '}</p>}
-          <Link className="box-more" to="/contribution">Your full record</Link>
+          <Link className="box-more" to="/volunteering?view=record">Your full record</Link>
         </section>
 
         {/* The teal lid: the next seven days. */}
@@ -353,7 +353,7 @@ export function HomePage() {
             <div className="box-moment">
               <span className="box-seal" aria-hidden="true">{ICON.star}</span>
               <span className="box-t"><b>Milestone {showMoment.level}: {showMoment.title}</b>
-                <span className="box-sub">{hoursText(showMoment.hours)} of approved volunteering. Thank you. <Link to="/contribution">See your record</Link></span></span>
+                <span className="box-sub">{hoursText(showMoment.hours)} of approved volunteering. Thank you. <Link to="/volunteering?view=record">See your record</Link></span></span>
               <button type="button" className="btn btn-text btn-sm" onClick={() => { markMilestoneSeen(me, showMoment.level); setClosedLevel(showMoment.level); }}>Close</button>
             </div>
           )}

@@ -5,7 +5,7 @@ import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { loadTitles, titlesOf } from '../lib/titles';
 import { describeRoles, eventLabel, formatDateTime, joinNames, TIER_LABELS, tierLabel } from '../lib/labels';
-import { useHrDepartments } from '../lib/access';
+import { useCanHostJointOnboarding, useHrDepartments } from '../lib/access';
 import { departmentName, useDepartments, type Department } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
 import { ErrorState, SkeletonList } from '../components/States';
@@ -23,6 +23,7 @@ const TIERS = ['tier_1', 'tier_2', 'tier_3'];
 
 export function MembersPage() {
   const profile = useProfile();
+  const joint = useCanHostJointOnboarding();
   const { can } = useSession();
   const { byId } = useDepartments();
   const isCouncilReader = profile.roles.some((r) => ['executive_council', 'managing_trustee'].includes(r.roleCode)) && can('admin.members.read');
@@ -83,10 +84,11 @@ export function MembersPage() {
       <PageHeader eyebrow="The organisation" title="Members"
         lead={orgReader ? 'Invite members and keep their departments, status and tier up to date. Every change needs a reason and is audited.'
           : `You are HR for ${hrDeptNames}. These are their members: their records, inductions and activity. HR Leads make changes to records.`}
-        action={canManage ? (
+        action={canManage || joint ? (
           <div className="actions">
-            <button type="button" className="btn btn-secondary" onClick={() => setBulk(true)}>Invite several</button>
-            <button type="button" className="btn btn-primary" onClick={() => setInviting(true)}>Invite a member</button>
+            {joint && <Link className="btn btn-secondary" to="/joint-onboarding">Start joint onboarding</Link>}
+            {canManage && <button type="button" className="btn btn-secondary" onClick={() => setBulk(true)}>Invite several</button>}
+            {canManage && <button type="button" className="btn btn-primary" onClick={() => setInviting(true)}>Invite a member</button>}
           </div>
         ) : undefined} />
       {!editing && !inviting && !bulk && <Notice notice={action.notice} />}

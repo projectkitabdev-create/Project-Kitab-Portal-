@@ -25,10 +25,10 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 // Same map as web/src/pages/Inbox.tsx (VIEW_ROUTES): where a notification's button leads.
 const VIEW_ROUTES: Record<string, string> = {
   home: '/', profile: '/profile', work: '/work', onboarding: '/onboarding', volunteering: '/volunteering',
-  management: '/management', hr: '/members', administration: '/administration', executive: '/council',
-  operations: '/operations', campaigns: '/campaigns', drives: '/drives', issues: '/issues', requests: '/requests',
+  management: '/workspace?view=review', hr: '/members', administration: '/administration', executive: '/council',
+  operations: '/dashboard?view=operations', campaigns: '/campaigns', drives: '/drives', issues: '/issues', requests: '/requests',
   workflows: '/workflows', leaves: '/leaves', complaints: '/complaints', reports: '/reports', partners: '/partners',
-  places: '/places', calendar: '/calendar', welcome: '/drives?view=welcome', internships: '/internships', conduct: '/conduct',
+  places: '/places', calendar: '/calendar', welcome: '/drives?view=pipeline', internships: '/internships', conduct: '/conduct',
   messages: '/messages'
 };
 

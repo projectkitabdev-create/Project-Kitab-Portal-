@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useProfile } from '../lib/session';
 import { inGroup, type RoleGroup } from '../lib/access';
 import { useNavItems } from '../components/AppShell';
+import type { ReactNode } from 'react';
 import { PageHeader } from '../components/Ui';
 
 type Step = { to: string; title: string; what: string; practice?: string };
@@ -25,7 +26,7 @@ const SECTIONS: Section[] = [
   ] },
   { id: 'heads', title: 'Department heads', lead: 'Running your department.', groups: ['department_head'], steps: [
     { to: '/workspace', title: 'Workspace', what: 'Your department’s board: who is doing what, at which stage, and what is waiting for you.' },
-    { to: '/management', title: 'Department management', what: 'Assign tasks, review submissions, and see who needs a follow-up.',
+    { to: '/workspace', title: 'Review and Team', what: 'On your Board: review submissions, cancel tasks, and see who needs a follow-up.',
       practice: 'Review the practice blog post: approve it, or ask for changes with a note.' },
     { to: '/issues', title: 'Issues', what: 'Answer within 24 hours and settle within 48, or send it up the ladder with a recommendation.',
       practice: 'Answer “two volunteers edited the same draft”, then try escalating it.' },
@@ -38,7 +39,7 @@ const SECTIONS: Section[] = [
     { to: '/issues', title: 'Issues at the IO step', what: 'Issues a department couldn’t settle come to Integrated Operations next.',
       practice: 'Pick up “print shop missed the poster date”.' },
     { to: '/members', title: 'Members', what: 'Invite people, review onboarding and change departments.' },
-    { to: '/operations', title: 'Operations', what: 'What needs attention across the organisation today.' }
+    { to: '/dashboard', title: 'Dashboard', what: 'Delivery across the organisation today, and who needs a follow-up.' }
   ] },
   { id: 'board', title: 'Executive Council and Managing Trustees', lead: 'Decisions that come to the board.', groups: ['board'], steps: [
     { to: '/issues', title: 'Board issues', what: 'Tag each escalation as allowed or unauthorised, then settle it. The Friday digest sums up the week.',
@@ -47,7 +48,8 @@ const SECTIONS: Section[] = [
   ] }
 ];
 
-export function GuidePage() {
+/** The Manual's Overview tab (it was the Getting started page until 12 Dec 2026). */
+export function GuidePage({ tabs }: { tabs?: ReactNode }) {
   const profile = useProfile();
   const visible = new Set(useNavItems().filter((n) => n.show).map((n) => n.to));
   const practice = profile.departments.some((d) => d.startsWith('practice_'));
@@ -56,8 +58,9 @@ export function GuidePage() {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="Getting started" title="Find your way around"
+      <PageHeader eyebrow="Help" title="Portal manual"
         lead="A short tour of the pages you can use. Each part opens the real page." />
+      {tabs}
       {practice && (
         <section className="card guide-practice" aria-labelledby="practice-heading">
           <h2 id="practice-heading">Try it in the practice area</h2>
@@ -66,7 +69,7 @@ export function GuidePage() {
           <p className="muted">Work in your own department stays real, so practise only on items that start with “Practice”.</p>
         </section>
       )}
-      <p className="muted">Need the steps for a task? The <Link to="/manual">Portal manual</Link> covers each one: who can do it, how, the rules, and who is told next.</p>
+      <p className="muted">Need the steps for a task? The <Link to="/manual?view=manual">Manual tab</Link> covers each one: who can do it, how, the rules, and who is told next.</p>
       {sections.map((s) => (
         <section key={s.id} aria-labelledby={`guide-${s.id}`}>
           <h2 id={`guide-${s.id}`}>{s.title}</h2>

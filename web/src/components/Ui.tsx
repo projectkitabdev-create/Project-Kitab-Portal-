@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { humanize } from '../lib/data';
 import { celebrate, shake } from '../lib/motion';
 
@@ -101,6 +102,28 @@ export function DataTable({ caption, headers, rows, empty }: {
  * carries a tick; every press calls onChange, even on the chosen one, so the page can bring
  * that view into sight (on a phone it often starts below the fold).
  */
+/**
+ * Tabs for a page that holds more than one view (owner's page merges, 12 Dec 2026). The view lives in
+ * ?view= so a link can open a tab; the first tab is the bare address. Hidden when there is only one.
+ */
+export function PageTabs({ tabs, label = 'Show' }: { tabs: { value: string; label: string }[]; label?: string }) {
+  const [params, setParams] = useSearchParams();
+  if (tabs.length < 2) return null;
+  const value = tabs.find((t) => t.value === params.get('view'))?.value ?? tabs[0].value;
+  const choose = (v: string) => {
+    const next = new URLSearchParams(params);
+    if (v === tabs[0].value) next.delete('view'); else next.set('view', v);
+    setParams(next, { replace: true });
+  };
+  return <ViewSwitch label={label} value={value} options={tabs} onChange={choose} />;
+}
+
+/** The tab a page shows: ?view= when it names one of the tabs, else the first. */
+export function useTab(tabs: { value: string }[]): string {
+  const [params] = useSearchParams();
+  return tabs.find((t) => t.value === params.get('view'))?.value ?? tabs[0]?.value ?? '';
+}
+
 export function ViewSwitch<T extends string>({ label, value, options, onChange }: {
   label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void;
 }) {
