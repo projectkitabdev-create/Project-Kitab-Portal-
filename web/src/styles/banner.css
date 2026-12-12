@@ -1,0 +1,39 @@
+/* Portal banner (components/PortalBanner.tsx, 13 Dec 2026). Gold on near-black ink in both themes:
+   the brand's loudest pair, and over 11:1 contrast, so it stands out on every page. */
+.pbanner {
+  --pb-ink: #071721;
+  position: relative; display: flex; align-items: stretch; min-height: 44px; overflow: hidden;
+  background: var(--gold); color: var(--pb-ink); border-bottom: 2px solid var(--pb-ink);
+  font-weight: 800; font-size: var(--fs-15, 15px); letter-spacing: 0.005em; outline: none;
+}
+.pbanner:focus-visible { box-shadow: inset 0 0 0 3px var(--pb-ink); }
+.pbanner-tag {
+  flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; position: relative; z-index: 1;
+  background: var(--pb-ink); color: var(--gold); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.pbanner-tag::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.pbanner-window { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+.pbanner-track { display: flex; width: max-content; animation: pbanner-run linear infinite; will-change: transform; }
+.pbanner:hover .pbanner-track, .pbanner:focus-within .pbanner-track { animation-play-state: paused; }
+.pbanner-run { display: flex; flex: none; }
+.pbanner-item { flex: none; white-space: nowrap; padding: 0 28px; }
+.pbanner-item::after { content: '◆'; margin-left: 56px; font-size: 0.7em; vertical-align: 0.15em; opacity: 0.55; }
+.pbanner-still { display: none; margin: 0; padding: 10px 16px; line-height: 1.35; }
+@keyframes pbanner-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+@media (max-width: 699.98px) {
+  .pbanner { min-height: 40px; font-size: 14px; }
+  .pbanner-tag { padding: 0 10px; font-size: 0; gap: 0; }
+  .pbanner-tag::before { width: 10px; height: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pbanner-track { display: none; }
+  .pbanner-still { display: block; }
+}
+.pbanner--preview { border: 2px solid var(--pb-ink); border-radius: 10px; }
+
+/* Members → Portal banner */
+.banner-card .banner-now { margin: var(--sp-4) 0; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius-md, 12px); background: var(--canvas); }
+.banner-card .banner-now p { margin: 0 0 var(--sp-2); }
+.banner-card .banner-now-text { font-weight: 700; overflow-wrap: anywhere; }

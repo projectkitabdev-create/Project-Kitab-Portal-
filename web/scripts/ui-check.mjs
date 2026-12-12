@@ -111,7 +111,8 @@ const ROLE_GROUPS = {
   // Feature G (migration 4500).
   places_member: ['integrated_operations', 'integrated_operations_director'],
   places_head: ['integrated_operations_director'],
-  places_reader: ['hr_admin', 'executive_council', 'managing_trustee']
+  places_reader: ['hr_admin', 'executive_council', 'managing_trustee'],
+  banner_poster: ['integrated_operations', 'integrated_operations_director', 'department_director', 'division_director', 'executive_council', 'managing_trustee']
 };
 const groupsFor = (roles) => Object.entries(ROLE_GROUPS).flatMap(([group, codes]) =>
   [...new Set(roles.filter((r) => codes.includes(r.roleCode)).map((r) => r.departmentId))].map((departmentId) => ({ group, departmentId })));
@@ -304,6 +305,7 @@ const RPCS = {
   admin_bulk_create_invitations: { ok: true, invited: 1, reissued: 0, skipped: 1, results: [{ row: 1, status: 'invited', memberId: 'PK-MBR-SYNTH11' }, { row: 2, status: 'skipped', code: 'RATE_LIMITED' }] },
   intro_mark_stop: { stopsDone: ['welcome'], completedAt: null },
   mark_app_installed: { ok: true },
+  post_banner: { ok: true, bannerId: 'BNR-SYN1' }, take_down_banner: { ok: true },
   intro_complete: { stopsDone: ['welcome'], completedAt: new Date(NOW).toISOString() },
   workflow_proposals: { canApproveHr: true, canApproveIo: false, proposeFor: [{ id: 'content_writing', name: 'Content Writing' }],
     proposals: [
@@ -523,6 +525,8 @@ RPCS.volunteer_journey = [
   journeyRow({ memberId: 'PK-MBR-SYNTH33', name: 'Synthetic Regular', addedAt: ISO(24 * 90), welcomedAt: ISO(24 * 88), drives: 5, firstDriveAt: ISO(24 * 80), lastDriveAt: ISO(24 * 6), stage: 'regular', heardFrom: 'university' }),
   journeyRow({ memberId: 'PK-MBR-SYNTH34', name: 'Synthetic Brand New', addedAt: ISO(20), signedIn: false, stage: 'added' })];
 TABLES.push_subscriptions = [];
+// No portal banner unless a scenario puts one up (portal-banner).
+TABLES.portal_banners = [];
 // The synthetic member has opened the portal from the Home Screen, so phone scenarios open
 // straight into the portal; phone-setup-install empties this.
 TABLES.app_installs = [{ member_id: 'PK-MBR-SYNTH01' }];
@@ -2278,6 +2282,38 @@ const scenarios = [
     await page.screenshot({ path: join(OUT, 'phone-setup-push-screen-' + page.viewportSize().width + '.png') });
     await page.getByRole('button', { name: 'Not now' }).click(); await page.waitForTimeout(800);
     if (await heading.count()) problems.push('Not now did not open the portal');
+  } },
+  // Portal banner (owner, 13 Dec 2026): gold strip across every page, scrolling in a loop.
+  { name: 'portal-banner', path: '/', session: true, wait: 1500,
+    tables: { portal_banners: [{ banner_id: 'BNR-SYN1', body: 'Book drive this Saturday, 10 am at the community library. Bring two books each.', ends_at: '2099-01-01T00:00:00Z', posted_by: 'PK-MBR-SYNTH03' }] },
+    act: async (page, problems) => {
+    const strip = page.getByRole('region', { name: 'Announcement' });
+    if (!(await strip.count())) { problems.push('the banner does not show'); return; }
+    if (!((await strip.textContent()) ?? '').includes('Book drive this Saturday')) problems.push('the banner does not carry its text');
+    const box = await strip.boundingBox();
+    const body = await page.locator('.shell-body').boundingBox();
+    if (!box || !body || box.width < body.width - 2 || box.height < 38) problems.push('the banner does not run across the page: ' + JSON.stringify(box));
+    const moving = await page.locator('.pbanner-track').evaluate((el) => getComputedStyle(el).animationName);
+    if (moving !== 'pbanner-run') problems.push('the banner text does not scroll (' + moving + ')');
+    const x1 = await page.locator('.pbanner-track').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+    await page.waitForTimeout(600);
+    const x2 = await page.locator('.pbanner-track').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+    if (!(x2 < x1)) problems.push('the banner did not move left: ' + x1 + ' then ' + x2);
+    await page.screenshot({ path: join(OUT, 'portal-banner-screen-' + page.viewportSize().width + '.png'), clip: { x: 0, y: 0, width: page.viewportSize().width, height: 220 } });
+  } },
+  { name: 'portal-banner-post', path: '/members', session: true, wait: 1500, act: async (page, problems) => {
+    const card = page.getByRole('region', { name: 'Portal banner' });
+    if (!(await card.count())) { problems.push('a Council member does not see the banner card in Members'); return; }
+    await card.getByLabel('Announcement').fill('Monthly reports are due Friday');
+    if (!(await card.getByRole('region', { name: 'Banner preview' }).count())) problems.push('typing does not show a preview');
+    await card.getByRole('button', { name: 'Put it up for 24 hours' }).click(); await page.waitForTimeout(500);
+    const p = (page.rpcCalls ?? []).filter((c) => c.name === 'post_banner').pop();
+    if (p?.body.p_body !== 'Monthly reports are due Friday') problems.push('posting sent ' + JSON.stringify(p?.body));
+  } },
+  { name: 'portal-banner-director', path: '/members', session: true, wait: 1500, profile: { ...PROFILE, roles: [{ roleCode: 'regular_member', departmentId: null }], capabilities: PROFILE.capabilities.filter((c) => !/^(hr|admin)\./.test(c.code)) },
+    roles: [{ roleCode: 'department_director', departmentId: 'content_writing' }], act: async (page, problems) => {
+    if (!(await page.getByRole('region', { name: 'Portal banner' }).count())) problems.push('a department director does not see the banner card');
+    if (await page.locator('table').count()) problems.push('a director without member access sees the members table');
   } },
   { name: 'intro', path: '/', session: true, empty: ['portal_intro'], wait: 1500, act: async (page, problems) => {
     if (!(await page.locator('.pi').count())) { problems.push('the intro did not open for a new member'); return; }

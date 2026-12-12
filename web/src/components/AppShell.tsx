@@ -6,11 +6,12 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanSeeOperations, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
+import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { NavIcon } from './NavIcon';
 import { useMyPhoto } from '../lib/card';
 import { ThemePicker } from './ThemePicker';
 import { OfflineBanner } from './OfflineBanner';
+import { PortalBanner } from './PortalBanner';
 import { useMessagesUnread } from '../lib/messagesUnread';
 import { needsTotal, useNeeds, useNeedsRefresh, type Need } from '../lib/needs';
 import { usePins } from '../lib/pins';
@@ -30,7 +31,9 @@ export function useNavItems(): NavItem[] {
   const profile = useProfile();
   const { can } = useSession();
   const managed = useManagedDepartments();
-  const members = useCanSeeMembers();
+  // Banner posters who cannot read members see Members with only the banner card (migration 7200).
+  const bannerPoster = useCanPostBanner();
+  const members = useCanSeeMembers() || bannerPoster;
   const council = useCanSeeCouncil();
   const administration = useCanSeeAdministration();
   const operations = useCanSeeOperations();
@@ -430,6 +433,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span>
           </Link>
         </header>
+        <PortalBanner />
         <OfflineBanner />
         <main id="main" ref={mainRef} className="main" tabIndex={-1}>
           <div>{children}</div>
