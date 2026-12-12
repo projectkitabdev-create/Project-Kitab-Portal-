@@ -7,7 +7,7 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { reducedMotion } from '../lib/motion';
 import * as music from '../lib/music';
-import { onSoundsChange, setSoundsOn, soundsOn } from '../lib/feedback';
+import { haptic, onSoundsChange, setSoundsOn, soundsOn } from '../lib/feedback';
 
 type Task = { assignment_id: string; title: string; department_id: string };
 type Prefs = { mood: music.MoodId; seconds: number };
@@ -71,7 +71,7 @@ export function FocusPage() {
   const finish = useCallback(() => {
     stopClock(); setRunning(false); setRemaining(0); setDone(true);
     music.pause(); void music.chime();
-    try { navigator.vibrate?.(30); } catch { /* unsupported */ }
+    haptic('success');
     setAnnounce('Session complete.');
   }, []);
   const startClock = useCallback(() => {

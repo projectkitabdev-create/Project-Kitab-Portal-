@@ -9,6 +9,7 @@ import { Drawer } from '../components/Drawer';
 import { NavIcon } from '../components/NavIcon';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import '../styles/messages.css';
+import { haptic } from '../lib/feedback';
 
 /** Messaging, phases 1 and 2 (migrations 6000 and 6100; spec docs/MESSAGING.md, signed off 9 Dec 2026). */
 type Kind = 'announce' | 'department' | 'division' | 'campaign' | 'drive' | 'group';
@@ -355,7 +356,7 @@ function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSa
       onPointerDown={(e) => {
         if (e.pointerType === 'mouse' || editing) return;
         cancelHold();
-        hold.current = { x: e.clientX, y: e.clientY, timer: window.setTimeout(() => { hold.current = null; navigator.vibrate?.(8); onMenu(); }, 450) };
+        hold.current = { x: e.clientX, y: e.clientY, timer: window.setTimeout(() => { hold.current = null; haptic('tick'); onMenu(); }, 450) };
       }}
       onPointerMove={(e) => { if (hold.current && Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 10) cancelHold(); }}
       onPointerUp={cancelHold} onPointerCancel={cancelHold}>

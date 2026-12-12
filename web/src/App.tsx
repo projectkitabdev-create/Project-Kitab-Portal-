@@ -30,7 +30,7 @@ function NotFoundPage() {
   return (
     <div className="page card state">
       <h1>Page not found</h1>
-      <p>That page doesn’t exist, or it hasn’t been rebuilt yet.</p>
+      <p>That page doesn’t exist. Check the address, or go back to Today.</p>
       <Link className="btn btn-primary" to="/">Go to Today</Link>
     </div>
   );
