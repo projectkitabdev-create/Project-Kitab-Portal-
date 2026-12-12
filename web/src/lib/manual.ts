@@ -74,7 +74,7 @@ export const MANUAL: ManualSection[] = [
           'Open **Inbox** to read updates. Open each one to go to the item it is about.',
           'Use **Unread** to see only new ones, and **Mark all as read** when you are done.',
           'Open **Messages** to talk with a team. Your conversations appear when you join a department, a campaign or a drive.',
-          'In a conversation, type @ to mention someone. Enter sends; Shift+Enter adds a line.',
+          'In a conversation, type @ to mention someone, or @all for everyone in it. Enter sends; Shift+Enter adds a line.',
           'Right-click or press and hold a message to **Reply in thread**, **Copy text**, **Mark unread** or edit your own.',
           'Under **Notify me about**, choose **Every message** or **Mentions only** for each conversation.'
         ],

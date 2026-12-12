@@ -280,3 +280,7 @@ All six proposals below were accepted as written.
    yes or no?
 5. **Drive-day channel timing:** opens 2 days before, read-only 3 days after. Is that right?
 6. **Edit window:** authors can edit for 24 hours. Is that right?
+
+## @all (12 Dec 2026)
+
+Typing @all in a conversation mentions everyone in it. The composer offers it first when you type @a, and sends the word `all` in `p_mentions`; `app.clean_mentions` (migration 7000) turns that into every active member of the channel except the author. Each is marked as mentioned and notified like a named mention, except members who set the conversation to Nothing. Anyone who may post can use it, at most six times an hour (`RATE_LIMITED` after that). Edits that add @all notify everyone not already mentioned.
