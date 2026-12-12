@@ -15,6 +15,7 @@ import { useNavItems } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LiveNotifications } from './lib/liveNotifications';
 import { MessageAlerts } from './components/MessageAlerts';
+import { PhoneSetupGate } from './components/PhoneSetup';
 
 // Shown once per member, so its code and styles load only when it is needed.
 const PortalIntro = lazy(() => import('./components/intro/PortalIntro').then((m) => ({ default: m.PortalIntro })));
@@ -99,7 +100,7 @@ function Gate() {
     case 'not-member': return <NotMemberScreen email={state.email} message={state.message} />;
     case 'error': return <ErrorScreen message={state.message} />;
     case 'ready':
-      return <IntroGate />;
+      return <PhoneSetupGate><IntroGate /></PhoneSetupGate>;
   }
 }
 

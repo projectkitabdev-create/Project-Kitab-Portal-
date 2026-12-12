@@ -303,6 +303,7 @@ const RPCS = {
   admin_create_invitation: { ok: true, memberId: 'PK-MBR-SYNTH10', invitationId: 'INV-10', reissued: false },
   admin_bulk_create_invitations: { ok: true, invited: 1, reissued: 0, skipped: 1, results: [{ row: 1, status: 'invited', memberId: 'PK-MBR-SYNTH11' }, { row: 2, status: 'skipped', code: 'RATE_LIMITED' }] },
   intro_mark_stop: { stopsDone: ['welcome'], completedAt: null },
+  mark_app_installed: { ok: true },
   intro_complete: { stopsDone: ['welcome'], completedAt: new Date(NOW).toISOString() },
   workflow_proposals: { canApproveHr: true, canApproveIo: false, proposeFor: [{ id: 'content_writing', name: 'Content Writing' }],
     proposals: [
@@ -522,6 +523,9 @@ RPCS.volunteer_journey = [
   journeyRow({ memberId: 'PK-MBR-SYNTH33', name: 'Synthetic Regular', addedAt: ISO(24 * 90), welcomedAt: ISO(24 * 88), drives: 5, firstDriveAt: ISO(24 * 80), lastDriveAt: ISO(24 * 6), stage: 'regular', heardFrom: 'university' }),
   journeyRow({ memberId: 'PK-MBR-SYNTH34', name: 'Synthetic Brand New', addedAt: ISO(20), signedIn: false, stage: 'added' })];
 TABLES.push_subscriptions = [];
+// The synthetic member has opened the portal from the Home Screen, so phone scenarios open
+// straight into the portal; phone-setup-install empties this.
+TABLES.app_installs = [{ member_id: 'PK-MBR-SYNTH01' }];
 
 function fakeJwt() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -2245,6 +2249,36 @@ const scenarios = [
     if (!(await page.locator('.dash-dept', { hasText: 'Yours' }).count())) problems.push('the viewer\'s departments are not marked');
   } },
   // The first-sign-in intro: no way out, Next locked until the stop's action, progress saved per stop.
+  // Phone setup (owner, 12 Dec 2026): a phone browser shows the Home Screen steps first until the
+  // member has opened the installed app once; the installed app asks for notifications first.
+  { name: 'phone-setup-install', path: '/', session: true, empty: ['app_installs'], wait: 1500, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const heading = page.getByRole('heading', { level: 1, name: 'Add the portal to your Home Screen' });
+    if (!phone) { if (await heading.count()) problems.push('a laptop is asked to add the portal to the Home Screen'); return; }
+    if (!(await heading.count())) { problems.push('a phone browser does not open on the Home Screen steps'); return; }
+    if (!(await page.locator('.setup-steps li, .setup-wide').count())) problems.push('the Home Screen screen has no steps or Install button');
+    if ((page.rpcCalls ?? []).some((c) => c.name === 'mark_app_installed')) problems.push('the browser marked the app as installed');
+    await page.screenshot({ path: join(OUT, 'phone-setup-install-screen-' + page.viewportSize().width + '.png') });
+    await page.getByRole('button', { name: 'Not now, continue in the browser' }).click(); await page.waitForTimeout(800);
+    if (await heading.count()) problems.push('Not now did not open the portal');
+    await page.reload(); await page.waitForTimeout(1500);
+    if (await heading.count()) problems.push('Not now did not last for the visit');
+  } },
+  { name: 'phone-setup-push', path: '/', session: true, wait: 1500, init: () => {
+    const mm = window.matchMedia.bind(window);
+    window.matchMedia = (q) => (q === '(display-mode: standalone)' ? { ...mm(q), matches: true, media: q } : mm(q));
+    if (window.Notification) Object.defineProperty(window.Notification, 'permission', { configurable: true, get: () => 'default' });
+  }, act: async (page, problems) => {
+    const phone = page.viewportSize().width < 600;
+    const heading = page.getByRole('heading', { level: 1, name: 'Turn on notifications' });
+    if (!phone) { if (await heading.count()) problems.push('a laptop is asked to turn on notifications at sign-in'); return; }
+    if (!(page.rpcCalls ?? []).some((c) => c.name === 'mark_app_installed')) problems.push('opening the installed app did not record it');
+    if (!(await heading.count())) { problems.push('the installed app does not open on Turn on notifications'); return; }
+    if (!(await page.getByRole('button', { name: 'Turn on notifications' }).count())) problems.push('there is no Turn on notifications button');
+    await page.screenshot({ path: join(OUT, 'phone-setup-push-screen-' + page.viewportSize().width + '.png') });
+    await page.getByRole('button', { name: 'Not now' }).click(); await page.waitForTimeout(800);
+    if (await heading.count()) problems.push('Not now did not open the portal');
+  } },
   { name: 'intro', path: '/', session: true, empty: ['portal_intro'], wait: 1500, act: async (page, problems) => {
     if (!(await page.locator('.pi').count())) { problems.push('the intro did not open for a new member'); return; }
     await page.keyboard.press('Escape');
