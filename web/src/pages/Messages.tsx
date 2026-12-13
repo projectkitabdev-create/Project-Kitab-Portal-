@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { rpc, useAction, useLoad } from '../lib/data';
@@ -10,6 +10,27 @@ import { NavIcon } from '../components/NavIcon';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import '../styles/messages.css';
 import { haptic } from '../lib/feedback';
+import { MemberAvatar } from '../components/MemberAvatar';
+import { useMemberPhotos } from '../lib/memberPhotos';
+import { useDepartmentHues } from '../lib/colours';
+import { departmentName, useDepartments } from '../lib/useDepartments';
+
+/** Shared profile photos for everyone in view (migration 7400), by member ID. */
+const Photos = createContext<Record<string, string>>({});
+
+/** Which department each department conversation belongs to, for its colour (channels are readable to their members). */
+function useChannelDepartments(): Record<string, string> {
+  const [map, setMap] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    void supabase.from('channels').select('channel_id, department_id').eq('kind', 'department').then(({ data }) => {
+      if (!live || !Array.isArray(data)) return;
+      setMap(Object.fromEntries((data as { channel_id: string; department_id: string }[]).map((r) => [r.channel_id, r.department_id])));
+    });
+    return () => { live = false; };
+  }, []);
+  return map;
+}
 
 /** Messaging, phases 1 and 2 (migrations 6000 and 6100; spec docs/MESSAGING.md, signed off 9 Dec 2026). */
 type Kind = 'announce' | 'department' | 'division' | 'campaign' | 'drive' | 'group';
@@ -59,7 +80,6 @@ function when(iso: string) {
   if (d.toDateString() === new Date().toDateString()) return time(iso);
   return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(d);
 }
-const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
 
 export function MessagesPage() {
   const [params, setParams] = useSearchParams();
@@ -109,6 +129,9 @@ export function MessagesPage() {
 }
 
 function ChannelList({ channels, open, onOpen }: { channels: Channel[]; open: string | null; onOpen: (id: string) => void }) {
+  const deptOf = useChannelDepartments();
+  const hues = useDepartmentHues();
+  const { byId } = useDepartments();
   if (channels.length === 0) return <EmptyState title="No conversations yet">They appear when you join a department, a campaign or a drive.</EmptyState>;
   return (
     <nav className="msg-groups">
@@ -123,7 +146,10 @@ function ChannelList({ channels, open, onOpen }: { channels: Channel[]; open: st
                 <li key={c.channelId}>
                   <button type="button" className={`msg-row${c.channelId === open ? ' is-on' : ''}${c.unread ? ' is-unread' : ''}`}
                     aria-current={c.channelId === open ? 'true' : undefined} onClick={() => onOpen(c.channelId)}>
-                    <span className={`msg-tile k-${c.kind}`} aria-hidden="true"><NavIcon name={ICON[c.kind]} /></span>
+                    {c.kind === 'department' && deptOf[c.channelId] && hues[deptOf[c.channelId]] !== undefined
+                      ? <span className="msg-tile k-department hue is-dept" style={{ '--h': hues[deptOf[c.channelId]] } as CSSProperties} aria-hidden="true"
+                          title={departmentName(byId, deptOf[c.channelId])}><NavIcon name={ICON[c.kind]} /></span>
+                      : <span className={`msg-tile k-${c.kind}`} aria-hidden="true"><NavIcon name={ICON[c.kind]} /></span>}
                     <span className="msg-row-main">
                       <span className="msg-row-top"><b>{c.label}</b>{c.last && <time>{when(c.last.at)}</time>}</span>
                       <span className="msg-row-sub">
@@ -201,6 +227,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread 
   const [readMark, setReadMark] = useState<string | null | undefined>(undefined);
   const scroller = useRef<HTMLDivElement>(null);
   const data = convo.data;
+  const photos = useMemberPhotos([...(people.data ?? []).map((p) => p.memberId), ...(data?.messages ?? []).map((m) => m.authorId)]);
   const reloadConvo = convo.reload;
   // Actions here can change the conversation list too (mark unread, a reply), so refresh both.
   const reload = useCallback(() => { void reloadConvo(); onRead(); }, [reloadConvo, onRead]);
@@ -235,6 +262,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread 
   const ctx = { canPost: data.canPost, canPin: data.canPin, open: data.state === 'open', inThread: false };
 
   return (
+    <Photos.Provider value={photos}>
     <div className="msg-convo">
       <header className="msg-head">
         <button type="button" className="msg-back compact-only" onClick={onBack} aria-label="Back to conversations"><NavIcon name="back" /></button>
@@ -294,6 +322,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread 
         </Drawer>
       )}
     </div>
+    </Photos.Provider>
   );
 }
 
@@ -302,6 +331,7 @@ function ThreadPanel({ messageId, tick, onClose }: { messageId: string; tick: nu
   const data = thread.data;
   const people = useLoad(() => (data ? rpc<Person[]>('channel_people', { p_channel: data.channelId }) : Promise.resolve([] as Person[])),
     [data?.channelId], { cacheKey: false });
+  const photos = useMemberPhotos([...(people.data ?? []).map((p) => p.memberId), ...(data ? [data.parent, ...data.replies] : []).map((m) => m.authorId)]);
   const reloadThread = thread.reload;
   const reload = useCallback(() => void reloadThread(), [reloadThread]);
   const acts = useMessageActions(reload);
@@ -319,6 +349,7 @@ function ThreadPanel({ messageId, tick, onClose }: { messageId: string; tick: nu
   );
 
   return (
+    <Photos.Provider value={photos}>
     <aside className="msg-thread" aria-label="Thread">
       <header className="msg-head">
         <button type="button" className="msg-back" onClick={onClose} aria-label="Close thread"><NavIcon name="back" /></button>
@@ -339,6 +370,7 @@ function ThreadPanel({ messageId, tick, onClose }: { messageId: string; tick: nu
         )}
       {acts.menu && acts.sheet(acts.menu, ctx)}
     </aside>
+    </Photos.Provider>
   );
 }
 
@@ -351,9 +383,10 @@ function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSa
   const hold = useRef<{ x: number; y: number; timer: number } | null>(null);
   const cancelHold = () => { if (hold.current) { clearTimeout(hold.current.timer); hold.current = null; } };
   useEffect(() => cancelHold, []);
+  const photos = useContext(Photos);
 
   return (
-    <article id={`msg-${m.messageId}`} className={`msg${m.mentionsMe ? ' is-mention' : ''}${active ? ' is-active' : ''}`}
+    <article id={`msg-${m.messageId}`} className={`msg${m.mine ? ' is-mine' : ''}${m.mentionsMe ? ' is-mention' : ''}${active ? ' is-active' : ''}`}
       aria-label={`${m.author}, ${time(m.at)}`} tabIndex={0}
       onContextMenu={(e) => { if (editing) return; e.preventDefault(); cancelHold(); onMenu(); }}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget && !editing) { e.preventDefault(); onMenu(); } }}
@@ -364,7 +397,7 @@ function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSa
       }}
       onPointerMove={(e) => { if (hold.current && Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 10) cancelHold(); }}
       onPointerUp={cancelHold} onPointerCancel={cancelHold}>
-      <span className="msg-av" aria-hidden="true">{initial(m.author)}</span>
+      <MemberAvatar memberId={m.authorId} name={m.author} photo={photos[m.authorId]} />
       <div className="msg-b">
         <p className="msg-h">
           <b>{m.mine ? `${m.author} (you)` : m.author}</b><span className="msg-tag">{m.badge}</span><time dateTime={m.at}>{time(m.at)}</time>
@@ -528,6 +561,7 @@ function Composer({ channelId, parent, label, people, onSent }: { channelId: str
 
 function Details({ convo, people, onClose, onChanged }: { convo: Conversation; people: Person[]; onClose: () => void; onChanged: () => void }) {
   const action = useAction(onChanged);
+  const photos = useContext(Photos);
   const [level, setLevel] = useState<Notify>(convo.notify);
   const choose = async (n: Notify) => {
     const before = level;
@@ -555,7 +589,7 @@ function Details({ convo, people, onClose, onChanged }: { convo: Conversation; p
       </fieldset>
       <h3>People <span>{people.length}</span></h3>
       <ul className="msg-people">
-        {people.map((p) => <li key={p.memberId}><span className="msg-av" aria-hidden="true">{initial(p.name)}</span><b>{p.name}</b><span>{p.badge}</span></li>)}
+        {people.map((p) => <li key={p.memberId}><MemberAvatar memberId={p.memberId} name={p.name} photo={photos[p.memberId]} /><b>{p.name}</b><span>{p.badge}</span></li>)}
       </ul>
     </div>
   );
