@@ -174,3 +174,12 @@ The owner asked for an announcement banner across the whole portal that runs for
 - It is set in **Members → Portal banner**. The card has the text (up to 200 characters), a live preview, and "Take it down now" while one is showing.
 - Who may post: Integrated Operations and its director, department and division directors, the Executive Council and the Managing Trustee (role group `banner_poster`, migration 7200). Posters without access to member records see only the banner card on the Members page.
 - One banner at a time. A new one replaces the one showing. Each one ends on its own 24 hours after it goes up. Posting and taking down are audited; 10 posts a day per member at most.
+
+## Invite emails (13 Dec 2026)
+The owner asked for free emails to invitees: one when the invite is made, and reminders until they sign in.
+- **How it runs:** a GitHub Action (`.github/workflows/invite-emails.yml`) runs every hour and sends from the admin Gmail account over Gmail SMTP with an app password (`integrations/invite-emails/mailer.mjs`). Free: about 720 Actions minutes a month, well within Gmail's 500 emails a day.
+- **When:** the first email within the hour of the invite; reminders 2 days and 7 days after it, and 3 days before it expires. Never more than one invite email and three reminders, never two within 36 hours, and a failed send waits 6 hours before it tries again.
+- **Stops** when the person signs in, the invite is cancelled or expires, or HR presses **Stop emails** in Members → Invitations. **Email again** sends one more at the next run (and turns emails back on).
+- **Members → Invitations** has an Emails column: when the invite went, how many reminders, and whether emails are stopped.
+- **Privacy:** the repository is public, so the Actions log shows counts only. The database keeps when each email went and a short error code, never the message. Members cannot call the mailer's functions (migration 7300).
+- **Owner setup (once):** turn on 2-Step Verification on the admin Gmail, create an app password (Google Account → Security → App passwords), then add the repository secrets `GMAIL_USER` and `GMAIL_APP_PASSWORD` (Settings → Secrets and variables → Actions). `SUPABASE_DB_URL` is already set for backups. Until the Gmail secrets exist, the job runs and sends nothing. To test, run the workflow by hand with "Count what is due, send nothing".

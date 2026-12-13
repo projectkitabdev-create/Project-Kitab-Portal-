@@ -232,7 +232,8 @@ const TABLES = {
     { member_id: 'PK-MBR-SYNTH09', display_name: 'New Volunteer', email_lower: 'new@example.org', member_type: 'regular_member', status: 'invited', tier: null, primary_department_id: null }],
   member_departments: [{ member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing' }, { member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing' }],
   role_assignments: [{ member_id: 'PK-MBR-SYNTH01', role_code: 'executive_council', department_id: null }],
-  member_invitations: [{ invitation_id: 'INV-1', member_id: 'PK-MBR-SYNTH09', email_lower: 'new@example.org', display_name: 'New Volunteer', tier: 'tier_1', department_ids: ['pr'], status: 'invited', expires_at: ISO(-720), is_founding: false }],
+  member_invitations: [{ invitation_id: 'INV-1', member_id: 'PK-MBR-SYNTH09', email_lower: 'new@example.org', display_name: 'New Volunteer', tier: 'tier_1', department_ids: ['pr'], status: 'invited', expires_at: ISO(-720), is_founding: false, emails_paused: false, email_requested_at: null }],
+  invitation_emails: [{ invitation_id: 'INV-1', kind: 'invite', sent_at: ISO(48), failed_at: null }],
   audit_log: [{ created_at: ISO(2), module: 'administration', event_type: 'admin.member_invited', actor_member_id: 'PK-MBR-SYNTH01', target_member_id: 'PK-MBR-SYNTH02', reason: 'Synthetic recruitment' }],
   divisions: [
     { division_id: 'multimedia', name: 'Multimedia', grouping_type: 'division', status: 'active', sort_order: 1 },
@@ -306,6 +307,7 @@ const RPCS = {
   intro_mark_stop: { stopsDone: ['welcome'], completedAt: null },
   mark_app_installed: { ok: true },
   post_banner: { ok: true, bannerId: 'BNR-SYN1' }, take_down_banner: { ok: true },
+  email_invite_again: { ok: true }, set_invite_emails_paused: { ok: true, paused: true },
   intro_complete: { stopsDone: ['welcome'], completedAt: new Date(NOW).toISOString() },
   workflow_proposals: { canApproveHr: true, canApproveIo: false, proposeFor: [{ id: 'content_writing', name: 'Content Writing' }],
     proposals: [
@@ -2119,6 +2121,11 @@ const scenarios = [
   { name: 'management', path: '/workspace?view=review', session: true },
   // Members: the summary tiles, and Invite a member opens in a drawer.
   { name: 'members', path: '/members', session: true, wait: 1200, act: async (page, problems) => {
+    // Invite emails (migration 7300): the Emails column and HR's buttons.
+    const invites = page.getByRole('table', { name: 'Invitations' });
+    if (!/Emailed /.test((await invites.textContent()) ?? '')) problems.push('the invitations list does not say when the invite was emailed');
+    await invites.getByRole('button', { name: /^Email again/ }).first().click(); await page.waitForTimeout(400);
+    if (!(page.rpcCalls ?? []).some((c) => c.name === 'email_invite_again' && c.body.p_member_id === 'PK-MBR-SYNTH09')) problems.push('Email again did not ask for an email');
     const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
     if (!stats.includes('Active members') || !stats.includes('Open invitations')) problems.push(`summary wrong: ${stats}`);
     await page.getByRole('button', { name: 'Invite a member' }).click();
