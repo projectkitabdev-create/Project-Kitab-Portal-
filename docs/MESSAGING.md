@@ -284,3 +284,9 @@ All six proposals below were accepted as written.
 ## @all (12 Dec 2026)
 
 Typing @all in a conversation mentions everyone in it. The composer offers it first when you type @a, and sends the word `all` in `p_mentions`; `app.clean_mentions` (migration 7000) turns that into every active member of the channel except the author. Each is marked as mentioned and notified like a named mention, except members who set the conversation to Nothing. Anyone who may post can use it, at most six times an hour (`RATE_LIMITED` after that). Edits that add @all notify everyone not already mentioned.
+
+## Colour, photos and department colours (13 Dec 2026)
+
+- **Avatars:** a member who chose to show their profile photo to every member ("members") now has it next to their messages, in threads and in the People list. Everyone else gets their initials (up to two letters) on their own colour, picked from twelve hues by their member ID, so it stays the same everywhere. "Only me" photos stay private: migration 7400 adds the policy `shared_photos_read` on `member_cards`, which lets active members read only rows with a shared photo. Members could already open those files through the storage policy `member_photos_read`; this only says which file is whose. Links are signed for an hour and cached for 50 minutes.
+- **Department colours:** each department conversation's tile is filled with that department's colour. Colours go round the colour wheel by the golden angle in department-ID order, so no two departments share one. Divisions, campaigns, groups, drives and announcements keep fixed colours by kind.
+- **Contrast:** gold section labels, a gold outline on the open conversation, a tinted header, your own messages on a teal tint, badges as teal chips, and a stronger composer field.

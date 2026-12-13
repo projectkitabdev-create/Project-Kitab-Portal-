@@ -278,3 +278,41 @@
 }
 @keyframes msg-fade { from { opacity: 0; } }
 @media (prefers-reduced-transparency: reduce) { .msg-head { backdrop-filter: none; background: var(--canvas); } }
+
+/* Colour and contrast (owner, 13 Dec 2026). Each person and each department has a hue (lib/colours.ts);
+   .hue turns it into a solid fill, a soft tint and a readable ink for the current theme. */
+.hue { --hue-solid: oklch(0.8 0.12 var(--h)); --hue-tint: oklch(0.78 0.12 var(--h) / 0.2); --hue-ink: oklch(0.86 0.11 var(--h)); }
+:root[data-theme="light"] .hue { --hue-solid: oklch(0.8 0.11 var(--h)); --hue-tint: oklch(0.6 0.13 var(--h) / 0.14); --hue-ink: oklch(0.45 0.13 var(--h)); }
+
+/* Avatars: the member's photo if they show it to everyone, else initials on their colour. */
+.member-av {
+  flex: none; display: inline-grid; place-items: center; overflow: hidden; border-radius: 50%;
+  background: var(--hue-solid); color: #071721; font-weight: 800; letter-spacing: 0.02em; line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(7, 23, 33, 0.18);
+}
+.member-av.has-photo { background: var(--surface-3); }
+.member-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Conversation tiles: each department in its own colour; the other kinds in fixed ones. */
+.msg-tile { border-radius: 12px; }
+.msg-tile.is-dept { background: var(--hue-solid); color: #071721; box-shadow: inset 0 0 0 1px rgba(7, 23, 33, 0.18); }
+.msg-tile.k-department:not(.is-dept), .msg-tile.k-group { background: oklch(0.72 0.11 240 / 0.22); color: oklch(0.84 0.1 240); }
+.msg-tile.k-division { background: oklch(0.72 0.13 300 / 0.22); color: oklch(0.84 0.11 300); }
+.msg-tile.k-campaign { background: oklch(0.74 0.14 30 / 0.22); color: oklch(0.84 0.12 30); }
+:root[data-theme="light"] .msg-tile.k-department:not(.is-dept), :root[data-theme="light"] .msg-tile.k-group { color: oklch(0.45 0.13 240); }
+:root[data-theme="light"] .msg-tile.k-division { color: oklch(0.45 0.14 300); }
+:root[data-theme="light"] .msg-tile.k-campaign { color: oklch(0.5 0.15 30); }
+
+/* Stronger contrast: gold section labels, a marked current conversation, clearer names and badges. */
+.msg-group h3 { color: var(--gold-text); font-weight: 800; }
+.msg-row.is-on { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--gold-line); }
+.msg-row-top b { color: var(--ink); }
+.msg-head { background: var(--surface-2); }
+.msg-h b { color: var(--ink); }
+.msg-tag { border-color: transparent; background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+.msg.is-mine { background: var(--teal-soft); }
+.msg.is-mine.is-active, .msg.is-mention { background: var(--gold-soft); }
+@media (hover: hover) and (pointer: fine) { .msg.is-mine:hover { background: var(--teal-soft); } }
+.msg-field { border-color: var(--line-strong); background: var(--surface-2); }
+.msg-day { color: var(--ink-muted); }
+.msg.is-mine :is(.msg-h time, .msg-edited, .msg-replies span) { color: var(--ink-muted); }

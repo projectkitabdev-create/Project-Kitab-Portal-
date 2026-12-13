@@ -600,7 +600,12 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
     }
     // Storage: a signed link for the card photo, then the photo itself (a synthetic square).
     if (url.pathname.startsWith('/storage/v1/object/sign/')) {
-      if (route.request().method() === 'POST') return json({ signedURL: url.pathname.replace('/storage/v1', '') + '?token=synthetic' });
+      if (route.request().method() === 'POST') {
+        // Many at once (Messages avatars) or one (the card photo).
+        const paths = route.request().postDataJSON()?.paths;
+        if (Array.isArray(paths)) return json(paths.map((p) => ({ path: p, error: null, signedURL: '/object/sign/member-photos/' + p + '?token=synthetic' })));
+        return json({ signedURL: url.pathname.replace('/storage/v1', '') + '?token=synthetic' });
+      }
       return route.fulfill({ status: 200, contentType: 'image/svg+xml',
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#c46a3a"/></svg>' });
     }
@@ -1761,8 +1766,24 @@ const scenarios = [
       if (!(await page.getByText('No internships here').count())) problems.push('an empty list has no empty state');
     } },
   // Migration 6000: messaging, phase 1.
-  { name: 'messages', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, act: async (page, problems) => {
+  { name: 'messages', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: {
+    // Volunteer A shows their photo to everyone; the others get coloured initials. The Outreach conversation is the pr department's.
+    departments: DEPARTMENTS, channels: [{ channel_id: 'dep:DEP-SYN1', department_id: 'pr' }],
+    member_cards: [{ member_id: 'PK-MBR-SYNTH61', photo_path: 'PK-MBR-SYNTH61/photo.jpg' }]
+  }, act: async (page, problems) => {
     const phone = page.viewportSize().width < 700;
+    // Avatars: a shared photo shows as a picture, everyone else as initials on their own colour.
+    const avs = await page.locator('.msg .member-av').evaluateAll((els) => els.map((e) => ({ img: !!e.querySelector('img'), text: e.textContent, bg: getComputedStyle(e).backgroundColor })));
+    if (avs.length < 3) problems.push('message avatars missing: ' + avs.length);
+    else {
+      if (!avs[1].img) problems.push('a photo shown to everyone does not appear next to their message');
+      if (avs[0].img || avs[0].text !== 'SH') problems.push('a member without a shared photo does not get initials: ' + JSON.stringify(avs[0]));
+      if (avs[0].bg === avs[2].bg) problems.push('two members get the same avatar colour here: ' + avs[0].bg);
+    }
+    if (!phone) {
+      const tile = page.locator('.msg-tile.is-dept');
+      if ((await tile.count()) !== 1) problems.push('the department conversation tile is not colour-coded');
+    }
     const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
     if (!lastCall('mark_channel_read')) problems.push('opening a conversation does not mark it read');
     const main = (await page.locator('main').textContent()) ?? '';
