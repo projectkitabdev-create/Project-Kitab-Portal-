@@ -16,7 +16,26 @@ import { DeptPicker } from '../components/DeptPicker';
 import { BulkInvite } from './BulkInvite';
 
 type Member = { member_id: string; display_name: string; email_lower: string; member_type: string; status: string; tier: string | null; primary_department_id: string | null };
-type Invite = { invitation_id: string; member_id: string; email_lower: string; display_name: string; tier: string | null; department_ids: string[]; status: string; expires_at: string; is_founding: boolean };
+type Invite = { invitation_id: string; member_id: string; email_lower: string; display_name: string; tier: string | null; department_ids: string[]; status: string; expires_at: string; is_founding: boolean;
+  emails_paused: boolean; email_requested_at: string | null };
+type InviteEmail = { invitation_id: string; kind: 'invite' | 'reminder'; sent_at: string | null; failed_at: string | null };
+
+/** What the hourly invite emails (migration 7300) have done for one invitation, in a few words. */
+function emailNote(i: Invite, log: InviteEmail[]): string {
+  if (i.status !== 'invited') return '—';
+  const mine = log.filter((e) => e.invitation_id === i.invitation_id);
+  const sent = mine.filter((e) => e.sent_at).sort((a, b) => b.sent_at!.localeCompare(a.sent_at!));
+  const reminders = sent.filter((e) => e.kind === 'reminder').length;
+  const failed = mine.some((e) => e.failed_at && (!sent[0] || e.failed_at > sent[0].sent_at!));
+  const parts: string[] = [];
+  if (sent.length) parts.push(`Emailed ${formatDate(sent[sent.length - 1].sent_at)}`);
+  if (reminders) parts.push(`${reminders === 1 ? '1 reminder' : `${reminders} reminders`}, last ${formatDate(sent[0].sent_at)}`);
+  if (failed) parts.push('last send failed, retrying');
+  if (i.emails_paused) parts.push('emails stopped');
+  else if (i.email_requested_at && (!sent[0] || i.email_requested_at > sent[0].sent_at!)) parts.push('sending within the hour');
+  else if (!sent.length) parts.push('first email within the hour');
+  return parts.join(' · ');
+}
 type RoleDef = { role_code: string; name: string; scope_kind: string };
 type Audit = { created_at: string; module: string; event_type: string; actor_member_id: string | null; target_member_id: string | null; reason: string | null };
 
@@ -50,20 +69,21 @@ function MembersRegister({ poster }: { poster: boolean }) {
   const orgReader = can('hr.members.read') || can('admin.members.read');
   const hrLead = profile.roles.some((r) => r.roleCode === 'hr_admin') && can('hr.members.manage');
   const { data, error, loading, reload } = useLoad(async () => {
-    const [members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles] = await Promise.all([
+    const [members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles, inviteEmails] = await Promise.all([
       rows<Member>(supabase.from('members').select('member_id, display_name, email_lower, member_type, status, tier, primary_department_id').order('display_name')),
       rows<{ member_id: string; department_id: string }>(supabase.from('member_departments').select('member_id, department_id')),
       rows<{ member_id: string; role_code: string; department_id: string | null }>(supabase.from('role_assignments').select('member_id, role_code, department_id').is('revoked_at', null)),
-      !orgReader ? Promise.resolve([] as Invite[]) : rows<Invite>(supabase.from('member_invitations').select('invitation_id, member_id, email_lower, display_name, tier, department_ids, status, expires_at, is_founding').order('created_at', { ascending: false }).range(0, 99)),
+      !orgReader ? Promise.resolve([] as Invite[]) : rows<Invite>(supabase.from('member_invitations').select('invitation_id, member_id, email_lower, display_name, tier, department_ids, status, expires_at, is_founding, emails_paused, email_requested_at').order('created_at', { ascending: false }).range(0, 99)),
       can('hr.onboarding.read') || hrDepts.length > 0 ? rows<{ member_id: string; status: string; review_status: string; member_completed_at: string | null }>(
         supabase.from('onboarding_runs').select('member_id, status, review_status, member_completed_at')) : Promise.resolve([]),
       canAudit ? rows<Audit>(supabase.from('audit_log').select('created_at, module, event_type, actor_member_id, target_member_id, reason').order('created_at', { ascending: false }).range(0, 49)) : Promise.resolve([]),
       // The roles a Council voter can give while inviting (the same list as Council → New appointment).
       councilVoter ? rows<RoleDef>(supabase.from('role_definitions').select('role_code, name, scope_kind').eq('member_type', 'appointed_role').order('name')) : Promise.resolve([]),
       orgReader ? rpc<Coverage[]>('hr_coverage').then((c) => (Array.isArray(c) ? c : [])) : Promise.resolve([] as Coverage[]),
-      loadTitles()
+      loadTitles(),
+      orgReader ? rows<InviteEmail>(supabase.from('invitation_emails').select('invitation_id, kind, sent_at, failed_at')) : Promise.resolve([] as InviteEmail[])
     ]);
-    return { members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles };
+    return { members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles, inviteEmails };
   }, [canAudit, councilVoter, orgReader, hrDepts.join()]);
   const action = useAction(reload);
   const [editing, setEditing] = useState('');
@@ -171,14 +191,19 @@ function MembersRegister({ poster }: { poster: boolean }) {
 
       {orgReader && <section className="card" aria-labelledby="invites-heading">
         <h2 id="invites-heading">Invitations</h2>
-        <p className="subtle">Unclaimed invitations expire after 30 days. Cancelled or expired invitations can be reissued from “Invite a member”.{councilVoter ? ' Use “Give a role” to appoint someone before they sign in; the role is ready on their first sign-in.' : ''}</p>
-        <DataTable caption="Invitations" headers={['Name', 'Email', 'Tier', 'Departments', 'Status', 'Expires', '']} empty="No invitations."
+        <p className="subtle">Each new invitee gets an email from the admin Gmail within the hour, then up to three reminders until they sign in. Unclaimed invitations expire after 30 days. Cancelled or expired invitations can be reissued from “Invite a member”.{councilVoter ? ' Use “Give a role” to appoint someone before they sign in; the role is ready on their first sign-in.' : ''}</p>
+        <DataTable caption="Invitations" headers={['Name', 'Email', 'Tier', 'Departments', 'Status', 'Expires', 'Emails', '']} empty="No invitations."
           rows={d.invites.map((i) => [<>{i.display_name + (i.is_founding ? ' (founding Council)' : '')}{i.status === 'invited' && rolesOf(i.member_id) ? <><br /><span className="muted">Role waiting: {rolesOf(i.member_id)}</span></> : null}</>,
             i.email_lower, i.tier ? tierLabel(i.tier) : '—',
-            i.department_ids.map((x) => departmentName(byId, x)).join(', ') || '—', <Status value={i.status} />, formatDate(i.expires_at),
+            i.department_ids.map((x) => departmentName(byId, x)).join(', ') || '—', <Status value={i.status} />, formatDate(i.expires_at), emailNote(i, d.inviteEmails),
             i.status === 'invited' && !i.is_founding && (councilVoter || canManage) ? (
               <div className="actions">
                 {councilVoter && <Link className="btn btn-text" to={`/council?appoint=${encodeURIComponent(i.member_id)}`}>Give a role<span className="visually-hidden">: {i.display_name}</span></Link>}
+                {canManage && <button type="button" className="btn btn-text" disabled={action.busy}
+                  onClick={() => void action.run(() => rpc('email_invite_again', { p_member_id: i.member_id }), `${i.display_name} will be emailed within the hour.`)}>Email again<span className="visually-hidden">: {i.display_name}</span></button>}
+                {canManage && <button type="button" className="btn btn-text" disabled={action.busy}
+                  onClick={() => void action.run(() => rpc('set_invite_emails_paused', { p_member_id: i.member_id, p_paused: !i.emails_paused }),
+                    i.emails_paused ? `Emails to ${i.display_name} are back on.` : `No more emails will go to ${i.display_name}.`)}>{i.emails_paused ? 'Restart emails' : 'Stop emails'}<span className="visually-hidden">: {i.display_name}</span></button>}
                 {canManage && <CancelInvite key={i.invitation_id} invite={i} action={action} />}
               </div>) : ''])} />
       </section>}

@@ -1,0 +1,53 @@
+# Invite and reminder emails, free on GitHub Actions (migration 20261213007300).
+#
+# Every hour: email each new invitee, and remind anyone who has not signed in yet (2 days and 7 days
+# after the invite, and 3 days before it expires). Sent from the admin Gmail account.
+#
+# The repository is PUBLIC: the mailer prints counts only, never addresses or names.
+#
+# Needs repository secrets (Settings -> Secrets and variables -> Actions), added by the owner:
+#   SUPABASE_DB_URL      already set for the backup job
+#   GMAIL_USER           the admin Gmail address
+#   GMAIL_APP_PASSWORD   an app password for that account (needs 2-Step Verification)
+# Until the Gmail secrets exist the job runs and sends nothing.
+name: Invite emails
+
+on:
+  schedule:
+    - cron: '17 * * * *'   # every hour, at 17 minutes past
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Count what is due, send nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: invite-emails
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: integrations/invite-emails
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        working-directory: integrations/invite-emails
+        run: npm ci --no-audit --no-fund
+      - name: Send what is due
+        working-directory: integrations/invite-emails
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: node mailer.mjs

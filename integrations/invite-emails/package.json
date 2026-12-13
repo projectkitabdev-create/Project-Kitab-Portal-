@@ -1,0 +1,13 @@
+{
+  "name": "kitab-invite-emails",
+  "private": true,
+  "type": "module",
+  "description": "Hourly invite and reminder emails from the admin Gmail account (.github/workflows/invite-emails.yml).",
+  "scripts": {
+    "send": "node mailer.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "10.6.6",
+    "pg": "8.23.1"
+  }
+}
