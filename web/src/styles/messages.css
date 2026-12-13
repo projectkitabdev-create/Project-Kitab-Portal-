@@ -305,7 +305,7 @@
 
 /* Stronger contrast: gold section labels, a marked current conversation, clearer names and badges. */
 .msg-group h3 { color: var(--gold-text); font-weight: 800; }
-.msg-row.is-on { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--gold); }
+.msg-row.is-on { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--gold-line); }
 .msg-row-top b { color: var(--ink); }
 .msg-head { background: var(--surface-2); }
 .msg-h b { color: var(--ink); }
