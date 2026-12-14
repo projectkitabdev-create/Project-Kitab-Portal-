@@ -1,0 +1,36 @@
+/* The map of India (components/PlaceMap.tsx). Loaded with the map, after Leaflet's own styles. */
+.place-map-frame { display: grid; gap: var(--sp-2); }
+.place-map-canvas {
+  height: clamp(280px, 56vh, 520px); width: 100%; border-radius: var(--radius-lg); border: 1px solid var(--line);
+  background: var(--surface-sunken); position: relative; z-index: 0; isolation: isolate; font: inherit;
+}
+.place-map-canvas.is-picking { height: clamp(240px, 40vh, 340px); cursor: crosshair; }
+.map-offline { margin: 0; }
+/* OpenStreetMap tiles are light: dimmed a little on the night theme. */
+:root:not([data-theme="light"]) .place-map-canvas .leaflet-tile-pane { filter: brightness(.78) saturate(.85); }
+
+.place-map-canvas .leaflet-control-attribution { background: var(--surface); color: var(--ink); font-size: var(--fs-12); }
+.place-map-canvas .leaflet-control-attribution a { color: var(--ink); text-decoration: underline; }
+.place-map-canvas .leaflet-bar a { background: var(--surface-raised); color: var(--ink); border-bottom-color: var(--line); width: 40px; height: 40px; line-height: 40px; }
+.place-map-canvas .leaflet-bar a.leaflet-disabled { color: var(--ink-subtle); }
+@media (max-width: 899px) { .place-map-canvas .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; } }
+.place-map-canvas .leaflet-popup-content-wrapper, .place-map-canvas .leaflet-popup-tip { background: var(--surface-raised); color: var(--ink); }
+.place-map-canvas .leaflet-popup-content { margin: var(--sp-3); line-height: 1.4; }
+.place-map-canvas a.leaflet-popup-close-button { color: var(--ink); width: 32px; height: 32px; line-height: 32px; }
+.map-popup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-3); font-size: var(--fs-14); min-width: 0; overflow-wrap: anywhere; }
+.map-popup > strong { padding-right: var(--sp-4); }
+.map-popup > strong, .map-popup > span, .map-popup > .btn { flex: 1 0 100%; }
+.place-map-canvas .map-popup a { color: var(--ink); text-decoration: underline; min-height: 32px; display: flex; align-items: center; }
+
+/* Pins are drawn, not images: a drop with its point on the spot. Running sites are filled, sites
+   in a city being opened are outlined, paused and closed ones are grey. */
+.map-pin { background: none; border: 0; }
+.map-pin span {
+  position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+  background: #0b6e75; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .55);
+}
+.map-pin.is-opening span { background: #fff; border: 4px dashed #0b6e75; }
+.map-pin.is-off span { background: #6b7580; }
+.map-pin.is-pick span { background: #b3261e; }
+.map-pin:focus-visible { outline: none; }
+.map-pin:focus-visible span { box-shadow: var(--focus-ring); }

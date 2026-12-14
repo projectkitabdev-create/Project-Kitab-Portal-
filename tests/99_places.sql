@@ -328,3 +328,84 @@ select test.ok(app.kpi_metric('partners_new', null, date_trunc('month', app.ist_
 select test.ok(app.kpi_metric('drives_held', null, date_trunc('month', app.ist_today())::date) is not null, 'and so do the older numbers');
 select test.ok('cities_running_3m_pct' = any (app.kpi_metric_codes()), 'the headline number is offered to KPIs');
 
+
+-- ===================================================== PINS (migration 8200) ==
+-- Synthetic coordinates throughout.
+select set_config('request.jwt.claims', :'vmh', false);
+set role authenticated;
+select api.set_site_status(:'so', 'active');
+select test.expect_error(format($q$select api.set_site_location(%L, 51.5, -0.12)$q$, :'so'), 'PLACE_PIN_OUTSIDE_INDIA');
+select test.expect_error(format($q$select api.set_site_location(%L, 72.877700, 19.076000)$q$, :'so'), 'PLACE_PIN_OUTSIDE_INDIA');
+select test.expect_error(format($q$select api.set_site_location(%L, 'NaN', 72.8)$q$, :'so'), 'PLACE_PIN_OUTSIDE_INDIA');
+select test.expect_error(format($q$select api.set_site_location(%L, 19.076, null)$q$, :'so'), 'PLACE_PIN_INVALID');
+select test.expect_error(format($q$select api.set_site_location(%L, 19.076, 72.8777)$q$, :'old'), 'PLACE_NOT_FOUND');
+select api.set_site_location(:'so', 19.0760123456, 72.8777);
+select test.ok((select lat = 19.076012 and lng = 72.8777 from public.places where place_id = :'so'),
+               'a site keeper pins a site, kept to six decimals');
+select test.expect_error(format($q$update public.places set lat = 20 where place_id = %L$q$, :'so'), 'permission denied');
+reset role;
+select test.expect_error(format($q$update public.places set lat = 20, lng = 75 where place_id = %L$q$, :'old'), 'places_pin_site');
+select test.expect_error(format($q$update public.places set lng = null where place_id = %L$q$, :'so'), 'places_pin_pair');
+-- The site's own POC pins it, keeper or not; a POC of another site does not.
+select set_config('request.jwt.claims', :'vm1', false);
+set role authenticated;
+select api.set_site_location(:'sb', 28.6139, 77.209);
+select test.ok((select lat = 28.6139 from public.places where place_id = :'sb'), 'the POC pins their own site');
+select test.expect_error(format($q$select api.set_site_location(%L, 28.6, 77.2)$q$, :'sa'), 'PLACE_NOT_AUTHORISED');
+reset role;
+select set_config('request.jwt.claims', :'out', false);
+set role authenticated;
+select test.expect_error(format($q$select api.set_site_location(%L, 28.6, 77.2)$q$, :'so'), 'PLACE_NOT_AUTHORISED');
+select test.ok((select lat from public.places where place_id = :'so') = 19.076012, 'every member sees the pin of a running city''s site');
+select test.ok(not exists (select 1 from public.places where place_id = :'sb'), 'but not the pin of a city still being opened');
+reset role;
+select set_config('request.jwt.claims', :'vmh', false);
+set role authenticated;
+select api.set_site_location(:'so', null, null);
+select test.ok((select lat is null and lng is null from public.places where place_id = :'so'), 'a pin can be removed');
+reset role;
+select test.ok((select count(*) from public.place_events where place_id = :'so' and note in ('pin set', 'pin removed')) = 2,
+               'pins are in the history');
+
+-- ======================================================= BOARD ROLL-UPS ==
+update public.partners set stage = 8 where partner_id = :'p1';
+select set_config('request.jwt.claims', :'out', false);
+set role authenticated;
+select test.ok((select count(*) from api.place_partner_counts()) = 0, 'partner numbers are not for every member');
+select test.expect_error($q$select * from api.expansion_standup()$q$, 'PLACE_NOT_AUTHORISED');
+select test.expect_error($q$select * from api.city_pipeline_summary(app.ist_today())$q$, 'PLACE_NOT_AUTHORISED');
+reset role;
+
+insert into public.places (kind, parent_id, name, name_key, stage, stage_entered_on, created_by_member_id)
+values ('city', :'st', 'Synthetic Standup Town', 'syntheticstanduptown', 1, app.ist_today() - 5, 'PK-EXP');
+select set_config('request.jwt.claims', :'exp', false);
+set role authenticated;
+select test.ok((select active_partners from api.place_partner_counts() where place_id = :'new') = 1, 'active partners are counted per city');
+select test.ok(not exists (select 1 from api.expansion_standup() where name = 'Synthetic Busy Two'), 'a paused city is not on the standup');
+select test.ok((select blockers @> array['sites', 'anchor_partner'] and not blockers @> array['city_lead']
+                  from api.expansion_standup() where name = 'Synthetic Standup Town'), 'the standup names what is still missing at Scout');
+select test.ok((select next_kind = 'deadline' and next_date = app.ist_today() + 25 and days_in_stage = 5 and state_name = 'Synthetic State'
+                  from api.expansion_standup() where name = 'Synthetic Standup Town'), 'and the 30-day date');
+select test.ok((select 'sites_not_ready' = any (blockers) from api.expansion_standup() where place_id = :'old'),
+               'a running city with a site lacking a coordinator is blocked');
+reset role;
+
+-- A month of history: added at Scout two months ago, moved to Set up last month.
+insert into public.places (kind, parent_id, name, name_key, stage, created_by_member_id, created_at)
+values ('city', :'st', 'Synthetic History Town', 'synthetichistorytown', 2, 'PK-EXP',
+        (date_trunc('month', app.ist_today()) - interval '2 months' + interval '3 days') at time zone 'Asia/Kolkata')
+returning place_id as hist \gset
+insert into public.place_events (place_id, kind, from_stage, to_stage, actor_member_id, created_at)
+values (:'hist', 'added', null, 1, 'PK-EXP', (date_trunc('month', app.ist_today()) - interval '2 months' + interval '3 days') at time zone 'Asia/Kolkata'),
+       (:'hist', 'stage', 1, 2, 'PK-EXP', (date_trunc('month', app.ist_today()) - interval '1 month' + interval '3 days') at time zone 'Asia/Kolkata');
+select set_config('request.jwt.claims', :'exp', false);
+set role authenticated;
+select test.ok((select stage_start = 1 and stage_end = 2 and moves = 1 and not paused
+                  from api.city_pipeline_summary((date_trunc('month', app.ist_today()) - interval '1 month')::date) where place_id = :'hist'),
+               'the monthly summary shows the month''s move');
+select test.ok((select count(*) from api.city_pipeline_summary((date_trunc('month', app.ist_today()) - interval '1 month')::date)) = 1,
+               'and only the cities that existed then');
+select test.ok((select sites_added = 2 and stage_start is null from api.city_pipeline_summary(app.ist_today()) where place_id = :'new'),
+               'this month counts the sites added');
+select test.ok((select paused from api.city_pipeline_summary(app.ist_today()) where name = 'Synthetic Busy Two'), 'a paused city is marked');
+reset role;

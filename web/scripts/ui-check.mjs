@@ -578,6 +578,11 @@ async function fakeRealtime(page) {
 }
 
 async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], tables = {}, rpcs = {}, stall = [], refuse = {}, profile = PROFILE } = {}) {
+  await page.route('https://tile.openstreetmap.org/**', (route) => {
+    page.tileRequests = (page.tileRequests ?? 0) + 1;
+    return route.fulfill({ status: 200, contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e8e4da" stroke="#c9c4b8"/></svg>' });
+  });
   await page.route('https://uicheckmock.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
     // A stalled call never answers, so the screen stays on its loading state.
@@ -1265,6 +1270,8 @@ const scenarios = [
   // Feature F: the Council member's own KPI, a manager's KPIs to mark, a department report to review,
   // and a standing KPI HR proposed waiting for the Council.
   { name: 'reports', path: '/reports', session: true, wait: 1500, rpcs: {
+    city_pipeline_summary: [{ place_id: 'PLC-5', name: 'Synthetic Pilot Town', state_name: 'Synthetic State', stage_start: 2, stage_end: 3, paused: false,
+      moves: 1, sites_added: 2, drives_held: 3, volunteers: 14 }],
     kpi_board: [
       { item_id: 'KPI-1', member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', role_code: 'executive_council', department_id: null,
         kpi_id: 'KPD-1', title: 'Board issues answered quickly', target: 'Most board issues answered within a day', kind: 'counted',
@@ -1309,6 +1316,8 @@ const scenarios = [
     const mark = (page.rpcCalls ?? []).find((c) => c.name === 'mark_kpi')?.body ?? {};
     if (mark.p_item_id !== 'KPI-2' || mark.p_mark !== 'missed' || mark.p_fix_owner !== 'PK-MBR-SYNTH07' || !mark.p_fix_due) problems.push(`marking sent ${JSON.stringify(mark)}`);
     await page.getByRole('group', { name: 'Section' }).getByRole('button', { name: 'Reports' }).click();
+    const pipeline = (await page.getByRole('region', { name: 'City pipeline', exact: true }).textContent({ timeout: 6000 }).catch(() => '')) ?? '';
+    for (const t of ['Synthetic Pilot Town', 'Set up', 'Pilot', '14']) if (!pipeline.includes(t)) problems.push(`the city pipeline does not show ${t}`);
     const report = (await page.getByRole('region', { name: /report,/ }).textContent().catch(() => '')) ?? '';
     if (!report.includes('One reviewer short') || !report.includes('Clear the review backlog') || !report.includes('on time')) problems.push(`report wrong: ${report.slice(0, 160)}`);
     await page.getByLabel('Review note').fill('Backlog plan agreed.');
@@ -1478,8 +1487,39 @@ const scenarios = [
       children: [], drives: null, partners: [{ partner_id: 'PTR-1', name: 'Synthetic Valley School', stage: 3, closed: false }],
       events: [{ kind: 'stage', from_stage: 0, to_stage: 1, by: 'Synthetic Council Member', note: null, at: ISO(24 * 40) }]
     },
-    add_place: { ok: true, placeId: 'PLC-9' }
-  }, act: async (page, problems) => {
+    add_place: { ok: true, placeId: 'PLC-9' },
+    place_partner_counts: [{ place_id: 'PLC-2', active_partners: 2 }],
+    expansion_standup: [
+      { place_id: 'PLC-4', name: 'Synthetic Scout Town', state_name: 'Synthetic State', stage: 1, days_in_stage: 40, lead_name: null, gate: null,
+        blockers: ['sites', 'travel_safety', 'two_city_limit'], next_kind: 'deadline', next_date: ISO(24 * 10).slice(0, 10), sites: 0, active_partners: 0 },
+      { place_id: 'PLC-2', name: 'Synthetic Old Town', state_name: 'Synthetic State', stage: 4, days_in_stage: 120, lead_name: 'Synthetic Manager', gate: null,
+        blockers: [], next_kind: 'drive', next_date: ISO(-24 * 3).slice(0, 10), sites: 1, active_partners: 2 }]
+  }, tables: { places: [{ place_id: 'PLC-3', lat: 19.076, lng: 72.8777 }] }, act: async (page, problems) => {
+    await page.locator('.map-pin').first().waitFor({ timeout: 8000 }).catch(() => problems.push('no pin on the map'));
+    if (!page.tileRequests) problems.push('no map tiles were asked for');
+    if (!(await page.locator('.leaflet-control-attribution').textContent().catch(() => ''))?.includes('OpenStreetMap')) problems.push('the OpenStreetMap credit is missing');
+    const summary = page.getByRole('region', { name: 'Summary of the chosen area' });
+    await page.getByRole('list', { name: 'States and cities' }).getByRole('button', { name: /Synthetic Old Town/ }).click();
+    const card = (await summary.textContent()) ?? '';
+    for (const t of ['4 Sustain', 'Active partners2', 'Synthetic Manager', '1 of 1 site on the map']) if (!card.includes(t)) problems.push(`the city card does not show ${t}: ${card}`);
+    await page.waitForTimeout(500);
+    await page.locator('.map-pin').first().click();
+    const popup = page.locator('.leaflet-popup');
+    const search = await popup.getByRole('link', { name: 'Open in Google Maps' }).getAttribute('href', { timeout: 4000 }).catch(() => null);
+    if (search !== 'https://www.google.com/maps/search/?api=1&query=19.076,72.8777') problems.push(`the pin links to ${search}`);
+    const way = await page.getByRole('link', { name: 'Directions to Synthetic Park Library' }).getAttribute('href').catch(() => null);
+    if (way !== 'https://www.google.com/maps/dir/?api=1&destination=19.076,72.8777') problems.push(`directions link to ${way}`);
+    await page.waitForTimeout(900);   // the popup fades in and the map pans to fit it
+    await page.screenshot({ path: join(OUT, `places-map-${page.viewportSize().width}${SHOT_SUFFIX}.png`) });
+    await page.getByRole('button', { name: 'Weekly standup' }).click();
+    const standup = page.getByRole('list', { name: 'Active cities' });
+    await standup.waitFor({ timeout: 8000 }).catch(() => problems.push('the standup did not open'));
+    const talk = (await standup.textContent().catch(() => '')) ?? '';
+    for (const t of ['30-day target', 'Past due', 'At least 2 possible sites', 'Room under the two-city limit', 'Next drive', 'No blockers']) {
+      if (!talk.includes(t)) problems.push(`the standup does not show ${t}`);
+    }
+    await page.screenshot({ path: join(OUT, `places-standup-${page.viewportSize().width}${SHOT_SUFFIX}.png`), fullPage: true });
+    await page.getByRole('button', { name: 'Map', exact: true }).click();
     const map = (await page.locator('.place-map').textContent().catch(() => '')) ?? '';
     if (!map.includes('Synthetic Park Library') || !map.includes('Sat, Sun · 10:00 to 12:00') || !map.includes('Synthetic Manager')) problems.push(`map wrong: ${map.slice(0, 200)}`);
     if (map.includes('Synthetic Scout Town')) problems.push('a city being opened shows on the map');
@@ -1506,6 +1546,43 @@ const scenarios = [
     await page.waitForTimeout(300);
     const add = (page.rpcCalls ?? []).find((c) => c.name === 'add_place')?.body ?? {};
     if (add.p_kind !== 'city' || add.p_parent_id !== 'PLC-1' || add.p_name !== 'Synthetic New Town' || add.p_stage !== 0) problems.push(`adding sent ${JSON.stringify(add)}`);
+  } },
+  { name: 'places-pin', path: '/places', session: true, wait: 1500, tables: { places: [] }, rpcs: {
+    place_partner_counts: [],
+    places_overview: [
+      { place_id: 'PLC-1', kind: 'state', parent_id: null, name: 'Synthetic State', stage: null, paused: false, status: 'active', can_edit: true },
+      { place_id: 'PLC-2', kind: 'city', parent_id: 'PLC-1', name: 'Synthetic Old Town', stage: 4, paused: false, status: 'active', can_edit: true, sites: 1 },
+      { place_id: 'PLC-3', kind: 'site', parent_id: 'PLC-2', name: 'Synthetic Park Library', paused: false, status: 'active', can_edit: true, drive_days: ['sat'] }],
+    place_detail: {
+      place: { place_id: 'PLC-3', kind: 'site', parent_id: 'PLC-2', name: 'Synthetic Park Library', status: 'active', area: 'Near the synthetic market', drive_days: ['sat'],
+        poc_member_id: 'PK-MBR-SYNTH07', poc_name: 'Synthetic Manager', partner_id: null, partner_name: null, coordinator: null, can_edit: true, can_set_partner: false },
+      checklist: null, children: [], drives: [], partners: null, events: []
+    }
+  }, act: async (page, problems) => {
+    await page.context().grantPermissions(['geolocation']);
+    await page.context().setGeolocation({ latitude: 18.5204, longitude: 73.8567, accuracy: 12 });
+    await page.getByRole('button', { name: /Synthetic Park Library/ }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Pin on the map' }).click();
+    const save = dialog.getByRole('button', { name: 'Save pin' });
+    if (!(await save.isDisabled())) problems.push('an empty pin can be saved');
+    await dialog.getByLabel('Latitude').fill('51.5');
+    await dialog.getByLabel('Longitude').fill('-0.12');
+    if (!(await save.isDisabled()) || !(await dialog.getByText('That point is outside India').count())) problems.push('a point outside India is accepted');
+    await dialog.getByRole('button', { name: 'Use my location' }).click();
+    await dialog.getByText('Accurate to about 12 m').waitFor({ timeout: 6000 }).catch(() => problems.push('the location was not read'));
+    if ((await dialog.getByLabel('Latitude').inputValue()) !== '18.520400') problems.push('the location did not fill the latitude');
+    // Tapping the map moves the pin.
+    const map = dialog.getByRole('region', { name: 'Map: tap to place the pin' });
+    await page.waitForTimeout(500);
+    await map.click({ position: { x: 60, y: 60 } });
+    const tapped = await dialog.getByLabel('Latitude').inputValue();
+    if (tapped === '18.520400') problems.push('tapping the map did not move the pin');
+    await page.screenshot({ path: join(OUT, `places-pinning-${page.viewportSize().width}${SHOT_SUFFIX}.png`) });
+    await save.click();
+    await page.waitForTimeout(300);
+    const sent = (page.rpcCalls ?? []).find((c) => c.name === 'set_site_location')?.body ?? {};
+    if (sent.p_site_id !== 'PLC-3' || sent.p_lat !== Number(tapped) || !(sent.p_lng > 68)) problems.push(`saving sent ${JSON.stringify(sent)}`);
   } },
   // Feature E: the ladder, a board issue to tag, an overdue issue elsewhere, a settled one and the digest.
   { name: 'issues', path: '/issues', session: true, wait: 1500, act: async (page, problems) => {
@@ -2690,10 +2767,12 @@ const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_WIDTHS ? process
 {
   const csp = (await readFile(new URL('../public/_headers', import.meta.url), 'utf8')).match(/Content-Security-Policy: (.*)/)?.[1] ?? '';
   const dir = (name) => (csp.match(new RegExp(`(?:^|; )${name} ([^;]*)`))?.[1] ?? '').split(' ');
-  const need = { 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co'] };
+  const need = { 'img-src': ['blob:', 'https://*.supabase.co', 'https://tile.openstreetmap.org'], 'connect-src': ['https://*.supabase.co'] };
   const missing = Object.entries(need).flatMap(([d, vals]) => vals.filter((v) => !dir(d).includes(v)).map((v) => `${d} ${v}`));
-  if (missing.length) { console.log(`FAIL _headers CSP is missing: ${missing.join(', ')} (member photos would not load)`); process.exit(1); }
-  console.log('PASS _headers CSP allows member photos');
+  if (missing.length) { console.log(`FAIL _headers CSP is missing: ${missing.join(', ')} (member photos or map tiles would not load)`); process.exit(1); }
+  console.log('PASS _headers CSP allows member photos and map tiles');
+  const headers = await readFile(new URL('../public/_headers', import.meta.url), 'utf8');
+  if (!headers.includes('geolocation=(self)')) { console.log('FAIL _headers Permissions-Policy blocks "Use my location"'); process.exit(1); }
 }
 const THEME = process.env.UI_THEME === 'light' ? 'light' : 'dark';
 // UI_PLATFORM=ios or android gives phone widths that platform's user agent, so theme-boot.js marks the

@@ -84,9 +84,27 @@ rest with a link or note:
    expansion board with each city's checklist, and each site's record with its drives.
 4. The site picker on Plan a drive, the city picker on partners, the KPI numbers, and a PARITY row.
 
-Not in the first version: a drawn map (it would need a free map service; proposed later with
-OpenStreetMap), the weekly standup view, and the monthly city pipeline summary in reports (the KPI numbers
-cover it for now).
+Not in the first version: a drawn map, the weekly standup view, and the monthly city pipeline summary in
+reports. All three were built on 14 Dec 2026 (next section).
+
+## The map, the standup and the monthly summary (14 Dec 2026, migration 8200)
+Google's interactive map needs a billing card, so the owner chose **OpenStreetMap, with links to Google
+Maps**. Leaflet draws it; no key, no card, and the OpenStreetMap credit stays on the map.
+
+- **Pins:** a site can have an exact latitude and longitude, inside India. It is set by tapping the map,
+  typing or pasting the numbers, or **Use my location** on a phone. Whoever keeps the site's details can
+  set it, and so can the site's own POC. A pin is seen by exactly those who see the site.
+- **Map view:** every pinned site on a map of India. Each state and city has a preview card (stage, sites,
+  active partners for the expansion board); choosing one zooms to its pins and shows its summary.
+- **Each pinned site** has **Open in Google Maps** and **Directions** links.
+- **Weekly standup** (expansion board only): each city that is not paused, with its stage, what is still
+  needed and its next date (Council vote, else the earliest of next drive, check-in or 30-day target).
+- **Monthly city pipeline summary** (expansion board only): in Reports, for this month and last: each
+  city's stage at the start and end of the month, moves, new sites, drives held and volunteers. It is
+  worked out from the dated history, so a past month reads the same whenever it is opened.
+
+Limits: OpenStreetMap's tiles are free for light use under its tile usage policy, with no guarantee of
+service; they show disputed borders as they are on the ground, not as the Survey of India draws them.
 
 ## Decisions (owner, 8 Dec 2026: every proposal accepted)
 1. **Who runs the expansion board:** Expansions members, with IO heads and the board (proposed), or the

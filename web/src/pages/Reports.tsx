@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { formatDate, rows, rpc, useAction, useLoad } from '../lib/data';
 import { useProfile } from '../lib/session';
-import { groupDepartments, inGroup } from '../lib/access';
+import { groupDepartments, inGroup, useIsPlacesBoard } from '../lib/access';
 import { roleLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import {
@@ -10,6 +10,7 @@ import {
   setLocked, thresholdText, type KpiKind
 } from '../lib/kpis';
 import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
+import { CityPipeline } from '../components/CityPipeline';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 
@@ -48,6 +49,7 @@ const REPORT_HEADLINE = ['tasks_assigned', 'tasks_approved', 'tasks_overdue', 'r
 export function ReportsPage() {
   const profile = useProfile();
   const { byId } = useDepartments();
+  const placesBoard = useIsPlacesBoard();
   const months = kpiMonths();
   const [period, setPeriod] = useState(months.cur);
   const [view, setView] = useState<View>('mine');
@@ -129,6 +131,7 @@ export function ReportsPage() {
         </>
       )}
 
+      {view === 'reports' && placesBoard && period <= months.cur && <CityPipeline period={period} />}
       {view === 'reports' && (
         <>
           {headOf.map((d) => {

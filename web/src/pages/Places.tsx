@@ -1,9 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { formatDate, humanize, rpc, useAction, useLoad } from '../lib/data';
+import { formatDate, humanize, rows as tableRows, rpc, useAction, useLoad } from '../lib/data';
 import { useCanAddCities, useIsPlacesBoard } from '../lib/access';
+import { useProfile } from '../lib/session';
+import { supabase } from '../lib/supabase';
+import { DAYS, STAGES, driveTimes as when, hhmm, stageName, type Pin, type PlaceRow as Row } from '../lib/places';
 import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
+import { PlacesOverview } from '../components/PlacesOverview';
+import { SiteLocation } from '../components/SiteLocation';
 
 /**
  * Places (feature G, docs/departments/places-register.md): one map of where Project Kitab works,
@@ -13,9 +18,7 @@ import { Drawer } from '../components/Drawer';
  * stage and gate rule; this page shows what a stage still needs.
  */
 
-const STAGES = ['Signal', 'Scout', 'Set up', 'Pilot', 'Sustain', 'Grow'];
 const KINDS: Record<string, string> = { state: 'State', city: 'City', sector: 'Sector', site: 'Site' };
-const DAYS: [string, string][] = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']];
 const CHECKS: Record<string, string> = {
   lead_candidate: 'A City Lead candidate',
   sites: 'At least 2 possible sites, each with a coordinator',
@@ -42,13 +45,6 @@ const CHECK_GROUPS: { key: 'scout' | 'setup' | 'pilot' | 'gate_b'; title: string
   { key: 'gate_b', title: 'Pilot evidence (for Gate B)', stage: 3 }
 ];
 
-type Row = {
-  place_id: string; kind: string; parent_id: string | null; name: string; stage: number | null; stage_entered_on: string | null;
-  paused: boolean; paused_reason: string | null; lead_name: string | null; area: string | null; poc_member_id: string | null;
-  poc_name: string | null; drive_days: string[] | null; drive_from: string | null; drive_to: string | null; status: string;
-  gate: string | null; gate_status: string | null; checkin_due: string | null; partner_name: string | null; can_edit: boolean;
-  sites: number | null; next_drive: string | null;
-};
 type Check = { key: string; auto: boolean; done: boolean; value?: number | string | null; note?: string | null };
 type Place = {
   place_id: string; kind: string; parent_id: string | null; name: string; stage: number | null; stage_entered_on: string | null;
@@ -69,13 +65,12 @@ type Detail = {
 };
 type Person = { member_id: string; display_name: string; can_be_poc: boolean };
 type Action = ReturnType<typeof useAction>;
-type View = 'map' | 'board' | 'paused';
+type View = 'map' | 'board' | 'standup' | 'paused';
+type StandupRow = {
+  place_id: string; name: string; state_name: string; stage: number; days_in_stage: number | null; lead_name: string | null; gate: string | null;
+  blockers: string[]; next_kind: string | null; next_date: string | null; sites: number; active_partners: number;
+};
 
-const stageName = (n: number | null) => (n === null ? '' : `${n} ${STAGES[n] ?? ''}`);
-const hhmm = (t: string | null) => (t ? t.slice(0, 5) : '');
-const dayList = (d: string[] | null) => (d ?? []).map((k) => DAYS.find(([v]) => v === k)?.[1] ?? k).join(', ');
-const when = (r: { drive_days: string[] | null; drive_from: string | null; drive_to: string | null }) =>
-  [dayList(r.drive_days), r.drive_from ? `${hhmm(r.drive_from)} to ${hhmm(r.drive_to)}` : ''].filter(Boolean).join(' · ');
 const daysSince = (iso: string | null) => (iso ? Math.max(0, Math.round((Date.now() - new Date(`${iso}T00:00:00+05:30`).getTime()) / 86400000)) : null);
 
 export function PlacesPage() {
@@ -85,7 +80,15 @@ export function PlacesPage() {
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const list = useLoad(() => rpc<Row[]>('places_overview'), []);
-  const action = useAction(async () => { await list.reload(); });
+  // Pins are a column of the site, so the row's own read rule decides who gets them.
+  const pinned = useLoad(() => tableRows<Pin>(supabase.from('places').select('place_id,lat,lng').not('lat', 'is', null)), []);
+  const counts = useLoad(() => (board ? rpc<{ place_id: string; active_partners: number }[]>('place_partner_counts') : Promise.resolve([])), [board]);
+  const standingUp = view === 'standup';
+  const standup = useLoad(() => (standingUp ? rpc<StandupRow[]>('expansion_standup') : Promise.resolve([])), [standingUp]);
+  const reloadAll = async () => { await Promise.all([list.reload(), pinned.reload(), counts.reload(), standup.reload()]); };
+  const action = useAction(reloadAll);
+  const pins = new Map((pinned.data ?? []).map((p) => [p.place_id, p]));
+  const partnerCounts = new Map((counts.data ?? []).map((c) => [c.place_id, c.active_partners]));
   const rows = list.data ?? [];
   const cities = rows.filter((r) => r.kind === 'city');
   const launching = cities.filter((c) => (c.stage ?? 0) < 4 && !c.paused && c.status === 'active');
@@ -97,6 +100,7 @@ export function PlacesPage() {
   const views: { value: View; label: string }[] = [
     { value: 'map', label: 'Map' },
     { value: 'board', label: `Expansion board${launching.length ? ` (${launching.length})` : ''}` },
+    { value: 'standup', label: 'Weekly standup' },
     { value: 'paused', label: `Paused and closed${paused.length ? ` (${paused.length})` : ''}` }
   ];
 
@@ -119,7 +123,7 @@ export function PlacesPage() {
       {openId && (
         <Drawer label="Place" onClose={() => setOpenId(null)}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={() => setOpenId(null)}>Close<span className="visually-hidden"> the place</span></button>
-          <PlaceRecord id={openId} onOpen={setOpenId} onChanged={() => void list.reload()} />
+          <PlaceRecord id={openId} pins={pins} onOpen={setOpenId} onChanged={() => void reloadAll()} />
         </Drawer>
       )}
 
@@ -138,8 +142,12 @@ export function PlacesPage() {
                 <ViewSwitch label="Show" value={view} onChange={setView} options={views} />
               </>
             )}
-            {view === 'map' || !board ? <MapView rows={rows} onOpen={setOpenId} />
+            {view === 'map' || !board ? <PlacesOverview rows={rows} pins={pins} partners={partnerCounts} board={board} onOpen={setOpenId} />
               : view === 'board' ? <BoardView cities={launching} onOpen={setOpenId} />
+              : view === 'standup'
+                ? standup.error && !standup.data?.length ? <ErrorState message={standup.error} onRetry={() => void standup.reload()} />
+                  : standup.loading && !standup.data?.length ? <SkeletonList label="Loading the standup" />
+                  : <StandupView cities={standup.data ?? []} onOpen={setOpenId} />
               : paused.length === 0
                 ? <EmptyState title="Nothing paused or closed">Paused cities and paused or closed sites show here, with their reasons.</EmptyState>
                 : <ul className="place-list">{paused.map((r) => (
@@ -164,62 +172,6 @@ function Stat({ label, n, hint, alert }: { label: string; n: number; hint: strin
       <span className="stat-n">{n}</span>
       <span className="stat-hint">{hint}</span>
     </div>
-  );
-}
-
-/** The map as a list: each state, its running cities, their sectors and active sites. */
-function MapView({ rows, onOpen }: { rows: Row[]; onOpen: (id: string) => void }) {
-  const kids = (id: string) => rows.filter((r) => r.parent_id === id);
-  const states = rows.filter((r) => r.kind === 'state');
-  const running = (c: Row) => (c.stage ?? 0) >= 4 && !c.paused && c.status === 'active';
-  const activeSites = (id: string) => kids(id).filter((s) => s.kind === 'site' && s.status === 'active');
-  const shownStates = states.filter((s) => kids(s.place_id).some(running));
-  if (shownStates.length === 0) {
-    return <EmptyState title="No running cities on the map yet">Cities show here once they reach Sustain, with their active sites and drive days.</EmptyState>;
-  }
-  return (
-    <div className="place-map">
-      {shownStates.map((st) => (
-        <section key={st.place_id} className="place-state" aria-label={st.name}>
-          <h2>{st.name}</h2>
-          {kids(st.place_id).filter(running).map((c) => (
-            <div key={c.place_id} className="place-city">
-              <h3>
-                <button type="button" className="place-link" onClick={() => onOpen(c.place_id)}>{c.name}</button>
-                <span className="subtle"> · {c.sites ?? 0} {c.sites === 1 ? 'site' : 'sites'}{c.lead_name ? ` · lead ${c.lead_name}` : ''}</span>
-                {c.checkin_due && c.checkin_due <= new Date().toISOString().slice(0, 10) && c.can_edit && <span className="badge-soft is-alert">Check-in due</span>}
-              </h3>
-              <SiteList sites={activeSites(c.place_id)} onOpen={onOpen} />
-              {kids(c.place_id).filter((s) => s.kind === 'sector' && s.status === 'active').map((sec) => (
-                <div key={sec.place_id} className="place-sector">
-                  <h4><button type="button" className="place-link" onClick={() => onOpen(sec.place_id)}>{sec.name}</button>
-                    {sec.lead_name && <span className="subtle"> · lead {sec.lead_name}</span>}</h4>
-                  <SiteList sites={activeSites(sec.place_id)} onOpen={onOpen} />
-                </div>
-              ))}
-            </div>
-          ))}
-        </section>
-      ))}
-    </div>
-  );
-}
-
-function SiteList({ sites, onOpen }: { sites: Row[]; onOpen: (id: string) => void }) {
-  if (sites.length === 0) return null;
-  return (
-    <ul className="place-list">
-      {sites.map((s) => (
-        <li key={s.place_id}>
-          <button type="button" className="place-row" onClick={() => onOpen(s.place_id)}>
-            <span className="place-name">{s.name}</span>
-            {s.area && <span className="subtle">{s.area}</span>}
-            <span className="place-when">{when(s) || 'Drive days not set'}</span>
-            <span className="subtle">POC {s.poc_name ?? 'not set'}{s.next_drive ? ` · next drive ${formatDate(s.next_drive)}` : ''}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -255,6 +207,46 @@ function BoardView({ cities, onOpen }: { cities: Row[]; onOpen: (id: string) => 
         );
       })}
     </div>
+  );
+}
+
+/** Blockers that aren't a checklist line. */
+const BLOCKERS: Record<string, string> = {
+  two_city_limit: 'Room under the two-city limit',
+  sites_not_ready: 'A coordinator and a POC on every active site',
+  checkin_overdue: 'The overdue check-in'
+};
+const NEXT: Record<string, string> = { council: 'Council vote from', drive: 'Next drive', checkin: 'Check-in due', deadline: '30-day target' };
+
+/** The weekly 20-minute standup with PR and Volunteer Management: stage, blockers, next date. */
+function StandupView({ cities, onOpen }: { cities: StandupRow[]; onOpen: (id: string) => void }) {
+  if (cities.length === 0) return <EmptyState title="No active cities">Cities that aren’t paused show here with what is blocking them and their next date.</EmptyState>;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  return (
+    <ul className="place-list standup" aria-label="Active cities">
+      {cities.map((c) => (
+        <li key={c.place_id}>
+          <article className="standup-city">
+            <h2><button type="button" className="place-link" onClick={() => onOpen(c.place_id)}>{c.name}</button></h2>
+            <p className="subtle">{c.state_name} · {stageName(c.stage)}{c.days_in_stage === null ? '' : ` · ${c.days_in_stage} ${c.days_in_stage === 1 ? 'day' : 'days'}`}</p>
+            <p className="subtle">{c.lead_name ? `Lead ${c.lead_name}` : 'No City Lead yet'} · {c.sites} {c.sites === 1 ? 'site' : 'sites'} · {c.active_partners} active {c.active_partners === 1 ? 'partner' : 'partners'}</p>
+            <p className="standup-next">
+              {c.next_kind && c.next_date
+                ? <><strong>{NEXT[c.next_kind]}</strong> {formatDate(c.next_date)}{c.next_kind !== 'council' && c.next_date < today ? <span className="badge-soft is-alert">Past due</span> : null}</>
+                : 'No next date'}
+            </p>
+            {c.gate ? <p className="subtle">Gate {c.gate} is with the Council.</p>
+              : c.blockers.length === 0 ? <p className="subtle">No blockers.</p>
+              : (
+                <>
+                  <h3>Still needed</h3>
+                  <ul className="standup-blockers">{c.blockers.map((b) => <li key={b}>{BLOCKERS[b] ?? CHECKS[b] ?? humanize(b)}</li>)}</ul>
+                </>
+              )}
+          </article>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -319,7 +311,8 @@ function AddPlace({ rows, canAddCities, action, onDone }: { rows: Row[]; canAddC
   );
 }
 
-function PlaceRecord({ id, onOpen, onChanged }: { id: string; onOpen: (id: string) => void; onChanged: () => void }) {
+function PlaceRecord({ id, pins, onOpen, onChanged }: { id: string; pins: Map<string, Pin>; onOpen: (id: string) => void; onChanged: () => void }) {
+  const me = useProfile().member.memberId;
   const detail = useLoad(() => rpc<Detail>('place_detail', { p_place_id: id }), [id], { cacheKey: false });
   const action = useAction(async () => { await detail.reload(); onChanged(); });
   if (detail.error && !detail.data) return <ErrorState message={detail.error} onRetry={() => void detail.reload()} />;
@@ -346,6 +339,8 @@ function PlaceRecord({ id, onOpen, onChanged }: { id: string; onOpen: (id: strin
       <Notice notice={action.notice} />
 
       {p.kind === 'site' && <SiteFacts p={p} />}
+      {p.kind === 'site' && <SiteLocation siteId={p.place_id} name={p.name} pin={pins.get(p.place_id)}
+        canPin={p.can_edit || p.poc_member_id === me} action={action} />}
       {p.kind === 'site' && p.can_edit && <EditSite p={p} action={action} />}
       {p.kind === 'site' && p.can_set_partner && <SitePartner p={p} action={action} />}
       {p.kind === 'city' && <CityStage p={p} checklist={d.checklist} action={action} />}
