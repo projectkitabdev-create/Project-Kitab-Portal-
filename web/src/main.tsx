@@ -19,6 +19,7 @@ import './styles/tokens.css';
 import './styles/app.css';
 import './styles/platform.css';
 import './styles/phone-ready.css';
+import './styles/geobox-d.css';
 
 installTheme();
 installMotion();

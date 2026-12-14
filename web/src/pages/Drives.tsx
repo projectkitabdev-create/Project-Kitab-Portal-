@@ -190,7 +190,7 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
   const late = start - now < 24 * HOUR;
 
   return (
-    <article className={`drive${d.status === 'cancelled' ? ' is-cancelled' : ''}`} style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}
+    <article className={`drive${d.status === 'cancelled' ? ' is-cancelled' : ''}${going && d.status !== 'cancelled' ? ' is-going' : ''}`} style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}
       aria-labelledby={`drive-${d.drive_id}`}>
       <p className="drive-date" aria-hidden="true"><span className="drive-day">{day(d.starts_at)}</span><span className="drive-month">{month(d.starts_at)}</span></p>
       <div className="drive-body">
@@ -202,9 +202,12 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
         <p className="drive-when">{weekday(d.starts_at)}, {clock(d.starts_at)} to {clock(d.ends_at)}</p>
         <p className="drive-where">{d.location} · {departmentName(byId, d.department_id)}</p>
         <p className="drive-count">
-          {count?.going ?? 0} going{d.capacity != null ? ` of ${d.capacity} places` : ''}
+          <b>{count?.going ?? 0}</b> going{d.capacity != null ? ` of ${d.capacity} places` : ''}
           {full && d.status === 'open' && !going ? ' · full' : ''}
         </p>
+        {d.capacity != null && d.capacity > 0 && (
+          <span className="drive-cap" aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, (count?.going ?? 0) / d.capacity)})` }} /></span>
+        )}
         {d.details && <p className="drive-details">{d.details}</p>}
         {state && <p className="drive-state">{state}</p>}
         {d.status === 'open' && now < end && (
@@ -240,6 +243,18 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
                 onClick={() => { setPullingOut(false); call('rsvp_drive', 'You’ve pulled out.', { p_going: false }); }}>Yes, I can’t come</button>
               <button type="button" className="btn btn-text" onClick={() => setPullingOut(false)}>Keep my place</button>
             </div>
+          </div>
+        ) : going && d.status === 'open' && !att && now < start ? (
+          <div className="drive-plan">
+            <p className="drive-plan-label" id={`plan-${d.drive_id}`}>Your plan</p>
+            <div className="plan-seg" role="group" aria-labelledby={`plan-${d.drive_id}`}>
+              <button type="button" aria-pressed={!rsvp?.late_notice_at} disabled={action.busy || (!canConfirm && !!rsvp?.late_notice_at)}
+                onClick={() => { if (canConfirm) call('confirm_drive', 'Thanks for confirming.'); }}>{canConfirm ? 'Still coming' : 'Coming'}</button>
+              <button type="button" aria-pressed={!!rsvp?.late_notice_at} disabled={action.busy || (!canLate && !rsvp?.late_notice_at)}
+                onClick={() => { if (canLate) call('tell_drive_running_late', 'The POC knows you’re running late.'); }}>Running late</button>
+              <button type="button" aria-pressed={false} disabled={action.busy} onClick={() => setPullingOut(true)}>Can’t come</button>
+            </div>
+            {manage && <Link className="btn btn-secondary" to={`/drives?drive=${encodeURIComponent(d.drive_id)}`}>Run this {d.kind}<span className="visually-hidden">: {d.title}</span></Link>}
           </div>
         ) : (
           <div className="actions">

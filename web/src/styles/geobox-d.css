@@ -1,0 +1,67 @@
+/* =============================================================================
+   Geometry Box, prototype D, every page (owner, 14 Dec 2026). Page-level designs carried over
+   from the "D, every page" prototype. Loaded after app.css; uses the Geometry Box tokens only.
+   ========================================================================== */
+
+/* ---- Drives: navy lids. The drive you're going to gets a gold edge and a gold date. ---- */
+.page.box .drive { gap: var(--sp-5); padding: var(--sp-5); border: 0; border-radius: 30px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .drive.is-going { box-shadow: var(--raise), inset 0 0 0 2px var(--gold); }
+.page.box .drive.is-cancelled { background: var(--surface-2); box-shadow: var(--well); }
+.page.box .drive-date { width: 74px; height: auto; padding: 10px 0; border: 0; border-radius: 18px; background: var(--surface-2); box-shadow: var(--well); color: var(--ink-muted); }
+.page.box .drive-day { font: 800 32px/1.05 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.page.box .drive-month { margin-top: 2px; font-size: var(--fs-13); letter-spacing: 0; }
+.page.box .drive.is-going .drive-date { background: var(--gold); color: var(--gold-ink); box-shadow: none; }
+.page.box .drive.is-going .drive-day { color: var(--gold-ink); }
+.page.box .drive-head h3 { font: 700 22px/1.15 var(--display); letter-spacing: -0.015em; }
+.drive-count b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.drive-cap { display: block; max-width: 280px; height: 8px; border-radius: 99px; background: var(--surface-2); box-shadow: var(--well); overflow: hidden; }
+.drive-cap i { display: block; height: 100%; border-radius: inherit; background: var(--teal); transform-origin: left; }
+.drive.is-going .drive-cap i { background: var(--gold); }
+.page.box .drive-state { border: 0; border-radius: 14px; background: var(--surface-2); box-shadow: var(--well); }
+
+/* Your plan: one switch for Coming / Running late / Can't come */
+.drive-plan { display: grid; gap: var(--sp-3); justify-items: start; margin-top: var(--sp-2); }
+.drive-plan-label { margin: 0; font-weight: 700; color: var(--ink-muted); }
+.plan-seg { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--surface-2); box-shadow: var(--well); }
+.plan-seg button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-muted); font: 700 var(--fs-14)/1 var(--font-sans); cursor: pointer; touch-action: manipulation; transition: background-color var(--t-quick) var(--ease-out), color var(--t-quick) var(--ease-out); }
+.plan-seg button[aria-pressed="true"] { background: #f4f8fa; color: #0b2234; box-shadow: var(--raise-sm); }
+.plan-seg button:disabled:not([aria-pressed="true"]) { opacity: 0.55; cursor: default; }
+.plan-seg button:active:not(:disabled) { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .plan-seg button:not([aria-pressed="true"]):not(:disabled):hover { color: var(--ink); } }
+@media (pointer: coarse) { .plan-seg button { min-height: 44px; } }
+@media (max-width: 699px) {
+  .page.box .drive { padding: var(--sp-4); gap: var(--sp-4); }
+  .page.box .drive-date { width: 60px; }
+  .page.box .drive-day { font-size: 26px; }
+  .drive-plan, .plan-seg { width: 100%; }
+  .plan-seg button { flex: 1; padding: 0 6px; font-size: var(--fs-13); }
+}
+
+/* ---- Stat lids (Volunteering, Dashboard and every page with a .stats row): navy lids with a big
+   figure above its label; the first figure is the headline and sits on a gold lid. ---- */
+.page.box .stats { gap: var(--sp-4); }
+.page.box .stat { display: grid; align-content: start; gap: 6px; padding: 20px 22px; border-radius: 26px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .stat .stat-n { order: -1; font: 800 clamp(30px, 3vw, 40px)/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
+.page.box .stat .stat-label { font-weight: 700; font-size: var(--fs-14); color: var(--ink); }
+.page.box .stat .stat-hint { color: var(--ink-muted); }
+.page.box .stats > .stat:first-child:not(.is-alert) { background: var(--lid-gold-face); box-shadow: var(--raise); }
+.page.box .stats > .stat:first-child:not(.is-alert) :is(.stat-n, .stat-label) { color: var(--lid-ink); }
+.page.box .stats > .stat:first-child:not(.is-alert) .stat-hint { color: #4a3a00; }
+.page.box .stat.is-alert { box-shadow: var(--raise), inset 0 0 0 2px color-mix(in srgb, var(--st-late) 70%, transparent); }
+
+/* ---- Focus: the whole screen. The rail, top bar and tab bar step away; Back returns. ---- */
+.shell:has(.focus-room) :is(.sidebar, .topbar, .tabbar, .site-footer, .portal-banner, .offline-banner) { display: none; }
+.page.box:has(> .focus-room) { padding: 0; max-width: none; }
+.focus-room { position: fixed; inset: 0; z-index: 40; min-height: 100dvh; border: 0; border-radius: 0; box-shadow: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.focus-room .dial { width: min(440px, calc(100dvh - 400px), 78vw); min-width: 220px; }
+.focus-room .dial-time { font: 800 clamp(3.4rem, 9vw, 6.5rem)/1 var(--display); letter-spacing: -0.03em; }
+/* Music: a pill bar along the bottom */
+.focus-room .chips[aria-label="Music"] { order: 9; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; gap: 4px; padding: 5px; border-radius: 999px;
+  background: rgba(3, 12, 21, 0.72); box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.05); scrollbar-width: none; }
+.focus-room .chips[aria-label="Music"] .chip { flex: none; border: 0; border-radius: 999px; background: transparent; }
+.focus-room .chips[aria-label="Music"] .chip[aria-pressed="true"] { background: #f4f8fa; color: #0b2234; box-shadow: var(--raise-sm); }
+.focus-room .focus-controls { display: flex; flex-direction: column; align-items: center; }
+
+/* ---- Messages: the conversation fills the screen as one raised lid. ---- */
+.msg-page { border: 0; border-radius: 28px; box-shadow: var(--raise), inset 0 0 0 1px #10293a; background: var(--lid-navy); }
