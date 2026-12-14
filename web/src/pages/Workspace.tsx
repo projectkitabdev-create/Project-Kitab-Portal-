@@ -11,7 +11,7 @@ import { Drawer } from '../components/Drawer';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
 import { useIsOrgLead, useManagedDepartments } from '../lib/access';
-import { DepartmentReview, DepartmentTeam } from '../components/DepartmentPanels';
+import { DepartmentReview, DepartmentTeam, RepeatingTasks } from '../components/DepartmentPanels';
 
 type Task = {
   assignment_id: string; member_id: string; department_id: string; title: string; priority: string; status: string;
@@ -72,6 +72,7 @@ function DepartmentBoard({ dept }: { dept: string }) {
   const profile = useProfile();
   const [params, setParams] = useSearchParams();
   const [assigning, setAssigning] = useState(false);
+  const [seriesKey, setSeriesKey] = useState(0);
   const { can, canInDepartment } = useSession();
   const { byId } = useDepartments();
   const workflows = useWorkflows();
@@ -170,6 +171,7 @@ function DepartmentBoard({ dept }: { dept: string }) {
         <div className="workspace-side">
           <RecentlyFinished tasks={finished} nameOf={leads ? nameOf : null} />
           {leads && roster.length > 0 && <TeamLoad tasks={tasks} roster={roster} me={me} />}
+          {leads && <RepeatingTasks key={seriesKey} dept={dept} nameOf={nameOf} />}
         </div>
       </div>
       </>
@@ -180,7 +182,7 @@ function DepartmentBoard({ dept }: { dept: string }) {
           <button type="button" className="btn btn-secondary drawer-close" onClick={() => setAssigning(false)}>Close<span className="visually-hidden"> the form</span></button>
           <Notice notice={assignAction.notice} />
           <AssignTaskForm dept={dept} roster={roster.filter((r) => r.can_receive_work && r.member_id !== me)} template={template} action={assignAction}
-            onDone={() => setAssigning(false)} />
+            onDone={() => { setAssigning(false); setSeriesKey((k) => k + 1); }} />
         </Drawer>
       )}
     </div>
