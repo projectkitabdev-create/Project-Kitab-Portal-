@@ -6,7 +6,7 @@ import { formatDateTime } from '../lib/labels';
 import { downloadChatLog, type ExportResult } from '../lib/chatLog';
 import { removeImages } from '../lib/messageFiles';
 
-/** Administration: how full the free 1 GB is, and HR's yearly chat log (migrations 8030 and 8040). */
+/** Administration: how full the free 1 GB is, and HR's yearly chat log (migrations 8440 and 8450). */
 type Usage = { limitBytes: number; buckets: { bucket: string; files: number; bytes: number }[] };
 type Retention = { oldestAt: string | null; due: number; total: number; pendingFiles: string[]; lastPurge: { at: string; count: number; by: string } | null };
 

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migrations 8000 to 8040: announcements, hiding, HR audits, pictures, the mentors channel
+-- Migrations 8410 to 8450: announcements, hiding, HR audits, pictures, the mentors channel
 -- and the yearly download and deletion. SYNTHETIC identities only.
 -- Runs in its own fresh database (tests/run_local.sh).
 -- =============================================================================

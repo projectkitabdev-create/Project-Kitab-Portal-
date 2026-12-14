@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 
 /**
- * Pictures and Drive links in Messages (migration 8030; spec docs/MESSAGING.md, 14 Dec 2026).
+ * Pictures and Drive links in Messages (migration 8440; spec docs/MESSAGING.md, 14 Dec 2026).
  * A picture is shrunk in the browser to about 200 KB and stored in the private bucket
  * "message-files", in the sender's own folder. PDFs, Docs and Sheets are never uploaded:
  * the message holds their Drive link, shown here as a preview.

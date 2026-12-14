@@ -19,10 +19,13 @@ alter table public.channels add constraint channels_group_key_check
   check (group_key in ('hr', 'board', 'campaigns', 'operations', 'mentors', 'management'));
 insert into public.channels (channel_id, kind, group_key) values ('grp:management', 'group', 'management');
 
-create or replace function app.is_org_lead(p_member text)
+-- Organisation leads for Messaging: those of migration 8400 (app.is_org_lead) and the Managing
+-- Trustee (owner, 14 Dec 2026). A separate function, so 8400's department reading is unchanged.
+create or replace function app.is_message_org_lead(p_member text)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select app.member_holds_role(p_member, array['executive_council', 'managing_trustee', 'integrated_operations',
-                                               'integrated_operations_director', 'campaigns_leadership', 'hr_admin'])
+  select app.is_org_lead(p_member)
+      or (app.member_holds_role(p_member, array['managing_trustee'])
+          and exists (select 1 from public.members m where m.member_id = p_member and m.status = 'active'))
 $$;
 
 -- In this channel by their own role, team or sign-up: the rules as they were (migration 6010),
@@ -62,7 +65,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
                             or app.member_in_group(p_member, 'board')
         when 'operations' then app.member_holds_role(p_member, array['integrated_operations', 'integrated_operations_director'])
         when 'mentors'    then m.tier = 'tier_3' or app.member_holds_role(p_member, array['department_manager', 'acting_manager'])
-        when 'management' then app.member_in_group(p_member, 'department_head') or app.is_org_lead(p_member)
+        when 'management' then app.member_in_group(p_member, 'department_head') or app.is_message_org_lead(p_member)
         else false end
       else false end
       from public.channels c
@@ -74,7 +77,7 @@ $$;
 create or replace function app.is_channel_member(p_member text, p_channel text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select app.is_own_channel_member(p_member, p_channel)
-      or (app.is_org_lead(p_member)
+      or (app.is_message_org_lead(p_member)
           and exists (select 1 from public.members m where m.member_id = p_member and m.status = 'active')
           and exists (select 1 from public.channels c where c.channel_id = p_channel
                          and (c.kind in ('department', 'division', 'campaign', 'drive') or c.group_key in ('campaigns', 'management'))))
@@ -118,4 +121,4 @@ returns text language sql stable security definer set search_path = '' as $$
   from public.channels c where c.channel_id = p_channel
 $$;
 
-revoke all on function app.is_org_lead(text), app.is_own_channel_member(text, text) from public, anon, authenticated;
+revoke all on function app.is_message_org_lead(text), app.is_own_channel_member(text, text) from public, anon, authenticated;

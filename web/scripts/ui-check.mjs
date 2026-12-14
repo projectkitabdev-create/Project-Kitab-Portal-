@@ -380,6 +380,12 @@ const RPCS = {
     { memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', badge: 'Tier 1' },
     { memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B', badge: 'Tier 1' }
   ],
+  // Migration 8300: everyone who votes on a governance policy change, and how.
+  policy_vote_board: [
+    { memberId: 'PK-MBR-SYNTH03', name: 'Synthetic Head', vote: 'approve', note: 'Proposed it.', votedAt: ISO(3), me: false },
+    { memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Council', vote: null, note: null, votedAt: null, me: true },
+    { memberId: 'PK-MBR-SYNTH05', name: 'Synthetic Operations', vote: null, note: null, votedAt: null, me: false }
+  ],
   send_message: { ok: true, messageId: 'MSG-SYN4' }, mark_channel_read: { ok: true }, set_channel_notify: { ok: true },
   // Migration 6100: messaging, phase 2.
   thread_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', canPost: true,
@@ -389,7 +395,7 @@ const RPCS = {
       { messageId: 'MSG-SYN6', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: 'Thank you!', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(10), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [], reactions: [{ emoji: '❤️', count: 1, mine: false }] }
     ] },
   messages_unread: { unread: 3, mentions: 1 },
-  // Migrations 8000 to 8040: announcements, hiding, audits, pictures and the yearly log.
+  // Migrations 8410 to 8450: announcements, hiding, audits, pictures and the yearly log.
   pending_announcements: [],
   storage_usage: { limitBytes: 1073741824, buckets: [{ bucket: 'message-files', files: 12, bytes: 2400000 }, { bucket: 'member-photos', files: 30, bytes: 5100000 }] },
   retention_status: { oldestAt: ISO(24 * 400), due: 3, total: 40, pendingFiles: [], lastPurge: null },
@@ -597,7 +603,7 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
     }
     if (url.pathname.endsWith('/rpc/mark_notification_read')) return json({ ok: true, updated: 1 });
     if (url.pathname.endsWith('/rpc/mark_all_notifications_read')) return json({ ok: true, updated: 2 });
-    if (url.pathname.endsWith('/rest/v1/departments')) return json(DEPARTMENTS);
+    if (url.pathname.endsWith('/rest/v1/departments')) return json(tables.departments ?? DEPARTMENTS);
     if (url.pathname.endsWith('/rest/v1/notifications')) {
       if (route.request().method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'content-range': '*/2' } });
       return json(NOTIFICATIONS, { 'content-range': `0-${NOTIFICATIONS.length - 1}/*` });
@@ -658,7 +664,8 @@ const measure = () => {
   return { problems, textCount: textEls.length, minFont };
 };
 
-// Hands in tasks from Home and checks the coin, focus and words after each.
+// Hands in tasks from Home and checks the coin, focus and words after each. The scenarios leave out
+// drives: their dates are relative to now, so a drive tile would sort between the fixed-date tasks.
 // Phone: two tiles from the well (the tray sits below them). Laptop: the gold lid twice (the tray
 // is beside it), then a low tile whose hand-in leaves the tray out of sight, so the slip plays.
 async function homeHandIn(page, problems, calm) {
@@ -716,6 +723,8 @@ async function homeHandIn(page, problems, calm) {
   let ids = phone ? 'WA-1,WA-3' : 'WA-4,WA-4';
   if (!phone) {
     // A low tile on a laptop: with the tray scrolled out of sight, the slip plays and no coin flies.
+    // Scroll the tile to the top first, so the tray (above it) is out of sight whatever the page height.
+    await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; document.querySelector('.box-rest [data-flip="WA-1"]')?.scrollIntoView({ block: 'start' }); });
     const third = await handIn('WA-1', TITLE['WA-1'], 'WA-3');
     if (third.coin !== second.coin || third.disc !== second.disc) problems.push('a coin played with the tray out of sight');
     if (!calm && third.slip < 1) problems.push('the slip did not play with the tray out of sight');
@@ -890,13 +899,13 @@ const scenarios = [
   // Handing work in from Home (step 3): a tile opens the task in the drawer; Submit closes it, focus
   // moves to the next tile, the coin flies into the tray with the drop sound, and the live region
   // says "Handed in: …" with no slip. A second hand-in within 8 seconds still works, silently.
-  { name: 'home-handin', path: '/', session: true, wait: 1200, init: () => {
+  { name: 'home-handin', path: '/', session: true, wait: 1200, tables: { drive_rsvps: [] }, init: () => {
     window.__drops = 0;   // the drop sound is the only one made of noise (lib/sound.ts)
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) { window.__drops += 1; return start.apply(this, a); };
   }, act: async (page, problems) => homeHandIn(page, problems, false) },
   // The same under reduced motion: no flight, no ghost and no sound; the disc only fades in.
-  { name: 'home-handin-calm', path: '/', session: true, wait: 1200, init: () => {
+  { name: 'home-handin-calm', path: '/', session: true, wait: 1200, tables: { drive_rsvps: [] }, init: () => {
     window.__drops = 0;
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) { window.__drops += 1; return start.apply(this, a); };
@@ -1003,6 +1012,17 @@ const scenarios = [
   // Department workspace: lanes follow the department's own stages; a leader assigns with the
   // workflow's fields and changes the workflow; another department shows its own stages.
   { name: 'workspace', path: '/workspace', session: true },
+  // Migration 8400: an organisation lead opens any department's board from a picker.
+  { name: 'workspace-org-lead', path: '/workspace', session: true, wait: 1200, profile: { ...PROFILE, roles: [{ roleCode: 'regular_member', departmentId: null }], capabilities: PROFILE.capabilities.filter((c) => !/^(hr|admin)\./.test(c.code)) },
+    roles: [{ roleCode: 'integrated_operations', departmentId: null }],
+    tables: { departments: [...DEPARTMENTS, ...['Design', 'Curriculum', 'Expansions', 'Finance', 'Research', 'Social Media', 'Volunteers', 'Partnerships'].map((n, i) => ({ department_id: 'synth_' + i, name: n, division_id: 'outreach', status: 'active' }))] },
+    act: async (page, problems) => {
+    const pick = page.getByLabel('Department', { exact: true });
+    if (!(await pick.count())) { problems.push('an org lead has no department picker'); return; }
+    if ((await pick.locator('option').count()) !== 10) problems.push('the picker does not list every department');
+    await pick.selectOption('synth_3'); await page.waitForTimeout(400);
+    if (!((await page.locator('h1').textContent()) ?? '').includes('Finance board')) problems.push('choosing a department did not open its board');
+  } },
   { name: 'workspace-actions', path: '/workspace', session: true, act: async (page, problems) => {
     const phone = page.viewportSize().width < 600;
     const press = async (loc, step) => {
@@ -1864,7 +1884,7 @@ const scenarios = [
     }
     await page.screenshot({ path: join(OUT, 'messages-list-' + page.viewportSize().width + '.png') });
   } },
-  // Migrations 8000 to 8030: an announcement, a picture, a Drive link and a hidden message.
+  // Migrations 8410 to 8440: an announcement, a picture, a Drive link and a hidden message.
   { name: 'messages-announce', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: { departments: DEPARTMENTS },
     rpcs: {
       channel_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', state: 'open', canPost: true, canPin: true, canAnnounce: true, canModerate: true, canShareImages: true,
@@ -1915,7 +1935,7 @@ const scenarios = [
       if (!(await page.locator('.msg-pending .msg-pending-title').count())) problems.push('the waiting announcement is not on top of the list');
       await page.screenshot({ path: join(OUT, 'messages-pending-' + vw + '.png') });
     } },
-  // Migration 8020: HR gives a reason, reads, hides and reports; the board reads reports.
+  // Migration 8430: HR gives a reason, reads, hides and reports; the board reads reports.
   { name: 'messages-audit', path: '/messages?view=audit', session: true, wait: 1200, roles: [{ roleCode: 'hr_admin', departmentId: null }],
     rpcs: {
       audit_channels: { channels: [{ channelId: 'dep:DEP-SYN1', kind: 'department', label: 'Synthetic Outreach', messages: 12, lastAt: ISO(2) }], mine: [] },
@@ -1941,7 +1961,7 @@ const scenarios = [
       if (!(await page.getByText('Spoke to the member about the posts.').count())) problems.push('the board cannot read the report');
       await page.screenshot({ path: join(OUT, 'messages-reports-' + page.viewportSize().width + '.png') });
     } },
-  // Migrations 8030 and 8040: the storage meter and HR's yearly download and deletion.
+  // Migrations 8440 and 8450: the storage meter and HR's yearly download and deletion.
   { name: 'administration-records', path: '/administration', session: true, wait: 1200, roles: [{ roleCode: 'hr_admin', departmentId: null }],
     rpcs: {
       begin_chat_export: { ok: true, exportId: 'EXP-SYN1', total: 1 },
@@ -2444,6 +2464,19 @@ const scenarios = [
     roles: [{ roleCode: 'department_director', departmentId: 'content_writing' }], act: async (page, problems) => {
     if (!(await page.getByRole('region', { name: 'Portal banner' }).count())) problems.push('a department director does not see the banner card');
     if (await page.locator('table').count()) problems.push('a director without member access sees the members table');
+  } },
+  // Migration 8300: an Integrated Operations member opens Council only to vote on governance policy.
+  { name: 'council-policy-io', path: '/council', session: true, wait: 1500, profile: { ...PROFILE, roles: [{ roleCode: 'regular_member', departmentId: null }], capabilities: PROFILE.capabilities.filter((c) => !/^(hr|admin)\./.test(c.code)) },
+    roles: [{ roleCode: 'integrated_operations', departmentId: null }], act: async (page, problems) => {
+    if (await page.locator('#appt-heading').count()) problems.push('an IO member sees Council appointments');
+    const main = (await page.locator('main').textContent()) ?? '';
+    if (!main.includes('1 of 3 voted')) problems.push('the vote count is missing');
+    if (/PK-MBR/.test(main)) problems.push('a member ID shows instead of a name');
+    await page.getByRole('button', { name: 'Vote on the proposal' }).click();
+    await page.getByLabel(/Your reason/).fill('Agreed, this keeps decisions moving.');
+    await page.getByRole('button', { name: 'Vote yes' }).click(); await page.waitForTimeout(400);
+    const call = (page.rpcCalls ?? []).filter((c) => c.name === 'council_review_policy').pop();
+    if (call?.body.p_decision !== 'approve' || call?.body.p_proposal_id !== 'EGP-1') problems.push('Vote yes sent ' + JSON.stringify(call?.body));
   } },
   { name: 'intro', path: '/', session: true, empty: ['portal_intro'], wait: 1500, act: async (page, problems) => {
     if (!(await page.locator('.pi').count())) { problems.push('the intro did not open for a new member'); return; }

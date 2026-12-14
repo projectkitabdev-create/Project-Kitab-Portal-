@@ -2,7 +2,7 @@ import { rpc } from './data';
 import { downloadImage } from './messageFiles';
 
 /**
- * The yearly chat log (migration 8040): every conversation in one HTML file that opens in any
+ * The yearly chat log (migration 8450): every conversation in one HTML file that opens in any
  * browser. Pictures that are about to be deleted are put inside the file.
  */
 type Row = {

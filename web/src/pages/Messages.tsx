@@ -36,7 +36,7 @@ function useChannelDepartments(): Record<string, string> {
   return map;
 }
 
-/** Messaging (migrations 6000, 6100 and 8000 to 8040; spec docs/MESSAGING.md). */
+/** Messaging (migrations 6000, 6100 and 8410 to 8450; spec docs/MESSAGING.md). */
 type Kind = 'announce' | 'department' | 'division' | 'campaign' | 'drive' | 'group';
 type Notify = 'all' | 'mentions' | 'none';
 export type Channel = {

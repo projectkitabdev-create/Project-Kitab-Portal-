@@ -183,3 +183,27 @@ The owner asked for free emails to invitees: one when the invite is made, and re
 - **Members → Invitations** has an Emails column: when the invite went, how many reminders, and whether emails are stopped.
 - **Privacy:** the repository is public, so the Actions log shows counts only. The database keeps when each email went and a short error code, never the message. Members cannot call the mailer's functions (migration 7300).
 - **Owner setup (once):** turn on 2-Step Verification on the admin Gmail, create an app password (Google Account → Security → App passwords), then add the repository secrets `GMAIL_USER` and `GMAIL_APP_PASSWORD` (Settings → Secrets and variables → Actions). `SUPABASE_DB_URL` is already set for backups. Until the Gmail secrets exist, the job runs and sends nothing. To test, run the workflow by hand with "Count what is due, send nothing".
+
+## Organisation leads read every department (owner decision and build, 14 Dec 2026; migration 8400)
+
+Owner decision: four groups oversee the whole organisation, so they read every department's board and records. These are the Executive Council, Integrated Operations (including the Integrated Operations Director), the `campaigns_leadership` role and HR (`hr_admin`). In the portal they are called organisation leads. "Campaigns" here means the `campaigns_leadership` role only, not the Campaigns department's heads.
+
+What organisation leads can read in every department:
+- the department board (Workspace), with its tasks and roster;
+- department requests, workflow proposals, KPI items and monthly reports;
+- issues, except people issues;
+- the content calendar, the partner register (with contacts), the places register and campaigns.
+
+On the board, a department picker lists every department and marks the reader's own as "(yours)". With eight or fewer departments, the chips stay.
+
+What does not change:
+- **Acting stays with each department.** Reading adds no right to approve, assign, review, settle or edit. Those checks are separate and unchanged.
+- **Private HR records stay with HR and the Council.** These are leave, check-ins, conduct notes, complaints, people issues, onboarding, volunteering and internship records.
+- **Message groups are a separate change.** Organisation leads read and post in every message group, and there is a new Management group: the organisation leads plus every department director and manager. That change is built with messaging (see `docs/MESSAGING.md`).
+
+Build:
+- `app.is_org_lead()`.
+- The Integrated Operations Director gets `work.read.all`. Integrated Operations, its Director and HR get `campaigns.read.all`.
+- Campaigns leadership joins the `partner_reader` and `places_reader` role groups. Integrated Operations, its Director and Campaigns leadership join `kpi_report_reader`.
+- The content calendar, KPI item, workflow proposal, issue and campaigns read checks let organisation leads in.
+- The grant is audited as a role template change. Tests are in `tests/99_org_lead_read.sql`.
