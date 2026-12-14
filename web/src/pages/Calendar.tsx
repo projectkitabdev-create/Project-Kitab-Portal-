@@ -4,6 +4,7 @@ import { istToday } from '../lib/kpis';
 import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
+import { DriveLink } from '../components/DriveLink';
 
 /**
  * Content calendar (feature H, the "Feature H" section of docs/departments/social-media-marketing.md):
@@ -449,7 +450,7 @@ function Consent({ p, ctx, edit, action }: { p: Post; ctx: Context; edit: boolea
   return (
     <Section title="Consent check">
       {p.consent_confirmed
-        ? <p>Confirmed by {p.consent_by_name}: {p.consent_note}{p.consent_link && <> · <a href={p.consent_link} target="_blank" rel="noreferrer">where it is kept</a></>}</p>
+        ? <p>Confirmed by {p.consent_by_name}: {p.consent_note}{p.consent_link && <> · <DriveLink url={p.consent_link} label="where it is kept" /></>}</p>
         : <p className="muted">{children ? 'This post shows children. Only the SMM Lead or the board confirms consent, and that no child’s name, school or exact location shows.'
             : 'This post shows people. Confirm where their consent is kept before scheduling.'}</p>}
       {canConfirm && !p.consent_confirmed && (
@@ -526,7 +527,7 @@ function Results({ p, edit, action }: { p: Post; edit: boolean; action: Action }
   const num = (v: string) => (v.trim() === '' ? null : Number(v));
   return (
     <Section title="Results">
-      {p.post_url && <p><a href={p.post_url} target="_blank" rel="noreferrer">The live post</a>, published {formatDate(p.published_at)}</p>}
+      {p.post_url && <p><DriveLink url={p.post_url} label="The live post" />, published {formatDate(p.published_at)}</p>}
       {p.results_recorded_at
         ? <dl className="partner-facts">{RESULT_FIELDS.map((f) => <div key={f.key} className="cal-fact"><dt>{f.label}</dt><dd>{p[f.key] ?? '—'}</dd></div>)}</dl>
         : <p className="muted">{p.results_due ? 'Seven days have passed: record the results now.' : 'Record the results 7 days after posting.'}</p>}

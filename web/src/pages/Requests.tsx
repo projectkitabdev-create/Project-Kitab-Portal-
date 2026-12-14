@@ -7,6 +7,7 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { RefButton, useRecordDrawer } from '../components/RecordHistory';
+import { DriveLink } from '../components/DriveLink';
 
 type Kind = 'copy' | 'design' | 'volunteers' | 'partner_intro' | 'other';
 type Status = 'sent' | 'accepted' | 'returned' | 'delivered' | 'withdrawn';
@@ -170,12 +171,12 @@ function RequestCard({ r, now, rights, action, recordRef, onOpenRecord }: {
       <p className="issue-timers">
         <span>Needed by {formatDate(r.needed_by)}</span>
         {reply && <span className={reply.late ? 'flag-overdue' : undefined}>{reply.text}</span>}
-        {r.link_url && <a href={r.link_url} target="_blank" rel="noreferrer">Brief folder</a>}
+        {r.link_url && <DriveLink url={r.link_url} label="Brief folder" canEdit={isRequester} />}
       </p>
       {r.status === 'returned' && r.return_reason && <p className="issue-outcome"><strong>Sent back:</strong> {r.return_reason}</p>}
       {r.status === 'delivered' && (
         <p className="issue-outcome"><strong>Delivered:</strong> {r.delivery_note}
-          {r.delivery_url && <> · <a href={r.delivery_url} target="_blank" rel="noreferrer">Open the files</a></>}</p>
+          {r.delivery_url && <> · <DriveLink url={r.delivery_url} label="Open the files" canEdit={isOwner} /></>}</p>
       )}
 
       {!mode && (

@@ -10,6 +10,7 @@ import { ContributionPage } from './Contribution';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { VolunteeringHRPanel } from './VolunteeringHR';
 import { Drawer } from '../components/Drawer';
+import { DriveLink } from '../components/DriveLink';
 
 export type Config = {
   programme_launch_at: string; rule_version: string; legacy_window_open: boolean; legacy_window_start: string | null;
@@ -329,7 +330,7 @@ function ReviewItem({ e, deptName, action }: { e: Entry; deptName: string; actio
       <p className="muted">{e.member_id} · {deptName} · done {formatDate(e.activity_date)} · submitted {formatDateTime(e.submitted_at)} · calculated {hours(e.calculated_hours)}
         {e.max_awarded_hours < e.calculated_hours ? ` (late: at most ${hours(e.max_awarded_hours)})` : ''} · review by {formatDate(e.review_due_at)}
         {e.pre_approval_reference ? ` · scope: ${e.pre_approval_reference}` : ''}</p>
-      {e.evidence_url && <a href={e.evidence_url} target="_blank" rel="noopener noreferrer">Evidence link</a>}
+      {e.evidence_url && <p><DriveLink url={e.evidence_url} label="Evidence link" /></p>}
       <div className="form">
         {e.requires_output && (
           <label className="check-row"><input type="checkbox" checked={verified} onChange={(ev) => setVerified(ev.target.checked)} /> <span>I verified the output</span></label>

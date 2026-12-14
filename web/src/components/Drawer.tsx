@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
  * A modal panel on the right, so the page behind it keeps its place.
  * Escape, the close button or a click on the dimmed page closes it.
  */
-export function Drawer({ onClose, label, children }: { onClose: () => void; label: string; children: ReactNode }) {
+export function Drawer({ onClose, label, children, className = '' }: { onClose: () => void; label: string; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -18,7 +18,7 @@ export function Drawer({ onClose, label, children }: { onClose: () => void; labe
     };
   }, []);
   return (
-    <dialog ref={ref} className="task-drawer" aria-label={label}
+    <dialog ref={ref} className={`task-drawer${className ? ` ${className}` : ''}`} aria-label={label}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="task-drawer-body">{children}</div>

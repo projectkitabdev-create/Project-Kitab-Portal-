@@ -242,3 +242,19 @@ below are done, the Profile card says notifications are not switched on yet and 
 5. `npm.cmd run deploy`, then Profile → Notifications → Turn on for this device → Send a test.
 
 Running the setup script again needs `--rotate` and makes every device turn notifications on again.
+
+## Calendar feed (one-off owner setup)
+
+Migration 20261214008700 gives each member a private calendar link (Profile → Your calendar) that
+Google Calendar, Apple Calendar or Outlook can subscribe to. The Edge Function
+`supabase/functions/calendar-feed` answers it: it passes the link's token to `api.calendar_feed`,
+which returns the member's due work, requests, content posts and events as an iCalendar file. No
+Google sign-in, Google Cloud project or key is involved, and all of it is free-tier.
+
+1. Apply the migration (`npx.cmd supabase db push --remote --yes`).
+2. `npx.cmd supabase functions deploy calendar-feed --no-verify-jwt` (calendar apps cannot sign in;
+   the token in the link is the guard).
+3. Optional: if the portal moves, `npx.cmd supabase secrets set PORTAL_URL=https://<portal address>`
+   so the "Open in the portal" line in each item points there.
+
+Until step 2 is done, Profile still makes the link, but calendar apps get "not found" for it.
