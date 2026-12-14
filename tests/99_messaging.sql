@@ -156,5 +156,5 @@ reset role;
 
 select set_config('request.jwt.claims', :'t1', false);
 set role authenticated;
-select test.ok(jsonb_array_length(api.channel_people('dep:msg_a')) = 2, 'channel people are the current members (T1 and the manager)');
+select test.ok(jsonb_array_length(api.channel_people('dep:msg_a')) = 5, 'channel people are the current members (T1, the manager and the organisation leads)');
 reset role;

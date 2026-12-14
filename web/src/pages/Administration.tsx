@@ -8,6 +8,8 @@ import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { RoleTemplates } from './RoleTemplates';
 import { SystemHealthCheck } from '../components/SystemHealth';
 import { useCanSeeCouncil } from '../lib/access';
+import { MessageRecords } from '../components/MessageRecords';
+import '../styles/messages.css';
 import { StructureEditor, slugify, type Department, type Division } from './AdminStructure';
 type Template = { template_id: string; scope_type: string; scope_id: string; title: string; description: string; version: number; status: string; updated_at: string };
 type Item = { template_id: string; item_id: string; title: string; description: string; required: boolean; estimated_minutes: number; sort_order: number };
@@ -82,6 +84,7 @@ export function AdministrationPage() {
         )}
       </section>
 
+      <MessageRecords />
       <RoleTemplates />
       {council && <SystemHealthCheck />}
     </div>

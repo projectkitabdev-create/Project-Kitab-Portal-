@@ -76,12 +76,16 @@ export const MANUAL: ManualSection[] = [
           'Open **Messages** to talk with a team. Your conversations appear when you join a department, a campaign or a drive.',
           'In a conversation, type @ to mention someone, or @all for everyone in it. Enter sends; Shift+Enter adds a line.',
           'Right-click or press and hold a message to **Reply in thread**, **Copy text**, **Mark unread** or edit your own.',
-          'Under **Notify me about**, choose **Every message** or **Mentions only** for each conversation.'
+          'Under **Notify me about**, choose **Every message** or **Mentions only** for each conversation.',
+          'Tap **Got it** on an announcement once you have read it. Whoever posted it sees who has not yet. Leads post one with **Announce**.',
+          'From Tier 2, use **+** to add a picture. It is shrunk before it is sent.',
+          'To share a PDF, Doc or Sheet, paste its Google Drive link. **Show preview** opens it under your own Google sign-in.'
         ],
         rules: [
           'Announcements always reach you, whatever you choose.',
-          'Notifications never show the message itself.',
-          'A manager can hide a message. Some conversations are read-only, or only leadership posts there.'
+          'Messages are kept for one year. HR downloads the full chat log before old messages are deleted.',
+          'A manager can hide a message, with a reason. HR can open a conversation for audit, with a recorded reason that the Executive Council sees in HR’s report.',
+          'Some conversations are read-only, or only leadership posts there.'
         ]
       },
       {
