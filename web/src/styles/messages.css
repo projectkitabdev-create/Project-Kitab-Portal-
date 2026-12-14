@@ -316,3 +316,50 @@
 .msg-field { border-color: var(--line-strong); background: var(--surface-2); }
 .msg-day { color: var(--ink-muted); }
 .msg.is-mine :is(.msg-h time, .msg-edited, .msg-replies span) { color: var(--ink-muted); }
+
+/* Phases 3 to 5 (migrations 8000 to 8040): announcements, hiding, pictures, Drive links, audits. */
+.msg-list-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.msg-list-head h2 { margin-right: auto; }
+.msg-pending { list-style: none; margin: 0; padding: 0 var(--sp-2); display: grid; gap: var(--sp-2); max-height: 45%; overflow-y: auto; flex: none; }
+.msg-pending li { display: grid; gap: 4px; justify-items: start; padding: var(--sp-3); border: 1px solid var(--gold-line); border-radius: var(--radius-md); background: var(--gold-soft); }
+.msg-pending p { margin: 0; overflow-wrap: anywhere; }
+.msg-pending-meta { font-size: var(--fs-12); color: var(--ink-muted); }
+.msg-pending-title { min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 800; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.msg-pending-text { font-size: var(--fs-13); color: var(--ink-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.msg-announce-btn { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: var(--sp-2); }
+.msg-announce-btn svg { width: 18px; height: 18px; }
+.msg-ann-title { display: grid; gap: 2px; margin: 0 0 2px; font-weight: 800; font-size: var(--fs-16); overflow-wrap: anywhere; }
+.msg-ann-title span { font-size: var(--fs-12); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--gold-text); }
+.msg-gotit { margin: var(--sp-1) 0 0; font-size: var(--fs-13); color: var(--ink-muted); }
+.msg-gotit-btn { margin-top: var(--sp-2); }
+.msg-hidden-why { margin: var(--sp-1) 0 0; font-size: var(--fs-13); color: var(--ink-muted); overflow-wrap: anywhere; }
+.msg-picture { display: block; max-width: 100%; margin-top: var(--sp-2); border-radius: var(--radius-md); overflow: hidden; background: var(--surface-2); }
+.msg-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.msg-drive { margin-top: var(--sp-2); max-width: 520px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); overflow: hidden; }
+.msg-drive-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); }
+.msg-drive-head svg { flex: none; width: 18px; height: 18px; color: var(--ink-muted); }
+.msg-drive-head span { margin-right: auto; font-weight: 700; font-size: var(--fs-13); }
+.msg-drive-head a { display: inline-flex; align-items: center; min-height: 40px; font-size: var(--fs-13); font-weight: 700; }
+.msg-drive iframe { display: block; width: 100%; height: 360px; border: 0; border-top: 1px solid var(--line); background: #fff; }
+.msg-drive .msg-hint { display: block; color: var(--ink-muted); padding: var(--sp-1) var(--sp-3) var(--sp-2); margin: 0; }
+.msg-attach { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; display: grid; place-items: center; background: none; color: var(--ink-muted); cursor: pointer; touch-action: manipulation; margin-left: -12px; }
+.msg-attach:focus-within { box-shadow: var(--focus-ring); }
+.msg-attach:hover { background: var(--surface-3); color: var(--ink); }
+.msg-attach:disabled { opacity: .4; cursor: default; }
+.msg-attach svg { width: 20px; height: 20px; }
+.msg-attached { display: flex; align-items: center; gap: var(--sp-3); margin: 0 0 var(--sp-2); font-size: var(--fs-13); color: var(--ink-muted); }
+.msg-attached img { width: 56px; height: 56px; border-radius: var(--radius-sm); object-fit: cover; }
+.msg-form { display: grid; gap: var(--sp-3); align-content: start; }
+.msg-form .btn-primary { justify-self: start; }
+.msg-readers, .msg-records { list-style: none; margin: 0; padding: 0; }
+.msg-readers li { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; }
+.msg-readers span { color: var(--ink-muted); font-size: var(--fs-12); }
+.msg-oversight .msg-scroll { display: flex; flex-direction: column; gap: var(--sp-3); }
+.msg-oversight .msg-scroll > * { width: 100%; max-width: 640px; flex: none; }
+.msg-records li { display: grid; gap: var(--sp-1); justify-items: start; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.msg-records li > span { font-size: var(--fs-12); color: var(--ink-muted); }
+.msg-records p { margin: 0; overflow-wrap: anywhere; }
+.msg-records .msg-form { width: 100%; }
+.msg-oversight-pager { display: flex; gap: var(--sp-3); }
+.storage-meter { display: block; width: 100%; max-width: 420px; height: 14px; }
+.msg-purge { display: grid; gap: var(--sp-3); justify-items: start; margin-top: var(--sp-3); }
