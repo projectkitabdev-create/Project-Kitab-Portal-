@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
 import { useIsOrgLead, useManagedDepartments } from '../lib/access';
 import { DepartmentReview, DepartmentTeam, RepeatingTasks } from '../components/DepartmentPanels';
+import { DepartmentMeeting } from '../components/GoogleCalendar';
 
 type Task = {
   assignment_id: string; member_id: string; department_id: string; title: string; priority: string; status: string;
@@ -139,6 +140,8 @@ function DepartmentBoard({ dept }: { dept: string }) {
           </div>
         ) : null}
       </header>
+
+      <DepartmentMeeting dept={dept} />
 
       {views.length > 1 && <ViewSwitch label="Show" value={view} onChange={setView} options={views} />}
 

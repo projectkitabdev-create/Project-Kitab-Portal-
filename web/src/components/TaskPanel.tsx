@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, SkeletonList } from './States';
 import { RecordHistory } from './RecordHistory';
 import { Drawer } from './Drawer';
 import { detailPairs, useWorkflows, type WorkflowStage, type Workflows } from '../lib/workflows';
+import { DriveLink } from './DriveLink';
 
 export type Assignment = {
   assignment_id: string; ref?: string; department_id: string; title: string; description: string; priority: string;
@@ -144,7 +145,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
             <Field label="What did you do?">
               <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={1500} />
             </Field>
-            <Field label="Evidence link (optional)" hint="Must start with https://">
+            <Field label="Evidence link (optional)" hint="Must start with https://. A Google Doc, Sheet or Slides link opens inside the portal.">
               <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} inputMode="url" />
             </Field>
             <button type="submit" className="btn btn-primary" disabled={action.busy || (!note.trim() && !url.trim())}>Submit for review</button>
@@ -158,7 +159,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
                 <li key={s.submission_id}>
                   Revision {s.revision_number} · {formatDateTime(s.submitted_at)} · {humanize(s.review_status)}
                   {s.note && <p>{s.note}</p>}
-                  {s.evidence_url && <a href={s.evidence_url} target="_blank" rel="noopener noreferrer">Evidence link</a>}
+                  {s.evidence_url && <DriveLink url={s.evidence_url} label="Evidence link" canEdit />}
                 </li>
               ))}
             </ul>

@@ -5,6 +5,7 @@ import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data
 import { DataTable, Field, Notice, Status } from '../components/Ui';
 import { SkeletonList } from '../components/States';
 import type { Config, Entry } from './Volunteering';
+import { DriveLink } from '../components/DriveLink';
 
 type Claim = { member_id: string; estimated_hours: number; credited_hours_on_approval: number; explanation: string; evidence_url: string | null; status: string; submitted_at: string };
 type Cert = { request_id: string; member_id: string; level: number; certificate_title: string; required_signatory: string; status: string; requested_at: string; dispatch_due_at: string; hours_at_request: number | null };
@@ -121,7 +122,7 @@ function ClaimItem({ c, who, manage, action }: { c: Claim; who: string; manage: 
       <div className="item-head"><h4>{who}</h4><Status value={c.status} /></div>
       <p>{c.explanation}</p>
       <p className="muted">Estimated {c.estimated_hours} h → {c.credited_hours_on_approval} h credited if approved · {formatDate(c.submitted_at)}</p>
-      {c.evidence_url && <a href={c.evidence_url} target="_blank" rel="noopener noreferrer">Evidence link</a>}
+      {c.evidence_url && <p><DriveLink url={c.evidence_url} label="Evidence link" /></p>}
       {manage && c.status === 'pending_hr_review' && c.member_id !== me && (
         <div className="form">
           <Field label="Note" hint="Required to reject (10+ characters)."><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} /></Field>

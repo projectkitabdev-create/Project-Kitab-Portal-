@@ -13,6 +13,8 @@ import { WelcomeNudge, useWelcomeRights } from './Welcome';
 import { VolunteerPipeline } from './Journey';
 import { UniversityList } from './Universities';
 import { useCanSeePartners } from '../lib/access';
+import { DriveLink } from '../components/DriveLink';
+import { AddToGoogleCalendar } from '../components/GoogleCalendar';
 
 export type Drive = {
   drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; starts_at: string; ends_at: string;
@@ -205,6 +207,11 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
         </p>
         {d.details && <p className="drive-details">{d.details}</p>}
         {state && <p className="drive-state">{state}</p>}
+        {d.status === 'open' && now < end && (
+          <div className="drive-meet">
+            <AddToGoogleCalendar item={{ title: d.title, startsAt: d.starts_at, endsAt: d.ends_at, location: d.location, details: d.details }} />
+          </div>
+        )}
         {going && d.status !== 'cancelled' && shifts.length > 0 && (
           <ul className="drive-my-shifts" aria-label="Your shifts">
             {shifts.map(({ s, backup }) => (
@@ -223,7 +230,7 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
             <BriefView b={brief} />
           </details>
         )}
-        {d.photo_url && <p><a href={d.photo_url} target="_blank" rel="noopener noreferrer">Drive photos</a></p>}
+        {d.photo_url && <p><DriveLink url={d.photo_url} label="Drive photos" /></p>}
 
         {pullingOut ? (
           <div className="drive-confirm" role="group" aria-label="Pull out of this drive">

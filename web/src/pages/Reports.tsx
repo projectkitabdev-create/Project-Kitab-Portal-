@@ -13,6 +13,7 @@ import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui'
 import { CityPipeline } from '../components/CityPipeline';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
+import { DriveLink } from '../components/DriveLink';
 
 /**
  * Reports (Feature F, docs/departments/monthly-reports.md): each appointed member's KPIs for the
@@ -197,7 +198,7 @@ function KpiTile({ item: i, deptName, children }: { item: Item; deptName: (id: s
       </p>
       {i.suggested && !i.mark && i.kind !== 'tracked' && <p className="subtle">Portal suggests: <strong>{i.suggested === 'met' ? 'Met' : 'Missed'}</strong></p>}
       {i.holder_note && <p className="kpi-note">“{i.holder_note}”</p>}
-      {i.holder_link && <p><a href={i.holder_link} target="_blank" rel="noreferrer">Evidence link</a></p>}
+      {i.holder_link && <p><DriveLink url={i.holder_link} label="Evidence link" canEdit={i.is_mine} /></p>}
       {i.mark && (
         <p className="kpi-mark">
           <strong>{i.mark === 'met' ? 'Met' : 'Missed'}:</strong> {i.mark_reason}
