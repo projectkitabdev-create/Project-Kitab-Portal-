@@ -15,6 +15,57 @@ type Assignment = { assignment_id: string; member_id: string; title: string; pri
 type Submission = { submission_id: string; assignment_id: string; member_id: string; revision_number: number; note: string | null; evidence_url: string | null; submitted_at: string };
 type Action = ReturnType<typeof useAction>;
 
+type Series = { series_id: string; task_type: string; title: string; items: string[]; assignees: string[]; frequency: string;
+  next_due: string; ends_on: string | null; status: string; stop_reason: string | null };
+const EVERY: Record<string, string> = { daily: 'Every day', weekly: 'Every week', fortnightly: 'Every two weeks', monthly: 'Every month' };
+
+/**
+ * Repeating tasks and to-do lists in this department (migration 8500): how often, who, and when
+ * the next copy is due. Leaders stop one here; copies already issued stay. A series the daily job
+ * had to stop shows why, so it can be set up again.
+ */
+export function RepeatingTasks({ dept, nameOf }: { dept: string; nameOf: (memberId: string) => string }) {
+  const { data, error, reload } = useLoad(() => rows<Series>(supabase.from('task_series')
+    .select('series_id, task_type, title, items, assignees, frequency, next_due, ends_on, status, stop_reason')
+    .eq('department_id', dept).or('status.eq.active,stop_reason.like.Could not issue%').order('next_due')), [dept]);
+  const action = useAction(reload);
+  const [stopping, setStopping] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  if (error) return null;
+  if (!data?.length) return null;
+  return (
+    <section className="card" aria-labelledby={`repeating-${dept}`}>
+      <h2 id={`repeating-${dept}`}>Repeating tasks</h2>
+      <Notice notice={action.notice} />
+      <ul className="plain-list repeating-list">
+        {data.map((s) => (
+          <li key={s.series_id}>
+            <p><strong>{s.title}</strong>{s.task_type === 'todo' && <span className="muted"> · to-do list of {s.items.length}</span>}</p>
+            <p className="muted">
+              {EVERY[s.frequency] ?? humanize(s.frequency)} · {s.assignees.map(nameOf).join(', ')}
+              {s.status === 'active' ? <> · next due {formatDate(s.next_due)}{s.ends_on && <>, ends {formatDate(s.ends_on)}</>}</> : null}
+            </p>
+            {s.status !== 'active' && <p className="quote">Stopped. {s.stop_reason}</p>}
+            {s.status === 'active' && (stopping === s.series_id ? (
+              <form className="form" onSubmit={(e) => { e.preventDefault();
+                void action.run(() => rpc('stop_task_series', { p_series_id: s.series_id, p_reason: reason }), 'Stopped. Copies already issued stay.')
+                  .then((ok) => { if (ok) { setStopping(null); setReason(''); } }); }}>
+                <Field label="Why stop it?"><input type="text" value={reason} onChange={(e) => setReason(e.target.value)} minLength={4} maxLength={300} required /></Field>
+                <div className="actions">
+                  <button type="submit" className="btn btn-danger" disabled={action.busy}>Stop repeating</button>
+                  <button type="button" className="btn btn-text" onClick={() => setStopping(null)}>Keep it</button>
+                </div>
+              </form>
+            ) : (
+              <button type="button" className="btn btn-text" onClick={() => setStopping(s.series_id)}>Stop<span className="visually-hidden">: {s.title}</span></button>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Submissions waiting for this department's reviewers. */
 export function DepartmentReview({ dept, titleOf, nameOf, onChange }: {
   dept: string; titleOf: (assignmentId: string) => string; nameOf: (memberId: string) => string; onChange: () => void;
