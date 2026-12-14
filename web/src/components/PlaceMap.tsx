@@ -39,7 +39,6 @@ type Props = {
 const INDIA_CENTRE: [number, number] = [80, 21];
 const INDIA: [[number, number], [number, number]] = [[68.5, 8], [96.5, 35.5]];
 const NO_PAD: PaddingOptions = { top: 0, right: 0, bottom: 0, left: 0 };
-const isLight = () => document.documentElement.dataset.theme === 'light';
 
 export default function PlaceMap({ label, pins = [], focus, full, pad = NO_PAD, selected, onPin, onGroup, onHome, picked, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -79,7 +78,7 @@ export default function PlaceMap({ label, pins = [], focus, full, pad = NO_PAD, 
     let m: GlMap;
     try {
       m = new GlMap({
-        container: box.current!, style: mapStyle(isLight()), center: INDIA_CENTRE, zoom: 2,
+        container: box.current!, style: mapStyle(false), center: INDIA_CENTRE, zoom: 2,
         minZoom: 0.5, maxZoom: 18, attributionControl: false,
         dragRotate: false, pitchWithRotate: false, touchPitch: false,
         // A small map inside a page leaves the wheel to the page.
@@ -152,8 +151,6 @@ export default function PlaceMap({ label, pins = [], focus, full, pad = NO_PAD, 
     fit(false);
     draw();
 
-    const theme = new MutationObserver(() => m.setStyle(mapStyle(isLight())));
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     // In a drawer the box has no size at first, and a turned phone changes it: measure and refit.
     let size = `${box.current!.clientWidth}x${box.current!.clientHeight}`;
     const watch = new ResizeObserver(([entry]) => {
@@ -164,7 +161,7 @@ export default function PlaceMap({ label, pins = [], focus, full, pad = NO_PAD, 
       if (!now.current.onPick) { fit(false); draw(); }
     });
     watch.observe(box.current!);
-    return () => { watch.disconnect(); theme.disconnect(); m.remove(); map.current = null; redraw.current = () => {}; };
+    return () => { watch.disconnect(); m.remove(); map.current = null; redraw.current = () => {}; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fly when what is in view changes: a chosen city or site, or the card opening beside the map.

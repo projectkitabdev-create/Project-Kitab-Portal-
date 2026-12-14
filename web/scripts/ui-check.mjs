@@ -3044,7 +3044,6 @@ const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_WIDTHS ? process
   const headers = await readFile(new URL('../public/_headers', import.meta.url), 'utf8');
   if (!headers.includes('geolocation=(self)')) { console.log('FAIL _headers Permissions-Policy blocks "Use my location"'); process.exit(1); }
 }
-const THEME = process.env.UI_THEME === 'light' ? 'light' : 'dark';
 // UI_PLATFORM=ios or android gives phone widths that platform's user agent, so theme-boot.js marks the
 // page and the platform's bars, sheets and menu are what gets measured and screenshotted.
 const PLATFORM = ['ios', 'android'].includes(process.env.UI_PLATFORM) ? process.env.UI_PLATFORM : null;
@@ -3052,7 +3051,7 @@ const PLATFORM_UA = {
   ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
   android: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
 };
-const SHOT_SUFFIX = (THEME === 'light' ? '-light' : '') + (PLATFORM ? '-' + PLATFORM : '');
+const SHOT_SUFFIX = (PLATFORM ? '-' + PLATFORM : '');
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 let failures = 0;
@@ -3065,8 +3064,6 @@ for (const vp of viewports) {
     // compete with the screen being measured.
     const context = await browser.newContext({ serviceWorkers: s.sw ? 'allow' : 'block', viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
     const page = await context.newPage();
-    // UI_THEME=light checks the day theme; otherwise dark. Pinned, so a run's result never depends on the clock.
-    await page.addInitScript((t) => localStorage.setItem('pk-theme', t), THEME);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     if (s.realtime) await fakeRealtime(page);
