@@ -281,6 +281,17 @@ All six proposals below were accepted as written.
 5. **Drive-day channel timing:** opens 2 days before, read-only 3 days after. Is that right?
 6. **Edit window:** authors can edit for 24 hours. Is that right?
 
+## Owner's answers, 14 Dec 2026 (these replace 1–4 above)
+
+Phases 3, 4 and 5 are approved to build.
+
+1. **Kept for 1 year.** Each year HR is prompted to download the full chat log as one file made by the portal. Once HR confirms the download, messages older than a year are deleted for good (the audit trail stays, as above).
+2. **Attachments: yes.** Images upload and are shrunk to about 200 KB each (about 5,000 fit in the free 1 GB, shared with member photos). PDFs, Google Docs and Sheets are shared as Google Drive links that preview inside the portal and use no portal storage. Uploaded images go with the yearly deletion.
+3. **"Flag to a manager":** waiting for the owner's answer.
+4. **Tier 3 mentors channel: yes.**
+5. **Drive-day channels:** on hold with every drive feature (owner, 14 Dec 2026: the portal is for internal members; volunteers are external and on the field, and their system comes later).
+6. **Edit window:** 24 hours, as built.
+
 ## @all (12 Dec 2026)
 
 Typing @all in a conversation mentions everyone in it. The composer offers it first when you type @a, and sends the word `all` in `p_mentions`; `app.clean_mentions` (migration 7000) turns that into every active member of the channel except the author. Each is marked as mentioned and notified like a named mention, except members who set the conversation to Nothing. Anyone who may post can use it, at most six times an hour (`RATE_LIMITED` after that). Edits that add @all notify everyone not already mentioned.

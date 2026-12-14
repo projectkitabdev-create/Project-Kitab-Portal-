@@ -64,3 +64,14 @@ work) → announced. Every step is dated.
 Council decisions, votes, governance policies and trustee sign-off **already exist**. To add: a log of
 incoming items tagged **allowed or unauthorised**, the Friday digest inbox (feature E), the monthly
 KPI review across directors (feature F), and gate decisions linked to Expansions cities.
+
+## Governance policy votes (14 Dec 2026)
+
+Owner decision (README §5, D5 changed): a governance policy change needs a vote from every active Executive Council voter and every active Integrated Operations member, including the Integrated Operations Director.
+
+- A Council voter proposes the change, and the proposal counts as their yes.
+- The proposal stays open until everyone has voted. It passes if more than half of the votes are yes; otherwise it is rejected and the policy stays as it was.
+- Each person votes once, with a written reason. Votes are final.
+- Integrated Operations members see Council in the menu, but the page shows them only the governance policy and the vote. "Needs you" asks everyone who has not voted yet.
+- If a voter leaves the organisation before voting, anyone who votes can settle the proposal once everyone still active has voted ("Settle the vote").
+- Migration 8300: `governance_policy_votes`, `app.is_policy_voter`, `api.council_review_policy` (now one vote each), `api.settle_policy_proposal` and `api.policy_vote_board`.

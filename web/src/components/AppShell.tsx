@@ -6,7 +6,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
+import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { NavIcon } from './NavIcon';
 import { useMyPhoto } from '../lib/card';
 import { ThemePicker } from './ThemePicker';
@@ -35,6 +35,7 @@ export function useNavItems(): NavItem[] {
   const bannerPoster = useCanPostBanner();
   const members = useCanSeeMembers() || bannerPoster;
   const council = useCanSeeCouncil();
+  const policyVoter = useCanVotePolicy();
   const administration = useCanSeeAdministration();
   const operations = useCanSeeOperations();
   const campaigns = useCanSeeCampaigns();
@@ -77,7 +78,7 @@ export function useNavItems(): NavItem[] {
     { to: '/campaigns', label: 'Campaigns', hint: 'Plans and deliverables', icon: 'campaigns', group: 'organisation', show: campaigns },
     { to: '/administration', label: 'Administration', hint: 'Structure and role templates', icon: 'administration', group: 'organisation', show: administration },
     { to: '/records', label: 'Records', hint: 'Every item by reference, with history', icon: 'records', group: 'organisation', show: can('work.read.all') || can('hr.audit.read') || managed.length > 0 || campaigns || council || administration || leaves },
-    { to: '/council', label: 'Council', hint: 'Votes, policy and decisions', icon: 'council', group: 'organisation', show: council }
+    { to: '/council', label: 'Council', hint: 'Votes, policy and decisions', icon: 'council', group: 'organisation', show: council || policyVoter }
   ];
 }
 

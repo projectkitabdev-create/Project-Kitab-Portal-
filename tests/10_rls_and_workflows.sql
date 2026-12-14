@@ -156,21 +156,26 @@ select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-0000000
 set role authenticated;
 select api.council_propose_policy('{"appointmentApprovalsRequired":1,"councilAppointmentApprovalsRequired":2,"decisionQuorumPercent":50,"decisionApprovalPercent":51,"minimumVotingDays":0}',
                                   'Initial governance policy for synthetic test');
-select test.expect_error($$select api.council_review_policy((select proposal_id from public.governance_policy_proposals limit 1), 'approve', 'Approving my own proposal')$$, 'EXEC_SELF_REVIEW_BLOCKED');
+select test.expect_error($$select api.council_review_policy((select proposal_id from public.governance_policy_proposals limit 1), 'approve', 'Approving my own proposal')$$, 'EXEC_POLICY_ALREADY_VOTED');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-000000000008"}', false);
 set role authenticated;
 select test.ok(app.can_read_council(), 'Managing Trustee can read the Council centre');
-select test.expect_error($$select api.council_review_policy((select proposal_id from public.governance_policy_proposals limit 1), 'approve', 'Trustee approving policy')$$, 'EXEC_COUNCIL_VOTE_NOT_AUTHORISED');
+select test.expect_error($$select api.council_review_policy((select proposal_id from public.governance_policy_proposals limit 1), 'approve', 'Trustee approving policy')$$, 'EXEC_POLICY_VOTE_NOT_AUTHORISED');
 -- The Managing Trustee has the Council's member powers, so can invite (migration 6900).
 select test.ok((api.admin_create_invitation('X Person', 'x@example.org', 'tier_1', array['dept_a'], 'dept_a', 'Trustee inviting a member')) is not null, 'Managing Trustee can invite a member');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-000000000006"}', false);
 set role authenticated;
+select test.ok((api.council_review_policy((select proposal_id from public.governance_policy_proposals limit 1), 'approve', 'Agreed initial policy') ->> 'status') = 'pending_approval',
+               'a policy waits until every Council voter has voted (migration 8300)');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-000000000007"}', false);
+set role authenticated;
 select test.ok((api.council_review_policy((select proposal_id from public.governance_policy_proposals limit 1), 'approve', 'Agreed initial policy') ->> 'status') = 'approved',
-               'a different Council voter approves the policy');
+               'the last Council voter settles the policy');
 reset role;
 
 -- Appoint member 2 as Department Manager of dept_b (1 approval required by policy).

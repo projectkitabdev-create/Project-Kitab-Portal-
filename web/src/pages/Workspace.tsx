@@ -10,7 +10,7 @@ import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { Drawer } from '../components/Drawer';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
-import { useManagedDepartments } from '../lib/access';
+import { useIsOrgLead, useManagedDepartments } from '../lib/access';
 import { DepartmentReview, DepartmentTeam } from '../components/DepartmentPanels';
 import { DepartmentMeeting } from '../components/GoogleCalendar';
 
@@ -34,16 +34,26 @@ export function WorkspacePage() {
   const { byId } = useDepartments();
   const [params, setParams] = useSearchParams();
   const mine = profile.departments ?? [];
-  const depts = [...new Set([...mine, ...managed])].filter((d) => byId[d]?.status !== 'inactive')
+  // Organisation leads open every department's board (migration 8400).
+  const orgLead = useIsOrgLead();
+  const every = orgLead ? Object.keys(byId) : [];
+  const depts = [...new Set([...mine, ...managed, ...every])].filter((d) => byId[d]?.status !== 'inactive')
     .sort((x, y) => departmentName(byId, x).localeCompare(departmentName(byId, y)));
   const wanted = params.get('dept') ?? '';
   const dept = depts.includes(wanted) ? wanted : (mine.find((d) => depts.includes(d)) ?? depts[0] ?? '');
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="Your department" title={dept ? `${departmentName(byId, dept)} board` : 'Board'}
+      <PageHeader eyebrow={mine.includes(dept) ? 'Your department' : 'Department'} title={dept ? `${departmentName(byId, dept)} board` : 'Board'}
         lead="Every task moves through your department’s own stages, then to a reviewer. Open one of yours to move it along." />
-      {depts.length > 1 && (
+      {depts.length > 8 ? (
+        <div className="field ws-dept-pick">
+          <label className="field-label" htmlFor="ws-dept">Department</label>
+          <select id="ws-dept" value={dept} onChange={(e) => setParams({ dept: e.target.value }, { replace: true })}>
+            {depts.map((d) => <option key={d} value={d}>{departmentName(byId, d)}{mine.includes(d) ? ' (yours)' : ''}</option>)}
+          </select>
+        </div>
+      ) : depts.length > 1 && (
         <div className="chips" role="group" aria-label="Department">
           {depts.map((d) => (
             <button key={d} type="button" className="chip" aria-pressed={d === dept} style={{ '--c': departmentColour(byId, d) } as CSSProperties}

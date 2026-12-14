@@ -9,6 +9,7 @@ import { DataTable, Field, Notice, PageHeader, Reveal, Status } from '../compone
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { CouncilTitles } from '../components/CouncilTitles';
+import { useCanSeeCouncil, useCanVotePolicy } from '../lib/access';
 
 type Policy = {
   version: number; appointment_approvals_required: number; council_appointment_approvals_required: number;
@@ -39,6 +40,8 @@ export function CouncilPage() {
   const me = profile.member.memberId;
   const voter = profile.roles.some((r) => r.roleCode === 'executive_council') && can('admin.members.manage');
   const trustee = profile.roles.some((r) => r.roleCode === 'managing_trustee') && can('executive.major_decision.signoff');
+  const council = useCanSeeCouncil();
+  const policyVoter = useCanVotePolicy();
   const { data, error, loading, reload } = useLoad<Data>(async () => {
     const [policies, proposals, requests, approvals, decisions, votes, members, roleDefs] = await Promise.all([
       rows<Policy>(supabase.from('governance_policies').select('*').order('version', { ascending: false })),
@@ -64,6 +67,16 @@ export function CouncilPage() {
   const d = data!;
   const nameOf = (id: string | null) => (id && d.members.find((m) => m.member_id === id)?.display_name) || id || '—';
 
+  // Integrated Operations members come here only to vote on governance policy (migration 8300).
+  if (!council) return (
+    <div className="page box">
+      <PageHeader eyebrow="The organisation" title="Council" lead="Governance policy. Every Council voter and Integrated Operations member votes on a change." />
+      <Notice notice={action.notice} />
+      <PolicySection d={d} me={me} voter={voter} policyVoter={policyVoter} action={action}
+        nameOf={(id) => (id && d.members.find((m) => m.member_id === id)?.display_name) || 'a Council member'} />
+    </div>
+  );
+
   return (
     <div className="page box">
       <PageHeader eyebrow="The organisation" title="Council"
@@ -73,7 +86,7 @@ export function CouncilPage() {
       <ResolutionsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
       <AppointmentsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} onNew={() => setForm('appointment')} />
       <CouncilTitles canManage={profile.roles.some((r) => r.roleCode === 'executive_council' || r.roleCode === 'managing_trustee')} me={me} nameOf={nameOf} />
-      <PolicySection d={d} me={me} voter={voter} nameOf={nameOf} action={action} />
+      <PolicySection d={d} me={me} voter={voter} policyVoter={policyVoter} nameOf={nameOf} action={action} />
       {form && (
         <Drawer label={form === 'resolution' ? 'Raise a resolution' : 'New appointment or revocation'} onClose={closeForm}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={closeForm}>Close<span className="visually-hidden"> the form</span></button>
@@ -92,10 +105,19 @@ type Data = {
 };
 type SectionProps = { d: Data; me: string; voter: boolean; nameOf: (id: string | null) => string; action: Action };
 
-function PolicySection({ d, me, voter, nameOf, action }: SectionProps) {
+type BoardRow = { memberId: string; name: string; vote: 'approve' | 'reject' | null; note: string | null; votedAt: string | null; me: boolean };
+
+function PolicySection({ d, voter, policyVoter, nameOf: baseName, action }: SectionProps & { policyVoter: boolean }) {
   const current = d.policies[0];
   const pending = d.proposals.find((p) => p.status === 'pending_approval');
   const [note, setNote] = useState('');
+  const board = useLoad<BoardRow[]>(() => (pending ? rpc<BoardRow[]>('policy_vote_board', { p_proposal_id: pending.proposal_id }) : Promise.resolve([])),
+    [pending?.proposal_id, action.busy], { cacheKey: false });
+  const rowsNow = board.data ?? [];
+  const voted = rowsNow.filter((r) => r.vote).length;
+  const mine = rowsNow.find((r) => r.me);
+  // Integrated Operations members cannot read the member list; the vote board carries the voters' names.
+  const nameOf = (id: string | null) => rowsNow.find((r) => r.memberId === id)?.name ?? baseName(id);
   return (
     <section className="card" aria-labelledby="policy-heading">
       <h2 id="policy-heading">Governance policy</h2>
@@ -107,24 +129,33 @@ function PolicySection({ d, me, voter, nameOf, action }: SectionProps) {
           <dt>Trustee sign-off</dt><dd>Major decisions: {current.founder_signoff_major_decisions ? 'yes' : 'no'} · Council appointments: {current.founder_signoff_council_appointments ? 'yes' : 'no'}</dd>
         </dl>
       ) : (
-        <p className="notice notice-info">No policy yet. Appointments and resolutions need one. One Council voter proposes it and a different voter approves it.</p>
+        <p className="notice notice-info">No policy yet. Appointments and resolutions need one. A Council voter proposes it, then every Council voter and Integrated Operations member votes.</p>
       )}
       {pending && (
         <div className="item">
           <div className="item-head"><h3>Proposal by {nameOf(pending.requested_by_member_id)}</h3><Status value={pending.status} /></div>
           <p>{pending.reason}</p>
           <p className="muted">Approvals {pending.appointment_approvals_required} / Council {pending.council_appointment_approvals_required} · quorum {pending.decision_quorum_percent}% · approval {pending.decision_approval_percent}% · minimum days {pending.minimum_voting_days} · Trustee sign-off: major {pending.founder_signoff_major_decisions ? 'yes' : 'no'}, Council appointments {pending.founder_signoff_council_appointments ? 'yes' : 'no'}</p>
-          {voter && pending.requested_by_member_id !== me ? (
-            <Reveal label="Review the proposal"><div className="form">
-              <Field label="Review note" hint="10+ characters."><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} /></Field>
+          <p className="muted">{voted} of {rowsNow.length} voted. It is decided once everyone has voted: more than half yes passes.</p>
+          {rowsNow.length > 0 && (
+            <DataTable caption="Votes on this proposal" headers={['Voter', 'Vote', 'Note']} empty=""
+              rows={rowsNow.map((r) => [r.name + (r.me ? ' (you)' : ''), r.vote === 'approve' ? 'Yes' : r.vote === 'reject' ? 'No' : 'Not yet', r.note ?? ''])} />
+          )}
+          {rowsNow.length > 0 && voted === rowsNow.length && (
+            <button type="button" className="btn btn-secondary" disabled={action.busy}
+              onClick={() => void action.run(() => rpc('settle_policy_proposal', { p_proposal_id: pending.proposal_id }), 'Proposal settled.')}>Settle the vote</button>
+          )}
+          {policyVoter && mine && !mine.vote ? (
+            <Reveal label="Vote on the proposal"><div className="form">
+              <Field label="Your reason" hint="10+ characters."><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} /></Field>
               <div className="actions">
                 <button type="button" className="btn btn-primary" disabled={action.busy}
-                  onClick={() => void action.run(() => rpc('council_review_policy', { p_proposal_id: pending.proposal_id, p_decision: 'approve', p_note: note }), 'Policy approved.')}>Approve</button>
+                  onClick={() => void action.run(() => rpc('council_review_policy', { p_proposal_id: pending.proposal_id, p_decision: 'approve', p_note: note }), 'Your yes is recorded.')}>Vote yes</button>
                 <button type="button" className="btn btn-danger" disabled={action.busy}
-                  onClick={() => void action.run(() => rpc('council_review_policy', { p_proposal_id: pending.proposal_id, p_decision: 'reject', p_note: note }), 'Proposal rejected.')}>Reject</button>
+                  onClick={() => void action.run(() => rpc('council_review_policy', { p_proposal_id: pending.proposal_id, p_decision: 'reject', p_note: note }), 'Your no is recorded.')}>Vote no</button>
               </div>
             </div></Reveal>
-          ) : <p className="muted">{voter ? 'Another Council voter must review your proposal.' : 'Only Council voters review proposals.'}</p>}
+          ) : <p className="muted">{mine?.vote ? 'You have voted.' : policyVoter ? '' : 'Only Council voters and Integrated Operations members vote on policy.'}</p>}
         </div>
       )}
       {voter && !pending && <ProposePolicy base={current} action={action} />}

@@ -220,6 +220,8 @@ const MESSAGES: Record<string, string> = {
   EXEC_APPOINTMENT_NOT_PENDING: 'This request has already been decided or withdrawn. Reload the page.',
   EXEC_MANAGE_NOT_AUTHORISED: 'Only Executive Council members can raise appointments.',
   EXEC_COUNCIL_VOTE_NOT_AUTHORISED: 'Only Executive Council voters can decide this.',
+  EXEC_POLICY_VOTE_NOT_AUTHORISED: 'Only Council voters and Integrated Operations members vote on governance policy.',
+  EXEC_POLICY_ALREADY_VOTED: 'You have already voted on this proposal.',
   EXEC_TRUSTEE_SIGNOFF_REQUIRED: 'Only the Managing Trustee can sign this off.',
   EXEC_VOTE_ALREADY_RECORDED: 'You have already voted on this.',
   ADMIN_EMAIL_ALREADY_REGISTERED: 'That Google account already belongs to a member.',

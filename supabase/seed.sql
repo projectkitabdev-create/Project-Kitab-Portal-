@@ -119,3 +119,5 @@ select app.seed_leadership_work_visibility();
 select app.seed_campaigns_assign_work();
 -- The Managing Trustee has the Executive Council's capabilities (migration 6900).
 select app.seed_trustee_matches_council();
+-- Organisation leads read every department (migration 8400).
+select app.seed_org_lead_access();
