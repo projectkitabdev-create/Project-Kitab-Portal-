@@ -87,7 +87,7 @@ rest with a link or note:
 Not in the first version: a drawn map, the weekly standup view, and the monthly city pipeline summary in
 reports. All three were built on 14 Dec 2026 (next section).
 
-## The map, the standup and the monthly summary (14 Dec 2026, migration 8200)
+## The map, the standup and the monthly summary (14 Dec 2026, migration 8800)
 Google's interactive map needs a billing card, so the owner chose **OpenStreetMap, with links to Google
 Maps**. MapLibre draws it from OpenFreeMap's vector tiles (OpenStreetMap data): no key, no card, no
 cookies, and the credit stays on the map.

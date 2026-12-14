@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 8200: Places, the deferred items of docs/departments/places-register.md
+-- Migration 8800: Places, the deferred items of docs/departments/places-register.md
 -- (owner, 14 Dec 2026: a real map of India from OpenStreetMap, each site pinned at its exact
 -- latitude and longitude, plus the weekly standup view and the monthly city pipeline summary).
 --

@@ -329,7 +329,7 @@ select test.ok(app.kpi_metric('drives_held', null, date_trunc('month', app.ist_t
 select test.ok('cities_running_3m_pct' = any (app.kpi_metric_codes()), 'the headline number is offered to KPIs');
 
 
--- ===================================================== PINS (migration 8200) ==
+-- ===================================================== PINS (migration 8800) ==
 -- Synthetic coordinates throughout.
 select set_config('request.jwt.claims', :'vmh', false);
 set role authenticated;

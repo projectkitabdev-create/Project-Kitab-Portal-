@@ -18,7 +18,7 @@ export type PlaceRow = {
   sites: number | null; next_drive: string | null;
 };
 
-// ---- Pins (migration 8200) ----
+// ---- Pins (migration 8800) ----
 
 export type LatLng = [number, number];
 export type Pin = { place_id: string; lat: number; lng: number };
