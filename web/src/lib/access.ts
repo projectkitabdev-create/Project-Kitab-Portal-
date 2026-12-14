@@ -47,6 +47,14 @@ export function useCanSeeCouncil(): boolean {
   return profile.roles.some((r) => r.roleCode === 'executive_council' || r.roleCode === 'managing_trustee') && can('admin.members.read');
 }
 
+/** Votes on governance policy (migration 8300): Council voters and Integrated Operations members. */
+export function useCanVotePolicy(): boolean {
+  const profile = useProfile();
+  const { can } = useSession();
+  return (profile.roles.some((r) => r.roleCode === 'executive_council') && can('admin.members.manage'))
+    || profile.roles.some((r) => r.roleCode === 'integrated_operations' || r.roleCode === 'integrated_operations_director');
+}
+
 /** Same audience as the old Administration Centre: HR or administration readers. */
 export function useCanSeeAdministration(): boolean {
   const { can } = useSession();
@@ -63,11 +71,17 @@ export function useCanSeeOperations(): boolean {
 }
 
 /** hasCampaignsRead_: appointed Campaigns Leadership, Executive Council or Managing Trustee (migration 6900) with campaigns.read.all. */
+/** Organisation leads read every department's board and records (migration 8400). Same list as app.is_org_lead(). */
+export const ORG_LEAD_ROLES = ['executive_council', 'integrated_operations', 'integrated_operations_director', 'campaigns_leadership', 'hr_admin'];
+export function useIsOrgLead(): boolean {
+  return useProfile().roles.some((r) => ORG_LEAD_ROLES.includes(r.roleCode));
+}
+
 export function useCanSeeCampaigns(): boolean {
   const profile = useProfile();
   const { can } = useSession();
   return profile.member.memberType === 'appointed_role'
-    && profile.roles.some((r) => ['campaigns_leadership', 'executive_council', 'managing_trustee'].includes(r.roleCode))
+    && profile.roles.some((r) => ['campaigns_leadership', 'executive_council', 'managing_trustee', ...ORG_LEAD_ROLES].includes(r.roleCode))
     && can('campaigns.read.all');
 }
 
@@ -150,7 +164,8 @@ export function useCanSeeDashboard(): boolean {
 
 /** Workflows page: department heads design; HR, Integrated Operations and the board approve. */
 export function useCanSeeWorkflows(): boolean {
-  return inGroup(useProfile(), 'workflow_designer');
+  const lead = useIsOrgLead();
+  return inGroup(useProfile(), 'workflow_designer') || lead;
 }
 
 /** Reports page: everyone with a monthly KPI set (every appointed role; migration 4300). */
@@ -160,7 +175,8 @@ export function useCanSeeReports(): boolean {
 
 /** Issues page: every rung of the escalation ladder, plus HR. */
 export function useCanSeeIssues(): boolean {
-  return inGroup(useProfile(), 'issue_handler');
+  const lead = useIsOrgLead();
+  return inGroup(useProfile(), 'issue_handler') || lead;
 }
 
 /** Same lists as app.partner_divisions() and app.partner_capacity_departments() (migration 4400). */
