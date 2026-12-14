@@ -116,3 +116,29 @@
 .page.box .wf-preview-stages li::before { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--ink); box-shadow: var(--raise-sm); font-variant-numeric: tabular-nums; }
 .page.box .wf-preview-stages li:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 36px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--surface-3); }
 .page.box .wf-preview-stages li:nth-last-child(-n + 2)::before { background: var(--gold); color: var(--gold-ink); }
+
+/* ---- Profile: the member card is the page's centrepiece, shown big. ---- */
+.page.box .mc-layout .mc-scope { --small-w: min(360px, calc(100vw - 64px)); }
+.page.box .mc-layout { grid-template-columns: minmax(300px, auto) minmax(0, 1fr); }
+@media (max-width: 720px) { .page.box .mc-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Onboarding: the Kitab Passport. The book is a navy passport lid with a ruled page;
+   the stamps are round, and a collected stamp is gold, pressed in at an angle. ---- */
+.page.box .book { border: 0; border-radius: 26px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .book-page { background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgb(255 255 255 / 0.035) 31px 32px); }
+.page.box .book-spine { background: linear-gradient(var(--c) 0 14px, var(--gold) 14px 16px, #061520 16px); }
+.page.box .book-nav { background: transparent; border-top: 1px dashed var(--line-strong); }
+.page.box .stamp-slot { width: 52px; height: 52px; border-radius: 50%; font-variant-numeric: tabular-nums; }
+.page.box .stamp-slot.is-done { background: var(--gold); border: 0; color: var(--gold-ink); box-shadow: var(--raise-sm); }
+
+/* ---- Manual: each topic's steps play one at a time on a small lid. ---- */
+.mplayer { display: grid; gap: var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); padding: 16px 18px; border-radius: 20px; background: var(--surface-2); box-shadow: var(--well); }
+.mdots { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.mdots li { width: 22px; height: 6px; border-radius: 3px; background: var(--surface-3); }
+.mdots li.is-past { background: var(--teal); }
+.mdots li.is-now { background: var(--gold); }
+.mstep { margin: 0; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: var(--sp-3); align-items: start; font-size: var(--fs-16, 1rem); line-height: 1.5; min-height: 3em; }
+.mnum { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--gold-ink); font: 800 16px/1 var(--display); font-variant-numeric: tabular-nums; box-shadow: var(--raise-sm); }
+.mplayer .actions { margin: 0; }
+.manual-print-only { display: none; }
+@media print { .mplayer { display: none; } .manual-print-only { display: block; } }
