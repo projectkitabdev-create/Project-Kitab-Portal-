@@ -84,9 +84,48 @@ rest with a link or note:
    expansion board with each city's checklist, and each site's record with its drives.
 4. The site picker on Plan a drive, the city picker on partners, the KPI numbers, and a PARITY row.
 
-Not in the first version: a drawn map (it would need a free map service; proposed later with
-OpenStreetMap), the weekly standup view, and the monthly city pipeline summary in reports (the KPI numbers
-cover it for now).
+Not in the first version: a drawn map, the weekly standup view, and the monthly city pipeline summary in
+reports. All three were built on 14 Dec 2026 (next section).
+
+## The map, the standup and the monthly summary (14 Dec 2026, migration 8800)
+Google's interactive map needs a billing card, so the owner chose **OpenStreetMap, with links to Google
+Maps**. MapLibre draws it from OpenFreeMap's vector tiles (OpenStreetMap data): no key, no card, no
+cookies, and the credit stays on the map.
+
+- **Pins:** a site can have an exact latitude and longitude, inside India. It is set by tapping the map,
+  typing or pasting the numbers, or **Use my location** on a phone. Whoever keeps the site's details can
+  set it, and so can the site's own POC. A pin is seen by exactly those who see the site.
+- **Map view (owner chose design B, 14 Dec 2026):** the whole page is a **globe** in the portal's colours,
+  India in front, with the title, views and button floating on it. Drag spins it, a pinch or the wheel
+  zooms it (the same on phone and laptop; north stays up); close up it is a flat street map.
+  - Far out, each city is one coin with its number of sites; cities close together share a coin. Close up,
+    each site is a pin.
+  - A strip along the bottom lists states and cities. Choosing one flies there and opens its card (stage,
+    sites, active partners for the expansion board, City Lead, next drive, check-in due), with a button for
+    each site. A card is a panel on a laptop and a bottom sheet on a phone.
+  - Everything on the globe is also reachable from the strip and the cards, so a device that cannot draw
+    the map still works.
+  - The board's four counts now show on the other views, not over the globe.
+- **Each pinned site** has **Open in Google Maps** and **Directions** links.
+- **Weekly standup** (expansion board only): each city that is not paused, with its stage, what is still
+  needed and its next date (Council vote, else the earliest of next drive, check-in or 30-day target).
+- **Monthly city pipeline summary** (expansion board only): in Reports, for this month and last: each
+  city's stage at the start and end of the month, moves, new sites, drives held and volunteers. It is
+  worked out from the dated history, so a past month reads the same whenever it is opened.
+
+Limits:
+- OpenFreeMap is free with no request limit, but gives no guarantee of service. Its server sees the
+  member's IP address and the area viewed, as any map provider does.
+- The map library is large (about 450 KB compressed). Only people who open a map download it.
+
+**India's border** (owner: add the official outline, 14 Dec 2026) is drawn from
+`web/src/assets/india-outline.json`, never from the map tiles. It is DataMeet's
+[`india-composite.geojson`](https://github.com/datameet/maps/blob/master/Country/india-composite.geojson)
+(CC0, community-built to match the Survey of India's official boundary), simplified to about 1 km, so it
+fades out before street level. It is **not a Survey of India publication**: look at it before release.
+To keep it the only Indian border shown (`lib/mapStyle.ts`), the tiles' lines that touch India, lines
+marked disputed, province lines and names of the territory Pakistan holds are left out, and no other
+borders are drawn when zoomed out past zoom 5.
 
 ## Decisions (owner, 8 Dec 2026: every proposal accepted)
 1. **Who runs the expansion board:** Expansions members, with IO heads and the board (proposed), or the

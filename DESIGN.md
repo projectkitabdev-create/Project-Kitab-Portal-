@@ -400,6 +400,14 @@ An ordinary page joins the Geometry Box with `.page.box` (every signed-in page h
 - **My work's wheel** (kept by the owner): the wheel is a well, its cards raised slabs, the chosen card a step lighter with a solid 2px gold ring.
 - **Page-specific pieces** follow the same rule: drive desk steps and department board lanes are wells; register rows, board task cards and Guide stops are raised slabs (a task card keeps its gold or late border); Onboarding's book is a raised slab. Guide stops and board cards press down like buttons.
 
+### Places globe
+
+The one full-page surface: the map is the page (owner, design B, 14 December 2026). A globe in the
+portal's own colours floats on the tin, drawn by `lib/mapStyle.ts` in a night and a day palette. The
+title, views and primary button float top-left and top-right; a strip of raised state and city chips runs
+along the bottom; the chosen place opens as a panel on the right (a bottom sheet under 900px). Teal marks
+places: a filled coin for a running city, a dashed one for a city being opened.
+
 ### Coin
 The signature moment for finished work (principles 6 and 7). When you **hand work in** (the submit succeeds) or confirm "I'm coming" to a drive, the tile presses in, a gold coin arcs from it into the next empty socket of the week tray, and the rows below close the gap. `coinToTray()` in `lib/motion.ts` plays it; it returns a Promise, and the page reloads its data only after it resolves, so the grid does not jump under the animation. The ghost tile and the coin live in a layer outside React. A reviewer's approval arrives later and is not a live moment: it shows as the reviewer's name on the tray line.
 

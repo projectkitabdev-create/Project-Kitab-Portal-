@@ -1,0 +1,61 @@
+/* The Places map view (components/PlacesOverview.tsx): the map is the page. */
+
+/* The page gives up its padding and footer, and takes exactly the screen. */
+.shell-body:has(.places-globe) { height: 100dvh; min-height: 0; padding-bottom: 0; }
+.shell-body:has(.places-globe) > .site-footer { display: none; }
+.shell-body:has(.places-globe) > .main { padding: 0; min-height: 0; display: flex; flex-direction: column; }
+.main:has(.places-globe) > div { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.main .page.places-globe { flex: 1; min-height: 0; max-width: none; margin: 0; display: flex; flex-direction: column; }
+
+.globe { position: relative; flex: 1; min-height: 420px; overflow: hidden; background: var(--surface-sunken) var(--tin); }
+.globe > .pm-frame { position: absolute; inset: 0; }
+
+.globe-head { position: absolute; z-index: 2; top: var(--sp-5); left: var(--sp-5); right: var(--sp-5); display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-3); pointer-events: none; }
+.globe-head > * { pointer-events: auto; }
+.globe-head h1 { margin: 0; flex: 1 0 100%; width: max-content; pointer-events: none; font: 800 clamp(36px, 4.4vw, 56px)/1 var(--display); letter-spacing: -0.035em; text-shadow: 0 1px 12px var(--surface-sunken); }
+.globe-head .view-switch { margin: 0; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 4px; }
+.globe-head .view-switch .btn { white-space: nowrap; flex: none; }
+.globe-head > .btn-primary { position: absolute; top: 0; right: 0; }
+.globe-head .notice { flex: 1 0 100%; }
+
+/* The card: a panel of the box on a laptop, a sheet on a phone. */
+.globe-card { position: absolute; z-index: 3; top: 110px; right: var(--sp-5); bottom: 140px; width: 340px; height: fit-content; max-height: calc(100% - 250px); overflow: auto;
+  display: grid; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--radius-lg); background: var(--surface) var(--tin); border: 1px solid var(--line); box-shadow: var(--raise), var(--shadow-float);
+  animation: globe-card-in 220ms var(--ease-out); }
+@keyframes globe-card-in { from { opacity: 0; transform: translateX(16px); } }
+@media (prefers-reduced-motion: reduce) { .globe-card { animation: none; } }
+.globe-card h2 { margin: 0; font: 700 var(--fs-20)/1.2 var(--display); overflow-wrap: anywhere; }
+.globe-card p, .globe-card .actions, .globe-card dl { margin: 0; }
+.globe-card .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.globe-card a.btn { text-decoration: none; }
+.globe-close { justify-self: end; margin-bottom: calc(-1 * var(--sp-2)); }
+.globe-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.globe-row { width: 100%; min-height: var(--target); display: grid; gap: 2px; text-align: left; font: inherit; color: var(--ink); padding: var(--sp-2) var(--sp-3); cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); }
+.globe-row .subtle { overflow-wrap: anywhere; }
+.globe-row:focus-visible, .globe-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* The strip of states and cities along the bottom. */
+.globe-strip { position: absolute; z-index: 2; left: 0; right: 0; bottom: var(--sp-4); list-style: none; margin: 0; padding: 6px var(--sp-5); display: flex; gap: var(--sp-3); overflow-x: auto; scrollbar-width: thin; }
+.globe-strip > li { display: grid; flex: 0 0 180px; }
+.globe-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px var(--sp-2); text-align: left; font: inherit; color: var(--ink); padding: var(--sp-3); cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--raise-sm); }
+.is-state > .globe-chip { border-style: dashed; border-color: var(--line-strong); }
+.globe-chip[aria-pressed="true"] { border-color: var(--teal); border-style: solid; background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--teal), var(--raise-sm); }
+.globe-chip > .subtle, .globe-chip > .badge-soft { grid-column: 1 / -1; justify-self: start; }
+.globe-chip > .place-name { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.globe-n { font: 700 var(--fs-20)/1 var(--display); color: var(--teal); }
+.globe-none { position: absolute; z-index: 2; left: var(--sp-5); bottom: var(--sp-5); margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); }
+
+@media (max-width: 899.98px) {
+  .globe-head { top: var(--sp-3); left: var(--sp-3); right: var(--sp-3); gap: var(--sp-2); }
+  .globe-head h1 { font-size: 32px; line-height: var(--target); }
+  .globe-card { top: auto; left: 10px; right: 10px; bottom: var(--sp-3); width: auto; max-height: 55%; z-index: 4; }
+}
+/* On phones the tab bar floats over the map: what sits at the bottom clears it. */
+@media (max-width: 699.98px) {
+  .globe-strip, .globe-none { bottom: calc(var(--tabbar-height) + 14px + env(safe-area-inset-bottom, 0px)); }
+  .globe-strip { padding-inline: var(--sp-3); }
+  .globe-strip > li { flex-basis: 150px; }
+  .globe-card { bottom: calc(var(--tabbar-height) + 18px + env(safe-area-inset-bottom, 0px)); max-height: 52%; }
+}

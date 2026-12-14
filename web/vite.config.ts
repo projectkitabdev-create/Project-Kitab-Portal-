@@ -68,12 +68,17 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2}', 'brand/*.png'],
         // Other scripts' fonts load only when a page shows such text; cached on first use.
-        globIgnores: ['**/*-latin-ext-*.woff2', '**/*-vietnamese-*.woff2'],
+        // The map library is large: only people who open a map download it, then it is kept.
+        globIgnores: ['**/*-latin-ext-*.woff2', '**/*-vietnamese-*.woff2', '**/PlaceMap-*', '**/maplibre-gl-worker-*'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/brand\//, /^\/assets\//, /\/[^/?]+\.[a-z0-9]+$/i],
         cleanupOutdatedCaches: true,
         importScripts: ['/push-sw.js'],
         runtimeCaching: [{
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/(PlaceMap|maplibre-gl-worker)-/.test(url.pathname),
+          handler: 'CacheFirst',
+          options: { cacheName: 'pk-map', expiration: { maxEntries: 6 } }
+        }, {
           urlPattern: ({ url, sameOrigin }) => sameOrigin && /\.woff2$/.test(url.pathname),
           handler: 'CacheFirst',
           options: { cacheName: 'pk-fonts', expiration: { maxEntries: 20 } }
@@ -99,5 +104,6 @@ export default defineConfig({
       }
     }
   },
+  worker: { format: 'es' },
   server: { port: 5173, strictPort: true }
 });

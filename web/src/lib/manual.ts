@@ -410,6 +410,19 @@ export const MANUAL: ManualSection[] = [
         ]
       },
       {
+        id: 'pin-site', title: 'Pin a site on the map',
+        page: { to: '/places', label: 'Places' },
+        what: 'Mark exactly where a site is, so anyone can open it in Google Maps and get directions.',
+        who: 'Whoever keeps the site’s details, and the site’s own Project Kitab POC.',
+        steps: [
+          'Open **Places**, choose the city along the bottom, choose the site, then press **Open the site**.',
+          'Under **Location**, press **Pin on the map**.',
+          'Tap the spot on the map, or press **Use my location** while standing there, or paste the latitude and longitude.',
+          'Check the pin and press **Save pin**.'
+        ],
+        rules: ['Pin where the drive happens, never a child’s home.']
+      },
+      {
         id: 'feedback-summary', title: 'Read drive feedback and chase replies',
         page: { to: '/drives', label: 'Drives' },
         what: 'The **Photos and feedback** step shows what the people who came thought.',

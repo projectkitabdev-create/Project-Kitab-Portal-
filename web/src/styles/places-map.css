@@ -1,0 +1,56 @@
+/* The map itself (components/PlaceMap.tsx). Loaded with the map, after MapLibre's own styles.
+   Its colours are in lib/mapStyle.ts. */
+.pm-frame { display: grid; gap: var(--sp-2); position: relative; }
+.pm-canvas {
+  height: clamp(280px, 56vh, 520px); width: 100%; border-radius: var(--radius-lg); border: 1px solid var(--line);
+  background: var(--surface-sunken); position: relative; z-index: 0; isolation: isolate; overflow: hidden;
+}
+.pm-canvas.maplibregl-map { font: inherit; }
+.pm-canvas.is-picking { height: clamp(240px, 40vh, 340px); }
+.pm-canvas.is-picking .maplibregl-canvas-container { cursor: crosshair; }
+/* Full page: no frame, and no background of its own, so the globe floats on the portal's tin. */
+.pm-frame.is-full { display: block; }
+.pm-frame.is-full .pm-canvas { height: 100%; border: 0; border-radius: 0; background: transparent; }
+.pm-offline { margin: 0; }
+.is-full > .pm-offline { position: absolute; z-index: 2; left: 50%; top: 45%; translate: -50% 0; width: min(320px, 80%); padding: var(--sp-3); text-align: center; border-radius: var(--radius-md); background: var(--surface); }
+.pm-failed { padding: var(--sp-7) var(--sp-4); text-align: center; }
+
+.pm-canvas .maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--surface-sunken) 80%, transparent); color: var(--ink); font-size: var(--fs-12); }
+.pm-canvas .maplibregl-ctrl-attrib a { color: var(--ink); text-decoration: underline; }
+/* Top-right on the full map, under the header's button. */
+.pm-frame.is-full .maplibregl-ctrl-top-right { top: 72px; right: var(--sp-3); }
+.pm-frame.is-full .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 0; border-radius: var(--radius-sm); }
+
+.pm-zoom { position: absolute; z-index: 2; right: var(--sp-2); top: var(--sp-2); display: grid; gap: var(--sp-2); }
+.pm-frame.is-full .pm-zoom { right: var(--sp-5); top: auto; bottom: 130px; }
+.pm-zoom button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--ink);
+  font: 700 var(--fs-20)/1 var(--font-sans); box-shadow: var(--raise-sm); cursor: pointer; }
+.pm-zoom button:active { translate: 0 1px; box-shadow: var(--well); }
+.pm-zoom button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+/* On a phone a pinch zooms: only the way back to the globe stays, under the views. */
+@media (max-width: 899.98px) {
+  .pm-frame.is-full .pm-zoom { right: var(--sp-3); bottom: auto; top: 150px; }
+  .pm-frame.is-full .pm-zoom button:not(:last-child) { display: none; }
+  .pm-frame.is-full .maplibregl-ctrl-top-right { top: 124px; right: auto; left: var(--sp-3); }
+}
+
+/* City coins when far out, site pins close up: teal marks a place, never gold. Running places are
+   filled, ones being opened are outlined, paused and closed ones are grey. */
+.pm-coin, .pm-pin { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+.maplibregl-marker-covered.pm-coin, .maplibregl-marker-covered.pm-pin { visibility: hidden; }
+.pm-coin b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--lid-teal-face); color: var(--lid-ink);
+  font: 700 var(--fs-15)/1 var(--font-sans); box-shadow: 0 0 0 3px var(--surface-sunken), var(--raise-sm); }
+.pm-coin i { position: absolute; top: 42px; left: 50%; translate: -50% 0; white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; font: 700 var(--fs-13)/1.3 var(--font-sans); font-style: normal;
+  color: var(--ink); background: var(--surface); padding: 2px 8px; border-radius: var(--radius-sm); box-shadow: var(--raise-sm); }
+.pm-coin.is-opening b { background: var(--surface); color: var(--ink); border: 2px dashed var(--teal); }
+.pm-coin.is-off b { background: var(--surface-raised); color: var(--ink-muted); }
+.pm-pin b { width: 20px; height: 20px; border-radius: 50%; background: var(--lid-teal); box-shadow: 0 0 0 4px var(--surface-sunken), var(--raise-sm); }
+.pm-pin.is-opening b { background: var(--surface-sunken); border: 3px dashed var(--teal); }
+.pm-pin.is-off b { background: var(--ink-subtle); }
+.pm-pin.is-on b { width: 26px; height: 26px; box-shadow: 0 0 0 4px var(--surface-sunken), 0 0 0 7px var(--teal); }
+.pm-coin:focus-visible, .pm-pin:focus-visible { outline: none; }
+.pm-coin:focus-visible b, .pm-pin:focus-visible b { box-shadow: var(--focus-ring); }
+/* The point being chosen: a drop with its tip on the spot. */
+.pm-pick { width: 32px; height: 40px; cursor: grab; }
+.pm-pick::after { content: ''; position: absolute; left: 4px; top: 8px; width: 24px; height: 24px; border-radius: 50% 50% 50% 0; rotate: -45deg;
+  background: #c4362b; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .55); box-sizing: border-box; }
