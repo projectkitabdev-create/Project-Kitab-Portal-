@@ -1322,7 +1322,9 @@ const scenarios = [
     const mark = (page.rpcCalls ?? []).find((c) => c.name === 'mark_kpi')?.body ?? {};
     if (mark.p_item_id !== 'KPI-2' || mark.p_mark !== 'missed' || mark.p_fix_owner !== 'PK-MBR-SYNTH07' || !mark.p_fix_due) problems.push(`marking sent ${JSON.stringify(mark)}`);
     await page.getByRole('group', { name: 'Section' }).getByRole('button', { name: 'Reports' }).click();
-    const pipeline = (await page.getByRole('region', { name: 'City pipeline', exact: true }).textContent({ timeout: 6000 }).catch(() => '')) ?? '';
+    const table = page.getByRole('region', { name: 'City pipeline', exact: true });
+    await table.getByText('Synthetic Pilot Town').first().waitFor({ timeout: 8000 }).catch(() => {});   // the section shows before its rows
+    const pipeline = (await table.textContent({ timeout: 6000 }).catch(() => '')) ?? '';
     for (const t of ['Synthetic Pilot Town', 'Set up', 'Pilot', '14']) if (!pipeline.includes(t)) problems.push(`the city pipeline does not show ${t}`);
     const report = (await page.getByRole('region', { name: /report,/ }).textContent().catch(() => '')) ?? '';
     if (!report.includes('One reviewer short') || !report.includes('Clear the review backlog') || !report.includes('on time')) problems.push(`report wrong: ${report.slice(0, 160)}`);
