@@ -660,7 +660,8 @@ const measure = () => {
   return { problems, textCount: textEls.length, minFont };
 };
 
-// Hands in tasks from Home and checks the coin, focus and words after each.
+// Hands in tasks from Home and checks the coin, focus and words after each. The scenarios leave out
+// drives: their dates are relative to now, so a drive tile would sort between the fixed-date tasks.
 // Phone: two tiles from the well (the tray sits below them). Laptop: the gold lid twice (the tray
 // is beside it), then a low tile whose hand-in leaves the tray out of sight, so the slip plays.
 async function homeHandIn(page, problems, calm) {
@@ -718,6 +719,8 @@ async function homeHandIn(page, problems, calm) {
   let ids = phone ? 'WA-1,WA-3' : 'WA-4,WA-4';
   if (!phone) {
     // A low tile on a laptop: with the tray scrolled out of sight, the slip plays and no coin flies.
+    // Scroll the tile to the top first, so the tray (above it) is out of sight whatever the page height.
+    await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; document.querySelector('.box-rest [data-flip="WA-1"]')?.scrollIntoView({ block: 'start' }); });
     const third = await handIn('WA-1', TITLE['WA-1'], 'WA-3');
     if (third.coin !== second.coin || third.disc !== second.disc) problems.push('a coin played with the tray out of sight');
     if (!calm && third.slip < 1) problems.push('the slip did not play with the tray out of sight');
@@ -892,13 +895,13 @@ const scenarios = [
   // Handing work in from Home (step 3): a tile opens the task in the drawer; Submit closes it, focus
   // moves to the next tile, the coin flies into the tray with the drop sound, and the live region
   // says "Handed in: …" with no slip. A second hand-in within 8 seconds still works, silently.
-  { name: 'home-handin', path: '/', session: true, wait: 1200, init: () => {
+  { name: 'home-handin', path: '/', session: true, wait: 1200, tables: { drive_rsvps: [] }, init: () => {
     window.__drops = 0;   // the drop sound is the only one made of noise (lib/sound.ts)
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) { window.__drops += 1; return start.apply(this, a); };
   }, act: async (page, problems) => homeHandIn(page, problems, false) },
   // The same under reduced motion: no flight, no ghost and no sound; the disc only fades in.
-  { name: 'home-handin-calm', path: '/', session: true, wait: 1200, init: () => {
+  { name: 'home-handin-calm', path: '/', session: true, wait: 1200, tables: { drive_rsvps: [] }, init: () => {
     window.__drops = 0;
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) { window.__drops += 1; return start.apply(this, a); };
