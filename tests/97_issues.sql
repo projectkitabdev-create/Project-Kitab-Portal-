@@ -83,7 +83,9 @@ select test.expect_error(format('select api.respond_to_issue(%L, %L)', :'ops_id'
 reset role;
 select set_config('request.jwt.claims', '{"sub":"97979797-0000-0000-0000-000000000006"}', false);
 set role authenticated;
-select test.ok((select array_agg(issue_id) from public.issues) = array[:'people_id'], 'HR sees only the people issue');
+-- HR is an organisation lead (migration 8400): it reads every department's issues, people issues included.
+select test.ok((select count(*) = 2 from public.issues where issue_id in (:'people_id', :'ops_id')), 'HR sees the people issue and, as an organisation lead, the operations issue');
+select test.expect_error(format('select api.respond_to_issue(%L, %L)', :'ops_id', 'Looking into it as HR.'), 'ISSUE_NOT_YOUR_LEVEL');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"97979797-0000-0000-0000-000000000001"}', false);
 set role authenticated;
