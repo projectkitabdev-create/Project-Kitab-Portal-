@@ -1,12 +1,15 @@
 -- =============================================================================
 -- Migration 8100: link-based Google integration (owner decision D11(c), 14 Dec 2026).
 -- No Google sign-in, OAuth or Google Cloud project: the portal only stores and shows links.
---  - Meet links: an event (or drive) with a time may carry a Google Meet link. Only
---    https://meet.google.com/... is accepted. Its managers set it; everyone sees a Join button.
+--  - Meet links: each department board may carry the Google Meet link of the department's
+--    regular (weekly) meeting, with a short "when" note. Only https://meet.google.com/... is
+--    accepted. The department's Director or Division Director, Integrated Operations (Manager
+--    and Director), the Executive Council and the Managing Trustee set it (owner, 14 Dec 2026);
+--    the department's members see a Join button on the board. Drives and events carry none.
 --  - Personal calendar feed: each member may turn on a secret calendar link (an ICS feed) that
 --    Google Calendar, Apple Calendar or Outlook can subscribe to. It lists the member's own open
 --    work due dates, the requests they own, the content posts they own and the events they are
---    going to or run. Drives are left out (on hold, D11(d)); meetings join once they exist.
+--    going to or run. Drives are left out (on hold, D11(d)).
 --    The link is guarded by a random token the member can replace (the old link stops working)
 --    or turn off. The token is kept in the app schema, which no signed-in user can read; it is
 --    stored as is (not hashed) so Profile can always show the link to copy, like Google's own
@@ -32,20 +35,70 @@ begin
   return v;
 end $$;
 
-alter table public.drives add column meet_url text
-  check (meet_url is null or (length(meet_url) <= 300 and meet_url ~ '^https://meet\.google\.com/(lookup/)?[A-Za-z0-9_-]{3,60}(\?[^\s#]{0,200})?$'));
+-- Who may set a department's meeting link: its Director or Division Director (department-scoped)
+-- and everyone above them on the ladder (organisation-wide). Department managers may not.
+insert into public.role_groups (group_code, role_code)
+select 'meet_link_setter', r from unnest(array['department_director', 'division_director']) r
+union all
+select 'meet_link_setter_all', r from unnest(array['integrated_operations', 'integrated_operations_director',
+                                                   'executive_council', 'managing_trustee']) r;
 
--- Set or clear the Meet link of an event (or drive). Its POC and its department's leaders.
-create or replace function api.set_drive_meet_link(p_drive_id text, p_meet_url text)
+create table public.department_meetings (
+  department_id text primary key references public.departments(department_id) on delete cascade,
+  meet_url      text not null check (length(meet_url) <= 300
+                                     and meet_url ~ '^https://meet\.google\.com/(lookup/)?[A-Za-z0-9_-]{3,60}(\?[^\s#]{0,200})?$'),
+  schedule      text check (schedule is null or length(schedule) between 1 and 80),
+  updated_by_member_id text not null references public.members(member_id),
+  updated_at    timestamptz not null default now()
+);
+comment on table public.department_meetings is
+  'The Google Meet link of each department''s regular meeting, shown on its board (migration 8100).';
+
+-- May the member set this department's meeting link?
+create or replace function app.can_set_meet_link(p_member text, p_department text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_member is not null and (app.member_in_group(p_member, 'meet_link_setter', p_department)
+                                   or app.member_in_group(p_member, 'meet_link_setter_all'))
+$$;
+
+-- Who sees it: the department's members, anyone appointed to a role in it, and those who may set it.
+create or replace function app.can_read_meet_link(p_department text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.member_departments md
+                  where md.member_id = app.current_member_id() and md.department_id = p_department)
+      or exists (select 1 from public.role_assignments ra
+                  where ra.member_id = app.current_member_id() and ra.department_id = p_department and ra.revoked_at is null)
+      or app.can_set_meet_link(app.current_member_id(), p_department)
+$$;
+
+alter table public.department_meetings enable row level security;
+create policy department_meetings_read on public.department_meetings for select to authenticated
+  using (app.can_read_meet_link(department_id));
+revoke all on public.department_meetings from anon, authenticated;
+grant select on public.department_meetings to authenticated;
+
+-- Set, change or clear (empty link) a department's meeting link and its "when" note.
+create or replace function api.set_department_meet_link(p_department_id text, p_meet_url text, p_schedule text default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
-declare v_actor text := app.require_member(); v_d public.drives := app.managed_drive(p_drive_id); v_url text;
+declare v_me text := app.require_member(); v_url text; v_when text;
 begin
   perform app.rate_limit('api_write', 300, interval '1 hour');
-  perform app.require(v_d.status = 'open' and now() < v_d.ends_at, 'DRIVE_NOT_OPEN');
+  perform app.require(exists (select 1 from public.departments d where d.department_id = p_department_id and d.status = 'active'),
+                      'DEPARTMENT_NOT_FOUND');
+  perform app.require(app.can_set_meet_link(v_me, p_department_id), 'MEET_LINK_NOT_ALLOWED');
   v_url := app.meet_url_or_null(p_meet_url, 'MEET_URL_INVALID');
-  update public.drives set meet_url = v_url, updated_at = now() where drive_id = p_drive_id;
-  perform app.audit('drives', 'drive.meet_link_set', null, p_drive_id, v_d.department_id, null, jsonb_build_object('set', v_url is not null));
-  return jsonb_build_object('ok', true, 'meetUrl', v_url);
+  if v_url is null then
+    delete from public.department_meetings where department_id = p_department_id;
+  else
+    v_when := nullif(app.clean_text(p_schedule, 0, 80, 'MEET_SCHEDULE_INVALID'), '');
+    insert into public.department_meetings (department_id, meet_url, schedule, updated_by_member_id)
+    values (p_department_id, v_url, v_when, v_me)
+    on conflict (department_id) do update set meet_url = excluded.meet_url, schedule = excluded.schedule,
+      updated_by_member_id = excluded.updated_by_member_id, updated_at = now();
+  end if;
+  perform app.audit('departments', 'department.meet_link_set', null, p_department_id, p_department_id, null,
+                    jsonb_build_object('set', v_url is not null));
+  return jsonb_build_object('ok', true, 'meetUrl', v_url, 'schedule', v_when);
 end $$;
 
 -- ---------------------------------------------------------------------------- calendar feed
@@ -128,24 +181,24 @@ begin
   with items as (
     -- Work due dates (all day), while the work is still the member's to do.
     select 'work-' || w.assignment_id as uid, 'Due: ' || w.title as summary, w.due_date as day, null::timestamptz as starts_at,
-           null::timestamptz as ends_at, null::text as location, null::text as meet_url, w.description as details, '/work' as path
+           null::timestamptz as ends_at, null::text as location, w.description as details, '/work' as path
       from public.work_assignments w
      where w.member_id = v_member and w.status in ('assigned', 'in_progress', 'changes_requested')
        and w.due_date is not null and w.due_date >= v_today - 30
     union all
     -- Requests the member owns (or sent and nobody has accepted yet): the day they are needed by.
-    select 'request-' || r.request_id, 'Needed by: ' || r.title, r.needed_by, null, null, null, null, r.brief, '/requests'
+    select 'request-' || r.request_id, 'Needed by: ' || r.title, r.needed_by, null, null, null, r.brief, '/requests'
       from public.department_requests r
      where (r.owner_member_id = v_member or (r.requested_by_member_id = v_member and r.owner_member_id is null))
        and r.status in ('sent', 'accepted', 'returned') and r.needed_by >= v_today - 30
     union all
     -- Content posts the member owns, on their planned day, until published or dropped.
-    select 'post-' || p.post_id, 'Post: ' || p.title, p.planned_on, null, null, null, null, p.notes, '/calendar'
+    select 'post-' || p.post_id, 'Post: ' || p.title, p.planned_on, null, null, null, p.notes, '/calendar'
       from public.content_posts p
      where p.owner_member_id = v_member and p.status in ('planned', 'approved', 'scheduled') and p.planned_on >= v_today - 30
     union all
-    -- Events the member is going to or runs, with their times, place and Meet link.
-    select 'event-' || d.drive_id, d.title, null, d.starts_at, d.ends_at, d.location, d.meet_url, d.details, '/drives'
+    -- Events the member is going to or runs, with their times and place.
+    select 'event-' || d.drive_id, d.title, null, d.starts_at, d.ends_at, d.location, d.details, '/drives'
       from public.drives d
      where d.kind = 'event' and d.status = 'open' and d.ends_at >= now() - interval '30 days'
        and (d.poc_member_id = v_member
@@ -162,10 +215,8 @@ begin
                 else app.ics_line('DTSTART:' || app.ics_utc(i.starts_at)) || app.ics_line('DTEND:' || app.ics_utc(i.ends_at)) end
         || app.ics_line('SUMMARY:' || app.ics_text(i.summary))
         || case when i.location is not null then app.ics_line('LOCATION:' || app.ics_text(i.location)) else '' end
-        || coalesce(app.ics_line('URL:' || i.meet_url), '')
         || app.ics_line('DESCRIPTION:' || app.ics_text(
-             concat_ws(E'\n\n', case when i.meet_url is not null then 'Join on Google Meet: ' || i.meet_url end,
-                       nullif(left(btrim(coalesce(i.details, '')), 500), ''),
+             concat_ws(E'\n\n', nullif(left(btrim(coalesce(i.details, '')), 500), ''),
                        'Open in the portal: ' || v_portal || i.path)))
         || app.ics_line('END:VEVENT'), '' order by coalesce(i.starts_at, i.day::timestamptz), i.uid)
     into v_out
@@ -184,11 +235,14 @@ begin
       || app.ics_line('END:VCALENDAR');
 end $$;
 
-revoke all on function app.meet_url_or_null(text, text), app.ics_text(text), app.ics_line(text), app.ics_utc(timestamptz)
+revoke all on function app.meet_url_or_null(text, text), app.can_set_meet_link(text, text), app.ics_text(text), app.ics_line(text), app.ics_utc(timestamptz)
   from public, anon, authenticated;
-revoke all on function api.set_drive_meet_link(text, text), api.my_calendar_feed(), api.reset_calendar_feed(),
+revoke all on function api.set_department_meet_link(text, text, text), api.my_calendar_feed(), api.reset_calendar_feed(),
   api.turn_off_calendar_feed(), api.calendar_feed(text, text) from public, anon;
-grant execute on function api.set_drive_meet_link(text, text), api.my_calendar_feed(), api.reset_calendar_feed(),
+grant execute on function api.set_department_meet_link(text, text, text), api.my_calendar_feed(), api.reset_calendar_feed(),
   api.turn_off_calendar_feed() to authenticated;
+-- RLS calls it for the signed-in member.
+revoke all on function app.can_read_meet_link(text) from public, anon;
+grant execute on function app.can_read_meet_link(text) to authenticated;
 -- The feed is fetched by calendar apps with no sign-in: the anon key plus the secret token.
 grant execute on function api.calendar_feed(text, text) to anon;

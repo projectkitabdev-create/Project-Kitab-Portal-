@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { rpc, useAction, useLoad } from '../lib/data';
+import { rows, rpc, useAction, useLoad } from '../lib/data';
+import { supabase } from '../lib/supabase';
+import { useCanSetMeetLink } from '../lib/access';
 import { calendarFeedUrl, googleCalendarUrl, googleSubscribeUrl, isMeetUrl, type CalendarItem } from '../lib/google';
-import { Notice } from './Ui';
+import { Field, Notice } from './Ui';
 import '../styles/google.css';
 
 /** "Join Google Meet": opens the meeting in a new tab. Nothing shows for a missing or non-Meet link. */
@@ -22,6 +24,65 @@ export function AddToGoogleCalendar({ item }: { item: CalendarItem }) {
     <a className="btn btn-secondary" href={href} target="_blank" rel="noopener noreferrer">
       Add to Google Calendar<span className="visually-hidden">: {item.title} (new tab)</span>
     </a>
+  );
+}
+
+type Meeting = { meet_url: string; schedule: string | null };
+
+/**
+ * The department board's meeting strip (migration 8100): the Google Meet link of the department's
+ * regular meeting and when it is. Everyone in the department gets Join; the Director or Division
+ * Director, Integrated Operations, the Council and the Managing Trustee add, change or remove it.
+ * Members who can't set it see nothing until a link is added.
+ */
+export function DepartmentMeeting({ dept }: { dept: string }) {
+  const canSet = useCanSetMeetLink(dept);
+  const { data, reload } = useLoad(() => rows<Meeting>(supabase.from('department_meetings').select('meet_url, schedule').eq('department_id', dept)),
+    [dept], { cacheKey: false });
+  const { busy, notice, run } = useAction(reload);
+  const [editing, setEditing] = useState(false);
+  const [url, setUrl] = useState('');
+  const [when, setWhen] = useState('');
+  if (!data) return null;
+  const m = data[0] ?? null;
+  if (!m && !canSet) return null;
+  const open = () => { setUrl(m?.meet_url ?? ''); setWhen(m?.schedule ?? ''); setEditing(true); };
+  const save = async (link: string) => {
+    if (await run(() => rpc('set_department_meet_link', { p_department_id: dept, p_meet_url: link, p_schedule: when }),
+      link.trim() ? 'Meeting link saved.' : 'Meeting link removed.')) setEditing(false);
+  };
+
+  return (
+    <section className="dept-meeting" aria-labelledby={`meeting-${dept}`}>
+      <Notice notice={notice} />
+      <div className="dept-meeting-row">
+        <div>
+          <h3 id={`meeting-${dept}`}>Department meeting</h3>
+          <p>{m ? (m.schedule ?? 'Join from here when the meeting starts.') : 'No meeting link yet. Add the Google Meet link of your regular meeting so everyone can join from the board.'}</p>
+        </div>
+        <div className="actions">
+          {m && <MeetJoin url={m.meet_url} title="Department meeting" />}
+          {canSet && !editing && (
+            <button type="button" className="btn btn-secondary" onClick={open}>{m ? 'Change the link' : 'Add the meeting link'}</button>
+          )}
+        </div>
+      </div>
+      {editing && (
+        <form className="form dept-meeting-form" aria-label="Meeting link" onSubmit={(e) => { e.preventDefault(); void save(url); }}>
+          <Field label="Google Meet link" hint="Make one in Google Calendar or Google Meet, then paste the link here.">
+            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://meet.google.com/" maxLength={300} inputMode="url" required />
+          </Field>
+          <Field label="When it happens (optional)" hint="For example: Mondays, 7 pm.">
+            <input type="text" value={when} onChange={(e) => setWhen(e.target.value)} maxLength={80} />
+          </Field>
+          <div className="actions">
+            <button type="submit" className="btn btn-primary" disabled={busy}>Save the link</button>
+            {m && <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void save('')}>Remove it</button>}
+            <button type="button" className="btn btn-text" onClick={() => setEditing(false)}>Cancel</button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }
 

@@ -112,7 +112,10 @@ const ROLE_GROUPS = {
   places_member: ['integrated_operations', 'integrated_operations_director'],
   places_head: ['integrated_operations_director'],
   places_reader: ['hr_admin', 'executive_council', 'managing_trustee'],
-  banner_poster: ['integrated_operations', 'integrated_operations_director', 'department_director', 'division_director', 'executive_council', 'managing_trustee']
+  banner_poster: ['integrated_operations', 'integrated_operations_director', 'department_director', 'division_director', 'executive_council', 'managing_trustee'],
+  // Google links (migration 8100).
+  meet_link_setter: ['department_director', 'division_director'],
+  meet_link_setter_all: ['integrated_operations', 'integrated_operations_director', 'executive_council', 'managing_trustee']
 };
 const groupsFor = (roles) => Object.entries(ROLE_GROUPS).flatMap(([group, codes]) =>
   [...new Set(roles.filter((r) => codes.includes(r.roleCode)).map((r) => r.departmentId))].map((departmentId) => ({ group, departmentId })));
@@ -143,6 +146,7 @@ const conductNote = (o) => ({ driveId: 'DRV-SYN1', driveTitle: 'Synthetic story 
   askedToLeave: true, holdsCertificates: true, status: 'awaiting_hr', recordedByName: 'Synthetic POC', recordedAt: ISO(3), decideBy: DAY_(-7),
   reply: 'I did not mean it that way and have apologised.', repliedAt: ISO(2), decidedByName: null, decidedAt: null, decisionNote: null, canDecide: true, ...o });
 const TABLES = {
+  department_meetings: [],
   // Council titles (migration 6700): names only. The signed-in Council member holds one.
   council_titles: [
     { title_code: 'chief_executive_officer', name: 'Chief Executive Officer', description: '', status: 'active' },
@@ -184,9 +188,11 @@ const TABLES = {
   drive_briefs: [],
   drive_feedback: [{ drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH02', rating: 4, went_well: 'The children asked for a second story.', improve: 'Start ten minutes earlier.', submitted_at: ISO(1) }],
   work_assignments: [
-    { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: '2026-12-15', assigned_at: ISO(48), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'content_piece', stage_id: 'draft', details: { format: 'Website blog', publish_date: '2026-12-20' } },
+    // WA-1 and WA-3 fall due a few days after the drives below, whatever the date (fixed dates stopped
+    // working on 14 Dec 2026, when WA-1's fell on the same day as DRV-1 and Home's order changed).
+    { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: DAY_(-5), assigned_at: ISO(48), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'content_piece', stage_id: 'draft', details: { format: 'Website blog', publish_date: '2026-12-20' } },
     { assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', title: 'Library stock-take', description: 'Count the books on the donated shelf.', priority: 'normal', status: 'submitted', due_date: null, assigned_at: ISO(30), cancel_reason: null, updated_at: ISO(5), workflow_template_id: 'content_piece', stage_id: 'self_edit', details: { format: 'Caption' } },
-    { assignment_id: 'WA-3', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Write three captions for the book drive', description: 'Short captions for the book drive posts.', priority: 'normal', status: 'assigned', due_date: '2026-12-20', assigned_at: ISO(20), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'general', stage_id: 'plan', details: {} },
+    { assignment_id: 'WA-3', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Write three captions for the book drive', description: 'Short captions for the book drive posts.', priority: 'normal', status: 'assigned', due_date: DAY_(-10), assigned_at: ISO(20), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'general', stage_id: 'plan', details: {} },
     { assignment_id: 'WA-4', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Proofread the volunteer handbook', description: 'Check spelling and tone in chapters 1 to 3.', priority: 'normal', status: 'in_progress', due_date: '2026-11-28', assigned_at: ISO(40), cancel_reason: null, updated_at: ISO(10), workflow_template_id: 'content_piece', stage_id: 'research', details: { format: 'LinkedIn article' } },
     { assignment_id: 'WA-5', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Thank-you note to partner school', description: 'A short thank-you note.', priority: 'normal', status: 'approved', due_date: null, assigned_at: ISO(200), cancel_reason: null, updated_at: ISO(100), workflow_template_id: 'general', stage_id: 'check', details: {} }],
   workflow_templates: [
@@ -1022,6 +1028,29 @@ const scenarios = [
   // Department workspace: lanes follow the department's own stages; a leader assigns with the
   // workflow's fields and changes the workflow; another department shows its own stages.
   { name: 'workspace', path: '/workspace', session: true },
+  // Department meeting link (migration 8100): the Council (or a Director, IO) adds it on the board;
+  // a member of the department sees Join and when it is, and cannot change it.
+  { name: 'workspace-meeting-set', path: '/workspace?dept=content_writing', session: true, wait: 1500, act: async (page, problems) => {
+    const strip = page.getByRole('region', { name: 'Department meeting' });
+    if (!(await strip.count())) { problems.push('the board has no meeting strip for someone who may set it'); return; }
+    await strip.getByRole('button', { name: 'Add the meeting link' }).click({ timeout: 8000 });
+    const form = strip.getByRole('form', { name: 'Meeting link' });
+    await form.getByLabel('Google Meet link').fill('https://meet.google.com/abc-defg-hij');
+    await form.getByLabel(/When it happens/).fill('Mondays, 7 pm');
+    await form.getByRole('button', { name: 'Save the link' }).click({ timeout: 8000 });
+    await page.waitForTimeout(400);
+    const sent = (page.rpcCalls ?? []).filter((c) => c.name === 'set_department_meet_link').pop()?.body;
+    if (sent?.p_department_id !== 'content_writing' || sent.p_meet_url !== 'https://meet.google.com/abc-defg-hij' || sent.p_schedule !== 'Mondays, 7 pm')
+      problems.push(`Save the link sent ${JSON.stringify(sent)}`);
+  } },
+  { name: 'workspace-meeting-join', path: '/workspace?dept=content_writing', session: true, wait: 1500, profile: PERSONAS.volunteer,
+    tables: { department_meetings: [{ meet_url: 'https://meet.google.com/abc-defg-hij', schedule: 'Mondays, 7 pm' }] },
+    act: async (page, problems) => {
+      const strip = page.getByRole('region', { name: 'Department meeting' });
+      if (!((await strip.textContent().catch(() => '')) ?? '').includes('Mondays, 7 pm')) problems.push('the board does not say when the meeting is');
+      if ((await strip.getByRole('link', { name: /^Join Google Meet/ }).getAttribute('href').catch(() => null)) !== 'https://meet.google.com/abc-defg-hij') problems.push('there is no Join Google Meet link');
+      if (await strip.getByRole('button', { name: /Change the link|Add the meeting link/ }).count()) problems.push('a member who may not set the link can change it');
+    } },
   { name: 'workspace-actions', path: '/workspace', session: true, act: async (page, problems) => {
     const phone = page.viewportSize().width < 600;
     const press = async (loc, step) => {
@@ -1665,28 +1694,6 @@ const scenarios = [
     await page.waitForTimeout(400);
     if (lastCall('set_event_list_locked')?.body.p_locked !== true) problems.push('Lock the list did not lock it');
   } },
-  // Google links (migration 8100): the event's POC saves a Meet link on the desk; members get Join and
-  // Add to Google Calendar on the card.
-  { name: 'event-meet', path: '/drives?drive=DRV-5', session: true, wait: 1500, act: async (page, problems) => {
-    const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
-    const form = page.getByRole('form', { name: 'Google Meet link' });
-    if (!(await form.count())) { problems.push('the event desk has no Meet link form'); return; }
-    await form.getByLabel(/Google Meet link/).fill('https://meet.google.com/abc-defg-hij');
-    await form.getByRole('button', { name: 'Save Meet link' }).click({ timeout: 8000 });
-    await page.waitForTimeout(400);
-    const saved = lastCall('set_drive_meet_link')?.body;
-    if (saved?.p_drive_id !== 'DRV-5' || saved.p_meet_url !== 'https://meet.google.com/abc-defg-hij') problems.push(`Save Meet link sent ${JSON.stringify(saved)}`);
-  } },
-  { name: 'drives-meet', path: '/drives', session: true, wait: 1500,
-    tables: { drives: TABLES.drives.map((d) => d.drive_id === 'DRV-5' ? { ...d, meet_url: 'https://meet.google.com/abc-defg-hij' } : d) },
-    act: async (page, problems) => {
-      const join = page.getByRole('link', { name: /^Join Google Meet\W+Volfest at the auditorium/ });
-      if ((await join.getAttribute('href').catch(() => null)) !== 'https://meet.google.com/abc-defg-hij') problems.push('the event has no Join Google Meet link');
-      const add = await page.getByRole('link', { name: /^Add to Google Calendar\W+Volfest at the auditorium/ }).getAttribute('href').catch(() => '');
-      const q = new URL(add || 'https://x.invalid').searchParams;
-      if (!add?.startsWith('https://calendar.google.com/calendar/render?') || q.get('action') !== 'TEMPLATE' || q.get('text') !== 'Volfest at the auditorium'
-        || !/^\d{8}T\d{6}Z\/\d{8}T\d{6}Z$/.test(q.get('dates') ?? '') || !(q.get('details') ?? '').includes('https://meet.google.com/abc-defg-hij')) problems.push(`Add to Google Calendar is wrong: ${add}`);
-    } },
   // A Google Doc on a request opens in Google's viewer inside the portal (preview for the other
   // department), with Open in Google as the way out. Google itself is stubbed: no network.
   { name: 'requests-google-doc', path: '/requests', session: true, wait: 1500, roles: [{ roleCode: 'department_manager', departmentId: 'content_writing' }],

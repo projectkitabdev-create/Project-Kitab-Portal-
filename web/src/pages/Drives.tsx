@@ -14,14 +14,12 @@ import { VolunteerPipeline } from './Journey';
 import { UniversityList } from './Universities';
 import { useCanSeePartners } from '../lib/access';
 import { DriveLink } from '../components/DriveLink';
-import { AddToGoogleCalendar, MeetJoin } from '../components/GoogleCalendar';
+import { AddToGoogleCalendar } from '../components/GoogleCalendar';
 
 export type Drive = {
   drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; starts_at: string; ends_at: string;
   details: string; capacity: number | null; poc_member_id: string; status: 'open' | 'completed' | 'cancelled'; briefed_at: string | null;
   reminders_sent_at: string | null; feedback_reminded_at?: string | null; volunteers_called_at?: string | null; list_locked_at?: string | null; created_at?: string; photo_url: string | null; closed_at: string | null; cancel_reason: string | null;
-  /** Google Meet link (migration 8100); events only in the UI. */
-  meet_url?: string | null;
 };
 type Rsvp = { drive_id: string; member_id: string; status: 'going' | 'cancelled'; confirmed_at: string | null; late_notice_at: string | null; cancelled_late: boolean; outcome: string | null; standby?: boolean };
 type Attendance = { drive_id: string; member_id: string; arrived_at: string; left_at: string | null; hours: number | null; outcome: string | null };
@@ -42,7 +40,7 @@ const HOUR = 3600e3;
 const SHIFT_COLUMNS = 'shift_id, drive_id, role, starts_at, ends_at, places, notes';
 const SHIFT_MEMBER_COLUMNS = 'shift_id, drive_id, member_id, backup';
 const BRIEF_COLUMNS = 'drive_id, reporting_point, map_url, dress_code, bring, contact, group_url, notes, updated_at';
-const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason, meet_url';
+const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric' }).format(new Date(iso));
 const month = (iso: string) => new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(iso));
@@ -211,9 +209,7 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
         {state && <p className="drive-state">{state}</p>}
         {d.status === 'open' && now < end && (
           <div className="drive-meet">
-            {d.kind === 'event' && <MeetJoin url={d.meet_url} title={d.title} />}
-            <AddToGoogleCalendar item={{ title: d.title, startsAt: d.starts_at, endsAt: d.ends_at, location: d.location, details: d.details,
-              meetUrl: d.kind === 'event' ? d.meet_url : null }} />
+            <AddToGoogleCalendar item={{ title: d.title, startsAt: d.starts_at, endsAt: d.ends_at, location: d.location, details: d.details }} />
           </div>
         )}
         {going && d.status !== 'cancelled' && shifts.length > 0 && (
@@ -462,7 +458,6 @@ function DriveDesk({ driveId }: { driveId: string }) {
         </div>
       </section>
 
-      {isEvent && open && now < end && <MeetLinkForm d={d} action={action} />}
       {isEvent && <EventTimeline d={d} now={now} rolesDone={shiftsFilled && (data!.shiftMembers.some((m) => m.backup) || standby.length > 0)}
         afterDone={d.status === 'completed' && !!d.photo_url && data!.feedback.length > 0} />}
       <ol className="drive-steps">
@@ -935,25 +930,6 @@ function RegisterEntry({ d, r, now, action }: { d: Drive; r: RegisterRow; now: n
         </form>
       )}
     </li>
-  );
-}
-
-/** An event's Google Meet link (migration 8100): everyone going sees a Join button and gets it in their calendar. */
-function MeetLinkForm({ d, action }: { d: Drive; action: Action }) {
-  const [url, setUrl] = useState(d.meet_url ?? '');
-  return (
-    <form className="form card" aria-label="Google Meet link" onSubmit={(e) => {
-      e.preventDefault();
-      void action.run(() => rpc('set_drive_meet_link', { p_drive_id: d.drive_id, p_meet_url: url }), url.trim() ? 'Meet link saved.' : 'Meet link removed.');
-    }}>
-      <Field label="Google Meet link (optional)" hint="For anyone joining online. Make one in Google Calendar or Google Meet, then paste the link here. Leave it empty for none.">
-        <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://meet.google.com/" maxLength={300} inputMode="url" />
-      </Field>
-      <div className="actions">
-        <button type="submit" className="btn btn-secondary" disabled={action.busy || url.trim() === (d.meet_url ?? '')}>Save Meet link</button>
-        <MeetJoin url={d.meet_url} title={d.title} />
-      </div>
-    </form>
   );
 }
 

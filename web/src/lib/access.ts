@@ -78,7 +78,7 @@ export type RoleGroup = 'department_head' | 'board' | 'issue_handler' | 'leave_v
   | 'joint_host' | 'workflow_designer' | 'onboarding_template_role' | 'council_reviewed_volunteering' | 'no_show_protected'
   | 'digest_recipient' | 'kpi_holder' | 'kpi_reviewed_by_head' | 'kpi_reviewed_by_director' | 'kpi_director'
   | 'kpi_reviewed_by_io_director' | 'kpi_io_director' | 'kpi_report_reader' | 'partner_register' | 'partner_head' | 'partner_reader'
-  | 'places_member' | 'places_head' | 'places_reader' | 'banner_poster';
+  | 'places_member' | 'places_head' | 'places_reader' | 'banner_poster' | 'meet_link_setter' | 'meet_link_setter_all';
 
 /** Plain names for the groups, for anywhere the site has to name one. */
 export const GROUP_LABELS: Record<RoleGroup, string> = {
@@ -107,8 +107,17 @@ export const GROUP_LABELS: Record<RoleGroup, string> = {
   places_member: 'Works on the places register',
   places_head: 'Leads the places register',
   places_reader: 'Reads the whole places register',
-  banner_poster: 'Puts up the portal banner'
+  banner_poster: 'Puts up the portal banner',
+  meet_link_setter: 'Sets the department meeting link',
+  meet_link_setter_all: 'Sets any department’s meeting link'
 };
+
+/** Who may set a department's weekly meeting link (migration 8100): its Director or Division
+    Director, Integrated Operations, the Executive Council and the Managing Trustee. */
+export function useCanSetMeetLink(departmentId: string): boolean {
+  const profile = useProfile();
+  return inGroup(profile, 'meet_link_setter', departmentId) || inGroup(profile, 'meet_link_setter_all');
+}
 
 /** Does this member hold a role in the group (in this department, when one is given)? */
 export function inGroup(profile: Profile, group: RoleGroup, departmentId?: string): boolean {

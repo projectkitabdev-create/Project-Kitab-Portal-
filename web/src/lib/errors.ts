@@ -95,6 +95,8 @@ const MESSAGES: Record<string, string> = {
   DRIVE_ATTENDANCE_NOT_FOUND: 'That attendance was already removed.',
   DRIVE_ATTENDANCE_OPEN: 'Everyone who arrived needs a leaving time before you close.',
   DRIVE_PHOTO_URL_INVALID: 'Use a full link that starts with https://.',
+  MEET_LINK_NOT_ALLOWED: 'Only the department’s Director, Integrated Operations or the Council can set its meeting link.',
+  MEET_SCHEDULE_INVALID: 'Keep when it happens to 80 characters, such as “Mondays, 7 pm”.',
   MEET_URL_INVALID: 'Use a Google Meet link that starts with https://meet.google.com/.',
   CALENDAR_FEED_NOT_ON: 'Your calendar link is already off.',
   CALENDAR_FEED_NOT_FOUND: 'This calendar link no longer works. Make a new one on your Profile.',
