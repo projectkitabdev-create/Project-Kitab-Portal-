@@ -310,7 +310,7 @@ Phases 3, 4 and 5 are approved to build.
 
 **Mentors channel.** Already in place since migration 6000: Tier 3 members and every department manager or acting manager. Now tested.
 
-**Since migration 8050** HR is in every team, division, campaign and drive channel, so it reads those without an audit and can hide there. The audit flow still applies to the HR, Executive Council, Integrated Operations and mentors groups.
+**Since migration 8050** HR is in every team, division, campaign and drive channel, so it reads those without an audit and can hide there. The audit flow still applies to the HR, Executive Council, Integrated Operations and mentors groups. The owner confirmed this on 14 Dec 2026, and that the Managing Trustee is one of the organisation leads.
 
 **Not built.** "Flag to a manager" (no answer yet). Tier rights for Drive links: any member can paste a link in a message.
 
