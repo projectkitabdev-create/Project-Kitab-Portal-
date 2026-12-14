@@ -129,6 +129,8 @@ const NOTIFICATIONS = [
 
 // Synthetic rows for the workspace screens (keyed by table or rpc name).
 const ISO = (h) => new Date(NOW - h * 3600e3).toISOString();
+// A date n days after today in India. Fixture due dates that drive the order of Home must not be fixed dates.
+const IN_DAYS = (n) => new Date(NOW + 5.5 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
 const DAY_ = (d) => ISO(24 * d).slice(0, 10);
 const internReport = { period_from: DAY_(70), period_to: DAY_(35), hours: 18.5, drives: 4, reliability: 'strong', reliability_note: 'Always on time',
   quality: 'meets', quality_note: 'Good reading sessions', communication: 'meets', communication_note: 'Clear updates', teamwork: 'outstanding',
@@ -184,9 +186,9 @@ const TABLES = {
   drive_briefs: [],
   drive_feedback: [{ drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH02', rating: 4, went_well: 'The children asked for a second story.', improve: 'Start ten minutes earlier.', submitted_at: ISO(1) }],
   work_assignments: [
-    { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: '2026-12-15', assigned_at: ISO(48), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'content_piece', stage_id: 'draft', details: { format: 'Website blog', publish_date: '2026-12-20' } },
+    { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: IN_DAYS(2), assigned_at: ISO(48), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'content_piece', stage_id: 'draft', details: { format: 'Website blog', publish_date: '2026-12-20' } },
     { assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', title: 'Library stock-take', description: 'Count the books on the donated shelf.', priority: 'normal', status: 'submitted', due_date: null, assigned_at: ISO(30), cancel_reason: null, updated_at: ISO(5), workflow_template_id: 'content_piece', stage_id: 'self_edit', details: { format: 'Caption' } },
-    { assignment_id: 'WA-3', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Write three captions for the book drive', description: 'Short captions for the book drive posts.', priority: 'normal', status: 'assigned', due_date: '2026-12-20', assigned_at: ISO(20), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'general', stage_id: 'plan', details: {} },
+    { assignment_id: 'WA-3', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Write three captions for the book drive', description: 'Short captions for the book drive posts.', priority: 'normal', status: 'assigned', due_date: IN_DAYS(7), assigned_at: ISO(20), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'general', stage_id: 'plan', details: {} },
     { assignment_id: 'WA-4', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Proofread the volunteer handbook', description: 'Check spelling and tone in chapters 1 to 3.', priority: 'normal', status: 'in_progress', due_date: '2026-11-28', assigned_at: ISO(40), cancel_reason: null, updated_at: ISO(10), workflow_template_id: 'content_piece', stage_id: 'research', details: { format: 'LinkedIn article' } },
     { assignment_id: 'WA-5', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Thank-you note to partner school', description: 'A short thank-you note.', priority: 'normal', status: 'approved', due_date: null, assigned_at: ISO(200), cancel_reason: null, updated_at: ISO(100), workflow_template_id: 'general', stage_id: 'check', details: {} }],
   workflow_templates: [
