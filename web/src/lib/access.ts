@@ -126,7 +126,7 @@ export const GROUP_LABELS: Record<RoleGroup, string> = {
   meet_link_setter_all: 'Sets any department’s meeting link'
 };
 
-/** Who may set a department's weekly meeting link (migration 8100): its Director or Division
+/** Who may set a department's weekly meeting link (migration 8700): its Director or Division
     Director, Integrated Operations, the Executive Council and the Managing Trustee. */
 export function useCanSetMeetLink(departmentId: string): boolean {
   const profile = useProfile();

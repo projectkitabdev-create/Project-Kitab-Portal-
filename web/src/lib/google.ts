@@ -3,7 +3,7 @@
  * or Google Cloud project: the portal only recognises links and builds Google's own URLs.
  *  - Docs, Sheets, Slides, Forms and Drive files/folders open inside the portal in Google's own
  *    viewer (components/DriveLink.tsx), under the member's own Google login.
- *  - Meet links: only https://meet.google.com/… (the database checks the same rule, migration 8100).
+ *  - Meet links: only https://meet.google.com/… (the database checks the same rule, migration 8700).
  *  - "Add to Google Calendar" uses Google's public event template URL.
  */
 
@@ -76,7 +76,7 @@ export function parseGoogleLink(raw: string | null | undefined): GoogleLink | nu
   return null;
 }
 
-/** Same rule as app.meet_url_or_null (migration 8100). */
+/** Same rule as app.meet_url_or_null (migration 8700). */
 export const MEET_URL = /^https:\/\/meet\.google\.com\/(lookup\/)?[A-Za-z0-9_-]{3,60}(\?[^\s#]{0,200})?$/;
 export const isMeetUrl = (url: string | null | undefined): url is string => !!url && url.length <= 300 && MEET_URL.test(url);
 

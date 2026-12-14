@@ -1,4 +1,4 @@
-// Supabase Edge Function "calendar-feed" (Deno): a member's personal calendar (migration 8100).
+// Supabase Edge Function "calendar-feed" (Deno): a member's personal calendar (migration 8700).
 //
 // Google Calendar, Apple Calendar and Outlook subscribe to
 //   https://<project>.supabase.co/functions/v1/calendar-feed?token=pkcal_…

@@ -30,7 +30,7 @@ export function AddToGoogleCalendar({ item }: { item: CalendarItem }) {
 type Meeting = { meet_url: string; schedule: string | null };
 
 /**
- * The department board's meeting strip (migration 8100): the Google Meet link of the department's
+ * The department board's meeting strip (migration 8700): the Google Meet link of the department's
  * regular meeting and when it is. Everyone in the department gets Join; the Director or Division
  * Director, Integrated Operations, the Council and the Managing Trustee add, change or remove it.
  * Members who can't set it see nothing until a link is added.
@@ -89,7 +89,7 @@ export function DepartmentMeeting({ dept }: { dept: string }) {
 type Feed = { on: boolean; token?: string; createdAt?: string; lastUsedAt?: string | null };
 
 /**
- * Profile → Calendar: the member's own calendar link (migration 8100). Google Calendar (or Apple
+ * Profile → Calendar: the member's own calendar link (migration 8700). Google Calendar (or Apple
  * Calendar, Outlook) subscribes to it and shows their due work, the requests they own, their
  * content posts and the events they are going to. Anyone with the link can read that calendar,
  * so a new link can replace it at any time, and it can be turned off.

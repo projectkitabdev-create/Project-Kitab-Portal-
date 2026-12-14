@@ -19,7 +19,13 @@ export type Assignment = {
   workflow_template_id: string | null; stage_id: string | null; details: Record<string, string> | null;
   /** Set when the task is shared: the other members' copies carry the same value. */
   shared_ref?: string | null;
+  /** Set when the task is an item on a to-do list (migration 8500). */
+  list_title?: string | null; list_position?: number | null;
+  /** Set when the task is a copy of a repeating task; the embed carries how often it repeats. */
+  series_id?: string | null; task_series?: { frequency: string } | null;
 };
+
+const REPEATS: Record<string, string> = { daily: 'Repeats every day', weekly: 'Repeats every week', fortnightly: 'Repeats every two weeks', monthly: 'Repeats every month' };
 export type Submission = {
   submission_id: string; assignment_id: string; revision_number: number; note: string | null;
   evidence_url: string | null; submitted_at: string; review_status: string; review_note: string | null;
@@ -101,6 +107,8 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
           <span>{dueText(a)}</span>
           <span>Assigned {formatDate(a.assigned_at)}</span>
           {a.priority !== 'normal' && <span>{humanize(a.priority)} priority</span>}
+          {a.list_title && <span>Item {a.list_position} on the to-do list “{a.list_title}”</span>}
+          {a.series_id && <span>{REPEATS[a.task_series?.frequency ?? ''] ?? 'Repeating task'}</span>}
         </p>
       </header>
       <section className="card task-body" aria-label="Assignment details">
@@ -232,7 +240,7 @@ export function OneTaskDrawer({ id, me, onClose, onSubmitted }: {
   const { data, error, loading, reload } = useLoad(async () => {
     const [assignments, submissions] = await Promise.all([
       rows<Assignment & { member_id: string }>(supabase.from('work_assignments')
-        .select('assignment_id, ref, member_id, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason, workflow_template_id, stage_id, details, shared_ref')
+        .select('assignment_id, ref, member_id, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason, workflow_template_id, stage_id, details, shared_ref, list_title, list_position, series_id, task_series(frequency)')
         .eq('member_id', me).eq('assignment_id', id)),
       rows<Submission & { member_id: string }>(supabase.from('work_submissions')
         .select('submission_id, assignment_id, member_id, revision_number, note, evidence_url, submitted_at, review_status, review_note')

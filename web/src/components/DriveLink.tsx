@@ -6,7 +6,7 @@ import { ViewSwitch } from './Ui';
 import '../styles/google.css';
 
 /**
- * A submitted or attached link (D11(c), migration 8100's notes). A Google Doc, Sheet, Slides deck,
+ * A submitted or attached link (D11(c), migration 8700's notes). A Google Doc, Sheet, Slides deck,
  * Form or Drive file opens inside the portal in Google's own viewer, under the member's own Google
  * login in this browser: no Google sign-in setup in the portal. `canEdit` (the member is the one
  * who works on it) opens Google's editor first; everyone else gets the preview, and Google decides

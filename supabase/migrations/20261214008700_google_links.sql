@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 8100: link-based Google integration (owner decision D11(c), 14 Dec 2026).
+-- Migration 8700: link-based Google integration (owner decision D11(c), 14 Dec 2026).
 -- No Google sign-in, OAuth or Google Cloud project: the portal only stores and shows links.
 --  - Meet links: each department board may carry the Google Meet link of the department's
 --    regular (weekly) meeting, with a short "when" note. Only https://meet.google.com/... is
@@ -52,7 +52,7 @@ create table public.department_meetings (
   updated_at    timestamptz not null default now()
 );
 comment on table public.department_meetings is
-  'The Google Meet link of each department''s regular meeting, shown on its board (migration 8100).';
+  'The Google Meet link of each department''s regular meeting, shown on its board (migration 8700).';
 
 -- May the member set this department's meeting link?
 create or replace function app.can_set_meet_link(p_member text, p_department text)

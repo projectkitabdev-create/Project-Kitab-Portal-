@@ -245,7 +245,7 @@ Running the setup script again needs `--rotate` and makes every device turn noti
 
 ## Calendar feed (one-off owner setup)
 
-Migration 20261214008100 gives each member a private calendar link (Profile → Your calendar) that
+Migration 20261214008700 gives each member a private calendar link (Profile → Your calendar) that
 Google Calendar, Apple Calendar or Outlook can subscribe to. The Edge Function
 `supabase/functions/calendar-feed` answers it: it passes the link's token to `api.calendar_feed`,
 which returns the member's due work, requests, content posts and events as an iCalendar file. No

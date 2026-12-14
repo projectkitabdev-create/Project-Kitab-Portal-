@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 8100: department meeting links and the personal calendar feed. SYNTHETIC identities only.
+-- Migration 8700: department meeting links and the personal calendar feed. SYNTHETIC identities only.
 -- Runs in its own fresh database (tests/run_local.sh).
 -- =============================================================================
 \set ON_ERROR_STOP 1

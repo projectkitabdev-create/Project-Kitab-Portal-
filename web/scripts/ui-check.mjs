@@ -113,7 +113,7 @@ const ROLE_GROUPS = {
   places_head: ['integrated_operations_director'],
   places_reader: ['hr_admin', 'executive_council', 'managing_trustee'],
   banner_poster: ['integrated_operations', 'integrated_operations_director', 'department_director', 'division_director', 'executive_council', 'managing_trustee'],
-  // Google links (migration 8100).
+  // Google links (migration 8700).
   meet_link_setter: ['department_director', 'division_director'],
   meet_link_setter_all: ['integrated_operations', 'integrated_operations_director', 'executive_council', 'managing_trustee']
 };
@@ -918,7 +918,7 @@ const scenarios = [
   { name: 'nav-operations', path: '/', session: true, profile: PERSONAS.operations, act: (page, problems) => shellNav(page, problems, ['Dashboard', 'Requests'], 'operations') },
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
-  // Calendar link (migration 8100): off until the member makes one; then the link, Copy, Google's
+  // Calendar link (migration 8700): off until the member makes one; then the link, Copy, Google's
   // subscribe page and a way to replace it after sharing it by mistake.
   { name: 'profile-calendar-off', path: '/profile', session: true, wait: 1200, rpcs: { my_calendar_feed: { ok: true, on: false } }, act: async (page, problems) => {
     const card = page.getByRole('region', { name: 'Your calendar' });
@@ -1035,7 +1035,7 @@ const scenarios = [
   // Department workspace: lanes follow the department's own stages; a leader assigns with the
   // workflow's fields and changes the workflow; another department shows its own stages.
   { name: 'workspace', path: '/workspace', session: true },
-  // Department meeting link (migration 8100): the Council (or a Director, IO) adds it on the board;
+  // Department meeting link (migration 8700): the Council (or a Director, IO) adds it on the board;
   // a member of the department sees Join and when it is, and cannot change it.
   { name: 'workspace-meeting-set', path: '/workspace?dept=content_writing', session: true, wait: 1500, act: async (page, problems) => {
     const strip = page.getByRole('region', { name: 'Department meeting' });
@@ -1114,6 +1114,23 @@ const scenarios = [
       problems.push(`assign sent ${JSON.stringify(assign.body)}`);
     await page.waitForTimeout(300);
     if (await page.locator('dialog.task-drawer[open]').count()) problems.push('the assign dialog stayed open after assigning');
+    // A repeating to-do list (migration 8500): each line is an item; weekly from a first due date.
+    await press(page.getByRole('button', { name: 'Assign a task' }), 'open assign again');
+    const form = page.locator('dialog.task-drawer[open]');
+    await form.getByLabel(/^To-do list/).check();
+    await form.locator('fieldset.checkbox-group input[type=checkbox]').first().check();
+    await form.getByLabel('List name').fill('Stall set-up');
+    await form.getByLabel('Items').fill('Book the table\n\nPrint the posters\nPack the books  ');
+    if (await form.getByLabel('Format').count()) problems.push('a to-do list still asks for the workflow fields');
+    await form.getByLabel('Repeats').selectOption('weekly');
+    await form.getByLabel('First due date').fill('2027-01-04');
+    await press(form.getByRole('button', { name: 'Start repeating', exact: true }), 'start repeating');
+    const series = (page.rpcCalls ?? []).find((c) => c.name === 'create_task_series');
+    if (!series) problems.push('Start repeating did not call create_task_series');
+    else if (series.body.p_task_type !== 'todo' || series.body.p_frequency !== 'weekly' || series.body.p_first_due !== '2027-01-04'
+      || JSON.stringify(series.body.p_items) !== '["Book the table","Print the posters","Pack the books"]' || series.body.p_ends_on !== null)
+      problems.push(`create_task_series sent ${JSON.stringify(series.body)}`);
+    await page.waitForTimeout(300);
     // Choose another workflow: the preview follows the choice, then it is saved.
     await press(page.getByRole('button', { name: 'Workflow settings' }), 'settings tab');
     if (await page.locator('.lane').count()) problems.push('the board still shows on the settings tab');

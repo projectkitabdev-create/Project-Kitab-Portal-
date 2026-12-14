@@ -208,7 +208,26 @@ Build:
 - The content calendar, KPI item, workflow proposal, issue and campaigns read checks let organisation leads in.
 - The grant is audited as a role template change. Tests are in `tests/99_org_lead_read.sql`.
 
-## Google links (14 Dec 2026; migration 8100)
+
+## Task types and recurring tasks (owner decisions and build, 14 Dec 2026; migration 8500)
+
+Assign a task on any department board now asks for a **task type** and a **frequency**.
+
+**Task type**
+- *One task*: as before. Tick one member for a normal task, or several for a shared task where each keeps their own progress.
+- *To-do list*: a list name and 2 to 25 items, one per line. The owner chose bulk assignment: every item becomes its own task, handed in and reviewed on its own. With several members, each member gets every item. The items carry the list's name and their place on it, and each member gets one notification for the whole list, not one per item. A list's items skip the workflow's extra fields; the description is optional.
+
+**Frequency**
+- *Does not repeat*, *every day*, *every week*, *every two weeks* or *every month*, with an optional end date. A repeating task needs a first due date, today or later.
+- The first copy is issued at once. Each later copy is issued on the schedule: the day after the previous copy was due, whether or not that copy was done (the owner's choice). Unfinished copies stay and show as late.
+- Monthly copies keep the first due date's day of the month, clamped to short months (31 Jan, 28 Feb, 31 Mar).
+- A free GitHub Actions job (`.github/workflows/recurring-tasks.yml`) runs `app.issue_due_task_series()` every day at 00:05 IST. If the job misses days, copies whose due date has already passed are skipped, not issued late.
+- Each copy is issued as the person who set the series up, through the usual assignment rules. If they can no longer assign to the department, or a member has left it, the series stops and they get a notification saying why.
+- The board's **Repeating tasks** card lists the department's active series (how often, who, next due date, end date) and any the job had to stop. Leaders stop a series there with a short reason; copies already issued stay.
+
+**Who sees a series**: its members, the person who set it up, and anyone who reads the department's work. Nothing else about who can see tasks changes.
+
+## Google links (14 Dec 2026; migration 8700)
 Owner decision D11: Google through links only. No Google sign-in, OAuth or Google Cloud project; the portal never holds a Google key.
 - **Docs, Sheets, Slides, Forms and Drive files open inside the portal.** Wherever a link is shown (work evidence, department requests and their deliveries, monthly reports, volunteering hours, content calendar consent and live posts, partner agreements, drive photos), a Google link gets **View here** (or **Edit here** for the member who works on it). It opens Google's own viewer in a side panel, signed in as whatever Google account the browser already uses; Google decides what each person may see or change. **Open in Google** is always there, for files not shared with them or browsers that block Google's sign-in inside another site (Safari, strict privacy settings). Other links open in a new tab as before.
 - **Department meeting link (owner, 14 Dec 2026).** Each department board has a **Department meeting** strip with the Google Meet link of the department's regular (weekly) meeting and, optionally, when it happens ("Mondays, 7 pm"). Everyone in the department gets **Join Google Meet**, which opens the meeting in a new tab. The department's Director or Division Director, and everyone above them (Integrated Operations Manager and Director, the Executive Council, the Managing Trustee), add, change or remove it; department managers do not. Only `https://meet.google.com/...` links are accepted. Members of other departments don't see it. Drives and events carry no Meet link: weekly meetings belong to the department, not to a drive or event.
