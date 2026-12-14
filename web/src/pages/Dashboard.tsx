@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { rpc, humanize, useLoad, formatDate } from '../lib/data';
 import { formatDateTime, tierLabel } from '../lib/labels';
@@ -84,6 +84,11 @@ function Overview({ tabs }: { tabs: ReactNode }) {
               hint={data.requests.replyOverdue ? `${data.requests.replyOverdue} past their reply date` : `${data.requests.awaitingReply} waiting for a reply`} />
           </section>
 
+          <div className="dash-charts">
+            <OnTime open={data.work.open} overdue={data.work.overdue} />
+            <DeptBars departments={data.departments} />
+          </div>
+
           <section className="card" aria-labelledby="dash-departments">
             <div className="card-header">
               <h2 id="dash-departments">By department</h2>
@@ -113,6 +118,7 @@ function Overview({ tabs }: { tabs: ReactNode }) {
                   {data.drives.next.map((d) => (
                     <li key={d.driveId} className="item">
                       <div className="item-head"><h3>{d.title}</h3><span className="subtle">{formatDateTime(d.startsAt)}</span></div>
+                      {d.capacity ? <span className="drive-cap" aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, d.going / d.capacity)})` }} /></span> : null}
                       <p className="subtle">
                         {[d.departmentId ? departmentNames.get(d.departmentId) ?? humanize(d.departmentId) : null, d.location,
                           d.capacity ? `${d.going} of ${d.capacity} going` : `${d.going} going`].filter(Boolean).join(' · ')}
@@ -175,5 +181,48 @@ function Overview({ tabs }: { tabs: ReactNode }) {
         </>
       )}
     </div>
+  );
+}
+
+/** Open work that is not past its deadline, as a ring. */
+function OnTime({ open, overdue }: { open: number; overdue: number }) {
+  const onTime = Math.max(0, open - overdue);
+  const pct = open ? Math.round((onTime / open) * 100) : 100;
+  return (
+    <section className="lid lid--navy dash-ontime" aria-labelledby="dash-ontime">
+      <h2 id="dash-ontime">Work on time</h2>
+      <div className="ring" style={{ '--p': `${pct * 3.6}deg` } as CSSProperties} role="img" aria-label={`${pct}% of open work is on time: ${onTime} on time, ${overdue} overdue`}>
+        <div><b>{pct}%</b><small>on time</small></div>
+      </div>
+      <p className="ring-key"><span className="k-ok">{onTime} on time</span><span className="k-late">{overdue} overdue</span></p>
+    </section>
+  );
+}
+
+/** Each department's open work as a bar: overdue, waiting for review, the rest. */
+function DeptBars({ departments }: { departments: Dept[] }) {
+  const rows = departments.filter((d) => d.openWork > 0).sort((a, b) => b.openWork - a.openWork);
+  const max = Math.max(1, ...rows.map((d) => d.openWork));
+  return (
+    <section className="lid lid--navy dash-bars" aria-labelledby="dash-bars">
+      <h2 id="dash-bars">Open work by department</h2>
+      {rows.length === 0 ? <p className="subtle">No open work anywhere.</p> : (
+        <ul>
+          {rows.map((d) => {
+            const late = Math.min(d.overdue, d.openWork); const review = Math.min(d.awaitingReview, d.openWork - late); const rest = d.openWork - late - review;
+            return (
+              <li key={d.departmentId}>
+                <span className="db-name">{d.name}</span>
+                <span className="db-bar" style={{ width: `${(d.openWork / max) * 100}%` }} aria-hidden="true">
+                  {late > 0 && <i className="b-late" style={{ flexGrow: late }} />}{review > 0 && <i className="b-review" style={{ flexGrow: review }} />}{rest > 0 && <i className="b-open" style={{ flexGrow: rest }} />}
+                </span>
+                <span className="db-n">{d.openWork}<span className="visually-hidden"> open: {late} overdue, {review} waiting for review</span></span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="ring-key"><span className="k-late">Overdue</span><span className="k-review">Waiting for review</span><span className="k-open">Other open work</span></p>
+    </section>
   );
 }

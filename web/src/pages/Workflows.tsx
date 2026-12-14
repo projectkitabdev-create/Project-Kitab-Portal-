@@ -218,6 +218,7 @@ function Builder({ data, proposal, action, onDone }: { data: PageData; proposal:
   return (
     <section className="card" aria-labelledby="wf-builder">
       <h2 id="wf-builder">{proposal ? `Edit “${proposal.name}”` : 'Design a workflow'}</h2>
+      <div className="wf-desk">
       <form className="form" onSubmit={(e) => void submit(e)}>
         <div className="form-row">
           <Field label="Department">
@@ -280,16 +281,17 @@ function Builder({ data, proposal, action, onDone }: { data: PageData; proposal:
 
         <label className="check-row"><input type="checkbox" checked={useNow} onChange={(e) => setUseNow(e.target.checked)} /><span>Use it for this department’s new tasks once approved</span></label>
 
-        <section className="wf-builder-preview" aria-labelledby="wf-preview-heading">
-          <h3 id="wf-preview-heading">Preview</h3>
-          <Preview stages={cleanStages} fields={cleanFields} />
-        </section>
-
         <div className="actions">
           <button type="submit" className="btn btn-primary" disabled={action.busy}>{proposal ? 'Send changes for approval' : 'Send for approval'}</button>
           <button type="button" className="btn btn-text" onClick={onDone}>Cancel</button>
         </div>
       </form>
+      {/* The workstation: what a task will go through, kept in view while the stages are edited. */}
+      <section className="wf-builder-preview" aria-labelledby="wf-preview-heading">
+        <h3 id="wf-preview-heading">Preview</h3>
+        <Preview stages={cleanStages} fields={cleanFields} />
+      </section>
+      </div>
     </section>
   );
 }

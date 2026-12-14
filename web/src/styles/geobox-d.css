@@ -65,3 +65,54 @@
 
 /* ---- Messages: the conversation fills the screen as one raised lid. ---- */
 .msg-page { border: 0; border-radius: 28px; box-shadow: var(--raise), inset 0 0 0 1px #10293a; background: var(--lid-navy); }
+
+/* ---- Dashboard: on-time ring and open work by department ---- */
+.dash-charts { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: var(--sp-4); margin-bottom: var(--sp-4); }
+.dash-charts .lid { display: grid; align-content: start; gap: var(--sp-4); }
+.dash-ontime { justify-items: center; text-align: center; }
+.dash-ontime h2 { justify-self: start; }
+.ring { width: 168px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--st-done) var(--p), var(--overdue) 0); }
+.ring > div { width: 72%; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; background: var(--lid-navy); box-shadow: var(--well); }
+.ring b { font: 800 34px/1 var(--display); font-variant-numeric: tabular-nums; }
+.ring small { font-weight: 700; color: var(--ink-muted); }
+.ring-key { margin: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); font-size: var(--fs-13); font-weight: 700; color: var(--ink-muted); }
+.ring-key span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; background: var(--teal); }
+.ring-key .k-ok::before { background: var(--st-done); }
+.ring-key .k-late::before { background: var(--overdue); }
+.ring-key .k-review::before { background: var(--st-review); }
+.dash-bars ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dash-bars li { display: grid; grid-template-columns: minmax(96px, 180px) minmax(0, 1fr) 3ch; gap: var(--sp-3); align-items: center; }
+.db-name { font-weight: 700; font-size: var(--fs-14); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-bar { display: flex; gap: 2px; height: 14px; min-width: 6px; border-radius: 99px; overflow: hidden; }
+.db-bar i { display: block; height: 100%; flex-basis: 0; }
+.db-bar .b-late { background: var(--overdue); } .db-bar .b-review { background: var(--st-review); } .db-bar .b-open { background: var(--teal); }
+.db-n { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dashboard .item .drive-cap { margin-top: 6px; }
+@media (max-width: 899px) { .dash-charts { grid-template-columns: 1fr; } }
+
+/* ---- Reports: the month's KPIs as a ring; measured KPIs show a goal meter ---- */
+.kpi-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-5); margin-bottom: var(--sp-4); padding: 18px 24px; }
+.ring--kpi { width: 112px; background: conic-gradient(var(--st-done) var(--a), var(--overdue) 0 var(--b), var(--surface-3) 0); }
+.ring--kpi b { font-size: 24px; }
+.ring-key .k-open::before { background: var(--surface-3); }
+.goal-meter { position: relative; display: block; height: 10px; margin: 4px 0; border-radius: 99px; background: var(--surface-2); box-shadow: var(--well); }
+.goal-meter i { position: absolute; inset: 0; border-radius: inherit; background: var(--teal); transform-origin: left; }
+.goal-meter.is-good i { background: var(--st-done); } .goal-meter.is-short i { background: var(--overdue); }
+.goal-meter b { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ink); }
+.page.box .kpi-tile { border: 0; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .kpi-tile.is-met { box-shadow: var(--raise), inset 0 0 0 2px color-mix(in srgb, var(--st-done) 70%, transparent); }
+.page.box .kpi-tile.is-missed { box-shadow: var(--raise), inset 0 0 0 2px color-mix(in srgb, var(--overdue) 70%, transparent); }
+
+/* ---- Workflows: a workstation. The form on the left, the preview pinned on a lid beside it;
+   the stages read as one track a task moves along. ---- */
+.wf-desk { display: grid; gap: var(--sp-5); }
+.wf-desk .wf-builder-preview { border: 0; padding: 18px 20px; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+@media (min-width: 1000px) {
+  .wf-desk { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); align-items: start; }
+  .wf-desk .wf-builder-preview { position: sticky; top: var(--sp-4); }
+}
+.page.box .wf-preview-stages { flex-direction: column; flex-wrap: nowrap; gap: 0; }
+.page.box .wf-preview-stages li { position: relative; height: auto; min-height: 40px; padding: 8px 12px 8px 0; border: 0; background: none; border-radius: 0; font-weight: 600; }
+.page.box .wf-preview-stages li::before { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--ink); box-shadow: var(--raise-sm); font-variant-numeric: tabular-nums; }
+.page.box .wf-preview-stages li:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 36px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--surface-3); }
+.page.box .wf-preview-stages li:nth-last-child(-n + 2)::before { background: var(--gold); color: var(--gold-ink); }
