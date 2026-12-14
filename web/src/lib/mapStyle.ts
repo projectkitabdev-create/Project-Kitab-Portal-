@@ -1,4 +1,5 @@
 import type { StyleSpecification } from 'maplibre-gl';
+import indiaOutline from '../assets/india-outline.json';
 
 /**
  * The map in the portal's own colours, drawn from OpenFreeMap's vector tiles (OpenStreetMap data:
@@ -16,6 +17,10 @@ const DAY: typeof NIGHT = {
   rail: '#b4c6d1', border: '#4a6371', state: '#8fa6b4', ink: '#0b2234', muted: '#304b5b', halo: '#ffffff', sky: '#9fd0ea'
 };
 
+// The territory Pakistan holds, roughly: its province lines and province names are not shown.
+const HELD_BY_PAKISTAN = { type: 'Polygon', coordinates: [[[72.4, 33.0], [75.0, 32.6], [75.6, 34.4], [78.0, 35.4], [76.5, 37.2], [72.4, 37.0], [72.4, 33.0]]] };
+const NOT_NAMED = ['Gilgit-Baltistan', 'Azad Kashmir', 'Azad Jammu and Kashmir', 'Aksai Chin'];
+
 const name = ['coalesce', ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']] as never;
 const width = (from: number, a: number, to: number, b: number) => ['interpolate', ['exponential', 1.4], ['zoom'], from, a, to, b] as never;
 
@@ -23,7 +28,7 @@ export function mapStyle(light: boolean): StyleSpecification {
   const c = light ? DAY : NIGHT;
   const label = (id: string, placeClass: string, minzoom: number, maxzoom: number, size: number, color: string, bold = false) => ({
     id, type: 'symbol' as const, source: 'omt', 'source-layer': 'place', minzoom, maxzoom,
-    filter: ['==', ['get', 'class'], placeClass] as never,
+    filter: ['all', ['==', ['get', 'class'], placeClass], ['!', ['in', name, ['literal', NOT_NAMED]]]] as never,
     layout: { 'text-field': name, 'text-font': [bold ? 'Noto Sans Bold' : 'Noto Sans Regular'], 'text-size': size, 'text-max-width': 8 },
     paint: { 'text-color': color, 'text-halo-color': c.halo, 'text-halo-width': 1.4 }
   });
@@ -33,18 +38,27 @@ export function mapStyle(light: boolean): StyleSpecification {
     layout: { 'line-cap': 'round' as const, 'line-join': 'round' as const },
     paint: { 'line-color': color, 'line-width': w }
   });
-  // Lines the data marks as disputed are left out, so no contested line is drawn as a border.
-  const boundary = (id: string, level: number, color: string, w: number, minzoom: number) => ({
-    id, type: 'line' as const, source: 'omt', 'source-layer': 'boundary', minzoom,
-    filter: ['all', ['==', ['get', 'admin_level'], level], ['!=', ['get', 'maritime'], 1], ['!=', ['get', 'disputed'], 1]] as never,
+  // India's border is drawn from our own outline (assets/india-outline.json: DataMeet, CC0, to match
+  // the Survey of India), never from the tiles. The tiles only say whose a line is from zoom 5, so
+  // below that no other border is drawn; above it, every tile line that touches India is left out,
+  // as are lines marked disputed and the one between Pakistan and China inside India's outline.
+  const boundary = (id: string, color: string, w: number, filter: unknown[]) => ({
+    id, type: 'line' as const, source: 'omt', 'source-layer': 'boundary', minzoom: 5,
+    filter: ['all', ['!=', ['get', 'maritime'], 1], ['!=', ['get', 'disputed'], 1], ...filter] as never,
     paint: { 'line-color': color, 'line-width': w }
   });
+  const otherCountries = [['==', ['get', 'admin_level'], 2], ['has', 'adm0_l'], ['has', 'adm0_r'],
+    ['!=', ['get', 'adm0_l'], 'IND'], ['!=', ['get', 'adm0_r'], 'IND'],
+    ['!', ['all', ['in', ['get', 'adm0_l'], ['literal', ['PAK', 'CHN']]], ['in', ['get', 'adm0_r'], ['literal', ['PAK', 'CHN']]]]]];
+  // Province lines of the territory Pakistan holds would show it as separate: left out too.
+  const states = [['==', ['get', 'admin_level'], 4], ['!', ['within', HELD_BY_PAKISTAN]]];
 
   return {
     version: 8,
     projection: { type: 'globe' },
     glyphs: `${TILE_HOST}/fonts/{fontstack}/{range}.pbf`,
     sources: {
+      india: { type: 'geojson', data: indiaOutline as never },
       omt: {
         type: 'vector', url: `${TILE_HOST}/planet`,
         attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>'
@@ -63,8 +77,11 @@ export function mapStyle(light: boolean): StyleSpecification {
       road('road-small', ['minor', 'service', 'path', 'track'], 13, c.road, width(13, 0.6, 18, 9)),
       road('road-mid', ['secondary', 'tertiary'], 10, c.road, width(10, 0.6, 18, 13)),
       road('road-main', ['motorway', 'trunk', 'primary'], 6, c.main, width(6, 0.5, 18, 17)),
-      boundary('border-state', 4, c.state, 0.8, 2.5),
-      boundary('border-country', 2, c.border, 1.2, 0),
+      boundary('border-state', c.state, 0.8, states),
+      boundary('border-country', c.state, 1, otherCountries),
+      // About 1 km true, so it fades out before street level.
+      { id: 'border-india', type: 'line', source: 'india', maxzoom: 10,
+        paint: { 'line-color': c.border, 'line-width': 1.3, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 8, 1, 10, 0] } },
       { id: 'road-name', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 13,
         layout: { 'symbol-placement': 'line', 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': 13 },
         paint: { 'text-color': c.muted, 'text-halo-color': c.halo, 'text-halo-width': 1.4 } },

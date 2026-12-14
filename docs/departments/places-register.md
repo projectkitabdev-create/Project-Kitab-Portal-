@@ -117,9 +117,15 @@ Limits:
 - OpenFreeMap is free with no request limit, but gives no guarantee of service. Its server sees the
   member's IP address and the area viewed, as any map provider does.
 - The map library is large (about 450 KB compressed). Only people who open a map download it.
-- **Borders are not the Survey of India's.** Lines the data marks as disputed are not drawn, so India's
-  outline has a gap in eastern Ladakh, and Gilgit-Baltistan appears as a region of its own. The owner
-  decides before release whether to add an official India outline or drop border lines.
+
+**India's border** (owner: add the official outline, 14 Dec 2026) is drawn from
+`web/src/assets/india-outline.json`, never from the map tiles. It is DataMeet's
+[`india-composite.geojson`](https://github.com/datameet/maps/blob/master/Country/india-composite.geojson)
+(CC0, community-built to match the Survey of India's official boundary), simplified to about 1 km, so it
+fades out before street level. It is **not a Survey of India publication**: look at it before release.
+To keep it the only Indian border shown (`lib/mapStyle.ts`), the tiles' lines that touch India, lines
+marked disputed, province lines and names of the territory Pakistan holds are left out, and no other
+borders are drawn when zoomed out past zoom 5.
 
 ## Decisions (owner, 8 Dec 2026: every proposal accepted)
 1. **Who runs the expansion board:** Expansions members, with IO heads and the board (proposed), or the
