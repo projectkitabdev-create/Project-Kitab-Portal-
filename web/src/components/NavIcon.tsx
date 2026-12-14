@@ -47,6 +47,7 @@ const PATHS: Record<string, string> = {
   edit: 'M4 20h4L19 9l-4-4L4 16z M13 7l4 4',
   dots: 'M6 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z M12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z M18 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z',
   close: 'M6 6l12 12 M18 6L6 18',
+  plus: 'M12 5v14 M5 12h14',
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20h4',
   search: 'M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12z M15.5 15.5L20 20',
   more: 'M4 7h16 M4 12h16 M4 17h16',

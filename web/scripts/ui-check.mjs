@@ -399,6 +399,10 @@ const RPCS = {
       { messageId: 'MSG-SYN6', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: 'Thank you!', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(10), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [], reactions: [{ emoji: '❤️', count: 1, mine: false }] }
     ] },
   messages_unread: { unread: 3, mentions: 1 },
+  // Migrations 8600 to 8640: announcements, hiding, audits, pictures and the yearly log.
+  pending_announcements: [],
+  storage_usage: { limitBytes: 1073741824, buckets: [{ bucket: 'message-files', files: 12, bytes: 2400000 }, { bucket: 'member-photos', files: 30, bytes: 5100000 }] },
+  retention_status: { oldestAt: ISO(24 * 400), due: 3, total: 40, pendingFiles: [], lastPurge: null },
   // Migration 6200: what waits on the member (the rail's Needs you, and Today).
   my_needs: [{ key: 'reviews', count: 5, oldestAt: ISO(72) }, { key: 'leave', count: 1, oldestAt: ISO(20) }, { key: 'drives', count: 2, oldestAt: ISO(-30) }],
   // Migration 6300: drive feedback reminders.
@@ -1969,6 +1973,104 @@ const scenarios = [
     }
     await page.screenshot({ path: join(OUT, 'messages-list-' + page.viewportSize().width + '.png') });
   } },
+  // Migrations 8600 to 8630: an announcement, a picture, a Drive link and a hidden message.
+  { name: 'messages-announce', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: { departments: DEPARTMENTS },
+    rpcs: {
+      channel_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', state: 'open', canPost: true, canPin: true, canAnnounce: true, canModerate: true, canShareImages: true,
+        reason: 'You are in Synthetic Outreach.', notify: 'mentions', lastReadAt: ISO(1), pins: [], messages: [
+          { messageId: 'MSG-A1', authorId: 'PK-MBR-SYNTH03', author: 'Synthetic Head', badge: 'Head', mine: false, text: '', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(3), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [], title: 'Team meeting on Saturday', text: 'Meet at ten in the synthetic library.', gotIt: false },
+          { messageId: 'MSG-A1', authorId: 'PK-MBR-SYNTH03', author: 'Synthetic Head', badge: 'Head', mine: false, text: '', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(3), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [], messageId: 'MSG-A2', mine: true, title: 'Handbook updated', text: 'Please read the new pages: https://docs.google.com/document/d/SYNTHETIC0000000000000000000/edit', gotIt: false, receipts: { total: 9, read: 4 } },
+          { messageId: 'MSG-A1', authorId: 'PK-MBR-SYNTH03', author: 'Synthetic Head', badge: 'Head', mine: false, text: '', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(3), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [], messageId: 'MSG-A3', text: 'Photo', image: { path: 'PK-MBR-SYNTH03/pic.jpg', width: 640, height: 480 } },
+          { messageId: 'MSG-A1', authorId: 'PK-MBR-SYNTH03', author: 'Synthetic Head', badge: 'Head', mine: false, text: '', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(3), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [], messageId: 'MSG-A4', hidden: true, text: 'Synthetic words that were hidden.', hiddenReason: 'Shows a face without consent' }
+        ] },
+      pending_announcements: [{ messageId: 'MSG-A1', channelId: 'dep:DEP-SYN1', channel: 'Synthetic Outreach', title: 'Team meeting on Saturday', text: 'Meet at ten in the synthetic library.', author: 'Synthetic Head', at: ISO(3) }],
+      announcement_receipts: { total: 9, read: 4, people: [{ memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', readAt: null }, { memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B', readAt: ISO(2) }] }
+    }, act: async (page, problems) => {
+      await page.route('https://docs.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>Synthetic preview</p>' }));
+      const phone = page.viewportSize().width < 700, vw = page.viewportSize().width;
+      const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
+      await page.screenshot({ path: join(OUT, 'messages-announce-card-' + vw + '.png') });
+      if (await page.locator('.msg-drive iframe').count()) problems.push('a Drive preview loads before it is asked for');
+      await page.getByRole('button', { name: 'Show preview' }).click(); await page.waitForTimeout(400);
+      if (!(await page.locator('.msg-drive iframe').getAttribute('src'))?.endsWith('/preview')) problems.push('the preview does not use the /preview address');
+      if (!(await page.locator('.msg-picture img').count())) problems.push('the picture does not show');
+      if (!(await page.getByText('Shows a face without consent').count())) problems.push('a moderator does not see why it was hidden');
+      await page.locator('.msg-gotit-btn').click(); await page.waitForTimeout(400);
+      if (lastCall('got_it')?.body.p_message !== 'MSG-A1') problems.push('Got it sent ' + JSON.stringify(lastCall('got_it')?.body));
+      await page.getByRole('button', { name: '4 of 9 read' }).click(); await page.waitForTimeout(500);
+      if (!(await page.getByRole('dialog').getByText('Synthetic Volunteer A').count())) problems.push('the read list does not name who has not read it');
+      await page.screenshot({ path: join(OUT, 'messages-readlist-' + vw + '.png') });
+      await page.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300);
+      await page.getByRole('button', { name: 'Announce', exact: true }).click(); await page.waitForTimeout(400);
+      await page.getByLabel('Title').fill('Story hour moved'); await page.getByRole('dialog').getByLabel('Message').fill('It starts at eleven.');
+      await page.screenshot({ path: join(OUT, 'messages-announce-form-' + vw + '.png') });
+      await page.getByRole('button', { name: 'Post announcement' }).click(); await page.waitForTimeout(400);
+      if (lastCall('post_announcement')?.body.p_title !== 'Story hour moved') problems.push('posting sent ' + JSON.stringify(lastCall('post_announcement')?.body));
+      await page.locator('#msg-MSG-A3').click({ button: 'right', position: { x: 20, y: 10 } }); await page.waitForTimeout(300);
+      await page.locator('dialog.msg-sheet').getByRole('button', { name: 'Hide message' }).click(); await page.waitForTimeout(300);
+      await page.getByLabel('Reason').fill('Not appropriate here');
+      await page.getByRole('dialog').getByRole('button', { name: 'Hide message' }).click(); await page.waitForTimeout(400);
+      if (lastCall('hide_message')?.body.p_message !== 'MSG-A3') problems.push('hiding sent ' + JSON.stringify(lastCall('hide_message')?.body));
+      // A picture is shrunk, uploaded to the member's folder, then attached.
+      await page.route('https://uicheckmock.supabase.co/storage/v1/object/message-files/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"Key":"x"}' }));
+      const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 2400; c.height = 1200; const x = c.getContext('2d'); x.fillStyle = '#2a7'; x.fillRect(0, 0, 2400, 1200); return c.toDataURL('image/png').split(',')[1]; });
+      await page.locator('.msg-compose input[type=file]').setInputFiles({ name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+      await page.waitForTimeout(600);
+      if (!(await page.locator('.msg-attached img').count())) problems.push('the chosen picture is not shown before sending');
+      await page.locator('.msg-compose .msg-send').click(); await page.waitForTimeout(600);
+      const si = lastCall('send_image');
+      if (si?.body.p_width !== 1600 || si?.body.p_height !== 800 || !String(si.body.p_path).startsWith('PK-MBR-SYNTH01/')) problems.push('send_image sent ' + JSON.stringify(si?.body));
+      if (phone) { await page.getByRole('button', { name: 'Back to conversations' }).click(); await page.waitForTimeout(300); }
+      if (!(await page.locator('.msg-pending .msg-pending-title').count())) problems.push('the waiting announcement is not on top of the list');
+      await page.screenshot({ path: join(OUT, 'messages-pending-' + vw + '.png') });
+    } },
+  // Migration 8620: HR gives a reason, reads, hides and reports; the board reads reports.
+  { name: 'messages-audit', path: '/messages?view=audit', session: true, wait: 1200, roles: [{ roleCode: 'hr_admin', departmentId: null }],
+    rpcs: {
+      audit_channels: { channels: [{ channelId: 'dep:DEP-SYN1', kind: 'department', label: 'Synthetic Outreach', messages: 12, lastAt: ISO(2) }], mine: [] },
+      open_audit: { ok: true, auditId: 'AUD-SYN1' },
+      audit_messages: { auditId: 'AUD-SYN1', label: 'Synthetic Outreach', reason: 'A concern was raised about posts', messages: [
+        { messageId: 'MSG-A1', parentId: null, author: 'Synthetic Volunteer A', at: ISO(3), title: null, text: 'Synthetic words.', hidden: false, hiddenReason: null, image: null, edits: [{ text: 'Earlier synthetic words.', replacedAt: ISO(2) }] }] }
+    }, act: async (page, problems) => {
+      const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
+      await page.locator('.msg-oversight select').selectOption('dep:DEP-SYN1');
+      await page.getByLabel('Why you are opening it').fill('A concern was raised about posts');
+      await page.screenshot({ path: join(OUT, 'messages-audit-form-' + page.viewportSize().width + '.png') });
+      await page.getByRole('button', { name: 'Open and record' }).click(); await page.waitForTimeout(600);
+      if (lastCall('open_audit')?.body.p_channel !== 'dep:DEP-SYN1') problems.push('opening an audit sent ' + JSON.stringify(lastCall('open_audit')?.body));
+      if (!(await page.getByText('Earlier synthetic words.').count())) problems.push('an audit does not show earlier versions');
+      await page.screenshot({ path: join(OUT, 'messages-audit-open-' + page.viewportSize().width + '.png') });
+      await page.getByLabel('Report for the Executive Council').fill('Spoke to the member about the posts.');
+      await page.getByRole('button', { name: 'File report and close' }).click(); await page.waitForTimeout(400);
+      if (lastCall('file_audit_report')?.body.p_audit !== 'AUD-SYN1') problems.push('filing sent ' + JSON.stringify(lastCall('file_audit_report')?.body));
+    } },
+  { name: 'messages-reports', path: '/messages?view=reports', session: true, wait: 1200,
+    rpcs: { audit_reports: [{ reportId: 'ARP-SYN1', summary: 'Spoke to the member about the posts.', filedAt: ISO(1), channel: 'Synthetic Outreach', reason: 'A concern was raised.', openedAt: ISO(3), closedAt: ISO(1), hr: 'Synthetic HR Lead' }] },
+    act: async (page, problems) => {
+      if (!(await page.getByText('Spoke to the member about the posts.').count())) problems.push('the board cannot read the report');
+      await page.screenshot({ path: join(OUT, 'messages-reports-' + page.viewportSize().width + '.png') });
+    } },
+  // Migrations 8630 and 8640: the storage meter and HR's yearly download and deletion.
+  { name: 'administration-records', path: '/administration', session: true, wait: 1200, roles: [{ roleCode: 'hr_admin', departmentId: null }],
+    rpcs: {
+      begin_chat_export: { ok: true, exportId: 'EXP-SYN1', total: 1 },
+      chat_export_page: { next: null, rows: [{ messageId: 'MSG-A1', parentId: null, channel: 'Synthetic Outreach', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', at: ISO(24 * 400), title: null, text: '<b>Synthetic</b> words', hiddenReason: null, image: null, toDelete: true, edits: [] }] },
+      purge_old_messages: { ok: true, deleted: 3, emptied: 0, files: [] }
+    }, act: async (page, problems) => {
+      const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
+      if (!(await page.getByRole('heading', { name: 'Storage' }).count())) problems.push('the storage meter is missing');
+      if (await page.getByRole('button', { name: 'Delete old messages' }).count()) problems.push('deleting is offered before the download');
+      const [file] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.getByRole('button', { name: 'Download the full chat log' }).click()]);
+      const html = await readFile(await file.path(), 'utf8');
+      if (!html.includes('&lt;b&gt;Synthetic&lt;/b&gt; words')) problems.push('the chat log does not escape message text');
+      await page.waitForTimeout(400);
+      const del = page.getByRole('button', { name: 'Delete old messages' });
+      if (!(await del.isDisabled())) problems.push('deleting is allowed without confirming');
+      await page.getByLabel(/I have opened the file/).check(); await page.getByLabel(/Type DELETE/).fill('DELETE');
+      await page.screenshot({ path: join(OUT, 'administration-records-' + page.viewportSize().width + '.png'), fullPage: true });
+      await del.click(); await page.waitForTimeout(600);
+      if (lastCall('purge_old_messages')?.body.p_export !== 'EXP-SYN1') problems.push('deleting sent ' + JSON.stringify(lastCall('purge_old_messages')?.body));
+    } },
   // Migration 6800: a new message pops up in the corner, and not while its conversation is open.
   { name: 'message-alerts', path: '/', session: true, wait: 1500, realtime: true,
     rpcs: { message_alert: ({ p_message }) => ({
