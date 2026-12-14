@@ -7,7 +7,7 @@ import { Drawer } from './Drawer';
 import { NavIcon } from './NavIcon';
 import { ErrorState, SkeletonList } from './States';
 
-/** Pieces of a message added by Messaging phases 3 to 5 (migrations 8410 to 8450). */
+/** Pieces of a message added by Messaging phases 3 to 5 (migrations 8600 to 8640). */
 
 export type MessagePicture = { path: string; width: number; height: number };
 

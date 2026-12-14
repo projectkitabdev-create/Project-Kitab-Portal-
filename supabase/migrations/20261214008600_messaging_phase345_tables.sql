@@ -1,14 +1,14 @@
 -- =============================================================================
 -- Messaging, phases 3 to 5: tables, helpers and the shared message reads.
 -- Spec: docs/MESSAGING.md (signed off 9 Dec 2026; owner's answers 14 Dec 2026).
--- The writes are in migrations 8420 (announcements), 8430 (hide and audit), 8440 (pictures)
--- and 8450 (the yearly download and deletion).
+-- The writes are in migrations 8610 (announcements), 8620 (hide and audit), 8630 (pictures)
+-- and 8640 (the yearly download and deletion).
 --
 --  - Announcements are messages with a title. "Got it" is a row in announcement_reads.
 --  - Hiding MOVES the text out of public.messages into message_hidden. Members can select
 --    messages (and Realtime sends the whole row), so the row itself must not keep hidden text.
 --  - message_edits and message_hidden are the audit trail: no foreign key to messages, so the
---    yearly deletion (8450) leaves them in place.
+--    yearly deletion (8640) leaves them in place.
 -- =============================================================================
 
 alter table public.messages add column announcement_title text check (char_length(announcement_title) between 1 and 120);

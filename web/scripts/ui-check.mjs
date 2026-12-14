@@ -395,7 +395,7 @@ const RPCS = {
       { messageId: 'MSG-SYN6', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: 'Thank you!', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(10), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [], reactions: [{ emoji: '❤️', count: 1, mine: false }] }
     ] },
   messages_unread: { unread: 3, mentions: 1 },
-  // Migrations 8410 to 8450: announcements, hiding, audits, pictures and the yearly log.
+  // Migrations 8600 to 8640: announcements, hiding, audits, pictures and the yearly log.
   pending_announcements: [],
   storage_usage: { limitBytes: 1073741824, buckets: [{ bucket: 'message-files', files: 12, bytes: 2400000 }, { bucket: 'member-photos', files: 30, bytes: 5100000 }] },
   retention_status: { oldestAt: ISO(24 * 400), due: 3, total: 40, pendingFiles: [], lastPurge: null },
@@ -1884,7 +1884,7 @@ const scenarios = [
     }
     await page.screenshot({ path: join(OUT, 'messages-list-' + page.viewportSize().width + '.png') });
   } },
-  // Migrations 8410 to 8440: an announcement, a picture, a Drive link and a hidden message.
+  // Migrations 8600 to 8630: an announcement, a picture, a Drive link and a hidden message.
   { name: 'messages-announce', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: { departments: DEPARTMENTS },
     rpcs: {
       channel_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', state: 'open', canPost: true, canPin: true, canAnnounce: true, canModerate: true, canShareImages: true,
@@ -1935,7 +1935,7 @@ const scenarios = [
       if (!(await page.locator('.msg-pending .msg-pending-title').count())) problems.push('the waiting announcement is not on top of the list');
       await page.screenshot({ path: join(OUT, 'messages-pending-' + vw + '.png') });
     } },
-  // Migration 8430: HR gives a reason, reads, hides and reports; the board reads reports.
+  // Migration 8620: HR gives a reason, reads, hides and reports; the board reads reports.
   { name: 'messages-audit', path: '/messages?view=audit', session: true, wait: 1200, roles: [{ roleCode: 'hr_admin', departmentId: null }],
     rpcs: {
       audit_channels: { channels: [{ channelId: 'dep:DEP-SYN1', kind: 'department', label: 'Synthetic Outreach', messages: 12, lastAt: ISO(2) }], mine: [] },
@@ -1961,7 +1961,7 @@ const scenarios = [
       if (!(await page.getByText('Spoke to the member about the posts.').count())) problems.push('the board cannot read the report');
       await page.screenshot({ path: join(OUT, 'messages-reports-' + page.viewportSize().width + '.png') });
     } },
-  // Migrations 8440 and 8450: the storage meter and HR's yearly download and deletion.
+  // Migrations 8630 and 8640: the storage meter and HR's yearly download and deletion.
   { name: 'administration-records', path: '/administration', session: true, wait: 1200, roles: [{ roleCode: 'hr_admin', departmentId: null }],
     rpcs: {
       begin_chat_export: { ok: true, exportId: 'EXP-SYN1', total: 1 },

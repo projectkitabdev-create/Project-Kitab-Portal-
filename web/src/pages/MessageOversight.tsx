@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Picture, type MessagePicture } from '../components/MessageExtras';
 
 /**
- * HR's audit of a conversation and the board's audit reports (migration 8430). HR reads an
+ * HR's audit of a conversation and the board's audit reports (migration 8620). HR reads an
  * audited conversation only here, never in its own list, and only after giving a reason.
  */
 type AuditChannel = { channelId: string; label: string; messages: number; lastAt: string };

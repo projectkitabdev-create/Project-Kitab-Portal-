@@ -317,7 +317,7 @@
 .msg-day { color: var(--ink-muted); }
 .msg.is-mine :is(.msg-h time, .msg-edited, .msg-replies span) { color: var(--ink-muted); }
 
-/* Phases 3 to 5 (migrations 8410 to 8450): announcements, hiding, pictures, Drive links, audits. */
+/* Phases 3 to 5 (migrations 8600 to 8640): announcements, hiding, pictures, Drive links, audits. */
 .msg-list-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .msg-list-head h2 { margin-right: auto; }
 .msg-pending { list-style: none; margin: 0; padding: 0 var(--sp-2); display: grid; gap: var(--sp-2); max-height: 45%; overflow-y: auto; flex: none; }

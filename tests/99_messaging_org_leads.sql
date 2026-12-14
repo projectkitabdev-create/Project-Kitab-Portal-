@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 8460: the Management channel and organisation leads. SYNTHETIC identities only.
+-- Migration 8650: the Management channel and organisation leads. SYNTHETIC identities only.
 -- Runs in its own fresh database (tests/run_local.sh).
 -- =============================================================================
 \set ON_ERROR_STOP 1
