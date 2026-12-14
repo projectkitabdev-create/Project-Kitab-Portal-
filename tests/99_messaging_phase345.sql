@@ -62,9 +62,9 @@ select test.expect_error($q$select api.post_announcement('dep:m3_b', 'Meeting', 
 select test.expect_error($q$select api.post_announcement('grp:mentors', 'Meeting', 'Saturday at ten.')$q$, 'ANNOUNCE_NOT_ALLOWED');
 select test.expect_error($q$select api.post_announcement('dep:m3_a', ' ', 'Saturday at ten.')$q$, 'ANNOUNCEMENT_TITLE_REQUIRED');
 select api.post_announcement('dep:m3_a', 'Team meeting', 'Saturday at ten.') ->> 'messageId' as ann \gset
-select test.ok((select (m -> 'receipts' ->> 'total')::int = 2 and (m -> 'receipts' ->> 'read')::int = 0 and m ->> 'title' = 'Team meeting'
+select test.ok((select (m -> 'receipts' ->> 'total')::int = 4 and (m -> 'receipts' ->> 'read')::int = 0 and m ->> 'title' = 'Team meeting'
                   from jsonb_array_elements(api.channel_messages('dep:m3_a') -> 'messages') m where m ->> 'messageId' = :'ann'),
-               'the sender sees 0 of 2 read');
+               'the sender sees 0 of 4 read');
 select test.expect_error(format($q$select api.got_it(%L)$q$, :'ann'), 'ANNOUNCEMENT_OWN');
 reset role;
 select test.ok(exists (select 1 from public.notifications where recipient_member_id = 'PK-P3-T1' and event_type = 'message.announcement'
@@ -98,7 +98,7 @@ select set_config('request.jwt.claims', :'mgr', false);
 set role authenticated;
 select test.ok((api.announcement_receipts(:'ann') ->> 'read')::int = 1
                and (select count(*) from jsonb_array_elements(api.announcement_receipts(:'ann') -> 'people') p
-                     where p ->> 'readAt' is null) = 1, 'the sender sees who has not read it');
+                     where p ->> 'readAt' is null) = 3, 'the sender sees who has not read it');
 reset role;
 select set_config('request.jwt.claims', :'hr', false);
 set role authenticated;
@@ -173,8 +173,8 @@ select test.ok((select m ->> 'text' like 'Something worse%' and m ->> 'hiddenRea
                   from jsonb_array_elements(api.channel_messages('dep:m3_a') -> 'messages') m where m ->> 'messageId' = :'bad'),
                'a moderator still sees the text and the reason');
 select test.ok((select count(*) from storage.objects where name = 'PK-P3-T2/a.jpg') = 1, 'a moderator still sees a hidden picture');
-select api.send_message('dep:m3_a', 'A reply', '{}', :'ann') \gset
-select test.ok((api.thread_messages(:'ann') ->> 'canModerate')::boolean and (api.thread_messages(:'ann') ->> 'canShareImages')::boolean,
+select api.send_message('grp:mentors', 'A reply', '{}', :'mentor_msg') \gset
+select test.ok((api.thread_messages(:'mentor_msg') ->> 'canModerate')::boolean and (api.thread_messages(:'mentor_msg') ->> 'canShareImages')::boolean,
                'a thread says what a manager may do');
 reset role;
 select set_config('request.jwt.claims', :'t1', false);
@@ -201,7 +201,7 @@ select set_config('request.jwt.claims', :'hr', false);
 set role authenticated;
 select test.ok(exists (select 1 from jsonb_array_elements(api.audit_channels() -> 'channels') c where c ->> 'channelId' = 'dep:m3_a'),
                'HR can choose a conversation');
-select test.expect_error(format($q$select api.hide_message(%L, 'Without an audit')$q$, :'ann'), 'MESSAGE_NOT_FOUND');
+select test.expect_error(format($q$select api.hide_message(%L, 'Without an audit')$q$, :'mentor_msg'), 'MESSAGE_NOT_FOUND');
 select test.expect_error($q$select api.open_audit('dep:m3_a', 'short')$q$, 'AUDIT_REASON_REQUIRED');
 select test.expect_error($q$select api.open_audit('nope', 'A concern was raised')$q$, 'CHANNEL_NOT_FOUND');
 select api.open_audit('dep:m3_a', 'A concern was raised about posts') ->> 'auditId' as aud \gset
@@ -209,7 +209,7 @@ select test.ok((select m ->> 'text' like 'Something worse%' and m ->> 'hiddenRea
                   from jsonb_array_elements(api.audit_messages(:'aud') -> 'messages') m where m ->> 'messageId' = :'bad'),
                'an audit shows hidden text and earlier versions');
 select test.ok((select count(*) from storage.objects where name = 'PK-P3-T2/a.jpg') = 1, 'and pictures');
-select test.ok((select count(*) from public.messages where channel_id = 'dep:m3_a') = 0, 'RLS: an audit opens nothing outside the audit function');
+select test.ok((select count(*) from public.messages where channel_id = 'grp:mentors') = 0, 'RLS: HR reads nothing of a group it is not in');
 select test.expect_error($q$select api.audit_reports()$q$, 'AUDIT_REPORTS_NOT_AUTHORISED');
 select test.expect_error(format($q$select api.file_audit_report(%L, 'Too short')$q$, :'aud'), 'AUDIT_SUMMARY_REQUIRED');
 select api.file_audit_report(:'aud', 'Reviewed the posts and spoke to the member.');
@@ -247,6 +247,11 @@ insert into public.messages (message_id, channel_id, author_member_id, body, cre
   ('MSG-NEW-REPLY', 'dep:m3_a', 'PK-P3-T2', 'A recent reply', now() - interval '2 days', 'MSG-OLD-LIVE'),
   ('MSG-OLD-REPLY', 'dep:m3_a', 'PK-P3-T2', 'An old reply', now() - interval '499 days', 'MSG-OLD-GONE');
 update storage.objects set created_at = now() - interval '3 days' where name = 'PK-P3-T2/unused.jpg';
+-- An old picture in a group HR is not in.
+insert into storage.objects (bucket_id, name, metadata) values ('message-files', 'PK-P3-T3/m.jpg', '{"size": 1000}');
+insert into public.messages (message_id, channel_id, author_member_id, body, created_at)
+values ('MSG-OLD-MENTOR', 'grp:mentors', 'PK-P3-T3', 'Photo', now() - interval '450 days');
+insert into public.message_files (message_id, path, width, height) values ('MSG-OLD-MENTOR', 'PK-P3-T3/m.jpg', 10, 10);
 select test.ok(exists (select 1 from public.notifications where recipient_member_id = 'PK-P3-HR' and event_type = 'retention.due'),
                'HR is told when messages pass a year');
 select test.ok((select count(*) from public.notifications where event_type = 'retention.due') = 1, 'once, not once per message');
@@ -260,8 +265,8 @@ select test.expect_error($q$select api.purge_files_done()$q$, 'RETENTION_NOT_AUT
 reset role;
 select set_config('request.jwt.claims', :'hr', false);
 set role authenticated;
-select test.ok((api.retention_status() ->> 'due')::int = 6, 'the status counts what is over a year old');
-select test.ok((select count(*) from storage.objects where name = 'PK-P3-T2/a.jpg') = 0, 'RLS: without an export HR reads no picture from a conversation it is not in');
+select test.ok((api.retention_status() ->> 'due')::int = 7, 'the status counts what is over a year old');
+select test.ok((select count(*) from storage.objects where name = 'PK-P3-T3/m.jpg') = 0, 'RLS: without an export HR reads no picture from a group it is not in');
 select test.expect_error($q$select api.purge_old_messages('EXP-NONE', 'DELETE')$q$, 'EXPORT_NOT_FOUND');
 select api.begin_chat_export() ->> 'exportId' as exp \gset
 select test.expect_error(format($q$select api.purge_old_messages(%L, 'DELETE')$q$, :'exp'), 'EXPORT_NOT_COMPLETE');
@@ -270,8 +275,8 @@ select api.chat_export_page(:'exp') as page \gset
 select test.ok((:'page'::jsonb ->> 'next') is null and (:'page'::jsonb)::text like '%Something worse%'
                and (:'page'::jsonb)::text like '%Welcome, mentors.%' and (:'page'::jsonb)::text like '%Old start of a live thread%',
                'the export holds every conversation, hidden text included');
-select test.ok((select count(*) from storage.objects where name = 'PK-P3-T2/a.jpg') = 1, 'HR making the log reads an old picture from any conversation');
-select test.ok((api.purge_old_messages(:'exp', 'DELETE') ->> 'deleted')::int = 5, 'the purge deletes what is over a year old');
+select test.ok((select count(*) from storage.objects where name = 'PK-P3-T3/m.jpg') = 1, 'HR making the log reads an old picture from any conversation');
+select test.ok((api.purge_old_messages(:'exp', 'DELETE') ->> 'deleted')::int = 6, 'the purge deletes what is over a year old');
 select test.expect_error(format($q$select api.purge_old_messages(%L, 'DELETE')$q$, :'exp'), 'EXPORT_NOT_COMPLETE');
 reset role;
 select test.ok(not exists (select 1 from public.messages where message_id in ('MSG-OLD-GONE', 'MSG-OLD-REPLY') or message_id in (:'bad', :'pic', :'ann')),
@@ -283,12 +288,12 @@ select test.ok(exists (select 1 from public.messages where message_id = 'MSG-NEW
 select test.ok(exists (select 1 from public.message_hidden where message_id = :'bad')
                and exists (select 1 from public.message_edits where message_id = :'bad' and channel_id = 'dep:m3_a')
                and exists (select 1 from public.audit_reports), 'the audit trail stays');
-select test.ok((select count(*) from public.message_file_purge) = 2 and (select count(*) from public.message_files) = 0,
-               'the old picture and the never-sent upload are queued for removal');
+select test.ok((select count(*) from public.message_file_purge) = 3 and (select count(*) from public.message_files) = 0,
+               'old pictures and the never-sent upload are queued for removal');
 
 select set_config('request.jwt.claims', :'hr', false);
 set role authenticated;
-select test.ok((api.purge_files_done() ->> 'left')::int = 2, 'files still in Storage stay queued');
+select test.ok((api.purge_files_done() ->> 'left')::int = 3, 'files still in Storage stay queued');
 delete from storage.objects where name in (select path from public.message_file_purge);
 select test.ok((api.purge_files_done() ->> 'left')::int = 0, 'HR removes the queued files');
 delete from storage.objects where name = 'PK-P3-T2/big.jpg';

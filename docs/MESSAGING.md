@@ -29,6 +29,9 @@ written (CLAUDE.md, "Large features").
 | **Campaign** | The campaign's team, Campaigns Leadership and the Campaigns department's heads (Campaign Director and managers). Opened by Campaigns Leadership. | Closes (read-only) when the campaign ends. |
 | **Drive day** | Everyone signed up for the drive, its POCs and Integrated Operations. | Opens 2 days before; read-only 3 days after; kept. |
 | **Campaigns leadership** | The campaigns_leadership role, the Campaigns department's heads (Campaign Director and managers) and the Board. Heads added 9 Dec 2026 (migration 6010). | Always open. |
+| **Management** | The organisation leads (below) and every department director and manager. Added 14 Dec 2026 (migration 8050). | Always open. |
+
+**Organisation leads** (owner, 14 Dec 2026): the Executive Council and Managing Trustee, Integrated Operations (and its Director), Campaigns Leadership and HR read and post in every Team, Division, Campaign, Drive-day, Campaigns leadership and Management channel. Being there only as an organisation lead gives no pin, hide or announce. Announcements and the HR, Executive Council, Integrated Operations and mentors groups are not widened. They count as members: announcements and @all in any of those channels reach them.
 
 **Membership is automatic.** It is derived from roles, campaign teams and drive sign-ups. Nobody
 adds or removes people by hand. When a role ends, access to that channel ends with it. The
@@ -51,6 +54,7 @@ From the prototype's rights panel. Higher rows include everything in lower tiers
 | Integrated Operations | Every drive-day channel across departments; hide | Organisation announcements, audit |
 | HR | Organisation announcements; open any conversation for audit (reason required, logged); hide | Read audit reports |
 | Executive Council, Managing Trustee | Organisation announcements; read HR's audit reports | Open a conversation for audit |
+| Organisation leads (14 Dec 2026) | Read and post in every group listed above | Pin, hide or announce where only this puts them there |
 
 Nobody can send a direct message.
 
@@ -305,6 +309,8 @@ Phases 3, 4 and 5 are approved to build.
 **Retention (8040).** When a message passes a year, HR gets an Inbox notice (at most once in 30 days; it is raised when someone next posts). On Administration, HR downloads the full log (one HTML file with every conversation, hidden text, earlier versions, and the pictures about to be deleted), ticks that it is saved, types DELETE, and messages over a year old are deleted with their pictures. The database refuses without a complete export by that HR member in the last 24 hours. Nothing is deleted on a timer. The audit trail (hidden text, earlier versions, audits, reports) stays. A thread starter over a year old with newer replies is emptied, not removed.
 
 **Mentors channel.** Already in place since migration 6000: Tier 3 members and every department manager or acting manager. Now tested.
+
+**Since migration 8050** HR is in every team, division, campaign and drive channel, so it reads those without an audit and can hide there. The audit flow still applies to the HR, Executive Council, Integrated Operations and mentors groups.
 
 **Not built.** "Flag to a manager" (no answer yet). Tier rights for Drive links: any member can paste a link in a message.
 
