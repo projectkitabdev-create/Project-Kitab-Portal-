@@ -1,0 +1,38 @@
+# Recurring tasks, free on GitHub Actions (migration 20261214008500).
+#
+# Every day just after midnight in India: issue the next copy of each repeating task or to-do list
+# whose previous copy's due date has passed (app.issue_due_task_series). The function issues each copy
+# as the series' creator, through the usual assignment rules, and stops a series that breaks them.
+#
+# The repository is PUBLIC: the job prints only the number of copies issued.
+#
+# Needs the SUPABASE_DB_URL repository secret, already set for the backup job.
+name: Recurring tasks
+
+on:
+  schedule:
+    - cron: '35 18 * * *'   # 18:35 UTC = 00:05 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recurring-tasks
+  cancel-in-progress: false
+
+jobs:
+  issue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Issue the copies that have come due
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Add the SUPABASE_DB_URL repository secret (see docs/BACKUP.md)."
+            exit 1
+          fi
+          issued=$(psql "$SUPABASE_DB_URL" -X -q -t -A -v ON_ERROR_STOP=1 -c 'select app.issue_due_task_series()')
+          echo "Copies issued: $issued"

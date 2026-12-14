@@ -1075,6 +1075,23 @@ const scenarios = [
       problems.push(`assign sent ${JSON.stringify(assign.body)}`);
     await page.waitForTimeout(300);
     if (await page.locator('dialog.task-drawer[open]').count()) problems.push('the assign dialog stayed open after assigning');
+    // A repeating to-do list (migration 8500): each line is an item; weekly from a first due date.
+    await press(page.getByRole('button', { name: 'Assign a task' }), 'open assign again');
+    const form = page.locator('dialog.task-drawer[open]');
+    await form.getByLabel(/^To-do list/).check();
+    await form.locator('fieldset.checkbox-group input[type=checkbox]').first().check();
+    await form.getByLabel('List name').fill('Stall set-up');
+    await form.getByLabel('Items').fill('Book the table\n\nPrint the posters\nPack the books  ');
+    if (await form.getByLabel('Format').count()) problems.push('a to-do list still asks for the workflow fields');
+    await form.getByLabel('Repeats').selectOption('weekly');
+    await form.getByLabel('First due date').fill('2027-01-04');
+    await press(form.getByRole('button', { name: 'Start repeating', exact: true }), 'start repeating');
+    const series = (page.rpcCalls ?? []).find((c) => c.name === 'create_task_series');
+    if (!series) problems.push('Start repeating did not call create_task_series');
+    else if (series.body.p_task_type !== 'todo' || series.body.p_frequency !== 'weekly' || series.body.p_first_due !== '2027-01-04'
+      || JSON.stringify(series.body.p_items) !== '["Book the table","Print the posters","Pack the books"]' || series.body.p_ends_on !== null)
+      problems.push(`create_task_series sent ${JSON.stringify(series.body)}`);
+    await page.waitForTimeout(300);
     // Choose another workflow: the preview follows the choice, then it is saved.
     await press(page.getByRole('button', { name: 'Workflow settings' }), 'settings tab');
     if (await page.locator('.lane').count()) problems.push('the board still shows on the settings tab');

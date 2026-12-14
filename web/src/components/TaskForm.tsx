@@ -8,7 +8,21 @@ export type RosterRow = { member_id: string; display_name: string; member_type: 
 /**
  * Assign a task in the department's workflow: the usual title, description, due date and
  * priority, plus the fields that workflow asks for (topic and age group, format, platform...).
+ * Task type: one task, or a to-do list whose items each become their own task (migration 8500).
+ * Frequency: either can repeat daily, weekly, fortnightly or monthly, with an optional end date.
  */
+export const FREQUENCIES = [
+  { value: '', label: 'Does not repeat' },
+  { value: 'daily', label: 'Every day' },
+  { value: 'weekly', label: 'Every week' },
+  { value: 'fortnightly', label: 'Every two weeks' },
+  { value: 'monthly', label: 'Every month' },
+] as const;
+
+/** Today's date in India, as the database counts it (YYYY-MM-DD). */
+function indiaToday() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+}
 /** quiet: draw Assign as a secondary button when the page's one gold action is elsewhere. onDone: called after a task is assigned. */
 export function AssignTaskForm({ dept, roster, template, action, quiet = false, onDone }: {
   dept: string; roster: RosterRow[]; template: WorkflowTemplate | undefined; action: ReturnType<typeof useAction>; quiet?: boolean; onDone?: () => void;
@@ -19,17 +33,37 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
   const [due, setDue] = useState('');
   const [priority, setPriority] = useState('normal');
   const [details, setDetails] = useState<Record<string, string>>({});
+  const [type, setType] = useState<'task' | 'todo'>('task');
+  const [items, setItems] = useState('');
+  const [frequency, setFrequency] = useState('');
+  const [endsOn, setEndsOn] = useState('');
+  const itemList = items.split('\n').map((x) => x.trim()).filter(Boolean);
+  const todo = type === 'todo';
   const fields = template?.fields ?? [];
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const filled = Object.fromEntries(fields.map((f) => [f.name, details[f.name] ?? '']).filter(([, v]) => v !== ''));
     const common = { p_department_id: dept, p_title: title, p_description: description, p_due_date: due || null, p_priority: priority, p_details: filled };
-    // One person: a normal task. Several: a shared task, where each keeps their own progress.
-    const ok = assignees.length > 1
-      ? await action.run(() => rpc('assign_shared_task', { ...common, p_assignees: assignees }), `Task shared with ${assignees.length} people.`)
-      : await action.run(() => rpc('assign_department_task', { ...common, p_assignee: assignees[0] }), 'Task assigned.');
-    if (ok) { setAssignees([]); setTitle(''); setDescription(''); setDue(''); setDetails({}); onDone?.(); }
+    const people = assignees.length > 1 ? `${assignees.length} people` : 'one person';
+    let ok: boolean;
+    if (frequency) {
+      // Repeating: the first copy is issued now, the rest on the schedule.
+      const every = FREQUENCIES.find((f) => f.value === frequency)?.label.toLowerCase();
+      ok = await action.run(() => rpc('create_task_series', {
+        p_department_id: dept, p_assignees: assignees, p_task_type: type, p_title: title, p_description: todo ? (description || null) : description,
+        p_items: todo ? itemList : null, p_frequency: frequency, p_first_due: due, p_ends_on: endsOn || null, p_priority: priority,
+        p_details: todo ? {} : filled }), `${todo ? 'To-do list' : 'Task'} set to repeat ${every}, for ${people}.`);
+    } else if (todo) {
+      ok = await action.run(() => rpc('assign_todo_list', { p_department_id: dept, p_assignees: assignees, p_title: title, p_items: itemList,
+        p_due_date: due || null, p_priority: priority, p_description: description || null }), `To-do list of ${itemList.length} tasks assigned to ${people}.`);
+    } else {
+      // One person: a normal task. Several: a shared task, where each keeps their own progress.
+      ok = assignees.length > 1
+        ? await action.run(() => rpc('assign_shared_task', { ...common, p_assignees: assignees }), `Task shared with ${assignees.length} people.`)
+        : await action.run(() => rpc('assign_department_task', { ...common, p_assignee: assignees[0] }), 'Task assigned.');
+    }
+    if (ok) { setAssignees([]); setTitle(''); setDescription(''); setDue(''); setDetails({}); setItems(''); setFrequency(''); setEndsOn(''); onDone?.(); }
   }
 
   return (
@@ -38,8 +72,13 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
       {template && <p className="muted">New tasks follow the <strong>{template.name}</strong> workflow.</p>}
       {roster.length === 0 ? <p className="muted">No one in this department can receive work yet.</p> : (
         <form className="form" onSubmit={(e) => void submit(e)}>
+          <fieldset className="checkbox-group task-type">
+            <legend className="field-label">Task type</legend>
+            <label className="check-row"><input type="radio" name={`type-${dept}`} checked={!todo} onChange={() => setType('task')} /><span>One task</span></label>
+            <label className="check-row"><input type="radio" name={`type-${dept}`} checked={todo} onChange={() => setType('todo')} /><span>To-do list (each item is its own task)</span></label>
+          </fieldset>
           <fieldset className="checkbox-group">
-            <legend className="field-label">Members (pick 2 or more to share it; each keeps their own progress)</legend>
+            <legend className="field-label">{todo ? 'Members (each gets every item)' : 'Members (pick 2 or more to share it; each keeps their own progress)'}</legend>
             {roster.map((r) => (
               <label key={r.member_id} className="check-row">
                 <input type="checkbox" checked={assignees.includes(r.member_id)}
@@ -49,9 +88,16 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
               </label>
             ))}
           </fieldset>
-          <Field label="Title"><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} minLength={4} maxLength={160} required /></Field>
-          <Field label="Description"><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} minLength={8} maxLength={1200} required /></Field>
-          {fields.length > 0 && (
+          <Field label={todo ? 'List name' : 'Title'}><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} minLength={4} maxLength={160} required /></Field>
+          {todo && (
+            <Field label="Items" hint={`One per line, 2 to 25. ${itemList.length} so far.`}>
+              <textarea value={items} onChange={(e) => setItems(e.target.value)} rows={5} required />
+            </Field>
+          )}
+          <Field label={todo ? 'Description (optional)' : 'Description'}>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} minLength={todo ? undefined : 8} maxLength={1200} required={!todo} />
+          </Field>
+          {!todo && fields.length > 0 && (
             <div className="form-row">
               {fields.map((f) => {
                 const label = f.required ? f.label : `${f.label} (optional)`;
@@ -73,15 +119,23 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
             </div>
           )}
           <div className="form-row">
-            <Field label="Due date (optional)"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
+            <Field label="Repeats">
+              <select value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+                {FREQUENCIES.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+              </select>
+            </Field>
+            <Field label={frequency ? 'First due date' : 'Due date (optional)'} hint={frequency ? 'Each next copy arrives the day after the last one was due.' : undefined}>
+              <input type="date" value={due} onChange={(e) => setDue(e.target.value)} min={frequency ? indiaToday() : undefined} required={!!frequency} />
+            </Field>
+            {frequency && <Field label="Ends on (optional)"><input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} min={due || indiaToday()} /></Field>}
             <Field label="Priority">
               <select value={priority} onChange={(e) => setPriority(e.target.value)}>
                 {['low', 'normal', 'high', 'urgent'].map((p) => <option key={p} value={p}>{humanize(p)}</option>)}
               </select>
             </Field>
           </div>
-          <button type="submit" className={`btn ${quiet ? 'btn-secondary' : 'btn-primary'}`} disabled={action.busy || assignees.length === 0}>
-            {assignees.length > 1 ? `Assign to ${assignees.length} people` : 'Assign'}
+          <button type="submit" className={`btn ${quiet ? 'btn-secondary' : 'btn-primary'}`} disabled={action.busy || assignees.length === 0 || (todo && (itemList.length < 2 || itemList.length > 25))}>
+            {(frequency ? 'Start repeating' : 'Assign') + (assignees.length > 1 ? ` to ${assignees.length} people` : '')}
           </button>
         </form>
       )}
