@@ -36,6 +36,11 @@ select set_config('request.jwt.claims', '{"sub":"99999999-0000-0000-0000-0000000
 set role authenticated;
 select api.council_review_policy((select proposal_id from public.governance_policy_proposals limit 1), 'approve', 'Agreed initial policy');
 reset role;
+-- Every Council voter votes on policy (migration 8300).
+select set_config('request.jwt.claims', '{"sub":"99999999-0000-0000-0000-000000000003"}', false);
+set role authenticated;
+select api.council_review_policy((select proposal_id from public.governance_policy_proposals limit 1), 'approve', 'Agreed initial policy');
+reset role;
 
 -- Council member 1 invites two people.
 select set_config('request.jwt.claims', '{"sub":"99999999-0000-0000-0000-000000000001"}', false);

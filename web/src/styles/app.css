@@ -617,6 +617,7 @@ details[open] > summary::before { transform: rotate(45deg); }
 .field { display: grid; gap: 6px; }
 .field-label { font-weight: 700; font-size: var(--fs-14); color: var(--ink); }
 .field-hint { font-size: var(--fs-13); color: var(--ink-subtle); }
+.ws-dept-pick { max-width: 22rem; margin-bottom: 16px; }
 input[type=text], input[type=email], input[type=url], input[type=number], input[type=date], input[type=datetime-local], input[type=search], select, textarea {
   font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); min-height: var(--target); width: 100%;
