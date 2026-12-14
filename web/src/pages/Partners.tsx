@@ -7,6 +7,7 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
+import { DriveLink } from '../components/DriveLink';
 
 /**
  * Partners (feature D, docs/departments/partner-register.md): one record per partner, with one
@@ -585,10 +586,10 @@ function Agreement({ p, edit, action }: { p: Partner; edit: boolean; action: Act
   const mouOpen = p.mou_status === 'open_for_vote' || p.mou_status === 'awaiting_trustee_signoff';
   return (
     <Section title="Agreement">
-      {p.agreement_kind === 'written' && p.agreement_link && <p>Written confirmation: <a href={p.agreement_link} target="_blank" rel="noreferrer">open the link</a></p>}
+      {p.agreement_kind === 'written' && p.agreement_link && <p>Written confirmation: <DriveLink url={p.agreement_link} label="open the link" /></p>}
       {p.agreement_kind === 'mou' && (
-        <p>MoU {p.agreement_link && <a href={p.agreement_link} target="_blank" rel="noreferrer">draft</a>}: <Status value={p.mou_status} />
-          {p.mou_signed_link && <> · <a href={p.mou_signed_link} target="_blank" rel="noreferrer">signed copy</a>{p.mou_ends_on ? `, runs until ${formatDate(p.mou_ends_on)}` : ''}</>}
+        <p>MoU {p.agreement_link && <DriveLink url={p.agreement_link} label="draft" />}: <Status value={p.mou_status} />
+          {p.mou_signed_link && <> · <DriveLink url={p.mou_signed_link} label="signed copy" />{p.mou_ends_on ? `, runs until ${formatDate(p.mou_ends_on)}` : ''}</>}
         </p>
       )}
       {!p.agreement_kind && <p className="muted">Not recorded yet.</p>}

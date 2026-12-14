@@ -17,6 +17,7 @@ import { MemberCard, type CardFaceData } from '../components/MemberCard';
 import { CardShare } from '../components/CardShare';
 import { Notice, ViewSwitch } from '../components/Ui';
 import { PushSetting } from '../components/PushSetting';
+import { CalendarFeedSetting } from '../components/GoogleCalendar';
 import { VibrationSetting } from '../components/VibrationSetting';
 import { messageChimeOn, setMessageChimeOn } from '../lib/feedback';
 
@@ -219,6 +220,7 @@ export function ProfilePage() {
         </dl>
       </section>
 
+      <CalendarFeedSetting />
       <PushSetting />
       <VibrationSetting />
       <SoundSetting />

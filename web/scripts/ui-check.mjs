@@ -905,6 +905,29 @@ const scenarios = [
   { name: 'nav-operations', path: '/', session: true, profile: PERSONAS.operations, act: (page, problems) => shellNav(page, problems, ['Dashboard', 'Requests'], 'operations') },
   { name: 'inbox', path: '/inbox', session: true },
   { name: 'profile', path: '/profile', session: true },
+  // Calendar link (migration 8100): off until the member makes one; then the link, Copy, Google's
+  // subscribe page and a way to replace it after sharing it by mistake.
+  { name: 'profile-calendar-off', path: '/profile', session: true, wait: 1200, rpcs: { my_calendar_feed: { ok: true, on: false } }, act: async (page, problems) => {
+    const card = page.getByRole('region', { name: 'Your calendar' });
+    if (!(await card.count())) { problems.push('the Your calendar card is missing'); return; }
+    await card.getByRole('button', { name: 'Make my calendar link' }).click({ timeout: 8000 });
+    await page.waitForTimeout(400);
+    if (!(page.rpcCalls ?? []).some((c) => c.name === 'reset_calendar_feed')) problems.push('Make my calendar link did not ask for a link');
+  } },
+  { name: 'profile-calendar-on', path: '/profile', session: true, wait: 1200,
+    rpcs: { my_calendar_feed: { ok: true, on: true, token: 'pkcal_' + 'ab12'.repeat(16), createdAt: ISO(48), lastUsedAt: ISO(3) } },
+    act: async (page, problems) => {
+      const card = page.getByRole('region', { name: 'Your calendar' });
+      const link = await card.getByRole('textbox').inputValue().catch(() => '');
+      if (!link.startsWith('https://uicheckmock.supabase.co/functions/v1/calendar-feed?token=pkcal_ab12')) problems.push(`the calendar link is wrong: ${link}`);
+      const sub = await card.getByRole('link', { name: /^Add to Google Calendar/ }).getAttribute('href').catch(() => '');
+      if (!sub?.startsWith('https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fuicheckmock.supabase.co')) problems.push(`the subscribe link is wrong: ${sub}`);
+      if (!(await card.getByRole('button', { name: 'Copy link' }).count())) problems.push('there is no Copy link button');
+      await card.getByRole('button', { name: 'Shared it by mistake? Make a new link' }).click({ timeout: 8000 });
+      await card.getByRole('group', { name: 'Make a new link' }).getByRole('button', { name: 'Make a new link' }).click({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      if (!(page.rpcCalls ?? []).some((c) => c.name === 'reset_calendar_feed')) problems.push('Make a new link did not replace the link');
+    } },
   // Haptics: the Vibration card shows only on touch devices; turning it on buzzes once (success pattern).
   { name: 'profile-vibration', path: '/profile', session: true, wait: 1200,
     init: () => { window.__buzz = []; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (p) => { window.__buzz.push(p); return true; } }); },
@@ -1642,6 +1665,50 @@ const scenarios = [
     await page.waitForTimeout(400);
     if (lastCall('set_event_list_locked')?.body.p_locked !== true) problems.push('Lock the list did not lock it');
   } },
+  // Google links (migration 8100): the event's POC saves a Meet link on the desk; members get Join and
+  // Add to Google Calendar on the card.
+  { name: 'event-meet', path: '/drives?drive=DRV-5', session: true, wait: 1500, act: async (page, problems) => {
+    const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
+    const form = page.getByRole('form', { name: 'Google Meet link' });
+    if (!(await form.count())) { problems.push('the event desk has no Meet link form'); return; }
+    await form.getByLabel(/Google Meet link/).fill('https://meet.google.com/abc-defg-hij');
+    await form.getByRole('button', { name: 'Save Meet link' }).click({ timeout: 8000 });
+    await page.waitForTimeout(400);
+    const saved = lastCall('set_drive_meet_link')?.body;
+    if (saved?.p_drive_id !== 'DRV-5' || saved.p_meet_url !== 'https://meet.google.com/abc-defg-hij') problems.push(`Save Meet link sent ${JSON.stringify(saved)}`);
+  } },
+  { name: 'drives-meet', path: '/drives', session: true, wait: 1500,
+    tables: { drives: TABLES.drives.map((d) => d.drive_id === 'DRV-5' ? { ...d, meet_url: 'https://meet.google.com/abc-defg-hij' } : d) },
+    act: async (page, problems) => {
+      const join = page.getByRole('link', { name: /^Join Google Meet\W+Volfest at the auditorium/ });
+      if ((await join.getAttribute('href').catch(() => null)) !== 'https://meet.google.com/abc-defg-hij') problems.push('the event has no Join Google Meet link');
+      const add = await page.getByRole('link', { name: /^Add to Google Calendar\W+Volfest at the auditorium/ }).getAttribute('href').catch(() => '');
+      const q = new URL(add || 'https://x.invalid').searchParams;
+      if (!add?.startsWith('https://calendar.google.com/calendar/render?') || q.get('action') !== 'TEMPLATE' || q.get('text') !== 'Volfest at the auditorium'
+        || !/^\d{8}T\d{6}Z\/\d{8}T\d{6}Z$/.test(q.get('dates') ?? '') || !(q.get('details') ?? '').includes('https://meet.google.com/abc-defg-hij')) problems.push(`Add to Google Calendar is wrong: ${add}`);
+    } },
+  // A Google Doc on a request opens in Google's viewer inside the portal (preview for the other
+  // department), with Open in Google as the way out. Google itself is stubbed: no network.
+  { name: 'requests-google-doc', path: '/requests', session: true, wait: 1500, roles: [{ roleCode: 'department_manager', departmentId: 'content_writing' }],
+    rpcs: { my_department_requests: RPCS.my_department_requests.map((r) => r.request_id === 'REQ-1' ? { ...r, link_url: 'https://docs.google.com/document/d/SYNTHdoc1234567890abc/edit?usp=sharing' } : r) },
+    act: async (page, problems) => {
+      await page.route('https://docs.google.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Synthetic</title><p>Synthetic document</p>' }));
+      const press = async (loc, step) => { try { await loc.click({ timeout: 8000 }); } catch (e) { throw new Error(step + ': ' + e.message.split('\n').filter((l) => /intercepts|Timeout|waiting for/.test(l)).slice(0, 3).join(' | ')); } };
+      await press(page.getByRole('button', { name: 'View here : Brief folder' }).first(), 'view here');
+      await page.waitForTimeout(600);
+      const viewer = page.getByRole('dialog', { name: 'Brief folder' });
+      if (!(await viewer.count())) { problems.push('the Google viewer did not open'); return; }
+      const src = await viewer.locator('iframe.google-frame').getAttribute('src');
+      if (src !== 'https://docs.google.com/document/d/SYNTHdoc1234567890abc/preview') problems.push(`the viewer shows ${src}, not the preview`);
+      const out = await viewer.getByRole('link', { name: /^Open in Google/ }).getAttribute('href');
+      if (out !== 'https://docs.google.com/document/d/SYNTHdoc1234567890abc/edit?usp=sharing') problems.push(`Open in Google goes to ${out}`);
+      await press(viewer.getByRole('button', { name: 'Edit', exact: true }), 'edit');
+      await page.waitForTimeout(300);
+      if ((await viewer.locator('iframe.google-frame').getAttribute('src')) !== 'https://docs.google.com/document/d/SYNTHdoc1234567890abc/edit') problems.push('Edit did not switch to Google’s editor');
+      await press(viewer.getByRole('button', { name: /^Close/ }), 'close');
+      await page.waitForTimeout(600);
+      if (await page.getByRole('dialog', { name: 'Brief folder' }).count()) problems.push('Close did not close the viewer');
+    } },
   { name: 'drive-desk-shifts', path: '/drives?drive=DRV-1', session: true, wait: 1500, act: async (page, problems) => {
     const phone = page.viewportSize().width < 600;
     const press = async (loc, step) => {
@@ -2690,10 +2757,10 @@ const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_WIDTHS ? process
 {
   const csp = (await readFile(new URL('../public/_headers', import.meta.url), 'utf8')).match(/Content-Security-Policy: (.*)/)?.[1] ?? '';
   const dir = (name) => (csp.match(new RegExp(`(?:^|; )${name} ([^;]*)`))?.[1] ?? '').split(' ');
-  const need = { 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co'] };
+  const need = { 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co'], 'frame-src': ['https://docs.google.com', 'https://drive.google.com'] };
   const missing = Object.entries(need).flatMap(([d, vals]) => vals.filter((v) => !dir(d).includes(v)).map((v) => `${d} ${v}`));
-  if (missing.length) { console.log(`FAIL _headers CSP is missing: ${missing.join(', ')} (member photos would not load)`); process.exit(1); }
-  console.log('PASS _headers CSP allows member photos');
+  if (missing.length) { console.log(`FAIL _headers CSP is missing: ${missing.join(', ')} (member photos or the Google viewer would not load)`); process.exit(1); }
+  console.log('PASS _headers CSP allows member photos and the Google viewer');
 }
 const THEME = process.env.UI_THEME === 'light' ? 'light' : 'dark';
 // UI_PLATFORM=ios or android gives phone widths that platform's user agent, so theme-boot.js marks the

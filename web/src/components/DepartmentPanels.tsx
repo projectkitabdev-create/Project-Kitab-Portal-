@@ -7,6 +7,7 @@ import { DataTable, Field, Notice, Status } from './Ui';
 import { ErrorState, SkeletonList } from './States';
 import { ActivityFlags } from './ActivityFlags';
 import type { RosterRow } from './TaskForm';
+import { DriveLink } from './DriveLink';
 
 /* The review queue and the team view of a department's Board. They were the Department management
    page until the owner folded it into the Board (12 Dec 2026). */
@@ -84,7 +85,7 @@ function ReviewSubmission({ s, title, who, isMine, action }: { s: Submission; ti
       <div className="item-head"><h3>{title}</h3><span className="muted">revision {s.revision_number}</span></div>
       <p className="muted">{who} · submitted {formatDateTime(s.submitted_at)}</p>
       {s.note && <p>{s.note}</p>}
-      {s.evidence_url && <a href={s.evidence_url} target="_blank" rel="noopener noreferrer">Evidence link</a>}
+      {s.evidence_url && <p><DriveLink url={s.evidence_url} label="Evidence link" /></p>}
       {isMine ? <p className="muted">You can't review your own work.</p> : (
         <div className="form">
           <Field label="Review note" hint="Required when requesting changes (5+ characters).">
