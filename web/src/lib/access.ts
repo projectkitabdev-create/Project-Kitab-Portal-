@@ -127,7 +127,8 @@ export const GROUP_LABELS: Record<RoleGroup, string> = {
 };
 
 /** Who may set a department's weekly meeting link (migration 8700): its Director or Division
-    Director, Integrated Operations, the Executive Council and the Managing Trustee. */
+    Director, Integrated Operations, the Executive Council, the Managing Trustee and Campaigns
+    leadership (migration 8900). */
 export function useCanSetMeetLink(departmentId: string): boolean {
   const profile = useProfile();
   return inGroup(profile, 'meet_link_setter', departmentId) || inGroup(profile, 'meet_link_setter_all');
