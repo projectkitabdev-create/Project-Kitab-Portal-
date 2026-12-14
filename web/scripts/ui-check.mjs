@@ -578,10 +578,16 @@ async function fakeRealtime(page) {
 }
 
 async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], tables = {}, rpcs = {}, stall = [], refuse = {}, profile = PROFILE } = {}) {
-  await page.route('https://tile.openstreetmap.org/**', (route) => {
-    page.tileRequests = (page.tileRequests ?? 0) + 1;
-    return route.fulfill({ status: 200, contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e8e4da" stroke="#c9c4b8"/></svg>' });
+  // The map's tiles: an empty vector world, so no scenario leaves the machine. UI_REAL_TILES=1
+  // fetches the real ones, for screenshots to look at.
+  if (!process.env.UI_REAL_TILES) await page.route('https://tiles.openfreemap.org/**', (route) => {
+    const headers = { 'access-control-allow-origin': '*' };
+    if (route.request().url().endsWith('/planet')) {
+      return route.fulfill({ status: 200, contentType: 'application/json', headers,
+        body: JSON.stringify({ tilejson: '3.0.0', tiles: ['https://tiles.openfreemap.org/planet/t/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 14 }) });
+    }
+    if (route.request().url().includes('/planet/t/')) page.tileRequests = (page.tileRequests ?? 0) + 1;
+    return route.fulfill({ status: 200, contentType: 'application/x-protobuf', headers, body: '' });
   });
   await page.route('https://uicheckmock.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
@@ -1495,22 +1501,58 @@ const scenarios = [
       { place_id: 'PLC-2', name: 'Synthetic Old Town', state_name: 'Synthetic State', stage: 4, days_in_stage: 120, lead_name: 'Synthetic Manager', gate: null,
         blockers: [], next_kind: 'drive', next_date: ISO(-24 * 3).slice(0, 10), sites: 1, active_partners: 2 }]
   }, tables: { places: [{ place_id: 'PLC-3', lat: 19.076, lng: 72.8777 }] }, act: async (page, problems) => {
-    await page.locator('.map-pin').first().waitFor({ timeout: 8000 }).catch(() => problems.push('no pin on the map'));
-    if (!page.tileRequests) problems.push('no map tiles were asked for');
-    if (!(await page.locator('.leaflet-control-attribution').textContent().catch(() => ''))?.includes('OpenStreetMap')) problems.push('the OpenStreetMap credit is missing');
-    const summary = page.getByRole('region', { name: 'Summary of the chosen area' });
+    const coin = page.getByRole('button', { name: 'Synthetic Old Town: 1 site' });
+    await coin.waitFor({ timeout: 15000 }).catch(() => problems.push('no city coin on the globe'));
+    if (!(await page.locator('.maplibregl-ctrl-attrib').textContent().catch(() => ''))?.includes('OpenStreetMap')) problems.push('the OpenStreetMap credit is missing');
+    await page.waitForTimeout(process.env.UI_REAL_TILES ? 7000 : 1200);
+    await page.screenshot({ path: join(OUT, `places-globe-${page.viewportSize().width}${SHOT_SUFFIX}.png`) });
+    // The same moves on both: drag spins the globe (mouse or finger), wheel or pinch zooms it.
+    const where = async () => { await page.waitForTimeout(900); const b = await coin.boundingBox(); return b ? [b.x, b.y] : [-1, -1]; };
+    const moved = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 12;
+    const globe = await page.getByRole('region', { name: 'Globe with our places' }).boundingBox();
+    const [cx, cy] = [globe.x + globe.width / 2, globe.y + globe.height * 0.55];
+    const start = await where();
+    await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 70, cy + 20, { steps: 8 }); await page.mouse.up();
+    const dragged = await where();
+    if (!moved(start, dragged)) problems.push('a mouse drag does not spin the globe');
+    const cdp = await page.context().newCDPSession(page);
+    const fingers = async (from, to) => {
+      const points = (list) => list.map(([x, y], id) => ({ x, y, id }));
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(from) });
+      for (let i = 1; i <= 8; i++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(from.map(([x, y], f) => [x + (to[f][0] - x) * i / 8, y + (to[f][1] - y) * i / 8])) });
+        await page.waitForTimeout(16);
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await fingers([[cx, cy]], [[cx - 70, cy - 20]]);
+    const swiped = await where();
+    if (!moved(dragged, swiped)) problems.push('a finger drag does not spin the globe');
+    await fingers([[cx - 30, cy], [cx + 30, cy]], [[cx - 110, cy], [cx + 110, cy]]);
+    const pinched = await where();
+    if (!moved(swiped, pinched)) problems.push('a pinch does not zoom the globe');
+    await page.getByRole('button', { name: 'Show the whole globe' }).click();
+    const home = await where();
+    if (moved(start, home)) problems.push('"Show the whole globe" does not go back');
+    await page.mouse.move(cx, cy); await page.mouse.wheel(0, -600);
+    if (!moved(home, await where())) problems.push('the wheel does not zoom the globe');
+    await page.getByRole('button', { name: 'Show the whole globe' }).click();
+    await page.waitForTimeout(1500);
+    if (!process.env.UI_REAL_TILES && !page.tileRequests) problems.push('no map tiles were asked for');
+    const card = page.getByRole('region', { name: 'Summary of the chosen area' });
     await page.getByRole('list', { name: 'States and cities' }).getByRole('button', { name: /Synthetic Old Town/ }).click();
-    const card = (await summary.textContent()) ?? '';
-    for (const t of ['4 Sustain', 'Active partners2', 'Synthetic Manager', '1 of 1 site on the map']) if (!card.includes(t)) problems.push(`the city card does not show ${t}: ${card}`);
-    await page.waitForTimeout(500);
-    await page.locator('.map-pin').first().click();
-    const popup = page.locator('.leaflet-popup');
-    const search = await popup.getByRole('link', { name: 'Open in Google Maps' }).getAttribute('href', { timeout: 4000 }).catch(() => null);
-    if (search !== 'https://www.google.com/maps/search/?api=1&query=19.076,72.8777') problems.push(`the pin links to ${search}`);
-    const way = await page.getByRole('link', { name: 'Directions to Synthetic Park Library' }).getAttribute('href').catch(() => null);
+    const city = (await card.textContent()) ?? '';
+    for (const t of ['4 Sustain', 'Active partners2', 'Synthetic Manager', 'Check-in due', 'Synthetic Park Library', 'Sat, Sun · 10:00 to 12:00']) if (!city.includes(t)) problems.push(`the city card does not show ${t}: ${city}`);
+    await card.getByRole('button', { name: /Synthetic Park Library/ }).click();
+    const search = await card.getByRole('link', { name: /^Open in Google Maps/ }).getAttribute('href', { timeout: 4000 }).catch(() => null);
+    if (search !== 'https://www.google.com/maps/search/?api=1&query=19.076,72.8777') problems.push(`the site links to ${search}`);
+    const way = await card.getByRole('link', { name: 'Directions to Synthetic Park Library' }).getAttribute('href').catch(() => null);
     if (way !== 'https://www.google.com/maps/dir/?api=1&destination=19.076,72.8777') problems.push(`directions link to ${way}`);
-    await page.waitForTimeout(900);   // the popup fades in and the map pans to fit it
+    await page.locator('.pm-pin.is-on').waitFor({ timeout: 8000 }).catch(() => problems.push('the chosen site has no pin'));
+    await page.waitForTimeout(2500);   // the flight in, then the street tiles
     await page.screenshot({ path: join(OUT, `places-map-${page.viewportSize().width}${SHOT_SUFFIX}.png`) });
+    await page.keyboard.press('Escape');
+    if (await card.count()) problems.push('Escape does not close the card');
     await page.getByRole('button', { name: 'Weekly standup' }).click();
     const standup = page.getByRole('list', { name: 'Active cities' });
     await standup.waitFor({ timeout: 8000 }).catch(() => problems.push('the standup did not open'));
@@ -1519,10 +1561,6 @@ const scenarios = [
       if (!talk.includes(t)) problems.push(`the standup does not show ${t}`);
     }
     await page.screenshot({ path: join(OUT, `places-standup-${page.viewportSize().width}${SHOT_SUFFIX}.png`), fullPage: true });
-    await page.getByRole('button', { name: 'Map', exact: true }).click();
-    const map = (await page.locator('.place-map').textContent().catch(() => '')) ?? '';
-    if (!map.includes('Synthetic Park Library') || !map.includes('Sat, Sun · 10:00 to 12:00') || !map.includes('Synthetic Manager')) problems.push(`map wrong: ${map.slice(0, 200)}`);
-    if (map.includes('Synthetic Scout Town')) problems.push('a city being opened shows on the map');
     await page.getByRole('button', { name: /^Expansion board/ }).click();
     const scout = (await page.getByRole('region', { name: /^Stage 1 Scout/ }).textContent().catch(() => '')) ?? '';
     if (!scout.includes('Synthetic Scout Town') || !scout.includes('past 30 days')) problems.push(`scout column wrong: ${scout.slice(0, 160)}`);
@@ -1561,7 +1599,11 @@ const scenarios = [
   }, act: async (page, problems) => {
     await page.context().grantPermissions(['geolocation']);
     await page.context().setGeolocation({ latitude: 18.5204, longitude: 73.8567, accuracy: 12 });
-    await page.getByRole('button', { name: /Synthetic Park Library/ }).first().click();
+    await page.getByRole('list', { name: 'States and cities' }).getByRole('button', { name: /Synthetic Old Town/ }).click();
+    const card = page.getByRole('region', { name: 'Summary of the chosen area' });
+    await card.getByRole('button', { name: /Synthetic Park Library/ }).click();
+    if (!(await card.getByText('Not pinned on the map yet').count())) problems.push('the card does not say the site is unpinned');
+    await card.getByRole('button', { name: 'Open the site' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Pin on the map' }).click();
     const save = dialog.getByRole('button', { name: 'Save pin' });
@@ -1578,6 +1620,8 @@ const scenarios = [
     await map.click({ position: { x: 60, y: 60 } });
     const tapped = await dialog.getByLabel('Latitude').inputValue();
     if (tapped === '18.520400') problems.push('tapping the map did not move the pin');
+    if (!(await dialog.getByRole('button', { name: 'Zoom in' }).count())) problems.push('the small map has no zoom button');
+    await page.waitForTimeout(process.env.UI_REAL_TILES ? 4000 : 0);
     await page.screenshot({ path: join(OUT, `places-pinning-${page.viewportSize().width}${SHOT_SUFFIX}.png`) });
     await save.click();
     await page.waitForTimeout(300);
@@ -2191,7 +2235,7 @@ const scenarios = [
     await page.mouse.down(); await page.waitForTimeout(1000); await page.mouse.up(); await page.waitForTimeout(300);
     const held = stamps()[0]?.body;
     if (!held || held.p_item_id !== 'style_guide' || held.p_completed !== true) problems.push(`holding the seal did not stamp style_guide (${JSON.stringify(held)})`);
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(process.env.UI_REAL_TILES ? 7000 : 1200);
     if ((await folio()) !== 'Page 5 of 6') problems.push(`after stamping the book did not turn to page 5 (${await folio()})`);
     await page.getByRole('button', { name: /Back/ }).focus();
     await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400);
@@ -2767,7 +2811,7 @@ const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_WIDTHS ? process
 {
   const csp = (await readFile(new URL('../public/_headers', import.meta.url), 'utf8')).match(/Content-Security-Policy: (.*)/)?.[1] ?? '';
   const dir = (name) => (csp.match(new RegExp(`(?:^|; )${name} ([^;]*)`))?.[1] ?? '').split(' ');
-  const need = { 'img-src': ['blob:', 'https://*.supabase.co', 'https://tile.openstreetmap.org'], 'connect-src': ['https://*.supabase.co'] };
+  const need = { 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co', 'https://tiles.openfreemap.org'] };
   const missing = Object.entries(need).flatMap(([d, vals]) => vals.filter((v) => !dir(d).includes(v)).map((v) => `${d} ${v}`));
   if (missing.length) { console.log(`FAIL _headers CSP is missing: ${missing.join(', ')} (member photos or map tiles would not load)`); process.exit(1); }
   console.log('PASS _headers CSP allows member photos and map tiles');

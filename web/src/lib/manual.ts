@@ -411,7 +411,7 @@ export const MANUAL: ManualSection[] = [
         what: 'Mark exactly where a site is, so anyone can open it in Google Maps and get directions.',
         who: 'Whoever keeps the site’s details, and the site’s own Project Kitab POC.',
         steps: [
-          'Open **Places** and open the site.',
+          'Open **Places**, choose the city along the bottom, choose the site, then press **Open the site**.',
           'Under **Location**, press **Pin on the map**.',
           'Tap the spot on the map, or press **Use my location** while standing there, or paste the latitude and longitude.',
           'Check the pin and press **Save pin**.'

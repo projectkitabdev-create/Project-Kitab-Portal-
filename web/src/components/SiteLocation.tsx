@@ -55,7 +55,7 @@ export function SiteLocation({ siteId, name, pin, canPin, action }: Props) {
         <>
           <Suspense fallback={<SkeletonList label="Loading the map" />}>
             <PlaceMap label={`Map of ${name}`} focus={[[pin.lat, pin.lng]]}
-              pins={[{ id: siteId, lat: pin.lat, lng: pin.lng, name, detail: '', tone: 'run' }]} />
+              pins={[{ id: siteId, lat: pin.lat, lng: pin.lng, name, group: siteId, groupName: name, tone: 'run' }]} />
           </Suspense>
           <p className="subtle">{pin.lat}, {pin.lng}</p>
           <MapLinks pin={pin} name={name} />

@@ -89,13 +89,23 @@ reports. All three were built on 14 Dec 2026 (next section).
 
 ## The map, the standup and the monthly summary (14 Dec 2026, migration 8200)
 Google's interactive map needs a billing card, so the owner chose **OpenStreetMap, with links to Google
-Maps**. Leaflet draws it; no key, no card, and the OpenStreetMap credit stays on the map.
+Maps**. MapLibre draws it from OpenFreeMap's vector tiles (OpenStreetMap data): no key, no card, no
+cookies, and the credit stays on the map.
 
 - **Pins:** a site can have an exact latitude and longitude, inside India. It is set by tapping the map,
   typing or pasting the numbers, or **Use my location** on a phone. Whoever keeps the site's details can
   set it, and so can the site's own POC. A pin is seen by exactly those who see the site.
-- **Map view:** every pinned site on a map of India. Each state and city has a preview card (stage, sites,
-  active partners for the expansion board); choosing one zooms to its pins and shows its summary.
+- **Map view (owner chose design B, 14 Dec 2026):** the whole page is a **globe** in the portal's colours,
+  India in front, with the title, views and button floating on it. Drag spins it, a pinch or the wheel
+  zooms it (the same on phone and laptop; north stays up); close up it is a flat street map.
+  - Far out, each city is one coin with its number of sites; cities close together share a coin. Close up,
+    each site is a pin.
+  - A strip along the bottom lists states and cities. Choosing one flies there and opens its card (stage,
+    sites, active partners for the expansion board, City Lead, next drive, check-in due), with a button for
+    each site. A card is a panel on a laptop and a bottom sheet on a phone.
+  - Everything on the globe is also reachable from the strip and the cards, so a device that cannot draw
+    the map still works.
+  - The board's four counts now show on the other views, not over the globe.
 - **Each pinned site** has **Open in Google Maps** and **Directions** links.
 - **Weekly standup** (expansion board only): each city that is not paused, with its stage, what is still
   needed and its next date (Council vote, else the earliest of next drive, check-in or 30-day target).
@@ -103,8 +113,13 @@ Maps**. Leaflet draws it; no key, no card, and the OpenStreetMap credit stays on
   city's stage at the start and end of the month, moves, new sites, drives held and volunteers. It is
   worked out from the dated history, so a past month reads the same whenever it is opened.
 
-Limits: OpenStreetMap's tiles are free for light use under its tile usage policy, with no guarantee of
-service; they show disputed borders as they are on the ground, not as the Survey of India draws them.
+Limits:
+- OpenFreeMap is free with no request limit, but gives no guarantee of service. Its server sees the
+  member's IP address and the area viewed, as any map provider does.
+- The map library is large (about 450 KB compressed). Only people who open a map download it.
+- **Borders are not the Survey of India's.** Lines the data marks as disputed are not drawn, so India's
+  outline has a gap in eastern Ladakh, and Gilgit-Baltistan appears as a region of its own. The owner
+  decides before release whether to add an official India outline or drop border lines.
 
 ## Decisions (owner, 8 Dec 2026: every proposal accepted)
 1. **Who runs the expansion board:** Expansions members, with IO heads and the board (proposed), or the

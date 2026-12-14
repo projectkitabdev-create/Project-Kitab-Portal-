@@ -104,14 +104,12 @@ export function PlacesPage() {
     { value: 'paused', label: `Paused and closed${paused.length ? ` (${paused.length})` : ''}` }
   ];
 
-  return (
-    <div className="page page-wide box places">
-      <PageHeader eyebrow="Places register" title="Places"
-        action={canAdd ? <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Add a place</button> : undefined}
-        lead={board
-          ? 'Where we run drives, who looks after each site, and the cities we are opening.'
-          : 'Where we run drives: each site’s area, its drive days and its Project Kitab POC. Find one near you.'} />
-      {!adding && !openId && <Notice notice={action.notice} />}
+  const addButton = canAdd ? <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Add a place</button> : undefined;
+  const switcher = board ? <ViewSwitch label="Show" value={view} onChange={setView} options={views} /> : null;
+  // The map view is the whole page (design B): title, views and button float over the globe.
+  const globe = (view === 'map' || !board) && !!list.data;
+  const drawers = (
+    <>
 
       {adding && (
         <Drawer label="Add a place" onClose={() => setAdding(false)}>
@@ -126,6 +124,27 @@ export function PlacesPage() {
           <PlaceRecord id={openId} pins={pins} onOpen={setOpenId} onChanged={() => void reloadAll()} />
         </Drawer>
       )}
+    </>
+  );
+
+  if (globe) {
+    return (
+      <div className="page page-wide box places places-globe">
+        {drawers}
+        <PlacesOverview rows={rows} pins={pins} partners={partnerCounts} board={board} onOpen={setOpenId}
+          head={<><h1>Places</h1>{!adding && !openId && <Notice notice={action.notice} />}{switcher}{addButton}</>} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="page page-wide box places">
+      <PageHeader eyebrow="Places register" title="Places" action={addButton}
+        lead={board
+          ? 'Where we run drives, who looks after each site, and the cities we are opening.'
+          : 'Where we run drives: each site’s area, its drive days and its Project Kitab POC. Find one near you.'} />
+      {!adding && !openId && <Notice notice={action.notice} />}
+      {drawers}
 
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={() => void list.reload()} />
         : list.loading && !list.data ? <SkeletonList label="Loading places" />
@@ -139,11 +158,10 @@ export function PlacesPage() {
                   <Stat label="Opening" n={launching.length} hint="Signal to Pilot" />
                   <Stat label="Check-in due" n={checkins.length} hint="3, 6 or 12 months after Sustain" alert />
                 </section>
-                <ViewSwitch label="Show" value={view} onChange={setView} options={views} />
+                {switcher}
               </>
             )}
-            {view === 'map' || !board ? <PlacesOverview rows={rows} pins={pins} partners={partnerCounts} board={board} onOpen={setOpenId} />
-              : view === 'board' ? <BoardView cities={launching} onOpen={setOpenId} />
+            {view === 'board' ? <BoardView cities={launching} onOpen={setOpenId} />
               : view === 'standup'
                 ? standup.error && !standup.data?.length ? <ErrorState message={standup.error} onRetry={() => void standup.reload()} />
                   : standup.loading && !standup.data?.length ? <SkeletonList label="Loading the standup" />
