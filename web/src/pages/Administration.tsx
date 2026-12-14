@@ -57,6 +57,8 @@ export function AdministrationPage() {
         </div>
       </section>
 
+      <OrgChart divisions={d.divisions} departments={d.departments} templates={d.templates} />
+
       <StructureEditor divisions={d.divisions} departments={d.departments} canManage={canManage} reload={reload} />
 
       <section className="card" aria-labelledby="templates-heading">
@@ -192,5 +194,30 @@ function TemplateForm({ data, action }: { data: Data; action: Action }) {
         <button type="submit" className="btn btn-primary" disabled={action.busy || !approved || !scopeId}>Publish template</button>
       </form>
     </details>
+  );
+}
+
+/** The organisation as a chart: each active division a lid, its departments as tiles inside, marked when they have their own induction template. */
+function OrgChart({ divisions, departments, templates }: { divisions: Division[]; departments: Department[]; templates: Template[] }) {
+  const live = divisions.filter((v) => v.status === 'active');
+  if (live.length === 0) return null;
+  const hasTemplate = (id: string) => templates.some((t) => t.scope_type === 'department' && t.scope_id === id && t.status === 'published');
+  return (
+    <section className="org-chart" aria-labelledby="org-heading">
+      <h2 id="org-heading">How the organisation is arranged</h2>
+      <div className="org-divs">
+        {live.map((v) => {
+          const ds = departments.filter((x) => x.division_id === v.division_id && x.status === 'active');
+          return (
+            <section key={v.division_id} className="org-div" aria-label={v.name}>
+              <h3>{v.name}<span>{ds.length} {ds.length === 1 ? 'department' : 'departments'}</span></h3>
+              {ds.length === 0 ? <p className="muted">No departments yet.</p> : (
+                <ul>{ds.map((x) => <li key={x.department_id}><b>{x.name}</b>{hasTemplate(x.department_id) && <small>Own induction</small>}</li>)}</ul>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </section>
   );
 }

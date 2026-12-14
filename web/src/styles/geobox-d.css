@@ -142,3 +142,64 @@
 .mplayer .actions { margin: 0; }
 .manual-print-only { display: none; }
 @media print { .mplayer { display: none; } .manual-print-only { display: block; } }
+
+/* ---- Internships: ratings as stars (four levels, four stars). ---- */
+.stars { display: inline-flex; gap: 2px; vertical-align: -2px; }
+.stars svg { width: 15px; height: 15px; fill: var(--surface-3); }
+.stars svg.is-on, .star-pick label.is-on svg { fill: var(--gold); }
+.star-pick { display: flex; align-items: center; gap: 2px; }
+.star-pick label { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.star-pick svg { width: 28px; height: 28px; fill: var(--surface-3); transition: transform var(--t-quick) var(--ease-out); }
+.star-pick label:active svg { transform: scale(0.9); }
+.star-pick label:has(input:focus-visible) { outline: 2px solid var(--teal); outline-offset: 2px; }
+.star-word { margin-left: var(--sp-2); font-weight: 700; color: var(--ink-muted); }
+
+/* ---- Council: who has voted, as seats around a vote bar. ---- */
+.vote-seats { display: grid; gap: var(--sp-3); margin: var(--sp-3) 0; padding: 16px 18px; border-radius: 20px; background: var(--surface-2); box-shadow: var(--well); }
+.vote-bar { display: flex; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; }
+.vote-bar i { flex-basis: 0; } .vote-bar .v-yes { background: var(--st-done); } .vote-bar .v-no { background: var(--overdue); } .vote-bar .v-wait { background: var(--surface-3); }
+.vote-seats ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.vote-seats li { display: grid; justify-items: center; gap: 4px; width: 56px; text-align: center; }
+.vote-seats small { font-size: var(--fs-12); color: var(--ink-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat-av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; background: var(--surface-3); color: var(--ink-muted); box-shadow: inset 0 0 0 2px var(--line-strong); }
+.vote-seats li.is-yes .seat-av { color: var(--ink); box-shadow: inset 0 0 0 3px var(--st-done); }
+.vote-seats li.is-no .seat-av { color: var(--ink); box-shadow: inset 0 0 0 3px var(--overdue); }
+
+/* ---- Administration: the org chart. Divisions are lids; departments are raised tiles inside. ---- */
+.org-chart { margin-bottom: var(--sp-5); }
+.org-chart > h2 { margin: 0 0 var(--sp-3); }
+.org-divs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--sp-4); align-items: start; }
+.org-div { padding: 18px 20px; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.org-div h3 { margin: 0 0 var(--sp-3); display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-18); }
+.org-div h3 span { font-size: var(--fs-13); font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.org-div ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.org-div li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: 10px 14px; border-radius: 14px; background: var(--surface-2); box-shadow: var(--raise-sm); }
+.org-div li small { flex: none; font-size: var(--fs-12); font-weight: 700; color: var(--gold); }
+
+/* ---- Joint onboarding: the three steps as numbered cards; the session sits on a gold lid. ---- */
+.page.box .joint-card { background: transparent; box-shadow: none; padding: 0; }
+.page.box .joint-steps { list-style: none; margin: var(--sp-3) 0 var(--sp-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-3); counter-reset: js; }
+.page.box .joint-steps li { counter-increment: js; display: grid; gap: var(--sp-2); align-content: start; padding: 18px 20px; border-radius: 22px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; line-height: 1.5; }
+.page.box .joint-steps li::before { content: counter(js); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--gold-ink); font: 800 16px/1 var(--display); box-shadow: var(--raise-sm); }
+.page.box .joint-card > .muted, .page.box .joint-actions { padding: 0 4px; }
+.page.box .joint-card { max-width: none; }
+
+/* ---- Calendar: the plan on the left, the fortnight's numbers and the lock in a side panel. ---- */
+.cal-wrap { display: grid; gap: var(--sp-4); }
+.cal-side { display: grid; gap: var(--sp-3); align-content: start; }
+.cal-side .stats { margin: 0; }
+.cal-side .calendar-lock { padding: 16px 18px; border-radius: 20px; background: var(--surface-2); box-shadow: var(--well); }
+.cal-main { min-width: 0; }
+@media (min-width: 1100px) {
+  .cal-wrap { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .cal-side { grid-column: 2; grid-row: 1; position: sticky; top: var(--sp-4); }
+  .cal-main { grid-column: 1; grid-row: 1; }
+  .cal-side .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cal-side .stat { padding: 14px 16px; }
+  .cal-side .stat .stat-n { font-size: 30px; }
+}
+
+/* ---- Places: rows as raised tiles; the map sits in a lid. ---- */
+.page.box .place-row { border: 0; border-radius: 16px; background: var(--surface-2); box-shadow: var(--raise-sm); transition: transform var(--t-quick) var(--ease-out); }
+.page.box .place-row:active { transform: scale(0.985); }
+.page.box .place-map, .page.box .places-map { border-radius: 24px; overflow: hidden; box-shadow: var(--raise), inset 0 0 0 1px #10293a; }

@@ -152,7 +152,7 @@ function ReportView({ r, onClose }: { r: Report; onClose: () => void }) {
         {AREAS.map((a) => (
           <div key={a.key}>
             <dt>{a.label}</dt>
-            <dd><strong>{LEVELS[r[a.key]]}</strong> · {r[`${a.key}_note` as const]}</dd>
+            <dd><Stars level={r[a.key]} /> <strong>{LEVELS[r[a.key]]}</strong> · {r[`${a.key}_note` as const]}</dd>
           </div>
         ))}
       </dl>
@@ -194,12 +194,8 @@ function ReportForm({ i, action, onDone }: { i: Internship; action: Action; onDo
         <fieldset key={a.key} className="internship-area">
           <legend>{a.label}</legend>
           <p className="field-hint">{a.hint}</p>
-          <Field label={`${a.label}: rating`}>
-            <select required value={levels[a.key]} onChange={(e) => setLevels({ ...levels, [a.key]: e.target.value as Level })}>
-              <option value="" disabled>Choose a rating</option>
-              {(Object.keys(LEVELS) as Level[]).map((l) => <option key={l} value={l}>{LEVELS[l]}</option>)}
-            </select>
-          </Field>
+          <StarPick name={`rate-${a.key}`} label={`${a.label}: rating`} value={levels[a.key]}
+            onChange={(l) => setLevels({ ...levels, [a.key]: l })} />
           <Field label={`${a.label}: one-line reason`}>
             <input type="text" required minLength={4} maxLength={300} value={notes[a.key]} onChange={(e) => setNotes({ ...notes, [a.key]: e.target.value })} />
           </Field>
@@ -324,5 +320,38 @@ function OpenForm({ initial, action, onDone }: { initial: { memberId?: string; r
         <button type="button" className="btn btn-text" onClick={onDone}>Cancel</button>
       </div>
     </form>
+  );
+}
+
+const ORDER: Level[] = ['needs_work', 'meets', 'strong', 'outstanding'];
+const STAR = 'M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z';
+
+/** A rating shown as one to four stars; the words sit beside it. */
+function Stars({ level }: { level: Level }) {
+  const n = ORDER.indexOf(level) + 1;
+  return (
+    <span className="stars" aria-hidden="true">
+      {ORDER.map((l, i) => <svg key={l} viewBox="0 0 24 24" className={i < n ? 'is-on' : undefined}><path d={STAR} /></svg>)}
+    </span>
+  );
+}
+
+/** The rating picker: four stars, each a radio button named with its level. */
+function StarPick({ name, label, value, onChange }: { name: string; label: string; value: Level | ''; onChange: (l: Level) => void }) {
+  const n = value ? ORDER.indexOf(value) + 1 : 0;
+  return (
+    <div className="field">
+      <span className="field-label" id={`${name}-label`}>{label}</span>
+      <div className="star-pick" role="radiogroup" aria-labelledby={`${name}-label`}>
+        {ORDER.map((l, i) => (
+          <label key={l} className={i < n ? 'is-on' : undefined}>
+            <input type="radio" name={name} value={l} required checked={value === l} onChange={() => onChange(l)} className="visually-hidden" />
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={STAR} /></svg>
+            <span className="visually-hidden">{LEVELS[l]}</span>
+          </label>
+        ))}
+        <span className="star-word">{value ? LEVELS[value] : 'Choose a rating'}</span>
+      </div>
+    </div>
   );
 }
