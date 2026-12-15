@@ -1775,12 +1775,12 @@ const scenarios = [
       await page.waitForTimeout(400);
     };
     const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
-    const card = (title) => page.locator('article.drive', { has: page.locator('h3', { hasText: title }) });
-    const upcoming = await page.locator('#upcoming-heading ~ ul .drive h3').allTextContents();
+    const card = (title) => page.locator('article.drv, article.drow', { has: page.locator('h3', { hasText: title }) });
+    const upcoming = await page.locator('#upcoming-heading ~ ul .drv h3').allTextContents();
     if (upcoming.join('|') !== 'Reading circle at the community library|Volfest helpers|Volfest at the auditorium') problems.push(`Coming up lists ${upcoming.join(', ')}`);
-    const earlier = await page.locator('#earlier-heading ~ ul .drive h3').allTextContents();
+    const earlier = await page.locator('#earlier-heading ~ ul .drow h3').allTextContents();
     if (earlier.join('|') !== 'Story hour at the shelter|Maths games at the school') problems.push(`Earlier lists ${earlier.join(', ')}`);
-    if (!(await card('Volfest helpers').textContent()).includes('20 going of 20 places')) problems.push('the event does not show it is full');
+    if (!(await card('Volfest helpers').textContent()).includes('20 of 20 places taken')) problems.push('the event does not show it is full');
     if (!(await card('Volfest helpers').getByRole('button', { name: 'Full' }).isDisabled())) problems.push('a full event can still be joined');
     if (!(await card('Story hour at the shelter').getByRole('link', { name: /Run this drive/ }).count())) problems.push('the POC has no link to run the drive');
     if (!(await card('Reading circle').textContent()).includes('Your shift: Welcome desk')) problems.push('the volunteer does not see their shift');
@@ -2371,14 +2371,14 @@ const scenarios = [
         contact: 'The POC, on the drive group', group_url: 'https://chat.example.org/reading-circle', notes: '', updated_at: ISO(2) }]
     },
     act: async (page, problems) => {
-      const card = page.locator('article.drive', { has: page.locator('h3', { hasText: 'Reading circle' }) });
+      const card = page.locator('article.drv, article.drow', { has: page.locator('h3', { hasText: 'Reading circle' }) });
       const brief = card.locator('details.drive-brief-card');
       if (!(await brief.count())) { problems.push('the volunteer going does not see the briefing'); return; }
       if (!(await brief.evaluate((el) => el.open))) problems.push('the briefing is folded away under 48 hours before the drive');
       const text = await brief.textContent();
       if (!text.includes('Library front desk, 9:45') || !text.includes('Kitab T-shirt') || !text.includes('The POC, on the drive group')) problems.push('the briefing is missing details: ' + text);
       if ((await brief.getByRole('link', { name: 'Map' }).getAttribute('href')) !== 'https://maps.example.org/library') problems.push('the map link is wrong');
-      if (await page.locator('article.drive', { has: page.locator('h3', { hasText: 'Volfest' }) }).locator('details.drive-brief-card').count()) problems.push('a briefing shows on a drive the volunteer is not going to');
+      if (await page.locator('article.drv, article.drow', { has: page.locator('h3', { hasText: 'Volfest' }) }).locator('details.drive-brief-card').count()) problems.push('a briefing shows on a drive the volunteer is not going to');
       await page.screenshot({ path: join(OUT, 'drive-brief-card-' + page.viewportSize().width + '.png'), fullPage: true });
     } },
   { name: 'drive-desk-by-role', path: '/drives?drive=DRV-3', session: true, wait: 1500, act: async (page, problems) => {

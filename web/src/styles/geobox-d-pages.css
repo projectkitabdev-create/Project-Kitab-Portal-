@@ -1,0 +1,70 @@
+/* Prototype D, page by page. Ported from plans/comps/protod/full.css (the approved prototype)
+   onto the app's own markup. Loaded after geobox-d-global.css. Dark only. */
+
+/* ---- Drives: calm tin cards; the drive you're going to has a gold ring and a gold date ---- */
+.drv-list, .drow-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
+.drv-list { margin-bottom: var(--sp-5); }
+.drv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-5); align-items: center; padding: var(--sp-5);
+  border-radius: 26px; background: #05121b var(--tin); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.drv.going { box-shadow: var(--raise), inset 0 0 0 2px var(--gold); }
+.drv.is-cancelled { background: var(--surface-2); box-shadow: var(--well); }
+.ddate { margin: 0; align-self: start; display: grid; justify-items: center; width: 74px; padding: 10px 0; border-radius: 18px;
+  background: var(--surface-2); box-shadow: var(--well); font-weight: 700; font-size: 13px; color: var(--ink-2); }
+.ddate b { font: 800 32px/1.05 var(--font-display); font-stretch: 85%; color: var(--ink); font-variant-numeric: tabular-nums; }
+.drv.going .ddate { background: var(--gold); color: var(--gold-ink); box-shadow: none; }
+.drv.going .ddate b { color: var(--gold-ink); }
+.dmain { display: grid; gap: 0; min-width: 0; }
+.dmain > p { margin: 0; }
+.dhead { margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dmain h3 { margin: 0; color: var(--ink); font: 800 21px/1.2 var(--font-display); font-stretch: 92% !important; overflow-wrap: anywhere; }
+.dwhen { margin: 0 0 var(--sp-3) !important; color: var(--ink-2); }
+.dcap { color: var(--ink-2); font-size: 14px; }
+.dcap b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.capbar { display: block; height: 6px; max-width: 360px; margin-top: var(--sp-3); border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.capbar i { display: block; height: 100%; border-radius: 3px; background: var(--teal); transform-origin: left; }
+.dmain > .drive-details { margin-top: var(--sp-3); color: var(--ink-2); max-width: 65ch; }
+.dmain > .drive-state, .dmain > .drive-my-shifts, .dmain > .drive-brief-card, .dmain > .drive-links, .dmain > p:has(> a), .dmain > .reveal, .dmain > .muted { margin-top: var(--sp-3); }
+.dside { display: grid; justify-items: end; gap: var(--sp-3); }
+.dplan { display: grid; justify-items: end; gap: var(--sp-3); }
+.dpl { margin: 0; font-weight: 700; font-size: 13px; color: var(--ink-subtle); }
+.pseg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--surface-2); box-shadow: var(--well); }
+.pseg button { min-height: 44px; padding: 10px 14px; border: 0; border-radius: 999px; background: none; font: 700 14px/1 var(--font-sans); color: var(--ink-2); cursor: pointer; }
+.pseg button[aria-pressed='true'] { background: #f4f8fa; color: #0b2234; box-shadow: var(--raise-sm); }
+.pseg button:disabled:not([aria-pressed='true']) { color: var(--ink-subtle); cursor: default; }
+.dside > .actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 0; }
+.dside-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.dside .drive-confirm { max-width: 340px; }
+@media (max-width: 1099.98px) {
+  .drv { grid-template-columns: auto minmax(0, 1fr); }
+  .dside { grid-column: 1 / -1; justify-items: stretch; }
+  .dplan { justify-items: stretch; }
+  .pseg { display: flex; }
+  .pseg button { flex: 1; }
+  .dside-links { justify-content: flex-start; }
+}
+@media (max-width: 699.98px) {
+  .drv { gap: var(--sp-4); padding: var(--sp-4); border-radius: 22px; }
+  .ddate { width: 60px; }
+  .ddate b { font-size: 26px; }
+  .pseg button { padding: 10px 6px; font-size: 13px; }
+}
+
+/* Earlier drives: one compartment of compact rows */
+.drv-earlier { padding: var(--sp-5); border-radius: 26px; }
+.drv-earlier > h2 { margin: 0 0 var(--sp-4); font: 800 24px/1.1 var(--font-display); font-stretch: 80% !important; }
+.drow-list { gap: var(--sp-2); }
+.drow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); min-height: 72px; padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-3);
+  border-radius: 18px; background: linear-gradient(180deg, #1d4460, #173a52); box-shadow: var(--raise-sm), inset 0 1px 0 rgba(255, 255, 255, 0.09); }
+.dslip { margin: 0; display: grid; place-items: center; flex: none; width: 48px; height: 52px; border-radius: 12px; background: var(--surface-2); box-shadow: var(--well);
+  font: 600 12px/1.2 var(--font-mono); color: var(--ink-muted); }
+.dslip b { font: 800 20px/1 var(--font-display); font-stretch: 85%; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rbody { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.drow { color: var(--ink); }
+.drow .status-pill { color: #eaf2f6; }
+.drow .field-hint, .drow .muted { color: var(--ink-muted); }
+.rbody h3 { margin: 0; color: var(--ink); font: 700 16px/1.25 var(--font-sans); font-stretch: 92% !important; overflow-wrap: anywhere; }
+.rbody .rmeta { margin: 0; font-size: 13px; color: var(--ink-muted); }
+.drow-more { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: center; padding-left: 64px; }
+.drow-more:empty { display: none; }
+.drow-more .muted, .drow-more p { margin: 0; }
+@media (max-width: 699.98px) { .drv-earlier { padding: var(--sp-3); border-radius: 22px; } .drow-more { padding-left: 0; } }

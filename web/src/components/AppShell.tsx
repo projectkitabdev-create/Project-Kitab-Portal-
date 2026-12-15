@@ -368,9 +368,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a className="skip-link" href="#main">Skip to main content</a>
 
       <aside id="site-nav" className="sidebar wide-only" aria-label="Main navigation">
-        <div className="sidebar-brand">
-          <img className="wordmark" src="/brand/wordmark.png" alt="Project Kitab" width={142} height={40} />
-          <small>Member portal</small>
+        <div className="sidebar-brand d-brand">
+          <img src="/brand/emblem.png" alt="" width={40} height={40} />
+          <span><b>Project Kitab</b><small>Member portal</small></span>
         </div>
 
         {/* The rail: All pages, the four links, Needs you, Pinned; you at the foot. */}

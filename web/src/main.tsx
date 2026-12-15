@@ -26,6 +26,7 @@ import './styles/platform.css';
 import './styles/phone-ready.css';
 import './styles/geobox-d.css';
 import './styles/geobox-d-global.css';
+import './styles/geobox-d-pages.css';
 
 installTheme();
 installMotion();
