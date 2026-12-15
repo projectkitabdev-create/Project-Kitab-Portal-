@@ -44,7 +44,7 @@ export default defineConfig({
     // code and the Latin fonts, so the portal opens with no connection; data comes from the
     // offline read cache (src/lib/offline.ts). public/push-sw.js adds push notifications.
     VitePWA({
-      registerType: 'prompt',      // src/lib/pwa.ts applies an update when the tab is hidden
+      registerType: 'prompt',      // src/lib/pwa.ts applies an update at once on a fresh page, else when the tab is hidden
       injectRegister: false,
       manifest: {
         id: '/',
