@@ -1938,3 +1938,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .conduct-severity legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
 .conduct-severity label { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); }
 .conduct-severity .field-hint { margin: 0; }
+
+/* Held loading stage straight after a Google sign-in: the arrival's own ground colour, so the
+   Lid off (styles/arrival.css) plays onto the same screen with no loading panel in between. */
+.ar-hold { position: fixed; inset: 0; background: #071721; }

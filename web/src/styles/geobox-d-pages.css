@@ -110,6 +110,8 @@
   background: #173a52 linear-gradient(180deg, #1d4460, #173a52); box-shadow: var(--raise-sm), inset 0 1px 0 rgba(255, 255, 255, 0.09); }
 .page.box .inbox-item:not(.is-unread) { background: #0f2c40 linear-gradient(180deg, #143449, #0f2c40); }
 .page.box .inbox-item.is-unread::before { left: -14px; top: 50%; margin-top: -4px; }
+/* Prototype D's icon well: a small sunken tile, its label centred (Inbox sources, Profile departments). */
+.ibox { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--surface-2); box-shadow: var(--well); color: var(--teal); }
 .inbox-src { width: 40px; height: 40px; border-radius: 50%; font: 700 13px/1 var(--font-sans); color: var(--ink); }
 .inbox-item.is-unread .inbox-src { box-shadow: var(--well), inset 0 0 0 2px #e0876a; }
 .inbox-body { flex: 1; min-width: 0; display: grid; gap: 2px; }

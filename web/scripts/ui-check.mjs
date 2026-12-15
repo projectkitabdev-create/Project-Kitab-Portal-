@@ -124,6 +124,8 @@ const DEPARTMENTS = [
   { department_id: 'pr', name: 'PR and Outreach', division_id: 'outreach', status: 'active' }
 ];
 const NOW = Date.now();
+// Work fixtures were written on 15 Dec 2026; shift their due dates by the days since, so 'today' and 'N days late' hold on any day.
+const SHIFT = (iso) => new Date(Date.parse(iso) + Math.round((Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(NOW))) - Date.parse('2026-12-15')) / 86_400_000) * 86_400_000).toISOString().slice(0, 10);
 const NOTIFICATIONS = [
   { notification_id: 'NTF-1', module: 'administration', title: 'Welcome to Project Kitab', body: 'Your Google account is now linked. Open Onboarding to begin your induction.', action_view: 'onboarding', priority: 'normal', is_read: false, created_at: new Date(NOW - 3600e3).toISOString() },
   { notification_id: 'NTF-2', module: 'executive', title: 'New Council resolution for voting', body: 'A resolution is open for Council review and voting.', action_view: 'executive', priority: 'high', is_read: false, created_at: new Date(NOW - 7200e3).toISOString() },
@@ -188,10 +190,10 @@ const TABLES = {
   drive_briefs: [],
   drive_feedback: [{ drive_id: 'DRV-3', member_id: 'PK-MBR-SYNTH02', rating: 4, went_well: 'The children asked for a second story.', improve: 'Start ten minutes earlier.', submitted_at: ISO(1) }],
   work_assignments: [
-    { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: '2026-12-15', assigned_at: ISO(48), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'content_piece', stage_id: 'draft', details: { format: 'Website blog', publish_date: '2026-12-20' } },
+    { assignment_id: 'WA-1', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Draft the December newsletter', description: 'Write and proofread the December member newsletter.', priority: 'high', status: 'changes_requested', due_date: SHIFT('2026-12-15'), assigned_at: ISO(48), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'content_piece', stage_id: 'draft', details: { format: 'Website blog', publish_date: '2026-12-20' } },
     { assignment_id: 'WA-2', member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', title: 'Library stock-take', description: 'Count the books on the donated shelf.', priority: 'normal', status: 'submitted', due_date: null, assigned_at: ISO(30), cancel_reason: null, updated_at: ISO(5), workflow_template_id: 'content_piece', stage_id: 'self_edit', details: { format: 'Caption' } },
-    { assignment_id: 'WA-3', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Write three captions for the book drive', description: 'Short captions for the book drive posts.', priority: 'normal', status: 'assigned', due_date: '2026-12-20', assigned_at: ISO(20), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'general', stage_id: 'plan', details: {} },
-    { assignment_id: 'WA-4', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Proofread the volunteer handbook', description: 'Check spelling and tone in chapters 1 to 3.', priority: 'normal', status: 'in_progress', due_date: '2026-11-28', assigned_at: ISO(40), cancel_reason: null, updated_at: ISO(10), workflow_template_id: 'content_piece', stage_id: 'research', details: { format: 'LinkedIn article' } },
+    { assignment_id: 'WA-3', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Write three captions for the book drive', description: 'Short captions for the book drive posts.', priority: 'normal', status: 'assigned', due_date: SHIFT('2026-12-20'), assigned_at: ISO(20), cancel_reason: null, updated_at: ISO(20), workflow_template_id: 'general', stage_id: 'plan', details: {} },
+    { assignment_id: 'WA-4', member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', title: 'Proofread the volunteer handbook', description: 'Check spelling and tone in chapters 1 to 3.', priority: 'normal', status: 'in_progress', due_date: SHIFT('2026-11-28'), assigned_at: ISO(40), cancel_reason: null, updated_at: ISO(10), workflow_template_id: 'content_piece', stage_id: 'research', details: { format: 'LinkedIn article' } },
     { assignment_id: 'WA-5', member_id: 'PK-MBR-SYNTH01', department_id: 'pr', title: 'Thank-you note to partner school', description: 'A short thank-you note.', priority: 'normal', status: 'approved', due_date: null, assigned_at: ISO(200), cancel_reason: null, updated_at: ISO(100), workflow_template_id: 'general', stage_id: 'check', details: {} }],
   workflow_templates: [
     { template_id: 'general', name: 'General', description: 'Plan it, do it, check it, then send it for review.', submit_note: '', fields: [], sort_order: 0 },
@@ -820,6 +822,8 @@ function arrivalInit(age, skipAfter) {
     window.__ar = { seen: false };
     new MutationObserver(() => {
       const el = document.querySelector('.ar');
+      // A loading panel between sign-in and the arrival is the gap the hold (.ar-hold) closes.
+      if (!window.__ar.seen && document.querySelector('.center-screen')) window.__arPanel = true;
       if (el && !window.__ar.seen) {
         window.__ar = { seen: true, t0: performance.now(), name: el.querySelector('.ar-sticker b')?.textContent ?? null, cells: el.querySelectorAll('.ar-cell').length };
         if (${skipAfter} >= 0) setTimeout(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })), ${skipAfter});
@@ -835,6 +839,7 @@ async function arrivalCheck(page, problems, mode) {
   const ar = await page.evaluate(() => window.__ar);
   const flagLeft = await page.evaluate(() => sessionStorage.getItem('pk-arrive'));
   if (flagLeft !== null) problems.push('the arrival flag was not cleared after use');
+  if (mode !== 'stale' && await page.evaluate(() => window.__arPanel === true)) problems.push('a loading panel showed between sign-in and the arrival');
   if (mode === 'stale') { if (ar.seen) problems.push('the arrival played for a sign-in older than ten minutes'); return; }
   if (!ar.seen) { problems.push('the arrival did not play after sign-in'); return; }
   if (ar.name !== 'Synthetic') problems.push(`the arrival sticker shows "${ar.name}" instead of the member's first name`);
@@ -2754,6 +2759,19 @@ const scenarios = [
     await page.getByRole('button', { name: 'Vote yes' }).click(); await page.waitForTimeout(400);
     const call = (page.rpcCalls ?? []).filter((c) => c.name === 'council_review_policy').pop();
     if (call?.body.p_decision !== 'approve' || call?.body.p_proposal_id !== 'EGP-1') problems.push('Vote yes sent ' + JSON.stringify(call?.body));
+  } },
+  // Migration 9000: the Managing Trustee votes on resolutions and on policy, but does not close a vote.
+  { name: 'council-trustee', path: '/council', session: true, wait: 1500,
+    profile: { ...PROFILE, roles: [{ roleCode: 'managing_trustee', departmentId: null }], capabilities: [...PROFILE.capabilities, { code: 'executive.major_decision.signoff', departmentId: null }] },
+    roles: [{ roleCode: 'managing_trustee', departmentId: null }], act: async (page, problems) => {
+    if (!(await page.getByRole('button', { name: 'Vote', exact: true }).count())) problems.push('the Trustee has no Vote button on an open resolution');
+    if (!(await page.getByRole('button', { name: 'Vote on the proposal' }).count())) problems.push('the Trustee has no Vote on the proposal button');
+    if (await page.getByText('Close voting and record the result').count()) problems.push('the Trustee can close a vote');
+    await page.getByRole('button', { name: 'Vote', exact: true }).click();
+    await page.getByLabel(/Reason for your vote/).fill('Agreed, this keeps decisions moving.');
+    await page.getByRole('button', { name: 'Approve' }).click(); await page.waitForTimeout(400);
+    const call = (page.rpcCalls ?? []).filter((c) => c.name === 'council_vote').pop();
+    if (call?.body.p_vote !== 'approve' || call?.body.p_decision_id !== 'ECD-1') problems.push('Approve sent ' + JSON.stringify(call?.body));
   } },
   { name: 'intro', path: '/', session: true, empty: ['portal_intro'], wait: 1500, act: async (page, problems) => {
     if (!(await page.locator('.pi').count())) { problems.push('the intro did not open for a new member'); return; }

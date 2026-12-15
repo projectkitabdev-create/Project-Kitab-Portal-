@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { arrivalPending } from '../lib/arrival';
 
 /** Full-screen panel used before the app shell exists (loading, access). Signing in has its own
     landing page (pages/Landing.tsx). */
@@ -17,6 +18,15 @@ export function CenterPanel({ children, label, mark }: { children: ReactNode; la
 }
 
 export function LoadingPanel({ title, detail }: { title: string; detail: string }) {
+  // Straight after a Google sign-in the Lid off arrival is about to play: hold on its dark ground
+  // (the colour Arrival opens on) rather than flash a loading panel between the two.
+  if (arrivalPending()) {
+    return (
+      <main className="ar-hold" aria-label={title}>
+        <p role="status" className="visually-hidden">{title}. {detail}</p>
+      </main>
+    );
+  }
   return (
     <CenterPanel label={title}>
       <div role="status" aria-live="polite">

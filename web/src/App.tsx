@@ -16,7 +16,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { LiveNotifications } from './lib/liveNotifications';
 import { MessageAlerts } from './components/MessageAlerts';
 import { PhoneSetupGate } from './components/PhoneSetup';
-import { takeArrival } from './lib/arrival';
+import { finishArrival, takeArrival } from './lib/arrival';
 import { firstName } from './lib/labels';
 
 // Shown once per member, so its code and styles load only when it is needed.
@@ -130,7 +130,7 @@ function IntroGate() {
       .finally(() => clearJoinCode());
     return () => { live = false; };
   }, []);
-  const endArrival = useCallback(() => setArrive(false), []);
+  const endArrival = useCallback(() => { finishArrival(); setArrive(false); }, []);
   const leaveLobby = useCallback(() => setJoint({ status: 'none' }), []);
   useEffect(() => {
     let live = true;
@@ -143,7 +143,7 @@ function IntroGate() {
       }, () => { if (live) setIntro({ status: 'done' }); });
     return () => { live = false; };
   }, []);
-  useEffect(() => { if (intro.status === 'open' || joint.status === 'lobby') setArrive(false); }, [intro.status, joint.status]);
+  useEffect(() => { if (intro.status === 'open' || joint.status === 'lobby') { finishArrival(); setArrive(false); } }, [intro.status, joint.status]);
   if (intro.status === 'loading' || joint.status === 'loading') return <LoadingPanel title="Connecting your workspace" detail="Opening the portal." />;
   if (joint.status === 'lobby') {
     return (

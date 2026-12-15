@@ -123,3 +123,13 @@ set role authenticated;
 select test.expect_error($q$select api.record_volunteer_welcome('PK-WL-N4', 'call')$q$, 'WELCOME_SELF');
 select test.expect_error($q$select api.clear_volunteer_welcome('PK-WL-N3')$q$, 'WELCOME_NOT_AUTHORISED');
 reset role;
+
+-- =================================================== CANCELLED INVITE (9010) ==
+-- Cancelling N1's invitation (invited -> inactive) marks N1's welcome notices read; others stay unread.
+update public.members set status = 'inactive', updated_at = now() where member_id = 'PK-WL-N1';
+select test.ok(not exists (select 1 from public.notifications where event_type = 'welcome.new_volunteer'
+                             and related_record_id = 'PK-WL-N1' and not is_read),
+               'a cancelled invitation clears its welcome notice');
+select test.ok(exists (select 1 from public.notifications where event_type = 'welcome.new_volunteer'
+                         and related_record_id = 'PK-WL-N2' and not is_read),
+               'other welcome notices stay unread');
