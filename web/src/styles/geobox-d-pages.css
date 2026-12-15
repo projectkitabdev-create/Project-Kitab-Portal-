@@ -143,8 +143,9 @@
 .msg-scroll { padding: 8px 20px 20px; }
 
 .msg { display: flex; align-items: flex-end; gap: 12px; max-width: 78%; padding: 6px 0; background: none; }
-.msg.is-mine, .msg.is-mine.is-active, .msg.is-mention { background: none; }
-@media (hover: hover) and (pointer: fine) { .msg:hover, .msg.is-mine:hover { background: none; } }
+/* No box behind a message: the bubble is the message. Scoped so it outranks messages.css, which loads later. */
+.msg-page .msg, .msg-page .msg:is(.is-mine, .is-active, .is-mention) { background: none; }
+@media (hover: hover) and (pointer: fine) { .msg-page .msg:hover, .msg-page .msg:is(.is-mine, .is-mention):hover { background: none; } }
 .msg > .msg-av, .msg > :first-child:not(.msg-b) { flex: none; border-radius: 50%; }
 .msg-b { padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: var(--surface-3); box-shadow: var(--raise-sm); }
 .msg-h { gap: 8px; margin-bottom: 2px; }
