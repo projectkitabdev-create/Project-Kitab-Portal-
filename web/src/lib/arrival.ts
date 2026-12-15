@@ -21,3 +21,17 @@ export function takeArrival(): boolean {
   } catch { taken = false; }
   return taken;
 }
+
+let finished = false;
+
+/** True while a pending arrival has not played or been cancelled. The loading stages before it
+ *  (session check, intro check, the shell's own code) show the arrival's ground instead of the
+ *  "Connecting your workspace" panel, so sign-in runs straight into the Lid off. */
+export function arrivalPending(): boolean {
+  return !finished && takeArrival();
+}
+
+/** The arrival played, was skipped, or gave way to the intro or a joint lobby. */
+export function finishArrival(): void {
+  finished = true;
+}

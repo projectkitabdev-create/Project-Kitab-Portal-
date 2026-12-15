@@ -9,7 +9,7 @@ import { DataTable, Field, Notice, PageHeader, Reveal, Status } from '../compone
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { CouncilTitles } from '../components/CouncilTitles';
-import { useCanSeeCouncil, useCanVotePolicy } from '../lib/access';
+import { useCanSeeCouncil, useCanVotePolicy, useCanVoteResolution } from '../lib/access';
 
 type Policy = {
   version: number; appointment_approvals_required: number; council_appointment_approvals_required: number;
@@ -42,6 +42,7 @@ export function CouncilPage() {
   const trustee = profile.roles.some((r) => r.roleCode === 'managing_trustee') && can('executive.major_decision.signoff');
   const council = useCanSeeCouncil();
   const policyVoter = useCanVotePolicy();
+  const resVoter = useCanVoteResolution();
   const { data, error, loading, reload } = useLoad<Data>(async () => {
     const [policies, proposals, requests, approvals, decisions, votes, members, roleDefs] = await Promise.all([
       rows<Policy>(supabase.from('governance_policies').select('*').order('version', { ascending: false })),
@@ -86,7 +87,7 @@ export function CouncilPage() {
       {/* Prototype D: the votes on the left, policy and titles beside them on a laptop. */}
       <div className="council-cols">
         <div className="council-main">
-          <ResolutionsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
+          <ResolutionsSection d={d} me={me} voter={voter} resVoter={resVoter} trustee={trustee} nameOf={nameOf} action={action} />
           <AppointmentsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} onNew={() => setForm('appointment')} />
         </div>
         <div className="council-side">
@@ -136,7 +137,7 @@ function PolicySection({ d, voter, policyVoter, nameOf: baseName, action }: Sect
           <dt>Trustee sign-off</dt><dd>Major decisions: {current.founder_signoff_major_decisions ? 'yes' : 'no'} · Council appointments: {current.founder_signoff_council_appointments ? 'yes' : 'no'}</dd>
         </dl>
       ) : (
-        <p className="notice notice-info">No policy yet. Appointments and resolutions need one. A Council voter proposes it, then every Council voter and Integrated Operations member votes.</p>
+        <p className="notice notice-info">No policy yet. Appointments and resolutions need one. A Council voter proposes it, then every Council voter, the Managing Trustee and every Integrated Operations member vote.</p>
       )}
       {pending && (
         <div className="item">
@@ -315,14 +316,14 @@ function RequestForm({ d, me, action, onDone, initialTarget }: { d: Data; me: st
   );
 }
 
-function ResolutionsSection({ d, me, voter, trustee, nameOf, action }: SectionProps & { trustee: boolean }) {
+function ResolutionsSection({ d, me, voter, resVoter, trustee, nameOf, action }: SectionProps & { resVoter: boolean; trustee: boolean }) {
   return (
     <section className="card" aria-labelledby="res-heading">
       <h2 id="res-heading">Resolutions</h2>
-      <SectionCount d={d} me={me} voter={voter} />
+      <SectionCount d={d} me={me} voter={resVoter} />
       {d.decisions.length === 0 ? <EmptyState title="No resolutions yet">Resolutions raised by Council members appear here for voting.</EmptyState> : (
         <ul className="item-list">
-          {d.decisions.map((x) => <Resolution key={x.decision_id} x={x} votes={d.votes.filter((v) => v.decision_id === x.decision_id)} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />)}
+          {d.decisions.map((x) => <Resolution key={x.decision_id} x={x} votes={d.votes.filter((v) => v.decision_id === x.decision_id)} me={me} voter={voter} resVoter={resVoter} trustee={trustee} nameOf={nameOf} action={action} />)}
         </ul>
       )}
     </section>
@@ -350,7 +351,7 @@ function RaiseResolution({ action, onDone }: { action: Action; onDone: () => voi
   );
 }
 
-function Resolution({ x, votes, me, voter, trustee, nameOf, action }: { x: Decision; votes: Vote[]; me: string; voter: boolean; trustee: boolean; nameOf: (id: string | null) => string; action: Action }) {
+function Resolution({ x, votes, me, voter, resVoter, trustee, nameOf, action }: { x: Decision; votes: Vote[]; me: string; voter: boolean; resVoter: boolean; trustee: boolean; nameOf: (id: string | null) => string; action: Action }) {
   const [note, setNote] = useState('');
   const [resolution, setResolution] = useState('');
   const open = x.status === 'open_for_vote';
@@ -379,7 +380,7 @@ function Resolution({ x, votes, me, voter, trustee, nameOf, action }: { x: Decis
           <ul className="plain-list">{votes.map((v) => <li key={v.voter_member_id}>{nameOf(v.voter_member_id)}: {humanize(v.vote)} — {v.note}</li>)}</ul>
         </details>
       )}
-      {open && voter && !mine && (
+      {open && resVoter && !mine && (
         <Reveal label="Vote" primary><div className="form">
           <Field label="Reason for your vote" hint="10+ characters."><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} /></Field>
           <div className="actions">

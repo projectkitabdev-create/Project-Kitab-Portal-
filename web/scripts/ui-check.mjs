@@ -820,6 +820,8 @@ function arrivalInit(age, skipAfter) {
     window.__ar = { seen: false };
     new MutationObserver(() => {
       const el = document.querySelector('.ar');
+      // A loading panel between sign-in and the arrival is the gap the hold (.ar-hold) closes.
+      if (!window.__ar.seen && document.querySelector('.center-screen')) window.__arPanel = true;
       if (el && !window.__ar.seen) {
         window.__ar = { seen: true, t0: performance.now(), name: el.querySelector('.ar-sticker b')?.textContent ?? null, cells: el.querySelectorAll('.ar-cell').length };
         if (${skipAfter} >= 0) setTimeout(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })), ${skipAfter});
@@ -835,6 +837,7 @@ async function arrivalCheck(page, problems, mode) {
   const ar = await page.evaluate(() => window.__ar);
   const flagLeft = await page.evaluate(() => sessionStorage.getItem('pk-arrive'));
   if (flagLeft !== null) problems.push('the arrival flag was not cleared after use');
+  if (mode !== 'stale' && await page.evaluate(() => window.__arPanel === true)) problems.push('a loading panel showed between sign-in and the arrival');
   if (mode === 'stale') { if (ar.seen) problems.push('the arrival played for a sign-in older than ten minutes'); return; }
   if (!ar.seen) { problems.push('the arrival did not play after sign-in'); return; }
   if (ar.name !== 'Synthetic') problems.push(`the arrival sticker shows "${ar.name}" instead of the member's first name`);
@@ -2754,6 +2757,19 @@ const scenarios = [
     await page.getByRole('button', { name: 'Vote yes' }).click(); await page.waitForTimeout(400);
     const call = (page.rpcCalls ?? []).filter((c) => c.name === 'council_review_policy').pop();
     if (call?.body.p_decision !== 'approve' || call?.body.p_proposal_id !== 'EGP-1') problems.push('Vote yes sent ' + JSON.stringify(call?.body));
+  } },
+  // Migration 9000: the Managing Trustee votes on resolutions and on policy, but does not close a vote.
+  { name: 'council-trustee', path: '/council', session: true, wait: 1500,
+    profile: { ...PROFILE, roles: [{ roleCode: 'managing_trustee', departmentId: null }], capabilities: [...PROFILE.capabilities, { code: 'executive.major_decision.signoff', departmentId: null }] },
+    roles: [{ roleCode: 'managing_trustee', departmentId: null }], act: async (page, problems) => {
+    if (!(await page.getByRole('button', { name: 'Vote', exact: true }).count())) problems.push('the Trustee has no Vote button on an open resolution');
+    if (!(await page.getByRole('button', { name: 'Vote on the proposal' }).count())) problems.push('the Trustee has no Vote on the proposal button');
+    if (await page.getByText('Close voting and record the result').count()) problems.push('the Trustee can close a vote');
+    await page.getByRole('button', { name: 'Vote', exact: true }).click();
+    await page.getByLabel(/Reason for your vote/).fill('Agreed, this keeps decisions moving.');
+    await page.getByRole('button', { name: 'Approve' }).click(); await page.waitForTimeout(400);
+    const call = (page.rpcCalls ?? []).filter((c) => c.name === 'council_vote').pop();
+    if (call?.body.p_vote !== 'approve' || call?.body.p_decision_id !== 'ECD-1') problems.push('Approve sent ' + JSON.stringify(call?.body));
   } },
   { name: 'intro', path: '/', session: true, empty: ['portal_intro'], wait: 1500, act: async (page, problems) => {
     if (!(await page.locator('.pi').count())) { problems.push('the intro did not open for a new member'); return; }

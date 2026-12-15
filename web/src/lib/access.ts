@@ -47,11 +47,19 @@ export function useCanSeeCouncil(): boolean {
   return profile.roles.some((r) => r.roleCode === 'executive_council' || r.roleCode === 'managing_trustee') && can('admin.members.read');
 }
 
-/** Votes on governance policy (migration 8300): Council voters and Integrated Operations members. */
-export function useCanVotePolicy(): boolean {
+/** Votes on Council resolutions (migration 9000): Council voters and the Managing Trustee. */
+export function useCanVoteResolution(): boolean {
   const profile = useProfile();
   const { can } = useSession();
   return (profile.roles.some((r) => r.roleCode === 'executive_council') && can('admin.members.manage'))
+    || (profile.roles.some((r) => r.roleCode === 'managing_trustee') && can('executive.major_decision.signoff'));
+}
+
+/** Votes on governance policy (migrations 8300, 9000): resolution voters and Integrated Operations members. */
+export function useCanVotePolicy(): boolean {
+  const profile = useProfile();
+  const resolutionVoter = useCanVoteResolution();
+  return resolutionVoter
     || profile.roles.some((r) => r.roleCode === 'integrated_operations' || r.roleCode === 'integrated_operations_director');
 }
 

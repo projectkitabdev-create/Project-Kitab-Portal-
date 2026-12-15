@@ -162,7 +162,8 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-000000000008"}', false);
 set role authenticated;
 select test.ok(app.can_read_council(), 'Managing Trustee can read the Council centre');
-select test.expect_error($$select api.council_review_policy((select proposal_id from public.governance_policy_proposals limit 1), 'approve', 'Trustee approving policy')$$, 'EXEC_POLICY_VOTE_NOT_AUTHORISED');
+select test.ok((api.council_review_policy((select proposal_id from public.governance_policy_proposals limit 1), 'approve', 'Trustee approving policy') ->> 'status') = 'pending_approval',
+               'Managing Trustee votes on policy (migration 9000)');
 -- The Managing Trustee has the Council's member powers, so can invite (migration 6900).
 select test.ok((api.admin_create_invitation('X Person', 'x@example.org', 'tier_1', array['dept_a'], 'dept_a', 'Trustee inviting a member')) is not null, 'Managing Trustee can invite a member');
 reset role;
@@ -232,10 +233,12 @@ select api.council_create_decision('Adopt reading programme', 'Adopt the synthet
 select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-000000000006"}', false);
 select api.council_vote((select decision_id from public.council_decisions limit 1), 'approve', 'Supports our mission');
 select test.expect_error($$select api.council_vote((select decision_id from public.council_decisions limit 1), 'reject', 'Changing my mind now')$$, 'EXEC_VOTE_ALREADY_RECORDED');
-select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-000000000008"}', false);
-select test.expect_error($$select api.council_vote((select decision_id from public.council_decisions limit 1), 'approve', 'Trustee voting attempt')$$, 'EXEC_COUNCIL_VOTE_NOT_AUTHORISED');
 select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-000000000005"}', false);
 select test.expect_error($$select api.council_resolve_decision((select decision_id from public.council_decisions limit 1), 'Closing with one vote')$$, 'EXEC_DECISION_QUORUM_NOT_MET');
+-- The Managing Trustee votes on resolutions too (migration 9000).
+select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-000000000008"}', false);
+select test.ok((api.council_vote((select decision_id from public.council_decisions limit 1), 'approve', 'Trustee supports it') ->> 'ok')::boolean,
+               'Managing Trustee votes on a resolution (migration 9000)');
 select set_config('request.jwt.claims', '{"sub":"11111111-0000-0000-0000-000000000007"}', false);
 select api.council_vote((select decision_id from public.council_decisions limit 1), 'approve', 'Agree with proposal');
 select test.ok((api.council_resolve_decision((select decision_id from public.council_decisions limit 1), 'Recorded at synthetic meeting') ->> 'status') = 'approved',
