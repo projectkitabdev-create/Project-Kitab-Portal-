@@ -213,7 +213,7 @@ export function HomePage() {
       : dueThisWeek ? `${plural(dueThisWeek, 'thing is', 'things are')} due this week. Nothing is late.` : 'Nothing is late or due this week.';
 
   // What waits on you as a leader (api.my_needs): the same feed as the rail's Needs you. It shows
-  // once: in the rail on a laptop, and in Also yours on a phone, where there is no rail.
+  // once: in the rail on a laptop, and in Your other open work on a phone, where there is no rail.
   const needs = useNeeds();
 
   // The week tray: work handed in (and not sent back since) and drives confirmed, in the last seven days.
@@ -345,7 +345,7 @@ export function HomePage() {
         {/* The well: everything else, as tiles. */}
         <section ref={wellRef} className="well box-rest" aria-labelledby="rest-heading">
           <div className="box-rest-head">
-            <h2 id="rest-heading">{picked ? `Due: ${pickLabel}` : 'Also yours'}</h2>
+            <h2 id="rest-heading">{picked ? `Due: ${pickLabel}` : 'Your other open work'}</h2>
             {picked ? <button type="button" className="btn btn-text btn-sm" onClick={() => setPick(null)}>Show everything</button>
               : seesWork && <Link to="/work">All my work ({open.length})</Link>}
           </div>

@@ -9,7 +9,6 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { NavIcon } from './NavIcon';
 import { useMyPhoto } from '../lib/card';
-import { ThemePicker } from './ThemePicker';
 import { OfflineBanner } from './OfflineBanner';
 import { PortalBanner } from './PortalBanner';
 import { useMessagesUnread } from '../lib/messagesUnread';
@@ -412,7 +411,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span></span>}>
             <MenuLinks items={yourItems} label={GROUP_LABELS.you} />
             <div className="menu-foot">
-              <ThemePicker />
               <button type="button" className="menu-link" onClick={handleSignOut}><NavIcon name="signout" /><span className="menu-label">Sign out</span></button>
             </div>
           </NavMenu>
@@ -455,7 +453,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <Launcher items={items} open={finderOpen} onClose={() => setFinderOpen(false)} onRecord={setRecordRef}
         pins={pins} onTogglePin={togglePin} needs={needs} groupLabel={groupLabel}
-        foot={<><ThemePicker /><button type="button" className="sidebar-action sign-out" onClick={handleSignOut}><NavIcon name="signout" /><span className="nav-text">Sign out</span></button></>} />
+        foot={<><button type="button" className="sidebar-action sign-out" onClick={handleSignOut}><NavIcon name="signout" /><span className="nav-text">Sign out</span></button></>} />
       {recordRef && (
         <Drawer label={`Record ${recordRef}`} onClose={() => setRecordRef(null)}>
           <RecordSheet recordRef={recordRef} onClose={() => setRecordRef(null)} />

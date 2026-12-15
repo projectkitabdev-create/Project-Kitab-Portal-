@@ -137,6 +137,7 @@ function PolicySection({ d, voter, policyVoter, nameOf: baseName, action }: Sect
           <p>{pending.reason}</p>
           <p className="muted">Approvals {pending.appointment_approvals_required} / Council {pending.council_appointment_approvals_required} · quorum {pending.decision_quorum_percent}% · approval {pending.decision_approval_percent}% · minimum days {pending.minimum_voting_days} · Trustee sign-off: major {pending.founder_signoff_major_decisions ? 'yes' : 'no'}, Council appointments {pending.founder_signoff_council_appointments ? 'yes' : 'no'}</p>
           <p className="muted">{voted} of {rowsNow.length} voted. It is decided once everyone has voted: more than half yes passes.</p>
+          {rowsNow.length > 0 && <VoteSeats rows={rowsNow} />}
           {rowsNow.length > 0 && (
             <DataTable caption="Votes on this proposal" headers={['Voter', 'Vote', 'Note']} empty=""
               rows={rowsNow.map((r) => [r.name + (r.me ? ' (you)' : ''), r.vote === 'approve' ? 'Yes' : r.vote === 'reject' ? 'No' : 'Not yet', r.note ?? ''])} />
@@ -417,4 +418,20 @@ function SectionCount({ d, me, voter }: { d: Data; me: string; voter: boolean })
     signoff ? `${signoff} waiting for the Managing Trustee` : ''
   ].filter(Boolean);
   return <p className="muted">{parts.join(' · ')}.</p>;
+}
+
+/** The voters as seats: a gold ring for yes, red for no, an empty seat for not yet. The table below carries the same facts in words. */
+function VoteSeats({ rows: list }: { rows: BoardRow[] }) {
+  const yes = list.filter((r) => r.vote === 'approve').length, no = list.filter((r) => r.vote === 'reject').length;
+  const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
+  return (
+    <div className="vote-seats" aria-hidden="true">
+      <div className="vote-bar"><i className="v-yes" style={{ flexGrow: yes }} /><i className="v-no" style={{ flexGrow: no }} /><i className="v-wait" style={{ flexGrow: list.length - yes - no }} /></div>
+      <ul>{list.map((r) => (
+        <li key={r.memberId} className={r.vote === 'approve' ? 'is-yes' : r.vote === 'reject' ? 'is-no' : undefined}>
+          <span className="seat-av">{initials(r.name)}</span><small>{r.me ? 'You' : r.name.split(/\s+/)[0]}</small>
+        </li>
+      ))}</ul>
+    </div>
+  );
 }

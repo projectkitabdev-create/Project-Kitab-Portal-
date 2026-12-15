@@ -128,7 +128,9 @@ export function CalendarPage() {
         ? <ErrorState message={posts.error ?? ctx.error ?? ''} onRetry={() => { void posts.reload(); void ctx.reload(); }} />
         : !posts.data || !ctx.data ? <SkeletonList label="Loading the calendar" />
         : (
-          <>
+          <div className="cal-wrap">
+            {/* The side panel (Geometry Box D): the fortnight's numbers and the lock, beside the plan on a laptop. */}
+            <aside className="cal-side" aria-label="This fortnight">
             <section className="stats" aria-label="Summary">
               <Stat label="Next two weeks" n={fortnight.length} hint={`${formatDate(today)} to ${formatDate(end)}`} />
               <Stat label="Ready to go" n={fortnight.filter((p) => p.status === 'scheduled').length} hint="Scheduled" />
@@ -148,6 +150,8 @@ export function CalendarPage() {
                 </button>
               )}
             </div>
+            </aside>
+            <div className="cal-main">
             <ViewSwitch label="Show" value={view} onChange={setView} options={views} />
             {view === 'plan'
               ? <ol className="cal-days" aria-label="The next two weeks">
@@ -175,7 +179,8 @@ export function CalendarPage() {
                       </EmptyState>
                     : <ul className="partner-list">{shown.map((p) => <PostRow key={p.post_id} p={p} onOpen={setOpenId} showDate />)}</ul>;
                 })()}
-          </>
+            </div>
+          </div>
         )}
     </div>
   );

@@ -879,10 +879,16 @@ const scenarios = [
     if (!well.includes('Onboarding')) problems.push('onboarding is not a tile until HR signs it off');
     if (/This month|Recently credited|Your agenda/.test((await page.locator('main').textContent()) ?? '')) problems.push('the old desk is still on Home');
     // Pressing a day shows only that day in the well; Show everything brings the rest back.
-    const dimple = page.locator('.box-days button.dimple--has').first();
-    if (!(await dimple.count())) { problems.push('no day with something due can be pressed'); return; }
-    await dimple.click();
-    const one = (await page.locator('.box-rest').textContent()) ?? '';
+    // Press the drive's day. The fixture's task dates are fixed while the drive is relative to now,
+    // so which pressable day comes first changes with the date; look for the drive's day instead.
+    const days = page.locator('.box-days button.dimple--has');
+    if (!(await days.count())) { problems.push('no day with something due can be pressed'); return; }
+    let dimple = days.first(); let one = '';
+    for (let i = 0; i < await days.count(); i++) {
+      await days.nth(i).click();
+      one = (await page.locator('.box-rest').textContent()) ?? '';
+      if (one.includes('Reading circle at the community library')) { dimple = days.nth(i); break; }
+    }
     if (!one.includes('Reading circle at the community library') || one.includes('Write three captions')) problems.push('pressing a day did not show only that day');
     if ((await dimple.getAttribute('aria-pressed')) !== 'true') problems.push('the pressed day does not say it is pressed');
     await page.getByRole('button', { name: 'Show everything' }).click();
@@ -1967,8 +1973,10 @@ const scenarios = [
     await press(page.getByRole('button', { name: 'Close the report' }), 'close report');
     await press(page.getByRole('button', { name: 'Write the report: Synthetic Intern' }), 'write report');
     const form = page.getByRole('form', { name: 'Internship report: Synthetic Intern' });
-    for (const [area, level] of [['Reliability', 'strong'], ['Quality of work', 'meets'], ['Communication', 'meets'], ['Teamwork and conduct', 'outstanding']]) {
-      await pick(form.getByLabel(area + ': rating'), level, area + ' rating');
+    // Ratings are stars (Geometry Box D): each star is a radio named with its level.
+    for (const [area, level] of [['Reliability', 'Strong'], ['Quality of work', 'Meets'], ['Communication', 'Meets'], ['Teamwork and conduct', 'Outstanding']]) {
+      await press(form.getByRole('radiogroup', { name: area + ': rating' }).locator('label').nth(['Needs work', 'Meets', 'Strong', 'Outstanding'].indexOf(level)), area + ' rating');
+      if (!(await form.getByRole('radiogroup', { name: area + ': rating' }).getByRole('radio', { name: level }).isChecked())) problems.push(`pressing the ${level} star did not choose it`);
       await form.getByLabel(area + ': one-line reason').fill('Synthetic reason for ' + area);
     }
     await form.getByLabel('What went well').fill('Ran the reading corner well.');
@@ -3044,7 +3052,6 @@ const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_WIDTHS ? process
   const headers = await readFile(new URL('../public/_headers', import.meta.url), 'utf8');
   if (!headers.includes('geolocation=(self)')) { console.log('FAIL _headers Permissions-Policy blocks "Use my location"'); process.exit(1); }
 }
-const THEME = process.env.UI_THEME === 'light' ? 'light' : 'dark';
 // UI_PLATFORM=ios or android gives phone widths that platform's user agent, so theme-boot.js marks the
 // page and the platform's bars, sheets and menu are what gets measured and screenshotted.
 const PLATFORM = ['ios', 'android'].includes(process.env.UI_PLATFORM) ? process.env.UI_PLATFORM : null;
@@ -3052,7 +3059,7 @@ const PLATFORM_UA = {
   ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
   android: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
 };
-const SHOT_SUFFIX = (THEME === 'light' ? '-light' : '') + (PLATFORM ? '-' + PLATFORM : '');
+const SHOT_SUFFIX = (PLATFORM ? '-' + PLATFORM : '');
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 let failures = 0;
@@ -3065,8 +3072,6 @@ for (const vp of viewports) {
     // compete with the screen being measured.
     const context = await browser.newContext({ serviceWorkers: s.sw ? 'allow' : 'block', viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
     const page = await context.newPage();
-    // UI_THEME=light checks the day theme; otherwise dark. Pinned, so a run's result never depends on the clock.
-    await page.addInitScript((t) => localStorage.setItem('pk-theme', t), THEME);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     if (s.realtime) await fakeRealtime(page);
@@ -3111,7 +3116,16 @@ for (const vp of viewports) {
     if (codeOnScreen) result.problems.push(`a code is showing on screen: "${codeOnScreen}"`);
     await page.evaluate(AXE);
     const axe = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] })
-      .then((r) => r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }))));
+      .then((r) => {
+        // An open menu pops over the rail and half-covers the links beneath it, which axe counts as a small
+        // target. Those links can't be pressed until the menu closes, so skip target-size on them.
+        const menus = [...document.querySelectorAll('[role="menu"], .menu-list, [id^="menu-"]')].map((m) => m.getBoundingClientRect()).filter((b) => b.width && b.height);
+        const underMenu = (sel) => { const el = document.querySelector(sel); if (!el) return false; const b = el.getBoundingClientRect();
+          return menus.some((m) => b.left < m.right && b.right > m.left && b.top < m.bottom && b.bottom > m.top); };
+        return r.violations.map((v) => ({ ...v, nodes: v.id === 'target-size' ? v.nodes.filter((n) => !underMenu(n.target.join(' '))) : v.nodes }))
+          .filter((v) => v.nodes.length)
+          .map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }));
+      }));
     for (const v of axe) {
       const line = `axe ${v.impact}: ${v.id} (${v.help}) at ${v.nodes.join(' | ')}`;
       if (v.impact === 'serious' || v.impact === 'critical') result.problems.push(line);

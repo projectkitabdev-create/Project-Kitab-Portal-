@@ -106,7 +106,7 @@ function ManualBody({ tabs }: { tabs: ReactNode }) {
                   <p><Marked text={t.what} /></p>
                   {t.who && <p><span className="manual-label">Who can do it:</span> <Marked text={t.who} /></p>}
                   {t.steps && t.steps.length > 0 && (
-                    <><h4>How</h4><ol className="manual-list">{t.steps.map((x, i) => <li key={i}><Marked text={x} /></li>)}</ol></>
+                    <><h4>How</h4><Steps steps={t.steps} searching={Boolean(q)} label={t.title} /></>
                   )}
                   {t.rules && t.rules.length > 0 && (
                     <><h4>{t.steps || t.who ? 'Rules' : 'In short'}</h4><ul className="manual-list">{t.rules.map((x, i) => <li key={i}><Marked text={x} /></li>)}</ul></>
@@ -124,5 +124,35 @@ function ManualBody({ tabs }: { tabs: ReactNode }) {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * A topic's steps, played one at a time (Geometry Box D): dots for progress, Back and Next.
+ * "Show all steps" lists them; a search or a printout always gets the full list.
+ */
+function Steps({ steps, searching, label }: { steps: string[]; searching: boolean; label: string }) {
+  const [i, setI] = useState(0);
+  const [all, setAll] = useState(false);
+  const list = <ol className="manual-list">{steps.map((x, n) => <li key={n}><Marked text={x} /></li>)}</ol>;
+  if (all || searching || steps.length < 2) return list;
+  const last = i === steps.length - 1;
+  return (
+    <>
+      <div className="mplayer" role="group" aria-label={`${label}: steps`}>
+        <ol className="mdots" aria-hidden="true">{steps.map((_, n) => <li key={n} className={n < i ? 'is-past' : n === i ? 'is-now' : undefined} />)}</ol>
+        <p className="mstep" aria-live="polite">
+          <span className="mnum" aria-hidden="true">{i + 1}</span>
+          <span><span className="visually-hidden">Step {i + 1} of {steps.length}: </span><Marked text={steps[i]} /></span>
+        </p>
+        <div className="actions">
+          <button type="button" className="btn btn-secondary" disabled={i === 0} onClick={() => setI(i - 1)}>Back</button>
+          {last ? <button type="button" className="btn btn-secondary" onClick={() => setI(0)}>Start again</button>
+            : <button type="button" className="btn btn-primary" onClick={() => setI(i + 1)}>Next step</button>}
+          <button type="button" className="btn btn-text" onClick={() => setAll(true)}>Show all steps</button>
+        </div>
+      </div>
+      <div className="manual-print-only">{list}</div>
+    </>
   );
 }

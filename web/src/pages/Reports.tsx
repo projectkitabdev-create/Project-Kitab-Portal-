@@ -102,9 +102,9 @@ export function ReportsPage() {
         : board.loading && !board.data ? <SkeletonList label="Loading your KPIs" />
         : mine.length === 0
           ? <EmptyState title="No KPIs for this month">Your KPIs appear here once HR's standing KPIs for your role are approved, or your reviewer adds one for this month.</EmptyState>
-          : <section className="kpi-grid" aria-label={`Your KPIs for ${monthName(period)}`}>
+          : <><KpiSummary items={mine} period={period} /><section className="kpi-grid" aria-label={`Your KPIs for ${monthName(period)}`}>
               {mine.map((i) => <KpiTile key={i.item_id} item={i} deptName={deptName}><HolderForm item={i} action={action} /></KpiTile>)}
-            </section>
+            </section></>
       )}
 
       {view === 'review' && (
@@ -196,6 +196,7 @@ function KpiTile({ item: i, deptName, children }: { item: Item; deptName: (id: s
         <span className="kpi-n">{value}</span>
         {i.metric_code && <span className="subtle">{metricLabel(i.metric_code)} {thresholdText(i.metric_code, i.comparator, i.threshold)}</span>}
       </p>
+      {i.metric_code && i.live_value != null && i.threshold != null && <GoalMeter value={i.live_value} goal={i.threshold} good={i.suggested} />}
       {i.suggested && !i.mark && i.kind !== 'tracked' && <p className="subtle">Portal suggests: <strong>{i.suggested === 'met' ? 'Met' : 'Missed'}</strong></p>}
       {i.holder_note && <p className="kpi-note">“{i.holder_note}”</p>}
       {i.holder_link && <p><DriveLink url={i.holder_link} label="Evidence link" canEdit={i.is_mine} /></p>}
@@ -548,5 +549,29 @@ function StandingKpis({ defs, loading, me, isHr, isBoard, action, deptName }: {
         </section>
       )}
     </>
+  );
+}
+
+/** This month's KPIs as a ring: met, missed, and not marked yet. */
+function KpiSummary({ items, period }: { items: Item[]; period: string }) {
+  const met = items.filter((i) => i.mark === 'met').length, missed = items.filter((i) => i.mark === 'missed').length, open = items.length - met - missed;
+  const a = (met / items.length) * 360, b = a + (missed / items.length) * 360;
+  return (
+    <section className="lid lid--navy kpi-summary" aria-label={`${monthName(period)}: ${met} met, ${missed} missed, ${open} not marked yet`}>
+      <div className="ring ring--kpi" style={{ '--a': `${a}deg`, '--b': `${b}deg` } as React.CSSProperties} aria-hidden="true">
+        <div><b>{met}/{items.length}</b><small>met</small></div>
+      </div>
+      <p className="ring-key"><span className="k-ok">{met} met</span><span className="k-late">{missed} missed</span><span className="k-open">{open} to mark by month end</span></p>
+    </section>
+  );
+}
+
+/** Where a measured KPI stands against its goal. */
+function GoalMeter({ value, goal, good }: { value: number; goal: number; good: 'met' | 'missed' | null }) {
+  const max = Math.max(goal * 1.25, value, 1);
+  return (
+    <span className={`goal-meter${good === 'met' ? ' is-good' : good === 'missed' ? ' is-short' : ''}`} aria-hidden="true">
+      <i style={{ transform: `scaleX(${Math.min(1, value / max)})` }} /><b style={{ left: `${(goal / max) * 100}%` }} />
+    </span>
   );
 }

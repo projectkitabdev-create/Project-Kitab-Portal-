@@ -23,12 +23,6 @@
     --glass-blur-thick: blur(32px) saturate(170%);
     --tab-float: 10px;
   }
-  :root[data-platform="ios"][data-theme="light"] {
-    --glass-tint: color-mix(in srgb, #ffffff 68%, transparent);
-    --glass-tint-thick: color-mix(in srgb, #f6f8fa 86%, transparent);
-    --glass-edge: rgba(255, 255, 255, 0.7);
-    --glass-lens: rgba(11, 34, 52, 0.07);
-  }
 
   /* Top bar: material, not a strip. The hairline is the light catching its lower edge. */
   [data-platform="ios"] .topbar {

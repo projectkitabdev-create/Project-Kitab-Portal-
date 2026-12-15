@@ -261,9 +261,11 @@ function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, lineOf, autoFo
       const calm = reducedMotion();
       cards.forEach((c) => {
         const d = (c.offsetTop + CARD_H / 2 - mid) / PITCH; const a = Math.min(Math.abs(d), 3);
-        c.style.transform = calm ? 'none' : `perspective(760px) translateZ(${(-a * 38).toFixed(1)}px) rotateX(${(-d * 17).toFixed(2)}deg)`;
+        // The card on the reading line lifts towards you; the rest tilt away and dim.
+        const centre = a < 0.5;
+        c.style.transform = calm ? 'none' : centre ? `perspective(760px) scale(${(1.04 - a * 0.08).toFixed(3)})` : `perspective(760px) translateZ(${(-a * 38).toFixed(1)}px) rotateX(${(-d * 17).toFixed(2)}deg) scale(${(0.97 - a * 0.03).toFixed(3)})`;
         // Neighbours stay readable: the card next to the centre may hold the late task.
-        c.style.opacity = String(Math.max(0.4, 1 - a * 0.2));
+        c.style.opacity = String(centre ? 1 : Math.max(0.45, 0.85 - a * 0.2));
       });
       const idx = Math.max(0, Math.min(cards.length - 1, Math.round(wheel.scrollTop / PITCH)));
       if (idx !== currentRef.current) { currentRef.current = idx; setCurrent(idx); onIndexRef.current(idx); tickFeedback(); }

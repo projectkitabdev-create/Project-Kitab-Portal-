@@ -282,7 +282,6 @@
 /* Colour and contrast (owner, 13 Dec 2026). Each person and each department has a hue (lib/colours.ts);
    .hue turns it into a solid fill, a soft tint and a readable ink for the current theme. */
 .hue { --hue-solid: oklch(0.8 0.12 var(--h)); --hue-tint: oklch(0.78 0.12 var(--h) / 0.2); --hue-ink: oklch(0.86 0.11 var(--h)); }
-:root[data-theme="light"] .hue { --hue-solid: oklch(0.8 0.11 var(--h)); --hue-tint: oklch(0.6 0.13 var(--h) / 0.14); --hue-ink: oklch(0.45 0.13 var(--h)); }
 
 /* Avatars: the member's photo if they show it to everyone, else initials on their colour. */
 .member-av {
@@ -299,9 +298,6 @@
 .msg-tile.k-department:not(.is-dept), .msg-tile.k-group { background: oklch(0.72 0.11 240 / 0.22); color: oklch(0.84 0.1 240); }
 .msg-tile.k-division { background: oklch(0.72 0.13 300 / 0.22); color: oklch(0.84 0.11 300); }
 .msg-tile.k-campaign { background: oklch(0.74 0.14 30 / 0.22); color: oklch(0.84 0.12 30); }
-:root[data-theme="light"] .msg-tile.k-department:not(.is-dept), :root[data-theme="light"] .msg-tile.k-group { color: oklch(0.45 0.13 240); }
-:root[data-theme="light"] .msg-tile.k-division { color: oklch(0.45 0.14 300); }
-:root[data-theme="light"] .msg-tile.k-campaign { color: oklch(0.5 0.15 30); }
 
 /* Stronger contrast: gold section labels, a marked current conversation, clearer names and badges. */
 .msg-group h3 { color: var(--gold-text); font-weight: 800; }

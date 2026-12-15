@@ -1,0 +1,210 @@
+/* =============================================================================
+   Geometry Box, prototype D, every page (owner, 14 Dec 2026). Page-level designs carried over
+   from the "D, every page" prototype. Loaded after app.css; uses the Geometry Box tokens only.
+   ========================================================================== */
+
+/* ---- Drives: navy lids. The drive you're going to gets a gold edge and a gold date. ---- */
+.page.box .drive { gap: var(--sp-5); padding: var(--sp-5); border: 0; border-radius: 30px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .drive.is-going { box-shadow: var(--raise), inset 0 0 0 2px var(--gold); }
+.page.box .drive.is-cancelled { background: var(--surface-2); box-shadow: var(--well); }
+.page.box .drive-date { width: 74px; height: auto; padding: 10px 0; border: 0; border-radius: 18px; background: var(--surface-2); box-shadow: var(--well); color: var(--ink-muted); }
+.page.box .drive-day { font: 800 32px/1.05 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.page.box .drive-month { margin-top: 2px; font-size: var(--fs-13); letter-spacing: 0; }
+.page.box .drive.is-going .drive-date { background: var(--gold); color: var(--gold-ink); box-shadow: none; }
+.page.box .drive.is-going .drive-day { color: var(--gold-ink); }
+.page.box .drive-head h3 { font: 700 22px/1.15 var(--display); letter-spacing: -0.015em; }
+.drive-count b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.drive-cap { display: block; max-width: 280px; height: 8px; border-radius: 99px; background: var(--surface-2); box-shadow: var(--well); overflow: hidden; }
+.drive-cap i { display: block; height: 100%; border-radius: inherit; background: var(--teal); transform-origin: left; }
+.drive.is-going .drive-cap i { background: var(--gold); }
+.page.box .drive-state { border: 0; border-radius: 14px; background: var(--surface-2); box-shadow: var(--well); }
+
+/* Your plan: one switch for Coming / Running late / Can't come */
+.drive-plan { display: grid; gap: var(--sp-3); justify-items: start; margin-top: var(--sp-2); }
+.drive-plan-label { margin: 0; font-weight: 700; color: var(--ink-muted); }
+.plan-seg { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--surface-2); box-shadow: var(--well); }
+.plan-seg button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-muted); font: 700 var(--fs-14)/1 var(--font-sans); cursor: pointer; touch-action: manipulation; transition: background-color var(--t-quick) var(--ease-out), color var(--t-quick) var(--ease-out); }
+.plan-seg button[aria-pressed="true"] { background: #f4f8fa; color: #0b2234; box-shadow: var(--raise-sm); }
+.plan-seg button:disabled:not([aria-pressed="true"]) { opacity: 0.55; cursor: default; }
+.plan-seg button:active:not(:disabled) { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .plan-seg button:not([aria-pressed="true"]):not(:disabled):hover { color: var(--ink); } }
+@media (pointer: coarse) { .plan-seg button { min-height: 44px; } }
+@media (max-width: 699px) {
+  .page.box .drive { padding: var(--sp-4); gap: var(--sp-4); }
+  .page.box .drive-date { width: 60px; }
+  .page.box .drive-day { font-size: 26px; }
+  .drive-plan, .plan-seg { width: 100%; }
+  .plan-seg button { flex: 1; padding: 0 6px; font-size: var(--fs-13); }
+}
+
+/* ---- Stat lids (Volunteering, Dashboard and every page with a .stats row): navy lids with a big
+   figure above its label; the first figure is the headline and sits on a gold lid. ---- */
+.page.box .stats { gap: var(--sp-4); }
+.page.box .stat { display: grid; align-content: start; gap: 6px; padding: 20px 22px; border-radius: 26px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .stat .stat-n { order: -1; font: 800 clamp(30px, 3vw, 40px)/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
+.page.box .stat .stat-label { font-weight: 700; font-size: var(--fs-14); color: var(--ink); }
+.page.box .stat .stat-hint { color: var(--ink-muted); }
+.page.box .stats > .stat:first-child:not(.is-alert) { background: var(--lid-gold-face); box-shadow: var(--raise); }
+.page.box .stats > .stat:first-child:not(.is-alert) :is(.stat-n, .stat-label) { color: var(--lid-ink); }
+.page.box .stats > .stat:first-child:not(.is-alert) .stat-hint { color: #4a3a00; }
+.page.box .stat.is-alert { box-shadow: var(--raise), inset 0 0 0 2px color-mix(in srgb, var(--st-late) 70%, transparent); }
+
+/* ---- Focus: the whole screen. The rail, top bar and tab bar step away; Back returns. ---- */
+.shell:has(.focus-room) :is(.sidebar, .topbar, .tabbar, .site-footer, .portal-banner, .offline-banner) { display: none; }
+.shell:has(.focus-room) { grid-template-columns: minmax(0, 1fr); box-shadow: none; }
+/* The page's entrance animation leaves a transform behind, which would trap the fixed room inside the page. */
+.main .page.box:has(> .focus-room) { padding: 0; max-width: none; animation: none; transform: none; }
+.focus-room { position: fixed; inset: 0; z-index: 40; min-height: 100dvh; border: 0; border-radius: 0; box-shadow: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.focus-room .dial { width: min(440px, calc(100dvh - 400px), 78vw); min-width: 220px; }
+.focus-room .dial-time { font: 800 clamp(3.4rem, 9vw, 6.5rem)/1 var(--display); letter-spacing: -0.03em; }
+/* Music: a pill bar along the bottom */
+.focus-room .chips[aria-label="Music"] { order: 9; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; gap: 4px; padding: 5px; border-radius: 999px;
+  background: rgba(3, 12, 21, 0.72); box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.05); scrollbar-width: none; }
+.focus-room .chips[aria-label="Music"] .chip { flex: none; border: 0; border-radius: 999px; background: transparent; }
+.focus-room .chips[aria-label="Music"] .chip[aria-pressed="true"] { background: #f4f8fa; color: #0b2234; box-shadow: var(--raise-sm); }
+.focus-room .focus-controls { display: flex; flex-direction: column; align-items: center; }
+
+/* ---- Messages: the conversation fills the screen as one raised lid. ---- */
+.msg-page { border: 0; border-radius: 28px; box-shadow: var(--raise), inset 0 0 0 1px #10293a; background: var(--lid-navy); }
+
+/* ---- Dashboard: on-time ring and open work by department ---- */
+.dash-charts { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: var(--sp-4); margin-bottom: var(--sp-4); }
+.dash-charts .lid { display: grid; align-content: start; gap: var(--sp-4); }
+.dash-ontime { justify-items: center; text-align: center; }
+.dash-ontime h2 { justify-self: start; }
+.ring { width: 168px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--st-done) var(--p), var(--overdue) 0); }
+.ring > div { width: 72%; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; background: var(--lid-navy); box-shadow: var(--well); }
+.ring b { font: 800 34px/1 var(--display); font-variant-numeric: tabular-nums; }
+.ring small { font-weight: 700; color: var(--ink-muted); }
+.ring-key { margin: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); font-size: var(--fs-13); font-weight: 700; color: var(--ink-muted); }
+.ring-key span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; background: var(--teal); }
+.ring-key .k-ok::before { background: var(--st-done); }
+.ring-key .k-late::before { background: var(--overdue); }
+.ring-key .k-review::before { background: var(--st-review); }
+.dash-bars ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dash-bars li { display: grid; grid-template-columns: minmax(96px, 180px) minmax(0, 1fr) 3ch; gap: var(--sp-3); align-items: center; }
+.db-name { font-weight: 700; font-size: var(--fs-14); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-bar { display: flex; gap: 2px; height: 14px; min-width: 6px; border-radius: 99px; overflow: hidden; }
+.db-bar i { display: block; height: 100%; flex-basis: 0; }
+.db-bar .b-late { background: var(--overdue); } .db-bar .b-review { background: var(--st-review); } .db-bar .b-open { background: var(--teal); }
+.db-n { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dashboard .item .drive-cap { margin-top: 6px; }
+@media (max-width: 899px) { .dash-charts { grid-template-columns: 1fr; } }
+
+/* ---- Reports: the month's KPIs as a ring; measured KPIs show a goal meter ---- */
+.kpi-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-5); margin-bottom: var(--sp-4); padding: 18px 24px; }
+.ring--kpi { width: 112px; background: conic-gradient(var(--st-done) var(--a), var(--overdue) 0 var(--b), var(--surface-3) 0); }
+.ring--kpi b { font-size: 24px; }
+.ring-key .k-open::before { background: var(--surface-3); }
+.goal-meter { position: relative; display: block; height: 10px; margin: 4px 0; border-radius: 99px; background: var(--surface-2); box-shadow: var(--well); }
+.goal-meter i { position: absolute; inset: 0; border-radius: inherit; background: var(--teal); transform-origin: left; }
+.goal-meter.is-good i { background: var(--st-done); } .goal-meter.is-short i { background: var(--overdue); }
+.goal-meter b { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ink); }
+.page.box .kpi-tile { border: 0; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .kpi-tile.is-met { box-shadow: var(--raise), inset 0 0 0 2px color-mix(in srgb, var(--st-done) 70%, transparent); }
+.page.box .kpi-tile.is-missed { box-shadow: var(--raise), inset 0 0 0 2px color-mix(in srgb, var(--overdue) 70%, transparent); }
+
+/* ---- Workflows: a workstation. The form on the left, the preview pinned on a lid beside it;
+   the stages read as one track a task moves along. ---- */
+.wf-desk { display: grid; gap: var(--sp-5); }
+.wf-desk .wf-builder-preview { border: 0; padding: 18px 20px; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+@media (min-width: 1000px) {
+  .wf-desk { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); align-items: start; }
+  .wf-desk .wf-builder-preview { position: sticky; top: var(--sp-4); }
+}
+.page.box .wf-preview-stages { flex-direction: column; flex-wrap: nowrap; gap: 0; }
+.page.box .wf-preview-stages li { position: relative; height: auto; min-height: 40px; padding: 8px 12px 8px 0; border: 0; background: none; border-radius: 0; font-weight: 600; }
+.page.box .wf-preview-stages li::before { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--ink); box-shadow: var(--raise-sm); font-variant-numeric: tabular-nums; }
+.page.box .wf-preview-stages li:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 36px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--surface-3); }
+.page.box .wf-preview-stages li:nth-last-child(-n + 2)::before { background: var(--gold); color: var(--gold-ink); }
+
+/* ---- Profile: the member card is the page's centrepiece, shown big. ---- */
+.page.box .mc-layout .mc-scope { --small-w: min(360px, calc(100vw - 64px)); }
+.page.box .mc-layout { grid-template-columns: minmax(300px, auto) minmax(0, 1fr); }
+@media (max-width: 720px) { .page.box .mc-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Onboarding: the Kitab Passport. The book is a navy passport lid with a ruled page;
+   the stamps are round, and a collected stamp is gold, pressed in at an angle. ---- */
+.page.box .book { border: 0; border-radius: 26px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .book-page { background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgb(255 255 255 / 0.035) 31px 32px); }
+.page.box .book-spine { background: linear-gradient(var(--c) 0 14px, var(--gold) 14px 16px, #061520 16px); }
+.page.box .book-nav { background: transparent; border-top: 1px dashed var(--line-strong); }
+.page.box .stamp-slot { width: 52px; height: 52px; border-radius: 50%; font-variant-numeric: tabular-nums; }
+.page.box .stamp-slot.is-done { background: var(--gold); border: 0; color: var(--gold-ink); box-shadow: var(--raise-sm); }
+
+/* ---- Manual: each topic's steps play one at a time on a small lid. ---- */
+.mplayer { display: grid; gap: var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); padding: 16px 18px; border-radius: 20px; background: var(--surface-2); box-shadow: var(--well); }
+.mdots { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.mdots li { width: 22px; height: 6px; border-radius: 3px; background: var(--surface-3); }
+.mdots li.is-past { background: var(--teal); }
+.mdots li.is-now { background: var(--gold); }
+.mstep { margin: 0; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: var(--sp-3); align-items: start; font-size: var(--fs-16, 1rem); line-height: 1.5; min-height: 3em; }
+.mnum { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--gold-ink); font: 800 16px/1 var(--display); font-variant-numeric: tabular-nums; box-shadow: var(--raise-sm); }
+.mplayer .actions { margin: 0; }
+.manual-print-only { display: none; }
+@media print { .mplayer { display: none; } .manual-print-only { display: block; } }
+
+/* ---- Internships: ratings as stars (four levels, four stars). ---- */
+.stars { display: inline-flex; gap: 2px; vertical-align: -2px; }
+.stars svg { width: 15px; height: 15px; fill: var(--surface-3); }
+.stars svg.is-on, .star-pick label.is-on svg { fill: var(--gold); }
+.star-pick { display: flex; align-items: center; gap: 2px; }
+.star-pick label { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.star-pick svg { width: 28px; height: 28px; fill: var(--surface-3); transition: transform var(--t-quick) var(--ease-out); }
+.star-pick label:active svg { transform: scale(0.9); }
+.star-pick label:has(input:focus-visible) { outline: 2px solid var(--teal); outline-offset: 2px; }
+.star-word { margin-left: var(--sp-2); font-weight: 700; color: var(--ink-muted); }
+
+/* ---- Council: who has voted, as seats around a vote bar. ---- */
+.vote-seats { display: grid; gap: var(--sp-3); margin: var(--sp-3) 0; padding: 16px 18px; border-radius: 20px; background: var(--surface-2); box-shadow: var(--well); }
+.vote-bar { display: flex; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; }
+.vote-bar i { flex-basis: 0; } .vote-bar .v-yes { background: var(--st-done); } .vote-bar .v-no { background: var(--overdue); } .vote-bar .v-wait { background: var(--surface-3); }
+.vote-seats ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.vote-seats li { display: grid; justify-items: center; gap: 4px; width: 56px; text-align: center; }
+.vote-seats small { font-size: var(--fs-12); color: var(--ink-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat-av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; background: var(--surface-3); color: var(--ink-muted); box-shadow: inset 0 0 0 2px var(--line-strong); }
+.vote-seats li.is-yes .seat-av { color: var(--ink); box-shadow: inset 0 0 0 3px var(--st-done); }
+.vote-seats li.is-no .seat-av { color: var(--ink); box-shadow: inset 0 0 0 3px var(--overdue); }
+
+/* ---- Administration: the org chart. Divisions are lids; departments are raised tiles inside. ---- */
+.org-chart { margin-bottom: var(--sp-5); }
+.org-chart > h2 { margin: 0 0 var(--sp-3); }
+.org-divs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--sp-4); align-items: start; }
+.org-div { padding: 18px 20px; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.org-div h3 { margin: 0 0 var(--sp-3); display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-18); }
+.org-div h3 span { font-size: var(--fs-13); font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.org-div ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.org-div li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: 10px 14px; border-radius: 14px; background: var(--surface-2); box-shadow: var(--raise-sm); }
+.org-div li small { flex: none; font-size: var(--fs-12); font-weight: 700; color: var(--gold); }
+
+/* ---- Joint onboarding: the three steps as numbered cards; the session sits on a gold lid. ---- */
+.page.box .joint-card { background: transparent; box-shadow: none; padding: 0; }
+.page.box .joint-steps { list-style: none; margin: var(--sp-3) 0 var(--sp-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-3); counter-reset: js; }
+.page.box .joint-steps li { counter-increment: js; display: grid; gap: var(--sp-2); align-content: start; padding: 18px 20px; border-radius: 22px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; line-height: 1.5; }
+.page.box .joint-steps li::before { content: counter(js); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--gold-ink); font: 800 16px/1 var(--display); box-shadow: var(--raise-sm); }
+.page.box .joint-card > .muted, .page.box .joint-actions { padding: 0 4px; }
+.page.box .joint-card { max-width: none; }
+
+/* ---- Calendar: the plan on the left, the fortnight's numbers and the lock in a side panel. ---- */
+.cal-wrap { display: grid; gap: var(--sp-4); }
+.cal-side { display: grid; gap: var(--sp-3); align-content: start; }
+.cal-side .stats { margin: 0; }
+.cal-side .calendar-lock { padding: 16px 18px; border-radius: 20px; background: var(--surface-2); box-shadow: var(--well); }
+.cal-main { min-width: 0; }
+@media (min-width: 1100px) {
+  .cal-wrap { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .cal-side { grid-column: 2; grid-row: 1; position: sticky; top: var(--sp-4); }
+  .cal-main { grid-column: 1; grid-row: 1; }
+  .cal-side .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cal-side .stat { padding: 14px 16px; }
+  .cal-side .stat .stat-n { font-size: 30px; }
+}
+
+/* ---- Places: rows as raised tiles; the map sits in a lid. ---- */
+.page.box .place-row { border: 0; border-radius: 16px; background: var(--surface-2); box-shadow: var(--raise-sm); transition: transform var(--t-quick) var(--ease-out); }
+.page.box .place-row:active { transform: scale(0.985); }
+.page.box .place-map, .page.box .places-map { border-radius: 24px; overflow: hidden; box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.ring-key .k-rest::before { background: var(--teal); }
+.cal-side .stat-hint { white-space: normal; }
+.page.box .drive-date { align-self: start; min-height: 0; aspect-ratio: auto; }
