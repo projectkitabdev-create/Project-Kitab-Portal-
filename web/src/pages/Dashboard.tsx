@@ -222,7 +222,7 @@ function DeptBars({ departments }: { departments: Dept[] }) {
           })}
         </ul>
       )}
-      <p className="ring-key"><span className="k-late">Overdue</span><span className="k-review">Waiting for review</span><span className="k-open">Other open work</span></p>
+      <p className="ring-key"><span className="k-late">Overdue</span><span className="k-review">Waiting for review</span><span className="k-rest">Other open work</span></p>
     </section>
   );
 }

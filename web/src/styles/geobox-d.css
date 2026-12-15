@@ -51,7 +51,9 @@
 
 /* ---- Focus: the whole screen. The rail, top bar and tab bar step away; Back returns. ---- */
 .shell:has(.focus-room) :is(.sidebar, .topbar, .tabbar, .site-footer, .portal-banner, .offline-banner) { display: none; }
-.page.box:has(> .focus-room) { padding: 0; max-width: none; }
+.shell:has(.focus-room) { grid-template-columns: minmax(0, 1fr); box-shadow: none; }
+/* The page's entrance animation leaves a transform behind, which would trap the fixed room inside the page. */
+.main .page.box:has(> .focus-room) { padding: 0; max-width: none; animation: none; transform: none; }
 .focus-room { position: fixed; inset: 0; z-index: 40; min-height: 100dvh; border: 0; border-radius: 0; box-shadow: none;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 .focus-room .dial { width: min(440px, calc(100dvh - 400px), 78vw); min-width: 220px; }
@@ -203,3 +205,5 @@
 .page.box .place-row { border: 0; border-radius: 16px; background: var(--surface-2); box-shadow: var(--raise-sm); transition: transform var(--t-quick) var(--ease-out); }
 .page.box .place-row:active { transform: scale(0.985); }
 .page.box .place-map, .page.box .places-map { border-radius: 24px; overflow: hidden; box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.ring-key .k-rest::before { background: var(--teal); }
+.cal-side .stat-hint { white-space: normal; }
