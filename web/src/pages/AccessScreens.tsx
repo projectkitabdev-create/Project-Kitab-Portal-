@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { CenterPanel } from '../components/States';
+import { Suspense, lazy, useState } from 'react';
+import { CenterPanel, LoadingPanel } from '../components/States';
 import { SIGNED_OUT_FLAG } from '../components/AppShell';
 import { useSession } from '../lib/session';
 import { firstName } from '../lib/labels';
@@ -12,32 +12,23 @@ function useFarewell(): string | null {
   return name;
 }
 
+// The landing loads only for people who are signed out, so members never download it.
+const Landing = lazy(() => import('./Landing').then((m) => ({ default: m.Landing })));
+
+/** Signed out: the landing (prototype A), with Google sign-in in its top bar and at its end. */
 export function SignInScreen({ notice }: { notice?: string }) {
   const { signIn } = useSession();
   const [busy, setBusy] = useState(false);
   const farewell = useFarewell();
   return (
-    <CenterPanel label="Sign in" sky>
-      {farewell ? (
-        <p className="farewell" role="status">
-          <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeWidth="2.5" /><path d="M13 20.5l4.6 4.6L27.5 15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          You’ve signed out. See you soon, {firstName(farewell)}.
-        </p>
-      ) : null}
-      <h1>{farewell ? 'Sign in again' : 'Member portal'}</h1>
-      {!farewell && <p className="tagline signin-tagline" lang="hi-Latn">har haath mein kitab</p>}
-      <p className="lead">Sign in with the Google account linked to your Project Kitab membership.</p>
-      <button
-        type="button"
-        className="btn btn-primary btn-block"
-        disabled={busy}
-        onClick={() => { setBusy(true); void signIn().finally(() => setBusy(false)); }}
-      >
-        {busy ? 'Opening Google…' : 'Continue with Google'}
-      </button>
-      {notice && <p className="notice notice-error" role="alert">{notice}</p>}
-      <p className="fine">Signing in does not by itself grant access. Only members invited by Project Kitab can enter.</p>
-    </CenterPanel>
+    <Suspense fallback={<LoadingPanel title="Project Kitab" detail="Opening the member portal." />}>
+      <Landing
+        busy={busy}
+        notice={notice}
+        farewell={farewell ? firstName(farewell) : null}
+        onSignIn={() => { setBusy(true); void signIn().finally(() => setBusy(false)); }}
+      />
+    </Suspense>
   );
 }
 

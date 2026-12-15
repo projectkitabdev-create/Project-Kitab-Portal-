@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react';
-import { SignInSky } from './Sky';
 
-/** Full-screen panel used before the app shell exists (sign-in, loading, access). The sign-in
-    screen stands in front of the sky (owner decision 4); the others keep the faint emblem. */
+/** Full-screen panel used before the app shell exists (loading, access). Signing in has its own
+    landing page (pages/Landing.tsx). */
 /** `mark` gives a gate screen prototype D's small raised tile above the title instead of the wordmark:
  *  "lock" for access, "error" for a failure. */
-export function CenterPanel({ children, label, sky, mark }: { children: ReactNode; label: string; sky?: boolean; mark?: 'lock' | 'error' }) {
+export function CenterPanel({ children, label, mark }: { children: ReactNode; label: string; mark?: 'lock' | 'error' }) {
   return (
-    <main className={sky ? 'center-screen center-screen--sky' : `center-screen${mark ? ` center-screen--open is-${mark}` : ''}`} aria-label={label}>
-      {sky ? <SignInSky /> : <img className="watermark" src="/brand/emblem.png" alt="" aria-hidden="true" width={720} height={720} />}
+    <main className={`center-screen${mark ? ` center-screen--open is-${mark}` : ''}`} aria-label={label}>
+      <img className="watermark" src="/brand/emblem.png" alt="" aria-hidden="true" width={720} height={720} />
       <div className="panel">
         <img className="wordmark" src="/brand/wordmark.png" alt="Project Kitab" width={200} height={56} />
         {children}
