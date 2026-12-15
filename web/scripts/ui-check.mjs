@@ -125,7 +125,7 @@ const DEPARTMENTS = [
 ];
 const NOW = Date.now();
 // Work fixtures were written on 15 Dec 2026; shift their due dates by the days since, so 'today' and 'N days late' hold on any day.
-const SHIFT = (iso) => new Date(Date.parse(iso) + Math.round((Date.parse(new Date(NOW).toLocaleDateString('en-CA')) - Date.parse('2026-12-15')) / 86_400_000) * 86_400_000).toISOString().slice(0, 10);
+const SHIFT = (iso) => new Date(Date.parse(iso) + Math.round((Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(NOW))) - Date.parse('2026-12-15')) / 86_400_000) * 86_400_000).toISOString().slice(0, 10);
 const NOTIFICATIONS = [
   { notification_id: 'NTF-1', module: 'administration', title: 'Welcome to Project Kitab', body: 'Your Google account is now linked. Open Onboarding to begin your induction.', action_view: 'onboarding', priority: 'normal', is_read: false, created_at: new Date(NOW - 3600e3).toISOString() },
   { notification_id: 'NTF-2', module: 'executive', title: 'New Council resolution for voting', body: 'A resolution is open for Council review and voting.', action_view: 'executive', priority: 'high', is_read: false, created_at: new Date(NOW - 7200e3).toISOString() },
