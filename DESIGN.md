@@ -435,6 +435,13 @@ Anyone who is signed out (a first sign-in, or after signing out) sees the landin
 - **Reduced motion.** The lid fades instead of sliding, the box does not tilt, the field is still, and the examples fade without moving.
 - Everything is scoped under `.lp` with `lp-` class names, so portal styles do not reach in.
 
+### Arrival after sign-in
+When a member comes back from Google sign-in, the portal opens with the Lid off arrival (`components/Arrival.tsx`, `styles/arrival.css`; owner pick, 15 December 2026). It plays once per sign-in, never on an ordinary open or a reload: `signIn()` leaves a flag in session storage (`lib/arrival.ts`), and the first signed-in load within ten minutes takes it. It does not play after the first-time intro or a joint lobby, which are their own welcome.
+
+- **The beats (about 1.9s).** The landing's tin drops in with the member's first name on its sticker, overshoots and settles; a sheen crosses the lid; the lid pops its catch, swings down and away, and the box kicks up; the four coloured compartments pop in, 55ms apart; a ring of teal-hi halftone dots runs out across the screen; the labels fade and the open tray grows to the screen's edges, opening a window onto Today underneath.
+- **Skippable.** A click, tap or key press finishes it at once.
+- **Reduced motion.** No tin: the ground fades off the portal in about a third of a second.
+
 ### Loading
 While the portal connects, the loading panel shows its title, then a small navy tray in which three gold coins drop one by one, sit and lift out again (`BoxLoader`, 2.1s a round): the same coins finished work becomes on Home. It is a status, not a page-load flourish, so it may move; it uses transform and opacity only, and no glow. Under reduced motion the coins only fade in and out. Before the app's code has arrived, `index.html` shows the wordmark and the same tray ("Opening the portal…") so a slow phone never sees a blank page; React replaces it on its first render. The boot screen has no title, so the 4-second budget still measures the real title.
 

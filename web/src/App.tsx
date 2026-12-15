@@ -16,9 +16,12 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { LiveNotifications } from './lib/liveNotifications';
 import { MessageAlerts } from './components/MessageAlerts';
 import { PhoneSetupGate } from './components/PhoneSetup';
+import { takeArrival } from './lib/arrival';
+import { firstName } from './lib/labels';
 
 // Shown once per member, so its code and styles load only when it is needed.
 const PortalIntro = lazy(() => import('./components/intro/PortalIntro').then((m) => ({ default: m.PortalIntro })));
+const Arrival = lazy(() => import('./components/Arrival').then((m) => ({ default: m.Arrival })));
 const JointLobby = lazy(() => import('./components/joint/JointLobby').then((m) => ({ default: m.JointLobby })));
 
 // A joint onboarding link (/join/JNT-…) is kept for this tab before anything else runs, so it
@@ -110,6 +113,10 @@ function Gate() {
  * must never lock anyone out.
  */
 function IntroGate() {
+  const { state: session } = useSession();
+  // Just back from Google sign-in: the Lid off arrival plays over the portal as it opens. Not after
+  // the first-time intro or a joint lobby, which are their own welcome.
+  const [arrive, setArrive] = useState(takeArrival);
   const [intro, setIntro] = useState<{ status: 'loading' } | { status: 'open'; stopsDone: string[] } | { status: 'done' }>({ status: 'loading' });
   // A joint onboarding lobby comes first: from the link just opened, or one the member is
   // already waiting in (so a reload goes back to it). Like the intro, a fault fails open.
@@ -123,6 +130,7 @@ function IntroGate() {
       .finally(() => clearJoinCode());
     return () => { live = false; };
   }, []);
+  const endArrival = useCallback(() => setArrive(false), []);
   const leaveLobby = useCallback(() => setJoint({ status: 'none' }), []);
   useEffect(() => {
     let live = true;
@@ -135,6 +143,7 @@ function IntroGate() {
       }, () => { if (live) setIntro({ status: 'done' }); });
     return () => { live = false; };
   }, []);
+  useEffect(() => { if (intro.status === 'open' || joint.status === 'lobby') setArrive(false); }, [intro.status, joint.status]);
   if (intro.status === 'loading' || joint.status === 'loading') return <LoadingPanel title="Connecting your workspace" detail="Opening the portal." />;
   if (joint.status === 'lobby') {
     return (
@@ -164,6 +173,11 @@ function IntroGate() {
       <LiveNotifications />
       <MessageAlerts />
       <WorkspaceRoutes />
+      {arrive && (
+        <Suspense fallback={<div className="ar-pre" style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#071721' }} />}>
+          <Arrival name={session.status === 'ready' ? firstName(session.profile.member.displayName) : 'Member'} onDone={endArrival} />
+        </Suspense>
+      )}
     </AppShell>
   );
 }
