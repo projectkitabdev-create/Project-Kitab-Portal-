@@ -808,19 +808,30 @@ async function shellNav(page, problems, pinned, tag) {
   await you.click(); await page.waitForTimeout(200);   // left open, so axe checks the open menu
 }
 
-async function signInSky(page, problems, phase, season) {
-  const scene = page.locator('.center-screen--sky .scene');
-  if (!(await scene.count())) return problems.push('the sign-in screen has no sky');
-  const got = await scene.evaluate((el) => ({ phase: el.dataset.phase, season: el.dataset.season }));
-  if (got.phase !== phase || got.season !== season) problems.push(`the sky shows ${got.phase} in ${got.season}, expected ${phase} in ${season}`);
-  if (await page.locator('.center-screen .watermark').count()) problems.push('the emblem watermark still shows behind the sky');
-  if ((await page.locator('.scene .celestial--moon').count()) !== (phase === 'night' ? 1 : 0)) problems.push('the moon and sun are mixed up');
-  if ((await page.locator('.scene .rain').count()) !== (season === 'monsoon' ? 1 : 0)) problems.push('rain does not match the season');
-  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('.scene')).length);
-  if (moving) problems.push(`${moving} animation(s) run in the sky; it is a still picture`);
-  const glow = await page.evaluate(() => [...document.querySelectorAll('.scene *')].filter((e) => getComputedStyle(e).boxShadow !== 'none').length);
-  if (glow) problems.push(`${glow} element(s) in the sky carry a shadow (no glow)`);
-  if (!(await page.getByRole('button', { name: 'Continue with Google' }).isVisible())) problems.push('the sign-in button is not visible over the sky');
+// Signed out: the landing (prototype A). Sign-in is one press away at the top the whole time, the
+// tin's lid comes off with scroll, and the dot field draws behind it. Under reduced motion the lid
+// fades instead of sliding and nothing keeps animating.
+async function signInLanding(page, problems, calm) {
+  if (!(await page.locator('.lp').count())) return problems.push('the signed-out landing did not show');
+  if (await page.locator('.center-screen--sky, .scene').count()) problems.push('the old sky still shows');
+  const top = page.locator('.lp-top').getByRole('button', { name: 'Sign in with Google' });
+  if (!(await top.isVisible())) problems.push('the sign-in button is not visible in the top bar');
+  if ((await page.getByRole('button', { name: 'Sign in with Google' }).count()) !== 2) problems.push('expected sign-in at the top and at the end');
+  if (!(((await page.locator('h1').first().textContent()) ?? '').includes('in one box'))) problems.push('the landing headline is missing');
+  if (!(await page.locator('canvas.lp-field').count())) problems.push('the dot field canvas is missing');
+  if ((await page.locator('.lp-cell').first().getAttribute('tabindex')) !== '-1') problems.push('compartments take focus before the lid is off');
+  // Scroll the hero to where the lid is off: the compartments become reachable, the top bar stays.
+  await page.evaluate(() => { const h = document.querySelector('.lp-hero'); window.scrollTo(0, h.offsetTop + (h.offsetHeight - innerHeight) * 0.78); });
+  await page.waitForTimeout(calm ? 500 : 300);
+  if ((await page.locator('.lp-cell').first().getAttribute('tabindex')) !== '0') problems.push('compartments stay unreachable once the lid is off');
+  const lid = await page.locator('.lp-lid').evaluate((e) => Number(getComputedStyle(e).opacity));
+  if (lid > 0.05) problems.push(`the lid is still showing (opacity ${lid}) once scrolled open`);
+  if (!(await top.isVisible())) problems.push('the top sign-in button scrolled away');
+  if (calm) {
+    const moving = await page.evaluate(() => document.getAnimations().filter((x) => x.playState === 'running' && x.effect?.target?.closest?.('.lp')).length);
+    if (moving) problems.push(`${moving} animation(s) still run on the landing under reduced motion`);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(200);
 }
 
 // The loading screen: its title, three coins in the tray, moving (or only fading under reduced motion).
@@ -836,11 +847,9 @@ async function boxLoader(page, problems, calm) {
 
 // --- scenarios --------------------------------------------------------------
 const scenarios = [
-  // Sign-in stands in front of India's sky (owner decision 4): the phase and season follow the pinned
-  // clock, the picture is still and the emblem watermark is gone. Three clocks: night, midday, monsoon dusk.
-  { name: 'sign-in', path: '/', session: false, clock: '2026-12-06T16:30:00Z', act: (page, problems) => signInSky(page, problems, 'night', 'winter') },
-  { name: 'sign-in-day', path: '/', session: false, clock: '2026-12-06T06:30:00Z', act: (page, problems) => signInSky(page, problems, 'day', 'winter') },
-  { name: 'sign-in-monsoon', path: '/', session: false, clock: '2026-07-15T12:30:00Z', act: (page, problems) => signInSky(page, problems, 'dusk', 'monsoon') },
+  // Signed out: the landing, in full motion and under reduced motion.
+  { name: 'sign-in', path: '/', session: false, act: (page, problems) => signInLanding(page, problems, false) },
+  { name: 'sign-in-calm', path: '/', session: false, calm: true, act: (page, problems) => signInLanding(page, problems, true) },
   // The loading screen while the membership check is still out: the coin tray plays under its title.
   { name: 'loading', path: '/', session: true, stall: ['my_profile'], act: (page, problems) => boxLoader(page, problems, false) },
   { name: 'loading-calm', path: '/', session: true, stall: ['my_profile'], calm: true, act: (page, problems) => boxLoader(page, problems, true) },
