@@ -38,6 +38,12 @@ const SOURCE: Record<string, string> = {
 };
 const sourceOf = (module: string) => SOURCE[module] ?? module.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
+/** Two letters for the source tile on each row (prototype D's avatar slot). */
+function initialsOf(source: string) {
+  const w = source.split(/[\s&]+/).filter(Boolean);
+  return (w.length > 1 ? w[0][0] + w[1][0] : source.slice(0, 2)).toUpperCase();
+}
+
 export function InboxPage() {
   const { setUnread } = useSession();
   const [items, setItems] = useState<Notification[]>([]);
@@ -117,9 +123,9 @@ export function InboxPage() {
   return (
     <div className="page box">
       <header className="page-header">
-        <h1>Your updates</h1>
-        <p className="page-context">Inbox</p>
-        <p className="lead">Assignments, review outcomes, volunteering updates and governance messages addressed to you.</p>
+        <h1>Inbox</h1>
+        <p className="page-context">Your updates</p>
+        <p className="lead">Updates about your work, reviews, volunteering and the Council. Opening one marks it read.</p>
       </header>
 
       <div className="toolbar">
@@ -151,14 +157,16 @@ export function InboxPage() {
                 : n.action_view ? VIEW_ROUTES[n.action_view] : undefined;
               return (
                 <li key={n.notification_id} className={`inbox-item${n.is_read ? '' : ' is-unread'}`}>
-                  <div className="meta">
-                    {!n.is_read && <span className="unread-dot">Unread</span>}
-                    <span>{sourceOf(n.module)}</span>
-                    <time dateTime={n.created_at}>{formatDateTime(n.created_at)}</time>
-                    {n.priority === 'high' && <span className="status-pill st-changes">High priority</span>}
+                  <span className="ibox inbox-src" aria-hidden="true">{initialsOf(sourceOf(n.module))}</span>
+                  <div className="inbox-body">
+                    <h2>{n.title}{n.priority === 'high' && <span className="status-pill st-changes">High priority</span>}</h2>
+                    {n.body && <p>{n.body}</p>}
+                    <div className="meta">
+                      {!n.is_read && <span className="unread-dot">Unread</span>}
+                      <span>{sourceOf(n.module)}</span>
+                      <time dateTime={n.created_at}>{formatDateTime(n.created_at)}</time>
+                    </div>
                   </div>
-                  <h2>{n.title}</h2>
-                  <p>{n.body}</p>
                   <div className="actions">
                     {route && <Link className="btn btn-secondary" to={route}>Open</Link>}
                     {!n.is_read && (

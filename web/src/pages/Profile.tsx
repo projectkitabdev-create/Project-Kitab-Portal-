@@ -192,7 +192,9 @@ export function ProfilePage() {
         <p className="lead">This is how Project Kitab currently records your membership. Only HR can change these details.</p>
       </header>
 
-      <section className="card" aria-labelledby="card-heading">
+      {/* Prototype D: the card on the left; membership, roles and settings beside it on a laptop. */}
+      <div className="profile-cols">
+      <section className="card profile-card" aria-labelledby="card-heading">
         <h2 id="card-heading">Member card</h2>
         <p className="muted">Open the card to turn it over. A coordinator can scan the code on the back to check your membership is current.</p>
         {faces && card ? (
@@ -207,23 +209,25 @@ export function ProfilePage() {
         ) : <p className="muted">Loading your card…</p>}
       </section>
 
+      <div className="profile-side">
       <section className="card" aria-labelledby="membership-heading">
         <h2 id="membership-heading">Membership</h2>
+        <ul className="mem-rows">
+          {(profile.departments.length ? [m.primaryDepartmentId, ...profile.departments.filter((d) => d !== m.primaryDepartmentId)] : [m.primaryDepartmentId]).filter(Boolean).map((d, i) => (
+            <li key={d} className="mem-row">
+              <span className="ibox" aria-hidden="true">{departmentName(byId, d).slice(0, 1)}</span>
+              <span><strong>{departmentName(byId, d)}</strong><small>{i === 0 ? `Primary department · ${m.memberType === 'appointed_role' ? 'Appointed role' : 'Member'}` : 'Also a member'}</small></span>
+            </li>
+          ))}
+        </ul>
         <dl className="facts">
           <dt>Google account</dt><dd>{m.email}</dd>
           <dt>Member ID</dt><dd>{m.memberId}</dd>
           <dt>Membership type</dt><dd>{m.memberType === 'appointed_role' ? 'Appointed role' : 'Regular member'}</dd>
           {m.tier && (<><dt>Tier</dt><dd>{tierLabel(m.tier)}</dd></>)}
-          <dt>Primary department</dt><dd>{departmentName(byId, m.primaryDepartmentId)}</dd>
-          <dt>Departments</dt>
-          <dd>{profile.departments.length ? profile.departments.map((d) => departmentName(byId, d)).join(', ') : 'None yet'}</dd>
         </dl>
       </section>
 
-      <CalendarFeedSetting />
-      <PushSetting />
-      <VibrationSetting />
-      <SoundSetting />
 
       <section className="card" aria-labelledby="roles-heading">
         <h2 id="roles-heading">Appointed roles</h2>
@@ -242,6 +246,16 @@ export function ProfilePage() {
           <PermissionList codes={[...new Set(profile.capabilities.map((c) => c.code))]} />
         </details>
       </section>
+
+      <div className="settings-group" role="group" aria-labelledby="settings-heading">
+        <p id="settings-heading" className="settings-title">Settings</p>
+        <CalendarFeedSetting />
+        <PushSetting />
+        <VibrationSetting />
+        <SoundSetting />
+      </div>
+      </div>
+      </div>
     </div>
   );
 }

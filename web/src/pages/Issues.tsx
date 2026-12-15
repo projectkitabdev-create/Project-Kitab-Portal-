@@ -165,7 +165,11 @@ function IssueCard({ issue: i, now, handles, action, onOpenRecord }: {
   }
 
   return (
-    <article className={`issue${i.status === 'settled' ? ' is-settled' : ''}`} aria-labelledby={`issue-${i.issue_id}`}>
+    <article className={`issue has-slip${i.status === 'settled' ? ' is-settled' : ''}`} aria-labelledby={`issue-${i.issue_id}`}>
+      {/* Prototype D's ladder: four rungs, lit up to the level the issue has reached. */}
+      <span className={`wslip issue-ladder${i.status === 'settled' ? ' is-done' : ''}`} aria-hidden="true">
+        {LEVELS.map((l, n) => <i key={l} className={n <= LEVELS.indexOf(i.level) ? 'is-on' : undefined} />)}
+      </span>
       <div className="issue-head">
         <h3 id={`issue-${i.issue_id}`}>{i.title}</h3>
         <span className="issue-level">{i.status === 'settled' ? 'Settled' : LEVEL_NAME[i.level]}</span>

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useCanSeeAllLeaves, useHrDepartments } from '../lib/access';
+import { DateSlip } from '../components/DateSlip';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader, Status } from '../components/Ui';
@@ -112,7 +113,8 @@ function LeaveCard({ leave: l, action, onOpen }: { leave: Leave; action: ReturnT
   }
 
   return (
-    <article className={`issue leave${closed ? ' is-settled' : ''}`} aria-labelledby={`leave-${l.leave_id}`}>
+    <article className={`issue leave has-slip${closed ? ' is-settled' : ''}`} aria-labelledby={`leave-${l.leave_id}`}>
+      <DateSlip date={l.starts_on} />
       <div className="issue-head">
         <h3 id={`leave-${l.leave_id}`}>{l.mine ? `${KIND[l.kind]} leave` : `${l.member_name}: ${KIND[l.kind].toLowerCase()} leave`}</h3>
         <Status value={l.status} />

@@ -83,10 +83,17 @@ export function CouncilPage() {
         lead="Governance policy, appointments and revocations, and Council resolutions. Every decision needs a written note and is audited."
         action={voter ? <button type="button" className="btn btn-primary" onClick={() => setForm('resolution')}>Raise a resolution</button> : undefined} />
       <Notice notice={action.notice} />
-      <ResolutionsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
-      <AppointmentsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} onNew={() => setForm('appointment')} />
-      <CouncilTitles canManage={profile.roles.some((r) => r.roleCode === 'executive_council' || r.roleCode === 'managing_trustee')} me={me} nameOf={nameOf} />
-      <PolicySection d={d} me={me} voter={voter} policyVoter={policyVoter} nameOf={nameOf} action={action} />
+      {/* Prototype D: the votes on the left, policy and titles beside them on a laptop. */}
+      <div className="council-cols">
+        <div className="council-main">
+          <ResolutionsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} />
+          <AppointmentsSection d={d} me={me} voter={voter} trustee={trustee} nameOf={nameOf} action={action} onNew={() => setForm('appointment')} />
+        </div>
+        <div className="council-side">
+          <PolicySection d={d} me={me} voter={voter} policyVoter={policyVoter} nameOf={nameOf} action={action} />
+          <CouncilTitles canManage={profile.roles.some((r) => r.roleCode === 'executive_council' || r.roleCode === 'managing_trustee')} me={me} nameOf={nameOf} />
+        </div>
+      </div>
       {form && (
         <Drawer label={form === 'resolution' ? 'Raise a resolution' : 'New appointment or revocation'} onClose={closeForm}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={closeForm}>Close<span className="visually-hidden"> the form</span></button>
@@ -348,13 +355,20 @@ function Resolution({ x, votes, me, voter, trustee, nameOf, action }: { x: Decis
   const [resolution, setResolution] = useState('');
   const open = x.status === 'open_for_vote';
   const mine = votes.find((v) => v.voter_member_id === me);
-  const tally = ['approve', 'reject', 'abstain'].map((k) => `${humanize(k)} ${votes.filter((v) => v.vote === k).length}`).join(' · ');
+  const count = (k: string) => votes.filter((v) => v.vote === k).length;
+  const [yes, no, abstain] = [count('approve'), count('reject'), count('abstain')];
+  const total = Math.max(votes.length, 1);
   return (
-    <li className="item">
+    <li className="item res-tin">
+      <p className="res-kicker"><span>{humanize(x.category)}</span> · {open ? `can close from ${formatDateTime(x.earliest_resolution_at)}` : formatDate(x.created_at)}</p>
       <div className="item-head"><h3>{x.title}</h3><Status value={x.status} />{x.is_major && <span className="status-pill tone-warn">Major</span>}</div>
+      <p className="res-by">Raised by {nameOf(x.requested_by_member_id)} · {formatDate(x.created_at)} · {votes.length} voted</p>
       <p>{x.summary}</p>
-      <p className="muted">{humanize(x.category)} · raised by {nameOf(x.requested_by_member_id)} · {formatDate(x.created_at)} · {tally} · quorum {x.quorum_percent}%, approval {x.approval_percent}%
-        {open ? ` · can close from ${formatDateTime(x.earliest_resolution_at)}` : ''}</p>
+      <div className="res-bar" aria-hidden="true">
+        <i className="is-yes" style={{ width: `${(yes / total) * 100}%` }} /><i className="is-no" style={{ width: `${(no / total) * 100}%` }} /><i className="is-abs" style={{ width: `${(abstain / total) * 100}%` }} />
+      </div>
+      <p className="res-legend"><span className="is-yes"><b>{yes}</b> for</span><span className="is-no"><b>{no}</b> against</span><span className="is-abs"><b>{abstain}</b> abstain</span>
+        <span className="res-rule">quorum {x.quorum_percent}%, approval {x.approval_percent}%</span></p>
       {x.resolution_note && <p className="quote"><strong>Resolution:</strong> {x.resolution_note}</p>}
       {x.trustee_note && <p className="quote"><strong>Trustee:</strong> {x.trustee_note}</p>}
       {x.status === 'awaiting_trustee_signoff' && trustee && x.requested_by_member_id !== me && (

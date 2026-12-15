@@ -29,7 +29,7 @@ installInteractionSounds();
 
 function NotFoundPage() {
   return (
-    <div className="page card state">
+    <div className="page card state is-notfound">
       <h1>Page not found</h1>
       <p>That page doesn’t exist. Check the address, or go back to Today.</p>
       <Link className="btn btn-primary" to="/">Go to Today</Link>

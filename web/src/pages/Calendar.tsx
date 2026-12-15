@@ -50,6 +50,7 @@ const weekStart = (day: string) => {
   const dow = (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;  // Monday 0
   return addDays(day, -dow);
 };
+const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' });
 const dayLabel = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 /** Working days (Mon to Fri) from a to b, not counting a. */
 const workingDays = (a: string, b: string) => {
@@ -158,8 +159,8 @@ export function CalendarPage() {
                   {Array.from({ length: 14 }, (_, i) => addDays(today, i)).map((day) => {
                     const at = fortnight.filter((p) => p.planned_on === day);
                     return (
-                      <li key={day} className={`cal-day${at.length === 0 ? ' is-empty' : ''}`} aria-label={`${dayLabel(day)}: ${at.length} ${at.length === 1 ? 'post' : 'posts'}`}>
-                        <h2 className="cal-date">{dayLabel(day)}</h2>
+                      <li key={day} className={`cal-day${at.length === 0 ? ' is-empty' : ''}${day === today ? ' is-today' : ''}`} aria-label={`${dayLabel(day)}: ${at.length} ${at.length === 1 ? 'post' : 'posts'}`}>
+                        <h2 className="cal-date"><b>{Number(day.slice(8, 10))}</b> <span>{weekdayOf(day)}</span><span className="visually-hidden"> {dayLabel(day)}</span></h2>
                         {at.length > 0 && <ul className="partner-list">{at.map((p) => <PostRow key={p.post_id} p={p} onOpen={setOpenId} />)}</ul>}
                         {c?.canPlan && (
                           <button type="button" className="btn btn-text cal-add" onClick={() => setPlanning(day)}>
@@ -201,7 +202,7 @@ function PostRow({ p, onOpen, showDate }: { p: Post; onOpen: (id: string) => voi
   const n = needs(p);
   return (
     <li>
-      <button type="button" className={`partner-row${due ? ' is-due' : ''}`} onClick={() => onOpen(p.post_id)}>
+      <button type="button" className={`partner-row post-${p.status}${due ? ' is-due' : ''}`} onClick={() => onOpen(p.post_id)}>
         <span className="partner-name">{p.title}</span>
         <span className="subtle">{showDate ? `${formatDate(p.planned_on)} · ` : ''}{PLATFORMS[p.platform] ?? p.platform} · {GOALS[p.goal] ?? p.goal} · {STAGE_LABELS[p.status] ?? p.status}</span>
         <span className="partner-owner">{p.owner_name}{p.is_mine ? ' (you)' : ''}</span>

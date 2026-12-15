@@ -44,7 +44,7 @@ export function SignInScreen({ notice }: { notice?: string }) {
 export function NotMemberScreen({ email, message }: { email: string; message: string }) {
   const { signOut } = useSession();
   return (
-    <CenterPanel label="Access not available">
+    <CenterPanel label="Access not available" mark="lock">
       <h1>Access not available yet</h1>
       <p className="page-context">Member access</p>
       <p className="lead">{message}</p>
@@ -63,7 +63,7 @@ export function NotMemberScreen({ email, message }: { email: string; message: st
 export function ErrorScreen({ message }: { message: string }) {
   const { signOut } = useSession();
   return (
-    <CenterPanel label="Connection problem">
+    <CenterPanel label="Connection problem" mark="error">
       <h1>We couldn’t open your workspace</h1>
       <p className="lead" role="alert">{message}</p>
       <div className="stack">

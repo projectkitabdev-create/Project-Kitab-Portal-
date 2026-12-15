@@ -40,50 +40,50 @@ colors:
   dept-8: "#e0a3f2"
 typography:
   display-home:
-    fontFamily: "Bricolage Grotesque Variable, Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontFamily: "Archivo Variable, Segoe UI, system-ui, sans-serif"
     fontSize: "clamp(56px, 7vw, 92px)"
     fontWeight: 800
     lineHeight: 0.92
     letterSpacing: "-0.04em"
   display-lid:
-    fontFamily: "Bricolage Grotesque Variable, Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontFamily: "Archivo Variable, Segoe UI, system-ui, sans-serif"
     fontSize: "1.375rem"
     fontWeight: 700
     lineHeight: 1.15
     letterSpacing: "-0.015em"
   page-title:
-    fontFamily: "Newsreader, Georgia, serif"
+    fontFamily: "Archivo Variable, Segoe UI, system-ui, sans-serif"
     fontSize: "1.875rem"
     fontWeight: 500
     lineHeight: 1.15
   section-title:
-    fontFamily: "Newsreader, Georgia, serif"
+    fontFamily: "Archivo Variable, Segoe UI, system-ui, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 500
     lineHeight: 1.25
   item-title:
-    fontFamily: "Atkinson Hyperlegible Next Variable, Segoe UI, system-ui, sans-serif"
+    fontFamily: "Archivo Variable, Segoe UI, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 700
     lineHeight: 1.3
   body:
-    fontFamily: "Atkinson Hyperlegible Next Variable, Segoe UI, system-ui, sans-serif"
+    fontFamily: "Archivo Variable, Segoe UI, system-ui, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.5
   small:
-    fontFamily: "Atkinson Hyperlegible Next Variable, Segoe UI, system-ui, sans-serif"
+    fontFamily: "Archivo Variable, Segoe UI, system-ui, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.4
   figure:
-    fontFamily: "Newsreader, Georgia, serif"
+    fontFamily: "Archivo Variable, Segoe UI, system-ui, sans-serif"
     fontSize: "1.875rem"
     fontWeight: 600
     lineHeight: 1
     fontFeature: "tnum"
   reference:
-    fontFamily: "Cascadia Mono, Consolas, ui-monospace, monospace"
+    fontFamily: "Martian Mono Variable, Consolas, ui-monospace, monospace"
     fontSize: "0.75rem"
     fontWeight: 700
     letterSpacing: "0.02em"
@@ -267,23 +267,24 @@ Every status is shown as a dot plus a word, never colour alone:
 
 ## Typography
 
-- **Text:** Atkinson Hyperlegible Next, 15px/1.5, tabular figures. Chosen for readability on low-end Android phones.
-- **Display (owner decision 1, 5 December 2026):** Bricolage Grotesque (variable, self-hosted, OFL), for **big titles only**: restyled page titles, lid titles and the date coin. Home's title is 800 at `clamp(56px, 7vw, 92px)` (48px on phones) with `-0.04em` tracking; lid titles are 700 at 22px (the focus lid's task title up to 44px). Only the latin subset is preloaded, so it fits the 4-second phone budget. It is never used for body text, labels, buttons or figures in tables.
-- **Titles:** Newsreader 600, sentence case, on pages not yet restyled; Newsreader stays for long reading (reports, handbook pages). Page titles 30px (25px on phones), section titles 20px. Item titles inside cards use the text face at 16px bold, not the serif.
-- **Figures:** big numbers (counters, the due slip day) use Newsreader 600 with tabular numerals. Newsreader ships in that one weight (page-weight pass, 12 Dec 2026); a light numeral, such as the Focus clock or a drive card's day, uses Bricolage at 400.
-- **References:** `TSK-0142` is set in the system monospace (Cascadia Mono or Consolas), 12px bold, never wrapped.
+Prototype D (owner picked D for every page, December 2026) replaces the earlier faces. Both are self-hosted through Fontsource (OFL), so no font is fetched from Google and the Content-Security-Policy is unchanged.
+
+- **Text and titles:** Archivo (variable). Body 15px/1.5 with tabular figures. Page titles and lid titles use Archivo 800 condensed (`font-stretch` about 80-85%), sentence case, tight leading.
+- **Labels and references:** Martian Mono, small, for rail group labels, references such as `TSK-0142` and stat labels. Never wrapped, never under 12px.
+- **Figures:** big numbers (count boxes, due slips, the Focus clock) use Archivo 800 with tabular numerals.
 - **Tagline:** the handwritten "har haath mein kitab" in Homemade Apple, only in the footer, on sign-in and on the face of the member card (owner approved, 4 December 2026).
+- Atkinson Hyperlegible, Bricolage Grotesque and Newsreader are retired. Older token names (`--font-serif`, `--font-accent`) now point at Archivo so pages not yet touched still render in the D faces.
 
 ### Hierarchy
-1. Page title (serif 30px), with a one-line subline in `ink-2` underneath.
-2. Section or card title (serif 20px).
-3. Item title (sans 16px bold).
-4. Body (sans 15px), small and metadata (sans 13px, `ink-3`).
+1. Page title (Archivo 800 condensed, about 52px on laptops), with a one-line subline in `ink-2` underneath.
+2. Section or card title (Archivo 800, 20-26px).
+3. Item title (Archivo 700, 16px).
+4. Body (15px), small and metadata (13px, `ink-3`); labels in Martian Mono.
 
 ### Named rules
-- **Sentence case everywhere.** No tracked capitals, no typewriter legends.
-- **Two families only** for interface text: Atkinson for everything you read, Bricolage for the few big titles. Newsreader is for long reading. The tagline is a signature, not a voice.
-- **Nothing under 12px.** That includes weekday labels on dimples and the month on the date coin.
+- **Sentence case everywhere.** No tracked capitals.
+- **Two families only** for interface text: Archivo for everything you read, Martian Mono for labels and references. The tagline is a signature, not a voice.
+- **Nothing under 12px.**
 
 ## Layout
 

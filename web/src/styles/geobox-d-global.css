@@ -176,7 +176,7 @@ h3 { font-stretch: 92% !important; font-weight: 700; }
 .page.box .stat.is-alert .stat-n { color: var(--st-late); }
 
 /* ---- View switches and filter chips: D's segmented control, a well with a white pill for the chosen one ---- */
-.view-switch { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-radius: 999px; background: #0d2534; box-shadow: var(--well); }
+.view-switch { justify-self: start; align-self: start; width: fit-content; max-width: 100%; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-radius: 999px; background: #0d2534; box-shadow: var(--well); }
 .page.box .view-switch .btn-secondary, .view-switch .btn-secondary { min-height: 40px; padding: 0 16px; border: 0; background: transparent; box-shadow: none; color: var(--ink-muted); }
 .page.box .view-switch .btn-secondary[aria-pressed="true"], .view-switch .btn-secondary[aria-pressed="true"] { background: #f4f8fa; color: #0b2234; box-shadow: var(--raise-sm); }
 .view-switch .tick { display: none; }
