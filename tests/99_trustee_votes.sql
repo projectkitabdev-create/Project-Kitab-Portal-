@@ -41,7 +41,7 @@ select test.ok(not app.is_council_voter('PK-TV-3') and (select count(*) = 2 from
 
 -- ================================================================ POLICY ==
 select pg_temp.as_member(1); set role authenticated;
-select api.council_propose_policy('{"appointmentApprovalsRequired":1,"councilAppointmentApprovalsRequired":1,"decisionQuorumPercent":100,"decisionApprovalPercent":51,"founderSignoffMajorDecisions":true}',
+select api.council_propose_policy('{"appointmentApprovalsRequired":1,"councilAppointmentApprovalsRequired":2,"decisionQuorumPercent":100,"decisionApprovalPercent":51,"founderSignoffMajorDecisions":true}',
                                   'Synthetic policy for trustee votes');
 reset role;
 select pg_temp.as_member(3); set role authenticated;
