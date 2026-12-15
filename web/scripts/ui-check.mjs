@@ -850,11 +850,17 @@ const scenarios = [
   { name: 'home', path: '/', session: true, wait: 1200, act: async (page, problems) => {
     const summary = ((await page.locator('.home-summary').textContent()) ?? '').trim();
     // What needs you is said once: in the rail here, so the header line and the Needs you rows leave it out.
-    if (summary !== 'You have 1 overdue task and 1 change request.') problems.push(`the summary reads "${summary}"`);
+    if (summary !== '4 pieces are yours. Start with Proofread the volunteer handbook: it’s 17 days late.') problems.push(`the summary reads "${summary}"`);
     if ((page.viewportSize()?.width ?? 1440) >= 700 && await page.locator('#rest-needs').isVisible()) problems.push('Home repeats the rail\'s Needs you on a laptop');
-    if (!/^Your work/.test(((await page.locator('main h1').textContent()) ?? '').trim())) problems.push('the title is not "Your work"');
+    if (!/^(Morning|Afternoon|Evening|Up late), Synthetic\.$/.test(((await page.locator('main h1').textContent()) ?? '').trim())) problems.push('the title does not greet the member by name');
+    // Prototype D's count boxes: Late, This week, Later, With reviewers; pressing one filters the well.
+    const counts = (await page.locator('.counts .cbox b').allTextContents()).join(',');
+    if (counts !== '1,3,0,0') problems.push(`the count boxes read ${counts}, not 1,3,0,0`);
+    await page.locator('.cbox.late').click();
+    if (((await page.locator('#rest-heading').textContent()) ?? '').trim() !== 'Due: Late') problems.push('pressing Late does not filter the well');
+    await page.locator('.cbox.late').click();
     const day = String(Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()).slice(8, 10)));
-    if (((await page.locator('.coin-date b').textContent()) ?? '').trim() !== day) problems.push('the date coin does not show today in India');
+    if (((await page.locator('.sticker .sdate b').textContent()) ?? '').trim() !== day) problems.push('the name sticker does not show today in India');
     const focus = page.locator('.box-focus');
     const lid = (await focus.textContent()) ?? '';
     if (!lid.includes('TSK-0143') || !lid.includes('late')) problems.push('the gold lid does not hold the overdue task with its reference');

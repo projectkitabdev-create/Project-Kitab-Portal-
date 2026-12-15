@@ -10,6 +10,11 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
 import '@fontsource/newsreader/600.css';
 import '@fontsource-variable/bricolage-grotesque/wght.css';
+/* Prototype D (owner, 15 Dec 2026): Archivo with its width axis for headings, text and figures,
+   Martian Mono for references and dates, Tiro Devanagari for the Hindi tagline. */
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/martian-mono/index.css';
+import '@fontsource/tiro-devanagari-hindi/400.css';
 import { App } from './App';
 import { installMotion } from './lib/motion';
 import { installTheme } from './lib/theme';
@@ -20,6 +25,7 @@ import './styles/app.css';
 import './styles/platform.css';
 import './styles/phone-ready.css';
 import './styles/geobox-d.css';
+import './styles/geobox-d-global.css';
 
 installTheme();
 installMotion();
