@@ -1,0 +1,59 @@
+/* The arrival after a Google sign-in (components/Arrival.tsx). Loaded only with that component.
+   The ground is a huge shadow around a window the size of the open tray, so growing the window
+   opens the portal underneath from the tray outward. */
+@import '@fontsource/homemade-apple/400.css';
+
+.ar { position: fixed; inset: 0; z-index: 1000; overflow: hidden; cursor: default; color: #eef4f7; font-family: var(--font-sans); }
+.ar-window, .ar-tin { position: absolute; left: 50%; top: 50%; width: min(460px, 84vw); aspect-ratio: 1.2; translate: -50% -50%; }
+.ar-window { border-radius: 34px; box-shadow: 0 0 0 200vmax #071721; }
+.ar-ring { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.ar-tin { perspective: 1500px; }
+.ar-tilt { position: absolute; inset: 0; transform-style: preserve-3d; }
+.ar-shadow { position: absolute; left: 6%; right: 6%; bottom: -10%; height: 18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .75), transparent); }
+
+.ar-tray {
+  position: absolute; inset: 0; border-radius: 34px; background: #05121b; padding: 16px;
+  box-shadow: 0 44px 64px -30px rgba(0, 0, 0, .95), inset 0 0 0 1px #12304a, inset 0 3px 12px rgba(0, 0, 0, .7);
+  display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 10px;
+}
+.ar-cell {
+  position: relative; display: flex; align-items: flex-end; padding: 12px 14px; border-radius: 20px; background: #0b2234; box-shadow: var(--well);
+  font: 800 18px/1.1 var(--display); font-stretch: 85%;
+}
+.ar-cell:first-child { grid-row: span 3; padding: 18px; font-size: 26px; }
+.ar-cell::before {
+  content: ""; position: absolute; top: 12px; left: 12px; width: 30px; height: 30px; border-radius: 10px; background: var(--c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 8px -4px rgba(0, 0, 0, .8);
+}
+.ar-cell:first-child::before { top: 16px; left: 16px; width: 42px; height: 42px; border-radius: 14px; }
+
+.ar-lid {
+  position: absolute; inset: -6px; display: grid; place-items: center; overflow: hidden; border-radius: 38px; transform-origin: 50% 100%;
+  background: linear-gradient(160deg, #1f4a66, #0f2c41 60%, #0b2234);
+  box-shadow: 0 30px 50px -20px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1px #2a5878;
+}
+.ar-sweep { position: absolute; inset: -20%; translate: -100% 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .16) 50%, transparent 60%); }
+.ar-emboss { position: relative; display: grid; justify-items: center; gap: 12px; text-align: center; }
+.ar-emboss img { display: block; width: clamp(96px, 36vw, 168px); height: auto; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .35)); }
+.ar-tagline { font-family: "Homemade Apple", "Segoe Script", cursive; font-size: 14px; color: #a9c1cf; text-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
+.ar-sticker {
+  position: absolute; right: 24px; bottom: 24px; display: grid; gap: 2px; max-width: 60%; padding: 10px 14px 11px; border-radius: 6px;
+  background: #fbfaf4; color: #0b2234; transform: rotate(-3deg); box-shadow: 0 6px 14px rgba(0, 0, 0, .4); font: 600 12px/1.3 var(--font-mono);
+}
+.ar-sticker b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 18px/1.1 var(--display); font-stretch: 85%; }
+
+@media (max-width: 860px) {
+  .ar-emboss { gap: 8px; margin-bottom: 52px; }
+  .ar-sticker { padding: 8px 11px 9px; }
+  .ar-tagline { font-size: 12px; }
+  .ar-sticker { right: 14px; bottom: 14px; }
+  .ar-sticker b { font-size: 14px; }
+  .ar-cell { font-size: 14px; }
+  .ar-cell:first-child { font-size: 19px; }
+  .ar-cell::before { top: 9px; left: 9px; width: 22px; height: 22px; border-radius: 7px; }
+  .ar-cell:first-child::before { width: 30px; height: 30px; }
+}
+
+/* Reduced motion: no tin, just the ground fading off the portal. */
+.ar.is-calm { background: #071721; }
+.ar.is-calm .ar-window, .ar.is-calm .ar-tin, .ar.is-calm .ar-ring { display: none; }

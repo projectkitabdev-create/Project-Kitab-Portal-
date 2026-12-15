@@ -1,0 +1,23 @@
+// The arrival (components/Arrival.tsx) plays once, on the first signed-in load after a Google
+// sign-in started in this tab; never on an ordinary open of the portal or a reload.
+
+const ARRIVE_FLAG = 'pk-arrive';
+const FRESH_MS = 10 * 60 * 1000;
+let taken: boolean | null = null;
+
+/** Called just before handing over to Google: the next signed-in load of this tab plays the arrival. */
+export function markArrival(): void {
+  try { sessionStorage.setItem(ARRIVE_FLAG, String(Date.now())); } catch { /* storage blocked: no arrival */ }
+}
+
+/** True for the first signed-in load after markArrival(), if Google sent the member back within ten
+ *  minutes. Read once per page load, so React rendering twice cannot lose it. */
+export function takeArrival(): boolean {
+  if (taken !== null) return taken;
+  try {
+    const at = Number(sessionStorage.getItem(ARRIVE_FLAG));
+    sessionStorage.removeItem(ARRIVE_FLAG);
+    taken = at > 0 && Date.now() - at < FRESH_MS;
+  } catch { taken = false; }
+  return taken;
+}

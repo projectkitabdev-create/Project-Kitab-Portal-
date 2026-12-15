@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { api, isConfigured, supabase } from './supabase';
+import { markArrival } from './arrival';
 import { codeOf, messageFor } from './errors';
 import { clearOfflineCache, isNetworkFailure, readProfile, saveProfile, setCacheOwner } from './offline';
 import { resyncPush, turnOffPush } from './push';
@@ -108,6 +109,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [loadMember]);
 
   const signIn = useCallback(async () => {
+    markArrival();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } }

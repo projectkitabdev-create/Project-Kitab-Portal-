@@ -811,6 +811,44 @@ async function shellNav(page, problems, pinned, tag) {
 // Signed out: the landing (prototype A). Sign-in is one press away at the top the whole time, the
 // tin's lid comes off with scroll, and the dot field draws behind it. Under reduced motion the lid
 // fades instead of sliding and nothing keeps animating.
+// The Lid off arrival after a Google sign-in (components/Arrival.tsx). The init script plants the
+// flag signIn() leaves behind and records when the overlay appears and leaves, and what it showed.
+function arrivalInit(age, skipAfter) {
+  // A string, so Playwright runs it as written with the two values baked in.
+  return `(() => {
+    sessionStorage.setItem('pk-arrive', String(Date.now() - ${age}));
+    window.__ar = { seen: false };
+    new MutationObserver(() => {
+      const el = document.querySelector('.ar');
+      if (el && !window.__ar.seen) {
+        window.__ar = { seen: true, t0: performance.now(), name: el.querySelector('.ar-sticker b')?.textContent ?? null, cells: el.querySelectorAll('.ar-cell').length };
+        if (${skipAfter} >= 0) setTimeout(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })), ${skipAfter});
+      }
+      if (el && el.classList.contains('is-calm')) window.__ar.calm = true;
+      if (!el && window.__ar.seen && window.__ar.ms == null) window.__ar.ms = Math.round(performance.now() - window.__ar.t0);
+    }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  })();`;
+}
+async function arrivalCheck(page, problems, mode) {
+  // The placeholder (.ar-pre) holds the ground while the arrival's code loads.
+  await page.waitForFunction(() => !document.querySelector('.ar, .ar-pre'), null, { timeout: 8000 }).catch(() => problems.push('the arrival never left the screen'));
+  const ar = await page.evaluate(() => window.__ar);
+  const flagLeft = await page.evaluate(() => sessionStorage.getItem('pk-arrive'));
+  if (flagLeft !== null) problems.push('the arrival flag was not cleared after use');
+  if (mode === 'stale') { if (ar.seen) problems.push('the arrival played for a sign-in older than ten minutes'); return; }
+  if (!ar.seen) { problems.push('the arrival did not play after sign-in'); return; }
+  if (ar.name !== 'Synthetic') problems.push(`the arrival sticker shows "${ar.name}" instead of the member's first name`);
+  if (mode === 'calm') {
+    if (!ar.calm) problems.push('reduced motion still plays the tin');
+    if (ar.ms > 800) problems.push(`the reduced-motion arrival took ${ar.ms} ms`);
+  } else {
+    if (ar.cells !== 4) problems.push(`the tray shows ${ar.cells} compartments, not 4`);
+    if (mode === 'skip' && ar.ms > 900) problems.push(`a key press did not skip the arrival (${ar.ms} ms)`);
+    if (mode === 'play' && (ar.ms < 1500 || ar.ms > 3500)) problems.push(`the arrival took ${ar.ms} ms, expected about 1.9 s`);
+  }
+  if (!(await page.locator('#welcome-heading').isVisible())) problems.push('Today is not showing after the arrival');
+}
+
 async function signInLanding(page, problems, calm) {
   if (!(await page.locator('.lp').count())) return problems.push('the signed-out landing did not show');
   if (await page.locator('.center-screen--sky, .scene').count()) problems.push('the old sky still shows');
@@ -854,6 +892,10 @@ const scenarios = [
   { name: 'loading', path: '/', session: true, stall: ['my_profile'], act: (page, problems) => boxLoader(page, problems, false) },
   { name: 'loading-calm', path: '/', session: true, stall: ['my_profile'], calm: true, act: (page, problems) => boxLoader(page, problems, true) },
   { name: 'not-member', path: '/', session: true, member: false },
+  { name: 'arrival', path: '/', session: true, wait: 200, init: arrivalInit(1000, -1), act: (page, problems) => arrivalCheck(page, problems, 'play') },
+  { name: 'arrival-skip', path: '/', session: true, wait: 200, init: arrivalInit(1000, 300), act: (page, problems) => arrivalCheck(page, problems, 'skip') },
+  { name: 'arrival-calm', path: '/', session: true, wait: 200, calm: true, init: arrivalInit(1000, -1), act: (page, problems) => arrivalCheck(page, problems, 'calm') },
+  { name: 'arrival-stale', path: '/', session: true, wait: 200, init: arrivalInit(11 * 60 * 1000, -1), act: (page, problems) => arrivalCheck(page, problems, 'stale') },
   // Home, "The Geometry Box" (comp D): the head and date coin, the one thing on the gold lid with the
   // page's only primary button, the bento areas, the week tray's sockets, the well, and a day filter.
   { name: 'home', path: '/', session: true, wait: 1200, act: async (page, problems) => {
