@@ -850,11 +850,17 @@ const scenarios = [
   { name: 'home', path: '/', session: true, wait: 1200, act: async (page, problems) => {
     const summary = ((await page.locator('.home-summary').textContent()) ?? '').trim();
     // What needs you is said once: in the rail here, so the header line and the Needs you rows leave it out.
-    if (summary !== 'You have 1 overdue task and 1 change request.') problems.push(`the summary reads "${summary}"`);
+    if (summary !== '4 pieces are yours. Start with Proofread the volunteer handbook: it’s 17 days late.') problems.push(`the summary reads "${summary}"`);
     if ((page.viewportSize()?.width ?? 1440) >= 700 && await page.locator('#rest-needs').isVisible()) problems.push('Home repeats the rail\'s Needs you on a laptop');
-    if (!/^Your work/.test(((await page.locator('main h1').textContent()) ?? '').trim())) problems.push('the title is not "Your work"');
+    if (!/^(Morning|Afternoon|Evening|Up late), Synthetic\.$/.test(((await page.locator('main h1').textContent()) ?? '').trim())) problems.push('the title does not greet the member by name');
+    // Prototype D's count boxes: Late, This week, Later, With reviewers; pressing one filters the well.
+    const counts = (await page.locator('.counts .cbox b').allTextContents()).join(',');
+    if (counts !== '1,3,0,0') problems.push(`the count boxes read ${counts}, not 1,3,0,0`);
+    await page.locator('.cbox.late').click();
+    if (((await page.locator('#rest-heading').textContent()) ?? '').trim() !== 'Due: Late') problems.push('pressing Late does not filter the well');
+    await page.locator('.cbox.late').click();
     const day = String(Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()).slice(8, 10)));
-    if (((await page.locator('.coin-date b').textContent()) ?? '').trim() !== day) problems.push('the date coin does not show today in India');
+    if (((await page.locator('.sticker .sdate b').textContent()) ?? '').trim() !== day) problems.push('the name sticker does not show today in India');
     const focus = page.locator('.box-focus');
     const lid = (await focus.textContent()) ?? '';
     if (!lid.includes('TSK-0143') || !lid.includes('late')) problems.push('the gold lid does not hold the overdue task with its reference');
@@ -1769,12 +1775,12 @@ const scenarios = [
       await page.waitForTimeout(400);
     };
     const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
-    const card = (title) => page.locator('article.drive', { has: page.locator('h3', { hasText: title }) });
-    const upcoming = await page.locator('#upcoming-heading ~ ul .drive h3').allTextContents();
+    const card = (title) => page.locator('article.drv, article.drow', { has: page.locator('h3', { hasText: title }) });
+    const upcoming = await page.locator('#upcoming-heading ~ ul .drv h3').allTextContents();
     if (upcoming.join('|') !== 'Reading circle at the community library|Volfest helpers|Volfest at the auditorium') problems.push(`Coming up lists ${upcoming.join(', ')}`);
-    const earlier = await page.locator('#earlier-heading ~ ul .drive h3').allTextContents();
+    const earlier = await page.locator('#earlier-heading ~ ul .drow h3').allTextContents();
     if (earlier.join('|') !== 'Story hour at the shelter|Maths games at the school') problems.push(`Earlier lists ${earlier.join(', ')}`);
-    if (!(await card('Volfest helpers').textContent()).includes('20 going of 20 places')) problems.push('the event does not show it is full');
+    if (!(await card('Volfest helpers').textContent()).includes('20 of 20 places taken')) problems.push('the event does not show it is full');
     if (!(await card('Volfest helpers').getByRole('button', { name: 'Full' }).isDisabled())) problems.push('a full event can still be joined');
     if (!(await card('Story hour at the shelter').getByRole('link', { name: /Run this drive/ }).count())) problems.push('the POC has no link to run the drive');
     if (!(await card('Reading circle').textContent()).includes('Your shift: Welcome desk')) problems.push('the volunteer does not see their shift');
@@ -2365,14 +2371,14 @@ const scenarios = [
         contact: 'The POC, on the drive group', group_url: 'https://chat.example.org/reading-circle', notes: '', updated_at: ISO(2) }]
     },
     act: async (page, problems) => {
-      const card = page.locator('article.drive', { has: page.locator('h3', { hasText: 'Reading circle' }) });
+      const card = page.locator('article.drv, article.drow', { has: page.locator('h3', { hasText: 'Reading circle' }) });
       const brief = card.locator('details.drive-brief-card');
       if (!(await brief.count())) { problems.push('the volunteer going does not see the briefing'); return; }
       if (!(await brief.evaluate((el) => el.open))) problems.push('the briefing is folded away under 48 hours before the drive');
       const text = await brief.textContent();
       if (!text.includes('Library front desk, 9:45') || !text.includes('Kitab T-shirt') || !text.includes('The POC, on the drive group')) problems.push('the briefing is missing details: ' + text);
       if ((await brief.getByRole('link', { name: 'Map' }).getAttribute('href')) !== 'https://maps.example.org/library') problems.push('the map link is wrong');
-      if (await page.locator('article.drive', { has: page.locator('h3', { hasText: 'Volfest' }) }).locator('details.drive-brief-card').count()) problems.push('a briefing shows on a drive the volunteer is not going to');
+      if (await page.locator('article.drv, article.drow', { has: page.locator('h3', { hasText: 'Volfest' }) }).locator('details.drive-brief-card').count()) problems.push('a briefing shows on a drive the volunteer is not going to');
       await page.screenshot({ path: join(OUT, 'drive-brief-card-' + page.viewportSize().width + '.png'), fullPage: true });
     } },
   { name: 'drive-desk-by-role', path: '/drives?drive=DRV-3', session: true, wait: 1500, act: async (page, problems) => {

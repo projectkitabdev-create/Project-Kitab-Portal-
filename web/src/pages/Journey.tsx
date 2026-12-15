@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { initials } from '../lib/labels';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
@@ -110,7 +111,7 @@ function JourneyRow({ v, action }: { v: JourneyVolunteer; action: Action }) {
 
   return (
     <li className={`register-row journey-row${v.nudge ? ' is-nudge' : ''}`}>
-      <div className="register-who">
+      <div className="register-who has-avatar" data-initials={initials(v.name)}>
         <span className="register-name">{v.name}</span>
         <span className="register-flags">
           <span className={`journey-badge is-${v.stage}`}>{stageLabel(v.stage)}</span>

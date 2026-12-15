@@ -176,8 +176,10 @@ function CampaignCard({ c, data, deptIds, deptName, manage, action, today, onOpe
     ? <span className={late(x) ? 'flag-overdue' : undefined}>{late(x) ? 'overdue, was due' : 'due'} {formatDate(x.due_date)}</span>
     : 'no due date';
   const done = (list: { status: string }[]) => list.filter((x) => x.status === 'completed').length;
+  const parts = milestones.length + workstreams.length;
+  const pct = parts ? Math.round(((done(milestones) + done(workstreams)) / parts) * 100) : 0;
   return (
-    <li className="issue">
+    <li className="issue campaign-tin">
       <div className="issue-head">
         <h3>{c.title}</h3>
         <span className="issue-level">{humanize(c.stage)}</span>
@@ -188,6 +190,13 @@ function CampaignCard({ c, data, deptIds, deptName, manage, action, today, onOpe
         {c.start_date ? `${formatDate(c.start_date)} to ` : 'Target '}{formatDate(c.target_date)} · {deptIds.map(deptName).join(', ')}
       </p>
       {c.summary && <p className="issue-details">{c.summary}</p>}
+      {/* Prototype D: how far along the campaign is, across milestones and deliverables. */}
+      {parts > 0 && (
+        <div className="campaign-progress">
+          <span className="campaign-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>
+          <span><b>{pct}%</b> done · {done(milestones) + done(workstreams)} of {parts} milestones and deliverables in</span>
+        </div>
+      )}
 
       <section className="campaign-part" aria-label={`Milestones of ${c.title}`}>
         <h4>Milestones <span className="subtle">{done(milestones)} of {milestones.length} done</span></h4>

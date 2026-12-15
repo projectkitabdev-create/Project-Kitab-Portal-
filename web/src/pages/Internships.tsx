@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { rpc, useAction, useLoad } from '../lib/data';
+import { initials } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
@@ -95,7 +96,7 @@ function Row({ i, action, onRepeat }: { i: Internship; action: Action; onRepeat:
 
   return (
     <li className={`register-row internship-row is-${tone}`}>
-      <div className="register-who">
+      <div className="register-who has-avatar" data-initials={initials(i.name)}>
         <span className="register-name">{who}</span>
         <span className="register-flags">
           <span className={`internship-state is-${tone}`}>{state}</span>

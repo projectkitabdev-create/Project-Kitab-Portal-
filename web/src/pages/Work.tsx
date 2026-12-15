@@ -123,7 +123,7 @@ export function WorkPage() {
   return (
     <div className="page box">
       <PageHeader eyebrow="My work" title="Pick what’s next"
-        lead="Turn the wheel to choose an assignment, then open it to start, submit your work and read your reviewer’s notes." />
+        lead="Turn the wheel, then open the one you want. Late work sits first." />
       <Notice notice={action.notice} />
       {open.length === 0 ? (
         <EmptyState title="Nothing assigned right now">New assignments from your department leaders will appear here.</EmptyState>
@@ -230,6 +230,16 @@ const TaskDrawer = Drawer;
 const CARD_H = 120;
 const PITCH = 130;   // card height + gap
 
+/** The wheel card's chip: days late in coral, otherwise where the work stands (prototype D). */
+function chipOf(a: Assignment) {
+  if (isLate(a)) {
+    const days = Math.round((Date.parse(todayIndia()) - Date.parse(a.due_date!.slice(0, 10))) / 864e5);
+    return <span className="status-pill st-late">{days === 1 ? '1 day late' : `${days} days late`}</span>;
+  }
+  const g = GROUPS.find((x) => x.status === a.status);
+  return <span className={`status-pill st-${g?.key ?? 'todo'}`}>{g?.label ?? humanize(a.status)}</span>;
+}
+
 /**
  * The wheel: a scroll-snapping drum. Cards tilt away from the reading line; the centred card
  * fills with its department's colour. Arrow keys / Home / End turn it, Enter opens the task.
@@ -305,15 +315,21 @@ function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, lineOf, autoFo
             {tasks.map((a, i) => (
               <div key={a.assignment_id} id={`wopt-${a.assignment_id}`} role="option" aria-selected={i === current}
                 aria-posinset={i + 1} aria-setsize={tasks.length}
-                className={`wcard${i === current ? ' is-centered' : ''}`} style={{ '--c': colourOf(a) } as CSSProperties}
+                className={`wcard${i === current ? ' is-centered' : ''}${isLate(a) ? ' is-late' : ''}`} style={{ '--c': colourOf(a) } as CSSProperties}
                 onClick={() => (i === current ? onOpen(a.assignment_id) : turnTo(i))}>
-                <span className="wcard-title">{a.title}</span>
-                <span className="wcard-dept">{nameOf(a)}</span>
-                <span className="wcard-meta">
-                  <span>{lineOf(a)}</span>
-                  <span>{dueText(a)}</span>
-                  {a.priority !== 'normal' && <span className="wcard-flag">{humanize(a.priority)} priority</span>}
+                {a.due_date
+                  ? <span className="wslip" aria-hidden="true"><b>{Number(a.due_date.slice(8, 10))}</b><i>{monthShort(a.due_date)}</i></span>
+                  : <span className="wslip is-none" aria-hidden="true"><i>No date</i></span>}
+                <span className="wcard-main">
+                  <span className="wcard-title">{a.title}</span>
+                  <span className="wcard-meta">
+                    <span className="ref">{a.assignment_id}</span>
+                    <span className="wcard-dept">{nameOf(a)}</span>
+                    <span>· {lineOf(a)}</span>
+                    {a.priority !== 'normal' && <span className="wcard-flag">· {humanize(a.priority)} priority</span>}
+                  </span>
                 </span>
+                {chipOf(a)}
               </div>
             ))}
           </div>
@@ -322,8 +338,8 @@ function Wheel({ tasks, index, onIndex, onOpen, colourOf, nameOf, lineOf, autoFo
       </div>
       <div className="wheel-action">
         <div className="wheel-now" aria-live="polite">
+          <span className="wn-pos"><b>{current + 1} of {tasks.length}</b>{isLate(chosen) ? <> · <em>{chipOf(chosen).props.children}</em></> : <> · {dueText(chosen)}</>}</span>
           <strong>{chosen.title}</strong>
-          <span>{current + 1} of {tasks.length} · {nameOf(chosen)} · {dueText(chosen)}</span>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => onOpen(chosen.assignment_id)}>
           Open<span className="visually-hidden">: {chosen.title}</span>

@@ -194,7 +194,12 @@ export function HomePage() {
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i));
   const onDay = (iso: string) => lines.filter((l) => !l.late && l.date === iso);
   const dueThisWeek = lines.filter((l) => !l.late && l.date !== null && daysFrom(today, l.date) >= 0 && daysFrom(today, l.date) <= 6).length;
-  const picked = pick === 'late' ? lateLines : pick ? onDay(pick) : null;
+  // The four count boxes in the head filter the well too: Late, This week, Later, With reviewers.
+  const weekLines = lines.filter((l) => !l.late && l.date !== null && daysFrom(today, l.date) >= 0 && daysFrom(today, l.date) <= 6);
+  const laterLines = lines.filter((l) => !l.late && (l.date === null || daysFrom(today, l.date) > 6));
+  const reviewLines: Line[] = waiting.map((x) => ({ kind: 'task', key: x.assignment_id, date: x.due_date, late: false, x }));
+  const picked = pick === 'late' ? lateLines : pick === 'week' ? weekLines : pick === 'later' ? laterLines
+    : pick === 'review' ? reviewLines : pick ? onDay(pick) : null;
 
   // The well: everything except the one on the gold lid, as Due now, This week and Later.
   const rest = (picked ?? lines).filter((l) => !(l.kind === 'task' && l.x === top));
@@ -256,15 +261,45 @@ export function HomePage() {
     : `${departmentName(byId, depts[0])} and ${depts.length - 1} other departments`;
   const ready = !!data;
   const dept = (id: string) => <span className="dept" style={{ '--c': departmentColour(byId, id) } as CSSProperties}>{departmentName(byId, id)}</span>;
-  const pickLabel = pick === 'late' ? 'Late' : pick ? fmt(pick, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const pickLabel = pick === 'late' ? 'Late' : pick === 'week' ? 'This week' : pick === 'later' ? 'Later' : pick === 'review' ? 'With your reviewers'
+    : pick ? fmt(pick, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const restTitle = !picked ? 'Your other open work' : pick === 'week' || pick === 'later' || pick === 'review' ? pickLabel : `Due: ${pickLabel}`;
+
+  // Prototype D's personal head: one sentence on where to start, four count boxes, and a name sticker.
+  const lead: ReactNode = !ready ? ' ' : top
+    ? <>{plural(lines.length, 'piece is', 'pieces are')} yours. Start with <b>{top.title}</b>: {isLate(top) ? `it’s ${whenText(today, top.due_date)}`
+      : top.status === 'changes_requested' ? 'your reviewer asked for changes' : whenText(today, top.due_date).toLowerCase()}.</>
+    : summary;
+  const count = (k: string, n: number, label: string, sub: string, cls = '') => (
+    <button type="button" className={`cbox ${cls}${pick === k ? ' sel' : ''}`} aria-pressed={pick === k} disabled={!n && pick !== k}
+      onClick={() => setPick(pick === k ? null : k)}><b>{n}</b><span>{label}</span><small>{sub}</small></button>
+  );
+  const memberRef = profile.member.memberId.startsWith('PK-') ? profile.member.memberId : null;
+  const hello = greeting(now.hour).replace(/^Good /, '').replace(/^./, (ch) => ch.toUpperCase());
 
   return (
     <div className="page page-wide home">
-      <header className="box-head">
-        <p className="box-hello">{greeting(now.hour)}, {firstName(profile.member.displayName)}{deptLine ? <span className="box-depts"> · {deptLine}</span> : null}</p>
-        <h1 id="welcome-heading">Your work{ready && <span className="box-n"> ({lines.length})</span>}</h1>
-        <p className="home-summary">{ready ? summary : ' '}</p>
-        <div className="coin-date" aria-hidden="true"><b>{+today.slice(8, 10)}</b><span>{fmt(today, { weekday: 'short', month: 'short' })}</span></div>
+      <header className="tin-head">
+        <div className="tin-head-txt">
+          <p className="box-hello">{fmt(today, { weekday: 'short', day: 'numeric', month: 'short' })}{deptLine ? <span className="box-depts"> · {deptLine}</span> : null}</p>
+          <h1 id="welcome-heading">{hello}, {firstName(profile.member.displayName)}.</h1>
+          <p className="home-summary">{lead}</p>
+          {seesWork && (
+            <div className="counts" role="group" aria-label="Your work at a glance" aria-busy={!ready}>
+              {ready ? <>
+                {count('late', lateLines.length, 'Late', lateLines.length ? 'Start here' : 'Nothing late', 'late')}
+                {count('week', weekLines.length, 'This week', 'Due in 7 days')}
+                {count('later', laterLines.length, 'Later', 'After next week')}
+                {count('review', waiting.length, 'With reviewers', 'Waiting on them')}
+              </> : [0, 1, 2, 3].map((i) => <span key={i} className="cbox sk" />)}
+            </div>
+          )}
+        </div>
+        <div className="sticker" aria-hidden="true">
+          <span className="sname">{profile.member.displayName}</span>
+          <span>{[primary ? departmentName(byId, primary) : null, memberRef].filter(Boolean).join(' · ')}</span>
+          <span className="sdate"><b>{+today.slice(8, 10)}</b> {fmt(today, { weekday: 'short', month: 'short' })}</span>
+        </div>
         <p className="visually-hidden">Today is {longToday(today)}.</p>
       </header>
 
@@ -345,7 +380,7 @@ export function HomePage() {
         {/* The well: everything else, as tiles. */}
         <section ref={wellRef} className="well box-rest" aria-labelledby="rest-heading">
           <div className="box-rest-head">
-            <h2 id="rest-heading">{picked ? `Due: ${pickLabel}` : 'Your other open work'}</h2>
+            <h2 id="rest-heading">{restTitle}</h2>
             {picked ? <button type="button" className="btn btn-text btn-sm" onClick={() => setPick(null)}>Show everything</button>
               : seesWork && <Link to="/work">All my work ({open.length})</Link>}
           </div>

@@ -55,6 +55,9 @@ function ManualBody({ tabs }: { tabs: ReactNode }) {
     .map((s) => ({ ...s, topics: s.topics.filter((t) => !q || q.split(/\s+/).every((w) => topicText(t).includes(w))) }))
     .filter((s) => s.topics.length > 0), [scope, mine, q]);
   const found = sections.reduce((n, s) => n + s.topics.length, 0);
+  const [picked, setPicked] = useState('');
+  const keys = sections.flatMap((s) => s.topics.map((t) => `${s.id}-${t.id}`));
+  const shown = keys.includes(picked) ? picked : keys[0] ?? '';
   const forYou = [...mine].filter((a) => a !== 'everyone').map((a) => AUDIENCE_LABELS[a]);
 
   return (
@@ -83,25 +86,36 @@ function ManualBody({ tabs }: { tabs: ReactNode }) {
         <EmptyState title="Nothing matches">Try another word, or switch to <strong>Every role</strong>.</EmptyState>
       ) : (
         <>
-          {!q && (
-            <nav className="card manual-toc" aria-label="Contents">
-              <h2>Contents</h2>
-              <ol>
-                {sections.map((s) => (
-                  <li key={s.id}>
-                    <a href={`#manual-${s.id}`}>{s.title}</a>
-                    <ul>{s.topics.map((t) => <li key={t.id}><a href={`#manual-${s.id}-${t.id}`}>{t.title}</a></li>)}</ul>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          )}
+          <div className="manual-layout">
+          <nav className="manual-toc" aria-label="Contents">
+            <h2 className="visually-hidden">Contents</h2>
+            <ol>
+              {sections.map((s) => (
+                <li key={s.id}>
+                  <span className="manual-toc-section">{s.title}</span>
+                  <ul>{s.topics.map((t) => {
+                    const key = `${s.id}-${t.id}`;
+                    return (
+                      <li key={t.id}>
+                        <button type="button" className={`manual-pick${key === shown ? ' is-on' : ''}`} aria-current={key === shown ? 'true' : undefined}
+                          onClick={() => setPicked(key)}>
+                          <b>{t.title}</b>
+                          <small>{t.steps?.length ? `${t.steps.length} ${t.steps.length === 1 ? 'step' : 'steps'}` : 'Rules'}</small>
+                        </button>
+                      </li>
+                    );
+                  })}</ul>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <div className="manual-stage">
           {sections.map((s) => (
-            <section key={s.id} className="manual-section" aria-labelledby={`manual-${s.id}`}>
+            <section key={s.id} className={`manual-section${s.topics.some((t) => `${s.id}-${t.id}` === shown) ? ' has-shown' : ''}`} aria-labelledby={`manual-${s.id}`}>
               <h2 id={`manual-${s.id}`}>{s.title}</h2>
               <p className="muted">{s.lead}</p>
               {s.topics.map((t) => (
-                <article key={t.id} id={`manual-${s.id}-${t.id}`} className="card manual-topic" aria-labelledby={`manual-${s.id}-${t.id}-h`}>
+                <article key={t.id} id={`manual-${s.id}-${t.id}`} className={`card manual-topic${`${s.id}-${t.id}` === shown ? ' is-shown' : ''}`} aria-labelledby={`manual-${s.id}-${t.id}-h`}>
                   <h3 id={`manual-${s.id}-${t.id}-h`}>{t.title}</h3>
                   <p><Marked text={t.what} /></p>
                   {t.who && <p><span className="manual-label">Who can do it:</span> <Marked text={t.who} /></p>}
@@ -121,6 +135,8 @@ function ManualBody({ tabs }: { tabs: ReactNode }) {
               ))}
             </section>
           ))}
+          </div>
+          </div>
         </>
       )}
     </div>

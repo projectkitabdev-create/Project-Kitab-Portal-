@@ -3,9 +3,11 @@ import { SignInSky } from './Sky';
 
 /** Full-screen panel used before the app shell exists (sign-in, loading, access). The sign-in
     screen stands in front of the sky (owner decision 4); the others keep the faint emblem. */
-export function CenterPanel({ children, label, sky }: { children: ReactNode; label: string; sky?: boolean }) {
+/** `mark` gives a gate screen prototype D's small raised tile above the title instead of the wordmark:
+ *  "lock" for access, "error" for a failure. */
+export function CenterPanel({ children, label, sky, mark }: { children: ReactNode; label: string; sky?: boolean; mark?: 'lock' | 'error' }) {
   return (
-    <main className={sky ? 'center-screen center-screen--sky' : 'center-screen'} aria-label={label}>
+    <main className={sky ? 'center-screen center-screen--sky' : `center-screen${mark ? ` center-screen--open is-${mark}` : ''}`} aria-label={label}>
       {sky ? <SignInSky /> : <img className="watermark" src="/brand/emblem.png" alt="" aria-hidden="true" width={720} height={720} />}
       <div className="panel">
         <img className="wordmark" src="/brand/wordmark.png" alt="Project Kitab" width={200} height={56} />

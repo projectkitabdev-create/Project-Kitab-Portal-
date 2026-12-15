@@ -43,6 +43,8 @@ const BRIEF_COLUMNS = 'drive_id, reporting_point, map_url, dress_code, bring, co
 const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric' }).format(new Date(iso));
+const wday = (iso: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'short' }).format(new Date(iso));
+const short = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(iso));
 const month = (iso: string) => new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(iso));
 const weekday = (iso: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
 const clock = (iso: string) => new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
@@ -110,9 +112,9 @@ function DriveList() {
   const all = [...(data?.drives ?? [])].sort((x, y) => x.starts_at.localeCompare(y.starts_at));
   const upcoming = all.filter((d) => d.status !== 'completed' && new Date(d.ends_at).getTime() > now && !(d.status === 'cancelled' && !data?.rsvps.some((r) => r.drive_id === d.drive_id)));
   const earlier = all.filter((d) => !upcoming.includes(d) && d.status !== 'cancelled').reverse();   // newest first
-  const card = (d: Drive) => (
+  const card = (d: Drive, compact = false) => (
     <li key={d.drive_id}>
-      <DriveCard d={d} now={now} manage={manages(d)} action={action}
+      <DriveCard compact={compact} d={d} now={now} manage={manages(d)} action={action}
         rsvp={data!.rsvps.find((r) => r.drive_id === d.drive_id)} att={data!.attendance.find((a) => a.drive_id === d.drive_id)}
         fb={data!.feedback.find((f) => f.drive_id === d.drive_id)} count={data!.counts.find((c) => c.drive_id === d.drive_id)}
         shifts={data!.myShifts.filter((x) => x.s.drive_id === d.drive_id)} brief={data!.briefs.find((b) => b.drive_id === d.drive_id)} />
@@ -123,7 +125,7 @@ function DriveList() {
     <div className="page box">
       <PageHeader eyebrow="On the ground" title="Drives and events"
         action={planIn.length > 0 ? <button type="button" className="btn btn-primary" onClick={() => setPlanning(true)}>Plan a drive</button> : undefined}
-        lead="Say you’re going, confirm in the last two days, and mark your arrival with the POC. Your hours are added from the attendance register." />
+        lead="Take a place, tell the POC if plans change, and your hours follow." />
       {!planning && <Notice notice={action.notice} />}
       {welcome.reader && <WelcomeNudge />}
       {(welcome.reader || partners) && (
@@ -139,15 +141,15 @@ function DriveList() {
       {loading && !data ? <SkeletonList label="Loading drives" /> : (
         <>
           <section aria-labelledby="upcoming-heading">
-            <h2 id="upcoming-heading">Coming up</h2>
+            <h2 id="upcoming-heading" className="visually-hidden">Coming up</h2>
             {upcoming.length === 0
               ? <EmptyState title="No drives planned yet">When a department plans a drive or event, it appears here for everyone.</EmptyState>
-              : <ul className="drive-list">{upcoming.map(card)}</ul>}
+              : <ul className="drv-list">{upcoming.map((d) => card(d))}</ul>}
           </section>
           {earlier.length > 0 && (
-            <section aria-labelledby="earlier-heading">
+            <section className="well drv-earlier" aria-labelledby="earlier-heading">
               <h2 id="earlier-heading">Earlier</h2>
-              <ul className="drive-list">{earlier.map(card)}</ul>
+              <ul className="drow-list">{earlier.map((d) => card(d, true))}</ul>
             </section>
           )}
         </>
@@ -156,8 +158,8 @@ function DriveList() {
   );
 }
 
-function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], brief }: {
-  d: Drive; now: number; rsvp?: Rsvp; att?: Attendance; fb?: Feedback; count?: Count; manage: boolean; action: Action; shifts?: MyShift[]; brief?: Brief;
+function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], brief, compact = false }: {
+  compact?: boolean; d: Drive; now: number; rsvp?: Rsvp; att?: Attendance; fb?: Feedback; count?: Count; manage: boolean; action: Action; shifts?: MyShift[]; brief?: Brief;
 }) {
   const { byId } = useDepartments();
   const start = new Date(d.starts_at).getTime();
@@ -189,33 +191,57 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
   const canFeedback = !!att && !fb && (d.status === 'completed' || now >= end);
   const late = start - now < 24 * HOUR;
 
-  return (
-    <article className={`drive${d.status === 'cancelled' ? ' is-cancelled' : ''}${going && d.status !== 'cancelled' ? ' is-going' : ''}`} style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}
-      aria-labelledby={`drive-${d.drive_id}`}>
-      <p className="drive-date" aria-hidden="true"><span className="drive-day">{day(d.starts_at)}</span><span className="drive-month">{month(d.starts_at)}</span></p>
-      <div className="drive-body">
-        <div className="drive-head">
+  const cancelled = d.status === 'cancelled';
+  const goingNow = going && !cancelled;
+  const n = count?.going ?? 0;
+  // Earlier drives are compact rows in one compartment, as in prototype D.
+  if (compact) {
+    const chip = att?.outcome === 'counted' ? <span className="status-pill st-done">{hoursText(att.hours)} added</span>
+      : att?.outcome === 'late_not_counted' ? <span className="status-pill st-late">Not counted</span>
+      : att ? <span className="status-pill st-review">Attended</span>
+      : rsvp?.outcome === 'no_show' ? <span className="status-pill st-late">Not marked</span>
+      : <Status value={d.status} />;
+    return (
+      <article className="drow" aria-labelledby={`drive-${d.drive_id}`} style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}>
+        <p className="dslip" aria-hidden="true"><b>{day(d.starts_at)}</b><span>{month(d.starts_at)}</span></p>
+        <div className="rbody">
           <h3 id={`drive-${d.drive_id}`}>{d.title}</h3>
+          <p className="rmeta">{short(d.starts_at)} · {d.location}{d.kind === 'event' ? ' · Event' : ''}</p>
+        </div>
+        {chip}
+        {(canFeedback || fb || d.photo_url || manage) && (
+          <div className="drow-more">
+            {canFeedback && <Reveal label="Give feedback"><FeedbackForm d={d} action={action} /></Reveal>}
+            {fb && <p className="muted">You rated this {d.kind} {fb.rating} out of 5. Thank you.</p>}
+            {d.photo_url && <DriveLink url={d.photo_url} label="Drive photos" />}
+            {manage && <Link className="btn btn-text" to={`/drives?drive=${encodeURIComponent(d.drive_id)}`}>Run this {d.kind}<span className="visually-hidden">: {d.title}</span></Link>}
+          </div>
+        )}
+      </article>
+    );
+  }
+
+  return (
+    <article className={`drv${cancelled ? ' is-cancelled' : ''}${goingNow ? ' going' : ''}`} style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}
+      aria-labelledby={`drive-${d.drive_id}`}>
+      <p className="ddate" aria-hidden="true"><span>{wday(d.starts_at)}</span><b>{day(d.starts_at)}</b><span>{month(d.starts_at)}</span></p>
+      <div className="dmain">
+        <div className="dhead"><h3 id={`drive-${d.drive_id}`}>{d.title}</h3>
+          {goingNow && <span className={`status-pill ${rsvp?.standby ? 'st-review' : rsvp?.late_notice_at ? 'st-changes' : 'st-done'}`}>{rsvp?.standby ? 'On standby' : rsvp?.late_notice_at ? 'Running late' : 'You’re going'}</span>}
           {d.kind === 'event' && <span className="drive-kind">Event</span>}
           {d.status !== 'open' && <Status value={d.status} />}
         </div>
-        <p className="drive-when">{weekday(d.starts_at)}, {clock(d.starts_at)} to {clock(d.ends_at)}</p>
-        <p className="drive-where">{d.location} · {departmentName(byId, d.department_id)}</p>
-        <p className="drive-count">
-          <b>{count?.going ?? 0}</b> going{d.capacity != null ? ` of ${d.capacity} places` : ''}
-          {full && d.status === 'open' && !going ? ' · full' : ''}
+        <p className="dwhen"><span className="visually-hidden">{weekday(d.starts_at)}, </span>{clock(d.starts_at)} to {clock(d.ends_at)} · {d.location}</p>
+        <p className="dcap">
+          {d.capacity != null ? <><b>{n} of {d.capacity}</b> places taken</> : <><b>{n}</b> going</>}
+          {full && d.status === 'open' && !going ? ' · full' : ''} · {departmentName(byId, d.department_id)}
         </p>
         {d.capacity != null && d.capacity > 0 && (
-          <span className="drive-cap" aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, (count?.going ?? 0) / d.capacity)})` }} /></span>
+          <span className="capbar" aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, n / d.capacity)})` }} /></span>
         )}
         {d.details && <p className="drive-details">{d.details}</p>}
-        {state && <p className="drive-state">{state}</p>}
-        {d.status === 'open' && now < end && (
-          <div className="drive-meet">
-            <AddToGoogleCalendar item={{ title: d.title, startsAt: d.starts_at, endsAt: d.ends_at, location: d.location, details: d.details }} />
-          </div>
-        )}
-        {going && d.status !== 'cancelled' && shifts.length > 0 && (
+        {state && !(goingNow && /^You’re going\.$|^You’re going, and|^You’re going\. The POC/.test(state)) && <p className="drive-state">{state}</p>}
+        {goingNow && shifts.length > 0 && (
           <ul className="drive-my-shifts" aria-label="Your shifts">
             {shifts.map(({ s, backup }) => (
               <li key={s.shift_id}>
@@ -224,7 +250,7 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
             ))}
           </ul>
         )}
-        {going && d.status !== 'cancelled' && shifts.length > 0 && now > start - 2 * HOUR && now < end + 48 * HOUR && (
+        {goingNow && shifts.length > 0 && now > start - 2 * HOUR && now < end + 48 * HOUR && (
           <p className="drive-links"><Link to={`/conduct?drive=${encodeURIComponent(d.drive_id)}`}>Record a conduct note</Link></p>
         )}
         {going && d.status === 'open' && d.briefed_at && brief && now < end && (
@@ -234,7 +260,10 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
           </details>
         )}
         {d.photo_url && <p><DriveLink url={d.photo_url} label="Drive photos" /></p>}
-
+        {canFeedback && <Reveal label="Give feedback"><FeedbackForm d={d} action={action} /></Reveal>}
+        {fb && <p className="muted">You rated this {d.kind} {fb.rating} out of 5. Thank you.</p>}
+      </div>
+      <div className="dside">
         {pullingOut ? (
           <div className="drive-confirm" role="group" aria-label="Pull out of this drive">
             <p>{late ? 'This is under 24 hours’ notice, so it’s recorded as a late cancellation. The POC will be told.' : 'You can join again later if there’s space.'}</p>
@@ -245,29 +274,31 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
             </div>
           </div>
         ) : going && d.status === 'open' && !att && now < start ? (
-          <div className="drive-plan">
-            <p className="drive-plan-label" id={`plan-${d.drive_id}`}>Your plan</p>
-            <div className="plan-seg" role="group" aria-labelledby={`plan-${d.drive_id}`}>
+          <div className="dplan">
+            <p className="dpl" id={`plan-${d.drive_id}`}>Your plan</p>
+            <div className="pseg" role="group" aria-labelledby={`plan-${d.drive_id}`}>
               <button type="button" aria-pressed={!rsvp?.late_notice_at} disabled={action.busy || (!canConfirm && !!rsvp?.late_notice_at)}
                 onClick={() => { if (canConfirm) call('confirm_drive', 'Thanks for confirming.'); }}>{canConfirm ? 'Still coming' : 'Coming'}</button>
               <button type="button" aria-pressed={!!rsvp?.late_notice_at} disabled={action.busy || (!canLate && !rsvp?.late_notice_at)}
                 onClick={() => { if (canLate) call('tell_drive_running_late', 'The POC knows you’re running late.'); }}>Running late</button>
               <button type="button" aria-pressed={false} disabled={action.busy} onClick={() => setPullingOut(true)}>Can’t come</button>
             </div>
-            {manage && <Link className="btn btn-secondary" to={`/drives?drive=${encodeURIComponent(d.drive_id)}`}>Run this {d.kind}<span className="visually-hidden">: {d.title}</span></Link>}
           </div>
-        ) : (
+        ) : (canJoin || canConfirm || canLate || canPullOut) ? (
           <div className="actions">
             {canJoin && <button type="button" className="btn btn-primary" disabled={action.busy || full}
-              onClick={() => call('rsvp_drive', locked ? 'You’re on standby. The POC will tell you if a place opens.' : 'You’re going. Watch for the briefing.', { p_going: true })}>{full ? 'Full' : locked ? 'Join on standby' : 'I’m going'}</button>}
+              onClick={() => call('rsvp_drive', locked ? 'You’re on standby. The POC will tell you if a place opens.' : 'You’re going. Watch for the briefing.', { p_going: true })}>{full ? 'Full' : locked ? 'Join on standby' : 'Take a place'}</button>}
             {canConfirm && <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => call('confirm_drive', 'Thanks for confirming.')}>Still coming</button>}
             {canLate && <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => call('tell_drive_running_late', 'The POC knows you’re running late.')}>Running late</button>}
             {canPullOut && <button type="button" className="btn btn-text" onClick={() => setPullingOut(true)}>Can’t come</button>}
-            {manage && d.status !== 'cancelled' && <Link className="btn btn-secondary" to={`/drives?drive=${encodeURIComponent(d.drive_id)}`}>Run this {d.kind}<span className="visually-hidden">: {d.title}</span></Link>}
           </div>
-        )}
-        {canFeedback && <Reveal label="Give feedback"><FeedbackForm d={d} action={action} /></Reveal>}
-        {fb && <p className="muted">You rated this {d.kind} {fb.rating} out of 5. Thank you.</p>}
+        ) : null}
+        {(manage && !cancelled) || (d.status === 'open' && now < end) ? (
+          <div className="dside-links">
+            {d.status === 'open' && now < end && <AddToGoogleCalendar item={{ title: d.title, startsAt: d.starts_at, endsAt: d.ends_at, location: d.location, details: d.details }} />}
+            {manage && !cancelled && <Link className="btn btn-secondary" to={`/drives?drive=${encodeURIComponent(d.drive_id)}`}>Run this {d.kind}<span className="visually-hidden">: {d.title}</span></Link>}
+          </div>
+        ) : null}
       </div>
     </article>
   );

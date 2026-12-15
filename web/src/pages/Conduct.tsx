@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { initials } from '../lib/labels';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { Field, Notice, PageHeader } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
@@ -99,7 +100,7 @@ function NoteRow({ n, action }: { n: ConductNote; action: Action }) {
   const [deciding, setDeciding] = useState(false);
   return (
     <li className={`register-row conduct-row is-${n.severity}`}>
-      <div className="register-who">
+      <div className="register-who has-avatar" data-initials={initials(n.name)}>
         <span className="register-name">{n.name}</span>
         <span className="register-flags">
           <span className={`conduct-state is-${n.status}`}>{STATUS[n.status]}</span>

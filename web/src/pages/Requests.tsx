@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
+import { DateSlip } from '../components/DateSlip';
 import { useProfile } from '../lib/session';
 import { groupDepartments } from '../lib/access';
 import { formatDate, rows, rpc, useAction, useLoad } from '../lib/data';
@@ -157,7 +158,8 @@ function RequestCard({ r, now, rights, action, recordRef, onOpenRecord }: {
   };
 
   return (
-    <article className={`issue${r.status === 'delivered' || r.status === 'withdrawn' ? ' is-settled' : ''}`} aria-labelledby={`req-${r.request_id}`}>
+    <article className={`issue has-slip${r.status === 'delivered' || r.status === 'withdrawn' ? ' is-settled' : ''}`} aria-labelledby={`req-${r.request_id}`}>
+      <DateSlip date={r.needed_by} late={Boolean(reply?.late)} />
       <div className="issue-head">
         <h3 id={`req-${r.request_id}`}>{r.title}</h3>
         <span className="issue-level">{STATUS[r.status]}</span>
