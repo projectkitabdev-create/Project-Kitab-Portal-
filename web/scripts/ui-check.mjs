@@ -1548,7 +1548,7 @@ const scenarios = [
     const first = page.getByRole('article', { name: 'Synthetic library opens' });
     const now = (await first.locator('[aria-current="step"]').textContent().catch(() => '')) ?? '';
     if (now !== 'Content Writing') problems.push('the stage track does not mark Content Writing as the current step: ' + now);
-    await first.getByRole('button', { name: /pass to the Council/ }).click();
+    await first.getByRole('button', { name: 'Pass to the Council' }).click();
     const pass = (page.rpcCalls ?? []).find((c) => c.name === 'edit_press_release')?.body ?? {};
     if (pass.p_release_id !== 'PRS-1' || pass.p_pass !== true) problems.push('passing to the Council sent ' + JSON.stringify(pass));
     if (!(await page.getByRole('article', { name: 'Synthetic reading week' }).getByRole('button', { name: 'Mark distributed' }).isVisible())) problems.push('an approved release has no Mark distributed');
