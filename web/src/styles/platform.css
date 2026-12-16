@@ -39,6 +39,16 @@
   }
   [data-platform="ios"] .scrim { background: rgba(3, 10, 16, 0.36); }
 
+  /* Tab bar: a full capsule set low and concentric with the screen's own rounded corners, as iOS
+     places its floating tab bar. On a phone with a home bar the bar's corner (32px) plus its gap to
+     the screen edge (about 22px) matches the screen's corner radius, so the curves run parallel.
+     Without a home bar (Safari's own toolbar below it) the gap stays 10px. */
+  [data-platform="ios"] .tabbar {
+    inset: auto calc(12px + env(safe-area-inset-right, 0px)) max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px)) calc(12px + env(safe-area-inset-left, 0px));
+    border-radius: calc(var(--tabbar-height) / 2);
+  }
+  [data-platform="ios"] .tab { border-radius: calc((var(--tabbar-height) - 12px) / 2); }
+
   /* Bottom sheets: thicker glass, larger corners that follow the screen's own curve. */
   [data-platform="ios"] .sheet-popup {
     background: var(--glass-tint-thick); border-top-color: var(--glass-edge);

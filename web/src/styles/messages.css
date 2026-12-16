@@ -242,8 +242,10 @@
   .msg-groups { overflow: visible; padding: 0; }
   .msg-row { min-height: 68px; }
   .msg-page:not(.has-open) .msg-main { display: none; }
+  /* Pinned to the visible area, not the page: on iPhone the keyboard covers the page without
+     resizing it (lib/viewport.ts writes --vv-top and --vv-h). */
   .msg-page.has-open .msg-main {
-    position: fixed; inset: 0; z-index: 60; background: var(--canvas);
+    position: fixed; inset: auto 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); z-index: 60; background: var(--canvas);
     padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .msg-head {
@@ -259,11 +261,15 @@
   .msg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .msg-pins { padding: var(--sp-2) var(--sp-3); }
   .msg-thread {
-    position: fixed; inset: 0; z-index: 61; border: 0; background: var(--canvas);
+    position: fixed; inset: auto 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); z-index: 61; border: 0; background: var(--canvas);
     padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
     animation: msg-thread-in 320ms var(--ease-drawer);
   }
   @keyframes msg-thread-in { from { transform: translateY(100%); } }
+  /* While a chat is open the list behind it must not scroll, and the home-bar gap goes when the
+     keyboard is up (the keyboard already covers that strip). */
+  html.vv-lock, html.vv-lock body { overflow: hidden; overscroll-behavior: none; }
+  html[data-keyboard] .msg-page.has-open .msg-main, html[data-keyboard] .msg-thread { padding-bottom: 0; }
   .msg-sheet {
     width: 100%; max-width: none; margin: auto 0 0; border-radius: 20px 20px 0 0; border-bottom: 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);

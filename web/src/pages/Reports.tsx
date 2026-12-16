@@ -14,6 +14,7 @@ import { CityPipeline } from '../components/CityPipeline';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
+import { ReportTrends } from '../components/ReportTrends';
 
 /**
  * Reports (Feature F, docs/departments/monthly-reports.md): each appointed member's KPIs for the
@@ -41,7 +42,7 @@ type Def = {
   proposed_at: string; decision_note: string | null;
 };
 type Reviewee = { member_id: string; display_name: string; role_code: string; department_id: string | null };
-type View = 'mine' | 'review' | 'reports' | 'standing';
+type View = 'mine' | 'review' | 'reports' | 'trends' | 'standing';
 
 /** The numbers shown at the top of a report: the rest are in the frozen block. */
 const REPORT_HEADLINE = ['tasks_assigned', 'tasks_approved', 'tasks_overdue', 'reviews_48h_pct', 'hours_approved',
@@ -67,6 +68,8 @@ export function ReportsPage() {
   }, [period]);
   const reviewees = useLoad(() => rpc<Reviewee[]>('kpi_reviewees'), []);
   const reports = useLoad(() => rpc<Report[]>('monthly_reports_list', { p_period: period }), [period]);
+  // Every month's reports the person may read, for the charts across months (loaded on first look).
+  const history = useLoad(() => (view === 'trends' ? rpc<Report[]>('monthly_reports_list', { p_period: null }) : Promise.resolve(null)), [view === 'trends']);
   const defs = useLoad(() => rows<Def>(supabase.from('kpi_definitions').select('*').order('proposed_at', { ascending: false })), []);
   const action = useAction(async () => { await Promise.all([board.reload(), reports.reload(), defs.reload()]); });
 
@@ -78,6 +81,7 @@ export function ReportsPage() {
     { value: 'mine', label: 'My KPIs' },
     ...(people.length > 0 || theirs.length > 0 ? [{ value: 'review' as View, label: `To review${theirs.some((i) => i.can_mark) ? ` (${theirs.filter((i) => i.can_mark).length})` : ''}` }] : []),
     { value: 'reports', label: 'Reports' },
+    { value: 'trends', label: 'Trends' },
     ...(isHr || isBoard ? [{ value: 'standing' as View, label: 'Standing KPIs' }] : [])
   ];
   const deptName = (id: string | null) => (id ? departmentName(byId, id) : 'Organisation');
@@ -146,6 +150,12 @@ export function ReportsPage() {
               ? <EmptyState title={`No reports for ${monthName(period)} yet`}>Department heads send the month's report by the 3rd of the next month ({formatDate(deadline(nextMonth(period), 3))}).</EmptyState>
               : (reports.data ?? []).map((r) => <ReportCard key={r.report_id} report={r} name={deptName(r.department_id)} action={action} />)}
         </>
+      )}
+
+      {view === 'trends' && (
+        history.error && !history.data ? <ErrorState message={history.error} onRetry={() => void history.reload()} />
+        : !history.data ? <SkeletonList label="Loading the months" />
+        : <ReportTrends reports={history.data} codes={REPORT_HEADLINE} deptName={deptName} />
       )}
 
       {view === 'standing' && (
@@ -423,6 +433,21 @@ function SendReport({ department, name, period, action }: { department: string; 
   );
 }
 
+/**
+ * PDF export without a library: the browser's own print dialog, which every phone and laptop can
+ * save as a PDF. Only this report prints (print CSS in app.css, html[data-print-report]), with every
+ * number, and the page title becomes the file name.
+ */
+function printReport(id: string, title: string) {
+  const root = document.documentElement, card = document.querySelector(`[data-report="${id}"]`);
+  if (!card) return;
+  const before = document.title;
+  root.setAttribute('data-print-report', ''); card.classList.add('is-printing'); document.title = title;
+  const done = () => { root.removeAttribute('data-print-report'); card.classList.remove('is-printing'); document.title = before; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  window.print();
+}
+
 function Numbers({ numbers, all = false }: { numbers: Record<string, number | null>; all?: boolean }) {
   const codes = all ? Object.keys(METRICS) : REPORT_HEADLINE;
   return (
@@ -439,16 +464,20 @@ function ReportCard({ report: r, name, action }: { report: Report; name: string;
   const [more, setMore] = useState(false);
   const late = r.sent_at.slice(0, 10) > r.due_on;
   return (
-    <section className="card report-card" aria-label={`${name} report, ${monthName(r.period)}`}>
+    <section className="card report-card" data-report={r.report_id} aria-label={`${name} report, ${monthName(r.period)}`}>
       <div className="card-header">
-        <h2>{name}</h2>
+        <h2>{name}<span className="print-only"> · {monthName(r.period)} report</span></h2>
         {r.reviewed_at ? <Status value="completed" /> : <Status value="pending_review" />}
+        <button type="button" className="btn btn-text report-pdf" onClick={() => printReport(r.report_id, `${name} report, ${monthName(r.period)}`)}>Save as PDF</button>
       </div>
       <p className="subtle">
         Sent {formatDate(r.sent_at)} by {r.author_name} ({roleLabel(r.author_role)}){late ? ' · late' : ' · on time'}
       </p>
-      <Numbers numbers={r.numbers} all={more} />
-      <button type="button" className="btn btn-text" onClick={() => setMore((m) => !m)}>{more ? 'Fewer numbers' : 'Every number'}</button>
+      <div className="screen-only">
+        <Numbers numbers={r.numbers} all={more} />
+        <button type="button" className="btn btn-text" onClick={() => setMore((m) => !m)}>{more ? 'Fewer numbers' : 'Every number'}</button>
+      </div>
+      <div className="print-only"><Numbers numbers={r.numbers} all /></div>
       {r.kpis.length > 0 && (
         <ul className="report-kpis">
           {r.kpis.map((k) => (

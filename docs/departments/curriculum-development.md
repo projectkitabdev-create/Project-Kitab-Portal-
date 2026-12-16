@@ -1,8 +1,8 @@
 # Curriculum Development: workflow requirements
 
 Source: the department's workflow document, sent to the owner on 2026-12-02 (summarised here; the
-original stays with the owner). Status: **received, not yet built.** Department workspaces are
-built once enough departments have sent theirs.
+original stays with the owner). Status: **covered by the workflow builder** (16 Dec 2026): the department's steps run as a
+workflow set up on the Workflows page, and its KPIs run in Reports.
 
 ## Principles the portal must respect
 - **Child-centred:** every module is written for a specific age group, its attention span and interests.

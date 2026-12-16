@@ -1,7 +1,8 @@
 # Human Resources: workflow and KPIs
 
 Source: the "HR Department KPIs" document (Director, Manager, Members), sent to the owner on
-2026-12-02 and summarised here. Status: **received, not yet built.** Every KPI is either done or not
+2026-12-02 and summarised here. Status: **covered by the workflow builder and Reports** (16 Dec 2026):
+the steps run as workflows on the Workflows page, and the KPIs below run in Reports (feature F). Every KPI is either done or not
 done, or a date check, so the portal can show it as met or missed without judgement calls.
 
 ## Structure

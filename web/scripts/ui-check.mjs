@@ -1465,13 +1465,18 @@ const scenarios = [
         fix_text: null, fix_due: null, fix_assignment_id: null, is_mine: false, can_mark: false, locked: true }
     ],
     kpi_reviewees: [{ member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager', role_code: 'department_manager', department_id: 'content_writing' }],
-    monthly_reports_list: [{
+    // One month for the Reports list; three months (one missing) for Trends, which asks for every month.
+    monthly_reports_list: (b) => [{
       report_id: 'MR-1', department_id: 'content_writing', period: '2026-12-01', author_member_id: 'PK-MBR-SYNTH07', author_name: 'Synthetic Manager',
       author_role: 'department_manager', numbers: { tasks_assigned: 14, tasks_approved: 11, tasks_overdue: 2, reviews_48h_pct: 61, hours_approved: 42.5 },
       kpis: [{ itemId: 'KPI-3', title: 'Style guide refreshed', kind: 'checked', value: null, done: true, note: null }],
       issues_line: 'One reviewer short until mid-month.', focus: 'Clear the review backlog.', due_on: '2027-01-04', sent_at: '2027-01-02T09:00:00Z',
       reviewed_at: null, reviewer_name: null, review_note: null, is_mine: false, can_review: true
-    }]
+    }, ...(b?.p_period === null ? [['2026-10-01', 9, 48], ['2026-08-01', 6, 75]].map(([period, assigned, pct], i) => ({
+      report_id: 'MR-OLD' + i, department_id: 'content_writing', period, author_member_id: 'PK-MBR-SYNTH07', author_name: 'Synthetic Manager',
+      author_role: 'department_manager', numbers: { tasks_assigned: assigned, reviews_48h_pct: pct }, kpis: [], issues_line: 'Steady.', focus: 'Keep going.',
+      due_on: period, sent_at: period + 'T09:00:00Z', reviewed_at: period + 'T10:00:00Z', reviewer_name: 'Synthetic Director', review_note: 'Fine.',
+      is_mine: false, can_review: false })) : [])]
   }, tables: {
     kpi_definitions: [{ kpi_id: 'KPD-9', holder_role: 'department_manager', department_id: null, title: 'Tasks have deadlines',
       target: 'Every task carries a deadline', kind: 'counted', metric_code: 'tasks_with_deadline_pct', comparator: '>=', threshold: 95,
@@ -1501,6 +1506,22 @@ const scenarios = [
     await page.getByRole('button', { name: 'Send review' }).click();
     const review = (page.rpcCalls ?? []).find((c) => c.name === 'review_monthly_report')?.body ?? {};
     if (review.p_report_id !== 'MR-1' || review.p_note !== 'Backlog plan agreed.') problems.push(`review sent ${JSON.stringify(review)}`);
+    // Save as PDF prints only this report (the dialog itself cannot open here, so print is stubbed).
+    await page.evaluate(() => { window.print = () => { window.__printed = document.documentElement.hasAttribute('data-print-report') && document.querySelectorAll('.report-card.is-printing').length === 1 ? document.title : 'wrong'; }; });
+    await page.getByRole('button', { name: 'Save as PDF' }).first().click();
+    const printed = await page.evaluate(() => window.__printed);
+    if (!/report, December 2026/.test(printed ?? '')) problems.push('Save as PDF did not print just the report: ' + printed);
+    // Trends: a chart per headline number across the months, a gap where no report was sent.
+    await page.getByRole('group', { name: 'Section' }).getByRole('button', { name: 'Trends' }).click();
+    await page.locator('figure.trend').first().waitFor({ timeout: 5000 }).catch(() => {});
+    if ((await page.locator('figure.trend').count()) !== 8) problems.push('Trends does not chart the 8 headline numbers');
+    const tasks = page.locator('figure.trend', { hasText: 'Tasks assigned' });
+    if (!((await tasks.locator('.trend-value').textContent()) ?? '').includes('14')) problems.push('the Tasks assigned chart does not lead with the latest month');
+    if ((await tasks.locator('.trend-dot').count()) !== 3) problems.push('the Tasks assigned chart does not have a point per sent month');
+    await page.screenshot({ path: join(OUT, `report-trends-${page.viewportSize().width}.png`), fullPage: false });
+    await page.getByRole('group', { name: 'Show as' }).getByRole('button', { name: 'Table' }).click();
+    const grid = (await page.getByRole('region', { name: /numbers by month/ }).textContent().catch(() => '')) ?? '';
+    if (!grid.includes('not sent') || !grid.includes('August 2026')) problems.push('the Trends table does not show every month: ' + grid.slice(0, 120));
     await page.getByRole('button', { name: 'Standing KPIs' }).click();
     await page.getByRole('button', { name: 'Approve' }).click();
     const decide = (page.rpcCalls ?? []).find((c) => c.name === 'decide_kpi')?.body ?? {};
@@ -1508,6 +1529,34 @@ const scenarios = [
   } },
   // Feature D: the pipeline, what needs attention, a partner's record with what its next stage needs,
   // logging a contact, and adding a partner past the duplicate check.
+  // Press releases (migration 9200): the stage track, passing an edited release to the Council, the
+  // approved one's Mark distributed, and the coverage log with its tone in words.
+  { name: 'press', path: '/press', session: true, wait: 1500, rpcs: {
+    press_board: { canWrite: true, canEdit: true, canApprove: true, releases: [
+      { releaseId: 'PRS-1', title: 'Synthetic library opens', summary: 'A synthetic summary of the opening.', draftLink: 'https://example.org/draft1',
+        partnerId: null, partnerName: null, status: 'editing', authorId: 'PK-MBR-SYNTH07', authorName: 'Synthetic Manager', editorName: null,
+        editedAt: null, approverName: null, decidedAt: null, lastNote: null, lastNoteBy: null, distributedOn: null, distributedNote: null,
+        updatedAt: '2026-12-10T10:00:00Z', canSteer: false, canEdit: true, canDecide: false },
+      { releaseId: 'PRS-2', title: 'Synthetic reading week', summary: 'A second synthetic summary.', draftLink: 'https://example.org/draft2',
+        partnerId: null, partnerName: 'Synthetic Valley School', status: 'approved', authorId: 'PK-MBR-SYNTH01', authorName: 'Synthetic Council Member',
+        editorName: 'Synthetic Editor', editedAt: '2026-12-08T10:00:00Z', approverName: 'Synthetic Trustee', decidedAt: '2026-12-09T10:00:00Z',
+        lastNote: null, lastNoteBy: null, distributedOn: null, distributedNote: null, updatedAt: '2026-12-09T10:00:00Z',
+        canSteer: true, canEdit: false, canDecide: false }],
+    coverage: [{ coverageId: 'COV-1', outlet: 'Synthetic Daily', publishedOn: '2026-12-05', link: 'https://example.org/story', tone: 'negative',
+      releaseId: null, releaseTitle: null, partnerName: null, note: null, loggedByName: 'Synthetic Manager', canRemove: false }] }
+  }, act: async (page, problems) => {
+    const first = page.getByRole('article', { name: 'Synthetic library opens' });
+    const now = (await first.locator('[aria-current="step"]').textContent().catch(() => '')) ?? '';
+    if (now !== 'Content Writing') problems.push('the stage track does not mark Content Writing as the current step: ' + now);
+    await first.getByRole('button', { name: 'Pass to the Council' }).click();
+    const pass = (page.rpcCalls ?? []).find((c) => c.name === 'edit_press_release')?.body ?? {};
+    if (pass.p_release_id !== 'PRS-1' || pass.p_pass !== true) problems.push('passing to the Council sent ' + JSON.stringify(pass));
+    if (!(await page.getByRole('article', { name: 'Synthetic reading week' }).getByRole('button', { name: 'Mark distributed' }).isVisible())) problems.push('an approved release has no Mark distributed');
+    await page.screenshot({ path: join(OUT, `press-releases-${page.viewportSize().width}.png`), fullPage: true });
+    await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Coverage log' }).click();
+    const log = (await page.getByRole('list', { name: 'Coverage log' }).textContent().catch(() => '')) ?? '';
+    if (!log.includes('Synthetic Daily') || !log.includes('Negative')) problems.push('the coverage log does not show the outlet and its tone: ' + log.slice(0, 120));
+  } },
   { name: 'partners', path: '/partners', session: true, wait: 1500, rpcs: {
     partner_board: [
       { partner_id: 'PTR-1', name: 'Synthetic Valley School', kind: 'school', city: 'Pune', stage: 5, closed: false, closed_reason: null,
@@ -2111,6 +2160,15 @@ const scenarios = [
       if (!box || box.y > 1 || box.height < vw.height - 1) problems.push('the open conversation does not fill the phone screen');
       const cbox = await page.locator('.msg-compose').boundingBox();
       if (!cbox || cbox.y + cbox.height > vw.height + 1) problems.push('the composer is off the bottom of the phone screen');
+      // iPhone: the keyboard covers the page without resizing it, so the open chat follows the visible
+      // area (lib/viewport.ts). Chromium has no such keyboard, so play one: 400px left, view slid 120px.
+      if (!(await page.evaluate(() => document.documentElement.classList.contains('vv-lock')))) problems.push('the chat list behind an open chat can still scroll');
+      await page.evaluate(() => { const r = document.documentElement; r.style.setProperty('--vv-h', '400px'); r.style.setProperty('--vv-top', '120px'); });
+      const kb = await page.locator('.msg-main').boundingBox();
+      if (!kb || Math.abs(kb.y - 120) > 1 || Math.abs(kb.height - 400) > 1) problems.push('the open chat does not follow the area above the keyboard: ' + JSON.stringify(kb));
+      const ckb = await page.locator('.msg-compose').boundingBox();
+      if (!ckb || ckb.y + ckb.height > 521) problems.push('the composer is under the keyboard');
+      await page.evaluate(() => { const r = document.documentElement; r.style.setProperty('--vv-h', innerHeight + 'px'); r.style.setProperty('--vv-top', '0px'); });
     }
     const field = page.getByLabel('Message Synthetic Outreach');
     await field.fill('Thanks @Synth');
@@ -2820,6 +2878,27 @@ const scenarios = [
     await tour.getByRole('button', { name: 'Go to the team page' }).click(); await page.waitForTimeout(1200);
     if (!page.url().endsWith('/team')) problems.push('finishing did not open the team page, at ' + page.url());
     if (!(await page.locator('.tm-tile.is-new').count())) problems.push('the newcomers have no New sticker on the page');
+  } },
+  // A phone on its side is wider than 700px; it must keep the phone layout (vite.config.ts,
+  // landscapePhones), not squeeze the laptop rail into a 390px-tall screen. Phone run only.
+  { name: 'phone-landscape', path: '/', session: true, wait: 1500, act: async (page, problems) => {
+    if (page.viewportSize().width >= 700) return;
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(600);
+    if (!(await page.locator('.tabbar').isVisible())) problems.push('landscape phone lost the tab bar');
+    const rail = await page.locator('.sidebar').boundingBox().catch(() => null);
+    if (rail && rail.width > 0 && rail.x >= 0 && rail.x < 10) problems.push('landscape phone shows the laptop rail');
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 1) problems.push('landscape phone scrolls sideways by ' + wide + 'px');
+    await page.screenshot({ path: join(OUT, 'phone-landscape.png') });
+    await page.setViewportSize(size); await page.waitForTimeout(300);
+  } },
+  // iPhone Safari colours <button> text system blue and links numbers and dates; neither may show.
+  { name: 'no-system-blue', path: '/', session: true, wait: 1200, act: async (page, problems) => {
+    const c = await page.evaluate(() => { const m = document.querySelector('main'); const b = document.createElement('button'); m.append(b); const r = [getComputedStyle(b).color, getComputedStyle(m).color]; b.remove(); return r; });
+    if (c[0] !== c[1]) problems.push('a plain button does not take the text colour around it: ' + c.join(' vs '));
+    const fd = await page.locator('meta[name="format-detection"]').getAttribute('content');
+    if (!fd?.includes('telephone=no') || !fd.includes('date=no')) problems.push('iPhone may turn numbers and dates into blue links');
   } },
   { name: 'team-page', path: '/team', session: true, wait: 1500, profile: PERSONAS.volunteer, rpcs: { meet_team: TEAM() }, act: async (page, problems) => {
     for (const h of ['Executive Council', 'Integrated Operations', 'Campaigns team', 'Department leads', 'Past team']) if (!(await page.getByRole('heading', { name: h }).count())) problems.push(`the ${h} section is missing`);

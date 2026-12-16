@@ -211,6 +211,17 @@ export function useCanSeePartners(): boolean {
     || groupDepartments(profile, 'department_head').some((d) => PARTNER_CAPACITY_DEPARTMENTS.includes(d));
 }
 
+/**
+ * Who sees the Press page (api.press_access): PR and Outreach, Content Writing and Social Media members,
+ * the register's heads, the Executive Council, the Managing Trustee and HR.
+ */
+export function useCanSeePress(): boolean {
+  const profile = useProfile();
+  return profile.departments.some((d) => ['pr_outreach', 'content_writing', 'social_media_marketing'].includes(d))
+    || inGroup(profile, 'partner_head') || inGroup(profile, 'partner_reader')
+    || profile.roles.some((r) => r.roleCode === 'managing_trustee' || r.roleCode === 'executive_council');
+}
+
 /** Who may add a partner: the register's members and heads, and the board (api.add_partner). */
 export function useCanAddPartners(): boolean {
   const profile = useProfile();

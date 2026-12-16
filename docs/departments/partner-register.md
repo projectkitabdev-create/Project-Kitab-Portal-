@@ -86,6 +86,14 @@ before an MoU ends. The signed file itself is kept in the organisation's shared 
 Not in the first version: the press-release approval flow and the media coverage log (proposed below as
 a follow-up), bulk import from spreadsheets, and maps.
 
+**Press releases and the coverage log (built 16 Dec 2026, migration 9200, decision 5):** a **Press**
+page. PR and Outreach members draft (the draft is a link in the shared drive) and send it to Content
+Writing, who pass it to the Council once it is edited and fact-checked, or send it back with a note. The
+Executive Council or the Managing Trustee approves or sends back. Only an approved release can be
+marked distributed. PR logs coverage (outlet, date, link, tone, and the release it came from); Social
+Media members see the coverage log, and are told about each new piece, for reposting. The board and HR
+read everything. Every step is in the audit log.
+
 ## Decisions (owner, 8 Dec 2026: every proposal accepted)
 1. **Who owns partners:** members of PR and Outreach, Integrated Operations and Expansions (proposed), or
    PR and Outreach only?
