@@ -82,8 +82,9 @@ let lastChoir = 0;
 export const sounds = {
   /** A button press: one of five short taps. */
   tap() { play(pick(TAPS)); },
-  /** Following a link: a small rising step. */
-  nav() { play('transition_up', { gain: 0.7 }); },
+  /** Following a link (choosing a page): the softest tap, at half volume. The rising step was too loud
+      for something done this often (owner, 16 Dec 2026). */
+  nav() { play(pick(TAPS), { gain: 0.5 }); },
   /** Switching a tab, view or filter chip. */
   tab() { play('select'); },
   /** A main action (gold button). */
