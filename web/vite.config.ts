@@ -89,7 +89,7 @@ export default defineConfig({
       },
       includeAssets: [],
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2}', 'brand/*.png'],
+        globPatterns: ['**/*.{js,css,html,woff2}', 'brand/*.png', 'sounds/*.wav'],
         // Other scripts' fonts load only when a page shows such text; cached on first use.
         // The map library is large: only people who open a map download it, then it is kept.
         globIgnores: ['**/*-latin-ext-*.woff2', '**/*-vietnamese-*.woff2', '**/PlaceMap-*', '**/maplibre-gl-worker-*'],

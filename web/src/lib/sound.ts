@@ -13,8 +13,9 @@ export function setSoundEnabled(on: boolean): void {
 }
 
 let ctx: AudioContext | null = null;
-// Every sound goes through one soft bus: a gentle low-pass takes the edge off and keeps them quiet.
+// Every sound goes through one bus. The choir runs through a gentle low-pass; the recorded sounds go straight out.
 let bus: AudioNode | null = null;
+let level: GainNode | null = null;
 function out(a: AudioContext): AudioNode {
   if (!bus) {
     const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.5;
@@ -23,75 +24,88 @@ function out(a: AudioContext): AudioNode {
   }
   return bus;
 }
+function direct(a: AudioContext): GainNode {
+  if (!level) { level = a.createGain(); level.gain.value = 0.32; level.connect(a.destination); }
+  return level;
+}
 const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
-// A pentatonic set, so any two sounds played close together still sit well together.
-const NOTES = [523.3, 587.3, 659.3, 784, 880];
-function audio(): AudioContext | null {
-  if (!soundEnabled() || typeof window === 'undefined') return null;
+/** The shared context, created on first use (still locked until the first press). */
+function created(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
   ctx ??= new Ctor();
-  if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
-  return ctx.state === 'running' ? ctx : null;
+  return ctx;
 }
-
-function tone(freq: number, { type = 'sine' as OscillatorType, at = 0, dur = 0.5, gain = 0.05, attack = 0.006, detune = 0 } = {}) {
-  const a = audio(); if (!a) return;
-  const t = a.currentTime + at;
-  const o = a.createOscillator(); const g = a.createGain();
-  o.type = type; o.frequency.value = freq; o.detune.value = detune;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(out(a)); o.start(t); o.stop(t + dur + 0.05);
+function context(): AudioContext | null {
+  const a = created(); if (!a) return null;
+  if (a.state === 'suspended') void a.resume().catch(() => undefined);
+  return a.state === 'running' ? a : null;
 }
+function audio(): AudioContext | null { return soundEnabled() ? context() : null; }
 
-/** A short burst of filtered noise that dies away fast: the "tick" of something landing. */
-function noise({ at = 0, dur = 0.05, freq = 3400, gain = 0.05 } = {}) {
-  const a = audio(); if (!a) return;
-  const t = a.currentTime + at;
-  const buf = a.createBuffer(1, Math.max(1, Math.floor(a.sampleRate * dur)), a.sampleRate);
-  const ch = buf.getChannelData(0);
-  for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length) ** 3;
+/*
+ * The sounds are SND01 "sine" by Dentsu Lab Tokyo (https://snd.dev), free for commercial use;
+ * the files may ship inside the portal but not be handed out on their own. Owner's pick,
+ * 16 Dec 2026. Each is a short mono WAV in public/sounds, about 116 KB in all, decoded once.
+ */
+export type SndName = 'tap_01' | 'tap_02' | 'tap_03' | 'tap_04' | 'tap_05' | 'button' | 'select'
+  | 'transition_up' | 'toggle_on' | 'toggle_off' | 'notification' | 'disabled';
+const FILES: SndName[] = ['tap_01', 'tap_02', 'tap_03', 'tap_04', 'tap_05', 'button', 'select', 'transition_up', 'toggle_on', 'toggle_off', 'notification', 'disabled'];
+const TAPS: SndName[] = ['tap_01', 'tap_02', 'tap_03', 'tap_04', 'tap_05'];
+const decoded = new Map<SndName, AudioBuffer>();
+let loading: Promise<void> | null = null;
+function load(a: AudioContext): Promise<void> {
+  loading ??= Promise.all(FILES.map(async (name) => {
+    try {
+      const res = await fetch(`/sounds/${name}.wav`);
+      if (res.ok) decoded.set(name, await a.decodeAudioData(await res.arrayBuffer()));
+    } catch { /* offline before the files were cached: that sound stays silent */ }
+  })).then(() => undefined);
+  return loading;
+}
+/** Play one recorded sound. A sound asked for before the files are ready is skipped, never played late. */
+function play(name: SndName, { gain = 1, force = false } = {}): boolean {
+  const a = force ? context() : audio(); if (!a) return false;
+  const buf = decoded.get(name);
+  if (!buf) { void load(a); return false; }
   const src = a.createBufferSource(); src.buffer = buf;
-  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = freq;
   const g = a.createGain(); g.gain.value = gain;
-  src.connect(lp).connect(g).connect(out(a)); src.start(t);
+  src.connect(g).connect(direct(a)); src.start();
+  return true;
 }
+/** The new-message chime: its own setting (lib/feedback.ts), so it plays even with interaction sounds off. */
+export function playChime() { play('notification', { gain: 1.3, force: true }); }
 
 let lastChoir = 0;
 
 export const sounds = {
-  /** A button press: one soft, short note, a different one of five each time. */
-  tap() { tone(pick(NOTES), { dur: 0.07, gain: 0.011, attack: 0.004, detune: Math.random() * 16 - 8 }); },
-  /** Following a link: a low, wooden "tok". */
-  nav() { tone(pick([329.6, 392, 440]), { type: 'triangle', dur: 0.09, gain: 0.013, attack: 0.003 }); },
-  /** Switching a tab: a tiny high blip. */
-  tab() { tone(pick([1046.5, 1174.7]), { dur: 0.05, gain: 0.008, attack: 0.003 }); },
-  /** A main action (gold button): two soft notes rising by a third, fourth or fifth. */
-  confirm() {
-    const base = pick([523.3, 587.3, 659.3]);
-    tone(base, { type: 'triangle', dur: 0.16, gain: 0.018 });
-    tone(base * pick([1.26, 1.335, 1.5]), { type: 'triangle', at: 0.07, dur: 0.24, gain: 0.015 });
-  },
-  /** A switch or checkbox: two quick notes, rising when on and falling when off. */
-  toggle(on: boolean) {
-    const [a, b] = on ? [659.3, 880] : [587.3, 440];
-    tone(a, { dur: 0.06, gain: 0.012, attack: 0.003 }); tone(b, { at: 0.045, dur: 0.08, gain: 0.011, attack: 0.003 });
-  },
+  /** A button press: one of five short taps. */
+  tap() { play(pick(TAPS)); },
+  /** Following a link: a small rising step. */
+  nav() { play('transition_up', { gain: 0.7 }); },
+  /** Switching a tab, view or filter chip. */
+  tab() { play('select'); },
+  /** A main action (gold button). */
+  confirm() { play('button'); },
+  /** Pressing something that cannot be used yet. */
+  disabled() { play('disabled', { gain: 0.8 }); },
+  /** A switch or tick box, rising when on and falling when off. */
+  toggle(on: boolean) { play(on ? 'toggle_on' : 'toggle_off'); },
   /** Hovering the member card: the choir, at most once every 6 seconds. */
   cardHover() { const now = Date.now(); if (now - lastChoir < 6000) return; lastChoir = now; sounds.choir(2.6); },
-  /** Someone arrived: two soft bell notes. */
-  join() { tone(784, { dur: 0.35, gain: 0.03 }); tone(1175, { at: 0.06, dur: 0.4, gain: 0.022 }); },
-  /** A coin dropping into its socket in the week tray (lib/motion.ts coinToTray): a noise tick,
-      two bright tones and a low knock. Off with the other sounds, and never under reduced motion
-      (coinToTray does not call it then). */
-  drop() {
-    noise({ dur: 0.05, freq: 3400, gain: 0.05 });
-    tone(1568, { type: 'triangle', dur: 0.22, gain: 0.03, attack: 0.004 });
-    tone(2093, { at: 0.035, dur: 0.45, gain: 0.02, attack: 0.004 });
-    tone(180, { dur: 0.08, gain: 0.045, attack: 0.004 });
-  },
-  /** One count of a countdown; the last count is higher. */
-  tick(last = false) { tone(last ? 660 : 520, { type: 'triangle', dur: 0.18, gain: 0.035 }); },
+  /** Someone arrived. */
+  join() { play('notification'); },
+  /** A coin dropping into its socket in the week tray (lib/motion.ts coinToTray). Off with the other
+      sounds, and never under reduced motion (coinToTray does not call it then). It announces itself
+      with a 'kitab-sound' event so the UI check can tell it from the other sounds. */
+  drop() { if (play('select')) document.dispatchEvent(new CustomEvent('kitab-sound', { detail: 'drop' })); },
+  /** One count of a countdown; the last count is the fuller press sound. */
+  tick(last = false) { play(last ? 'button' : 'select'); },
+  /** The task wheel clicking past a card. Gated by its own setting in lib/feedback.ts. */
+  wheel() { play(pick(TAPS), { gain: 0.8, force: true }); },
+  /** Opening something chosen (a task from the wheel). */
+  pop() { play('transition_up', { gain: 0.8, force: true }); },
   /** A soft, choir-like "aah": a major chord of detuned voices, slow in, slow out. */
   choir(length = 3.2) {
     const a = audio(); if (!a) return;
@@ -118,13 +132,18 @@ export function installInteractionSounds(): void {
   const quiet = (el: Element) => el.closest('.jl, [data-silent]') !== null;
   const press = (el: Element | null) => {
     const t = el?.closest?.(PRESSABLE);
-    if (!t || quiet(t) || t.matches(':disabled, [aria-disabled="true"]')) return;
+    if (!t || quiet(t)) return;
+    if (t.matches(':disabled, [aria-disabled="true"]')) { sounds.disabled(); return; }
     if (t.matches('.btn-primary')) sounds.confirm();
     else if (t.matches('[role="tab"]')) sounds.tab();
     else if (t.matches('a[href]')) sounds.nav();
     else sounds.tap();
   };
-  document.addEventListener('pointerdown', (e) => { if (e.button === 0) press(e.target as Element); }, { capture: true, passive: true });
+  document.addEventListener('pointerdown', (e) => {
+    // The first press unlocks audio; start decoding then so the next sounds are ready.
+    const a = created(); if (a) { if (a.state === 'suspended') void a.resume().catch(() => undefined); void load(a); }
+    if (e.button === 0) press(e.target as Element);
+  }, { capture: true, passive: true });
   // No sound on Enter or Space: keyboard actions come too often to sound every time (audit, 12 Dec 2026).
   // Bubble phase, after React has run the change: a switch that turns sounds on is heard.
   document.addEventListener('change', (e) => {

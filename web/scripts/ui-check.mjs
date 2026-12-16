@@ -993,15 +993,13 @@ const scenarios = [
   // moves to the next tile, the coin flies into the tray with the drop sound, and the live region
   // says "Handed in: …" with no slip. A second hand-in within 8 seconds still works, silently.
   { name: 'home-handin', path: '/', session: true, wait: 1200, tables: { drive_rsvps: [] }, init: () => {
-    window.__drops = 0;   // the drop sound is the only one made of noise (lib/sound.ts)
-    const start = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...a) { window.__drops += 1; return start.apply(this, a); };
+    window.__drops = 0;   // the drop sound announces itself (lib/sound.ts)
+    document.addEventListener('kitab-sound', (e) => { if (e.detail === 'drop') window.__drops += 1; });
   }, act: async (page, problems) => homeHandIn(page, problems, false) },
   // The same under reduced motion: no flight, no ghost and no sound; the disc only fades in.
   { name: 'home-handin-calm', path: '/', session: true, wait: 1200, tables: { drive_rsvps: [] }, init: () => {
     window.__drops = 0;
-    const start = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...a) { window.__drops += 1; return start.apply(this, a); };
+    document.addEventListener('kitab-sound', (e) => { if (e.detail === 'drop') window.__drops += 1; });
   }, act: async (page, problems) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await homeHandIn(page, problems, true); } },
   // Navigation, Draft C: All pages, four links, Needs you and pins on laptops; on phones the floating
   // tab bar (Today, My work, Messages, All pages). The argument is the persona's pins left after Needs you.
@@ -2353,6 +2351,20 @@ const scenarios = [
       await page.getByRole('button', { name: 'File report and close' }).click(); await page.waitForTimeout(400);
       if (lastCall('file_audit_report')?.body.p_audit !== 'AUD-SYN1') problems.push('filing sent ' + JSON.stringify(lastCall('file_audit_report')?.body));
     } },
+  // Interaction sounds (SND01 sine, 16 Dec 2026): the first press loads the recorded sounds from /sounds and they decode.
+  { name: 'sounds', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: { departments: DEPARTMENTS }, act: async (page, problems) => {
+    const wavs = [];
+    page.on('response', (r) => { if (r.url().includes('/sounds/') && r.url().endsWith('.wav')) wavs.push(r.status()); });
+    await page.evaluate(() => {
+      const C = window.AudioContext; window.__decoded = 0; window.__decodeFailed = 0;
+      const orig = C.prototype.decodeAudioData;
+      C.prototype.decodeAudioData = function (b) { return orig.call(this, b).then((x) => { window.__decoded++; return x; }, (e) => { window.__decodeFailed++; throw e; }); };
+    });
+    await page.locator('.msg-compose textarea, .msg-compose [contenteditable]').first().click(); await page.waitForTimeout(1500);
+    const d = await page.evaluate(() => [window.__decoded, window.__decodeFailed]);
+    if (wavs.length !== 12 || wavs.some((s) => s !== 200)) problems.push('the sound files did not all load: ' + JSON.stringify(wavs));
+    if (d[0] !== 12 || d[1] !== 0) problems.push('the sound files did not all decode: ' + JSON.stringify(d));
+  } },
   // Migration 9400: a member flags a message to the conversation's managers; a manager works the queue.
   { name: 'messages-flag', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, profile: PERSONAS.volunteer, tables: { departments: DEPARTMENTS },
     rpcs: { message_flag_queue: { canReview: false, messages: [] }, flag_message: { ok: true, flagId: 'MFL-SYN1' } },
