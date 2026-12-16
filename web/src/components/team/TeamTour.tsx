@@ -8,7 +8,7 @@ import '../../styles/team.css';
 /**
  * Meet the team, as a deck (owner's pick: 1 · Lineup, 16 Dec 2026). The first time a member opens
  * the portal it walks the whole team; after that, only what changed since their last visit.
- * Back, Next, the arrow keys and a swipe move through it; Skip or Esc closes it, and a skipped
+ * Scrolling, a swipe, the arrow keys and the arrow buttons move through it; Skip or Esc closes it, and a skipped
  * tour still counts as seen.
  */
 type Step =
@@ -141,6 +141,23 @@ export function TeamTour({ team, mode, onDone }: { team: Team; mode: 'full' | 'c
   }, [calm]);
 
   const startX = useRef<number | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  // Scrolling moves one step at a time: the next step waits until the slide has landed, and a
+  // card taller than the screen scrolls itself first, moving on only from its top or bottom edge.
+  const lock = useRef(0);
+  const wheel = useRef(0);
+  const atEdge = (down: boolean) => {
+    const el = slot.current;
+    if (!el || el.scrollHeight <= el.clientHeight + 2) return true;
+    return down ? el.scrollTop + el.clientHeight >= el.scrollHeight - 2 : el.scrollTop <= 2;
+  };
+  const step = (by: 1 | -1) => {
+    const now = performance.now();
+    if (now < lock.current) return;
+    if (by === 1 && i === steps.length - 1) return; // the last step leaves only by its button
+    lock.current = now + 700;
+    go(i + by);
+  };
   if (!steps.length) return null;
   const s = steps[i];
   const last = i === steps.length - 1;
@@ -148,9 +165,15 @@ export function TeamTour({ team, mode, onDone }: { team: Team; mode: 'full' | 'c
 
   return (
     <div ref={root} className="tm-tour" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+      onWheel={(e) => {
+        const down = e.deltaY > 0;
+        if (Math.abs(e.deltaY) < Math.abs(e.deltaX) || !atEdge(down)) { wheel.current = 0; return; }
+        wheel.current += e.deltaY;
+        if (Math.abs(wheel.current) > 40) { wheel.current = 0; step(down ? 1 : -1); }
+      }}
       onKeyDown={(e) => {
-        if (e.key === 'ArrowRight') go(i + 1);
-        else if (e.key === 'ArrowLeft') go(i - 1);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(i + 1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); go(i - 1); }
         else if (e.key === 'Escape') leave(false);
       }}>
       <div className="tm-tour-top">
@@ -161,7 +184,15 @@ export function TeamTour({ team, mode, onDone }: { team: Team; mode: 'full' | 'c
         <button type="button" className="btn btn-text tm-skip" onClick={() => leave(false)}>Skip</button>
       </div>
       <div className="tm-stage"
-        onPointerDown={(e) => { startX.current = e.clientX; }}
+        onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+        onTouchEnd={(e) => {
+          const s0 = touch.current; touch.current = null;
+          if (!s0) return;
+          const dx = e.changedTouches[0].clientX - s0.x, dy = e.changedTouches[0].clientY - s0.y;
+          if (Math.abs(dx) > Math.abs(dy)) { if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); }
+          else if (Math.abs(dy) > 50 && atEdge(dy < 0)) step(dy < 0 ? 1 : -1);
+        }}
+        onPointerDown={(e) => { startX.current = e.pointerType === 'mouse' ? e.clientX : null; }}
         onPointerUp={(e) => {
           if (startX.current === null) return;
           const dx = e.clientX - startX.current; startX.current = null;
@@ -203,9 +234,14 @@ export function TeamTour({ team, mode, onDone }: { team: Team; mode: 'full' | 'c
         </div>
       </div>
       <div className="tm-tour-foot">
-        <button type="button" className="btn btn-secondary" onClick={() => go(i - 1)} disabled={i === 0}>Back</button>
         <p className="tm-k" aria-live="polite">{live}</p>
-        <button type="button" className="btn btn-primary" onClick={() => go(i + 1)}>{last ? 'Go to the team page' : 'Next'}</button>
+        {last
+          ? <button type="button" className="btn btn-primary" onClick={() => go(i + 1)}>Go to the team page</button>
+          : <p className="tm-scroll-cue" aria-hidden="true"><span className="tm-mouse"><i /></span>{i === 0 ? 'Scroll or swipe to begin' : 'Scroll for the next one'}</p>}
+        <span className="tm-steppers">
+          <button type="button" className="btn btn-secondary tm-stepper" aria-label="Back" onClick={() => go(i - 1)} disabled={i === 0}>↑</button>
+          <button type="button" className="btn btn-secondary tm-stepper" aria-label="Next" onClick={() => go(i + 1)} disabled={last}>↓</button>
+        </span>
       </div>
     </div>
   );

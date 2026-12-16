@@ -2793,6 +2793,15 @@ const scenarios = [
     await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);
     if (!(await tour.getByRole('heading', { name: 'Synthetic Chair' }).count())) problems.push('the first person card is missing');
     if (!(await tour.getByText('Planning a drive day').count())) problems.push('"Ask me about" is missing from the card');
+    await page.screenshot({ path: `ui-check-output/team-card-${page.viewportSize().width}.png` });
+    const slot = await page.locator('.tm-slot').evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+    if (slot.sw > slot.cw + 1) problems.push(`the card spills sideways (${slot.sw}px in ${slot.cw}px), which shows a scrollbar`);
+    // A card taller than the screen (phones) scrolls itself first, then the next wheel moves on.
+    await page.mouse.move(195, 400);
+    for (let k = 0; k < 6 && !(await tour.getByRole('heading', { name: 'Integrated Operations' }).count()); k++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(800); }
+    if (!(await tour.getByRole('heading', { name: 'Integrated Operations' }).count())) problems.push('scrolling down did not move to the next step');
+    await page.mouse.wheel(0, -120); await page.waitForTimeout(800);
+    if (!(await tour.getByRole('heading', { name: 'Synthetic Chair' }).count())) problems.push('scrolling up did not move back');
     await tour.getByRole('button', { name: 'Skip' }).click(); await page.waitForTimeout(900);
     if (await page.getByRole('dialog', { name: 'Meet the team' }).count()) problems.push('Skip did not close the tour');
     const seen = (page.rpcCalls ?? []).filter((c) => c.name === 'team_mark_seen').pop();
