@@ -18,28 +18,31 @@
 .tm-av-open { background: transparent; box-shadow: inset 0 0 0 2px var(--line-strong); }
 
 .tm-new {
-  position: absolute; top: -8px; right: -8px; z-index: 1; transform: rotate(6deg); background: var(--gold); color: var(--gold-ink);
+  position: absolute; top: 16px; right: 16px; z-index: 1; transform: rotate(4deg); background: var(--gold); color: var(--gold-ink);
   font: 800 12px/1 var(--font-sans); letter-spacing: .04em; padding: 6px 8px; border-radius: 8px; box-shadow: var(--raise);
 }
 
-/* ---------- The full card: the tour shows one per person; a tile opens into one ---------- */
+/* ---------- The full card: the tour shows one per person; a tile opens into one ----------
+   Portrait on the left, everything about the person in one column beside it, so a card with
+   no lines yet still reads as one block instead of a name stranded under empty space. */
 .tm-card {
-  position: relative; border-radius: 30px; padding: 28px;
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 26px; align-items: center;
+  border-radius: 30px; padding: 24px;
   background: linear-gradient(170deg, #1c4560, #12324a 55%, #0d283c); box-shadow: var(--raise), inset 0 0 0 1px #2a5878;
 }
-.tm-card-top { display: flex; gap: 18px; align-items: flex-end; }
 .tm-portrait { position: relative; flex: none; display: grid; justify-items: center; gap: 6px; }
 .tm-nophoto { font: 500 11px/1 var(--font-mono); color: var(--ink-subtle); }
-.tm-name { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 78%; font-size: clamp(32px, 4vw, 46px); line-height: 1; overflow-wrap: anywhere; }
-.tm-role { margin: 6px 0 0; color: var(--ink-muted); font-weight: 600; }
-.tm-facts { display: grid; gap: 10px; margin-top: 22px; }
-.tm-fact { border-radius: 18px; padding: 14px 16px; background: var(--z0); box-shadow: var(--well); }
-.tm-fact p:last-child { margin: 6px 0 0; font-size: 17px; overflow-wrap: anywhere; }
-.tm-since { margin-top: 16px; }
+.tm-body { display: grid; align-content: center; gap: 10px; min-width: 0; padding-right: 8px; }
+.tm-role { margin: 0; padding-right: 56px; }
+.tm-name { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 78%; font-size: clamp(34px, 4.2vw, 50px); line-height: .98; overflow-wrap: anywhere; text-wrap: balance; }
+.tm-facts { display: grid; gap: 8px; margin-top: 8px; }
+.tm-fact { border-radius: 16px; padding: 12px 14px; background: var(--z0); box-shadow: var(--well); }
+.tm-fact p:last-child { margin: 4px 0 0; font-size: 16px; overflow-wrap: anywhere; }
+.tm-since { margin-top: 6px; }
 @media (max-width: 699.98px) {
-  .tm-card { padding: 22px; border-radius: 26px; }
-  .tm-card-top { flex-direction: column; align-items: flex-start; }
-  .tm-card .tm-portrait .tm-av { --s: 120px !important; border-radius: 22px; }
+  .tm-card { grid-template-columns: 1fr; gap: 18px; padding: 20px; border-radius: 26px; }
+  .tm-portrait { justify-items: start; }
+  .tm-card .tm-portrait .tm-av { --s: 132px !important; border-radius: 24px; }
 }
 
 /* ---------- The page ---------- */
@@ -64,7 +67,7 @@ button.tm-tile:active { transform: scale(.98); }
 .tm-past .tm-av { filter: saturate(.35); opacity: .85; }
 
 /* A tile opens into its card. */
-.tm-focus { border: 0; padding: 16px; background: transparent; max-width: none; max-height: none; width: 100%; height: 100%; display: grid; place-items: center; overflow: auto; }
+.tm-focus { border: 0; padding: 16px; background: transparent; max-width: none; max-height: none; width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden auto; }
 .tm-focus:not([open]) { display: none; }
 .tm-focus::backdrop { background: rgba(2, 8, 12, .62); }
 .tm-focus-box { position: relative; width: min(560px, 100%); color: var(--ink); }
@@ -87,9 +90,11 @@ button.tm-tile:active { transform: scale(.98); }
 .tm-dots i { width: 8px; height: 8px; border-radius: 3px; background: var(--z5); transition: background-color 200ms ease, width 300ms var(--ease-out); }
 .tm-dots i.on { width: 22px; background: var(--gold); }
 .tm-dots i.done { background: var(--teal); }
-.tm-stage { position: relative; display: grid; place-items: center; padding: 0 16px; perspective: 1400px; min-height: 0; touch-action: pan-y; }
-.tm-slot { width: min(560px, calc(100vw - 32px)); max-height: 100%; overflow-y: auto; }
-.tm-slot.is-swap { width: min(980px, calc(100vw - 32px)); }
+.tm-stage { position: relative; display: grid; place-items: center; padding: 0 8px; perspective: 1400px; min-height: 0; touch-action: pan-y; }
+/* The card leans toward the pointer; hidden x-overflow keeps that lean from adding a sideways scrollbar.
+   The padding leaves room for the lean and the shadow. */
+.tm-slot { width: min(700px, 100%); max-height: 100%; overflow: hidden auto; padding: 10px 8px; scrollbar-width: thin; }
+.tm-slot.is-swap { width: min(996px, 100%); }
 .tm-slot > .tm-card { transform-style: preserve-3d; }
 .tm-intro, .tm-gtitle { text-align: center; }
 .tm-intro .tm-display { font-size: clamp(56px, 11vw, 150px); }
@@ -137,3 +142,16 @@ button.tm-tile:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) {
   button.tm-tile, .tm-dots i { transition: none; }
 }
+
+/* Scrolling moves the tour: a cue in the footer, and small up and down buttons for anyone who
+   would rather press. */
+.tm-tour-foot .tm-k { text-align: left; flex: 1; }
+.tm-scroll-cue { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-muted); font: 500 13px/1.2 var(--font-mono); }
+.tm-mouse { width: 18px; height: 28px; border: 2px solid var(--ink-subtle); border-radius: 10px; display: grid; justify-items: center; padding-top: 5px; }
+.tm-mouse i { width: 3px; height: 6px; border-radius: 2px; background: var(--gold); animation: tm-wheel 1.6s var(--ease-out) infinite; }
+@keyframes tm-wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(8px); opacity: 0; } 100% { transform: translateY(0); opacity: 0; } }
+.tm-steppers { display: flex; gap: 8px; }
+.tm-stepper { min-width: 44px; padding-inline: 0; font-size: 18px; }
+@media (pointer: coarse) { .tm-mouse { display: none; } }
+@media (max-width: 600px) { .tm-tour-foot > .tm-k { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tm-mouse i { animation: none; } }

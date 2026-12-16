@@ -23,23 +23,21 @@ export function TeamCard({ person, url, isNew = false, headingId }: { person: Pe
   return (
     <article className="tm-card" aria-labelledby={headingId}>
       {isNew && <span className="tm-new">New</span>}
-      <div className="tm-card-top">
-        <span className="tm-portrait">
-          <TeamFace person={person} url={url} size={184} shape="portrait" />
-          {!url && <small className="tm-nophoto">No photo yet</small>}
-        </span>
-        <div>
-          <h2 className="tm-name" id={headingId}>{person.name}</h2>
-          <p className="tm-role">{person.title}</p>
-        </div>
+      <span className="tm-portrait">
+        <TeamFace person={person} url={url} size={200} shape="portrait" />
+        {!url && <small className="tm-nophoto">No photo yet</small>}
+      </span>
+      <div className="tm-body">
+        <p className="tm-k tm-gold tm-role">{person.title}</p>
+        <h2 className="tm-name" id={headingId}>{person.name}</h2>
+        {(person.ask || person.about) && (
+          <div className="tm-facts">
+            {person.ask && <div className="tm-fact"><p className="tm-k">Ask me about</p><p>{person.ask}</p></div>}
+            {person.about && <div className="tm-fact"><p className="tm-k">Something about me</p><p>{person.about}</p></div>}
+          </div>
+        )}
+        {since && <p className="tm-k tm-since">On the team since {since}</p>}
       </div>
-      {(person.ask || person.about) && (
-        <div className="tm-facts">
-          {person.ask && <div className="tm-fact"><p className="tm-k">Ask me about</p><p>{person.ask}</p></div>}
-          {person.about && <div className="tm-fact"><p className="tm-k">Something about me</p><p>{person.about}</p></div>}
-        </div>
-      )}
-      {since && <p className="tm-k tm-since">On the team since {since}</p>}
     </article>
   );
 }
