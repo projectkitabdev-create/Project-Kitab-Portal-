@@ -18,6 +18,7 @@ import { MessageAlerts } from './components/MessageAlerts';
 import { PhoneSetupGate } from './components/PhoneSetup';
 import { finishArrival, takeArrival } from './lib/arrival';
 import { firstName } from './lib/labels';
+import { TeamTourGate } from './components/team/TeamTourGate';
 
 // Shown once per member, so its code and styles load only when it is needed.
 const PortalIntro = lazy(() => import('./components/intro/PortalIntro').then((m) => ({ default: m.PortalIntro })));
@@ -173,6 +174,7 @@ function IntroGate() {
       <LiveNotifications />
       <MessageAlerts />
       <WorkspaceRoutes />
+      {!arrive && <TeamTourGate />}
       {arrive && (
         <Suspense fallback={<div className="ar-pre" style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#071721' }} />}>
           <Arrival name={session.status === 'ready' ? firstName(session.profile.member.displayName) : 'Member'} onDone={endArrival} />

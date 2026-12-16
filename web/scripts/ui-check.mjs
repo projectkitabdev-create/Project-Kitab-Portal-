@@ -288,6 +288,15 @@ const TABLES = {
   // The portal intro (migration 3400): finished, so every other screen opens straight into the portal.
   portal_intro: [{ stops_done: ['welcome', 'home', 'finish'], completed_at: ISO(48) }]
 };
+// Meet the team (migration 9100): a synthetic team of three seats, one open, and one past holder.
+const TEAM = (over = {}) => ({ version: 3, seenVersion: 3, toured: true, canManage: false, mine: { ask: 'Planning a drive day', about: null },
+  seats: [
+    { seatId: 'TS-1', group: 'council', title: 'Chair', position: 1, open: false, memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Chair', photoPath: 'PK-MBR-SYNTH01/a.jpg', ask: 'Planning a drive day', about: 'Reads a book a week.', since: ISO(24 * 300) },
+    { seatId: 'TS-2', group: 'operations', title: 'Operations lead', position: 1, open: false, memberId: 'PK-MBR-SYNTH12', name: 'Synthetic Organiser', photoPath: null, ask: null, about: null, since: ISO(24) },
+    { seatId: 'TS-3', group: 'leads', title: 'Social Media lead', position: 1, open: false, memberId: 'PK-MBR-SYNTH13', name: 'Synthetic Newcomer', photoPath: null, ask: 'Reels', about: null, since: ISO(48) },
+    { seatId: 'TS-4', group: 'leads', title: 'Design lead', position: 2, open: true, memberId: null, name: null, photoPath: null, ask: null, about: null, since: ISO(48) }],
+  past: [{ pastId: 'TP-1', memberId: 'PK-MBR-SYNTH19', name: 'Synthetic Former Lead', group: 'operations', title: 'Operations lead', since: ISO(24 * 400), until: ISO(24), photoPath: null }],
+  changes: [], ...over });
 const RPCS = {
   // HR coverage (migration 6600): one department covered, one with a gap.
   hr_coverage: [
@@ -2772,6 +2781,74 @@ const scenarios = [
     await page.getByRole('button', { name: 'Approve' }).click(); await page.waitForTimeout(400);
     const call = (page.rpcCalls ?? []).filter((c) => c.name === 'council_vote').pop();
     if (call?.body.p_vote !== 'approve' || call?.body.p_decision_id !== 'ECD-1') problems.push('Approve sent ' + JSON.stringify(call?.body));
+  } },
+  // Meet the team (migration 9100). Synthetic people only.
+  { name: 'team-tour', path: '/', session: true, wait: 1500, profile: PERSONAS.volunteer, rpcs: { meet_team: TEAM({ toured: false, seenVersion: null }) }, act: async (page, problems) => {
+    const tour = page.getByRole('dialog', { name: 'Meet the team' });
+    if (!(await tour.count())) { problems.push('the tour did not open for a member who has not seen it'); return; }
+    if (!(await tour.getByText('3 people run Project Kitab').count())) problems.push('the intro does not count the team');
+    await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);
+    if (!(await tour.getByRole('heading', { name: 'Executive Council' }).count())) problems.push('ArrowRight did not reach the first group');
+    await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);
+    if (!(await tour.getByRole('heading', { name: 'Synthetic Chair' }).count())) problems.push('the first person card is missing');
+    if (!(await tour.getByText('Planning a drive day').count())) problems.push('"Ask me about" is missing from the card');
+    await tour.getByRole('button', { name: 'Skip' }).click(); await page.waitForTimeout(900);
+    if (await page.getByRole('dialog', { name: 'Meet the team' }).count()) problems.push('Skip did not close the tour');
+    const seen = (page.rpcCalls ?? []).filter((c) => c.name === 'team_mark_seen').pop();
+    if (seen?.body.p_version !== 3) problems.push('skipping saved ' + JSON.stringify(seen?.body));
+  } },
+  { name: 'team-changes', path: '/', session: true, wait: 1500, profile: PERSONAS.volunteer, rpcs: { meet_team: TEAM({ seenVersion: 1, changes: [
+      { version: 2, kind: 'add', seatId: 'TS-3', group: 'leads', title: 'Social Media lead', memberId: 'PK-MBR-SYNTH13', previousMemberId: null, previousName: null, at: ISO(2) },
+      { version: 3, kind: 'replace', seatId: 'TS-2', group: 'operations', title: 'Operations lead', memberId: 'PK-MBR-SYNTH12', previousMemberId: 'PK-MBR-SYNTH19', previousName: 'Synthetic Former Lead', at: ISO(1) }] }) },
+    act: async (page, problems) => {
+    const tour = page.getByRole('dialog', { name: 'What’s new on the team' });
+    if (!(await tour.count())) { problems.push('the changes did not show on the next visit'); return; }
+    if (!(await tour.getByRole('heading', { name: 'New on the team' }).count())) problems.push('the deck does not open on who is new');
+    if (await tour.getByRole('heading', { name: 'Synthetic Chair' }).count()) problems.push('the change deck replays the whole team');
+    for (let k = 0; k < 2; k++) { await tour.getByRole('button', { name: 'Next' }).click(); await page.waitForTimeout(500); }
+    if (!(await tour.getByText('takes over as Operations lead from').count())) problems.push('the replacement moment is missing');
+    await tour.getByRole('button', { name: 'Go to the team page' }).click(); await page.waitForTimeout(1200);
+    if (!page.url().endsWith('/team')) problems.push('finishing did not open the team page, at ' + page.url());
+    if (!(await page.locator('.tm-tile.is-new').count())) problems.push('the newcomers have no New sticker on the page');
+  } },
+  { name: 'team-page', path: '/team', session: true, wait: 1500, profile: PERSONAS.volunteer, rpcs: { meet_team: TEAM() }, act: async (page, problems) => {
+    for (const h of ['Executive Council', 'Integrated Operations', 'Department leads', 'Past team']) if (!(await page.getByRole('heading', { name: h }).count())) problems.push(`the ${h} section is missing`);
+    if (!(await page.getByText('Seat open').count())) problems.push('an open seat does not say so');
+    if (await page.getByRole('button', { name: 'Manage the team' }).count()) problems.push('an ordinary member can manage the team');
+    await page.locator('button.tm-tile', { hasText: 'Synthetic Chair' }).click(); await page.waitForTimeout(600);
+    const card = page.locator('dialog.tm-focus[open]');
+    if (!(await card.getByRole('heading', { name: 'Synthetic Chair' }).count())) problems.push('a tile does not open its card');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+    if (await page.locator('dialog.tm-focus[open]').count()) problems.push('Escape did not close the card');
+  } },
+  { name: 'team-manager', path: '/team', session: true, wait: 1500, rpcs: { meet_team: TEAM({ canManage: true }),
+      team_candidates: [{ memberId: 'PK-MBR-SYNTH13', name: 'Synthetic Newcomer' }, { memberId: 'PK-MBR-SYNTH12', name: 'Synthetic Organiser' }] },
+    act: async (page, problems) => {
+    await page.getByRole('button', { name: 'Manage the team' }).click(); await page.waitForTimeout(500);
+    const sheet = page.getByRole('dialog', { name: 'Manage the team' });
+    if (!(await sheet.count())) { problems.push('the manager sheet did not open'); return; }
+    const form = sheet.locator('form.tm-form');
+    await form.getByLabel('Group').selectOption('leads');
+    await form.getByLabel('Role title').fill('Design lead');
+    await form.getByLabel('Member').selectOption('PK-MBR-SYNTH13');
+    await form.getByRole('button', { name: 'Add and announce' }).click(); await page.waitForTimeout(500);
+    const add = (page.rpcCalls ?? []).filter((c) => c.name === 'team_add_seat').pop();
+    if (add?.body.p_member !== 'PK-MBR-SYNTH13' || add?.body.p_title !== 'Design lead' || add?.body.p_announce !== true) problems.push('adding sent ' + JSON.stringify(add?.body));
+    await sheet.getByLabel('Show adds and replacements to everyone on their next visit').uncheck();
+    const seat = sheet.locator('.tm-seat', { hasText: 'Operations lead' });
+    await seat.locator('summary').click();
+    await seat.getByLabel('New holder').selectOption('PK-MBR-SYNTH13');
+    await seat.getByRole('button', { name: 'Replace quietly' }).click(); await page.waitForTimeout(500);
+    const rep = (page.rpcCalls ?? []).filter((c) => c.name === 'team_replace_holder').pop();
+    if (rep?.body.p_seat !== 'TS-2' || rep?.body.p_announce !== false) problems.push('replacing sent ' + JSON.stringify(rep?.body));
+  } },
+  { name: 'team-profile-lines', path: '/profile', session: true, wait: 1500, rpcs: { meet_team: TEAM() }, act: async (page, problems) => {
+    const sec = page.getByRole('region', { name: 'On Meet the team' });
+    if (!(await sec.count())) { problems.push('a seat holder has no Meet the team lines on Profile'); return; }
+    await sec.getByLabel('Ask me about').fill('Grant writing');
+    await sec.getByRole('button', { name: 'Save' }).click(); await page.waitForTimeout(500);
+    const c = (page.rpcCalls ?? []).filter((x) => x.name === 'set_team_lines').pop();
+    if (c?.body.p_ask !== 'Grant writing') problems.push('saving sent ' + JSON.stringify(c?.body));
   } },
   { name: 'intro', path: '/', session: true, empty: ['portal_intro'], wait: 1500, act: async (page, problems) => {
     if (!(await page.locator('.pi').count())) { problems.push('the intro did not open for a new member'); return; }

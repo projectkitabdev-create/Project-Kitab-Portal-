@@ -1,0 +1,139 @@
+/* Meet the team (pages/Team.tsx, components/team/*). Ported from the owner's pick, prototype
+   1 · Lineup (plans/comps/meet), onto the portal's Geometry Box D tokens. */
+.tm-k { margin: 0; font: 500 12px/1.3 var(--font-mono); color: var(--ink-subtle); letter-spacing: .02em; }
+.tm-gold { color: var(--gold-text); }
+.tm-display { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 78%; line-height: .95; letter-spacing: -.01em; }
+
+/* ---------- A face: team photo, or initials on the member's colour ---------- */
+.tm-av {
+  --hue-solid: oklch(0.8 0.12 var(--h));
+  --s: 56px; width: var(--s); height: var(--s); flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+  background: var(--hue-solid); color: #10202c; font-weight: 800; font-stretch: 85%; font-size: calc(var(--s) * .36); line-height: 1;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18), inset 0 2px 0 rgba(255, 255, 255, .35), 0 6px 14px -6px rgba(0, 0, 0, .8);
+  user-select: none;
+}
+.tm-av.has-photo { background: var(--z2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--hue-solid) 70%, transparent), 0 6px 14px -6px rgba(0, 0, 0, .8); }
+.tm-av img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.tm-av.is-portrait { border-radius: 28px; }
+.tm-av-open { background: transparent; box-shadow: inset 0 0 0 2px var(--line-strong); }
+
+.tm-new {
+  position: absolute; top: -8px; right: -8px; z-index: 1; transform: rotate(6deg); background: var(--gold); color: var(--gold-ink);
+  font: 800 12px/1 var(--font-sans); letter-spacing: .04em; padding: 6px 8px; border-radius: 8px; box-shadow: var(--raise);
+}
+
+/* ---------- The full card: the tour shows one per person; a tile opens into one ---------- */
+.tm-card {
+  position: relative; border-radius: 30px; padding: 28px;
+  background: linear-gradient(170deg, #1c4560, #12324a 55%, #0d283c); box-shadow: var(--raise), inset 0 0 0 1px #2a5878;
+}
+.tm-card-top { display: flex; gap: 18px; align-items: flex-end; }
+.tm-portrait { position: relative; flex: none; display: grid; justify-items: center; gap: 6px; }
+.tm-nophoto { font: 500 11px/1 var(--font-mono); color: var(--ink-subtle); }
+.tm-name { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 78%; font-size: clamp(32px, 4vw, 46px); line-height: 1; overflow-wrap: anywhere; }
+.tm-role { margin: 6px 0 0; color: var(--ink-muted); font-weight: 600; }
+.tm-facts { display: grid; gap: 10px; margin-top: 22px; }
+.tm-fact { border-radius: 18px; padding: 14px 16px; background: var(--z0); box-shadow: var(--well); }
+.tm-fact p:last-child { margin: 6px 0 0; font-size: 17px; overflow-wrap: anywhere; }
+.tm-since { margin-top: 16px; }
+@media (max-width: 699.98px) {
+  .tm-card { padding: 22px; border-radius: 26px; }
+  .tm-card-top { flex-direction: column; align-items: flex-start; }
+  .tm-card .tm-portrait .tm-av { --s: 120px !important; border-radius: 22px; }
+}
+
+/* ---------- The page ---------- */
+.tm-groups { display: grid; gap: 36px; }
+.tm-group h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 78%; font-size: 30px; line-height: 1; }
+.tm-group > p { margin: 6px 0 16px; color: var(--ink-subtle); }
+.tm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.tm-tile {
+  position: relative; display: flex; gap: 14px; align-items: center; width: 100%; min-height: 88px; text-align: left; border: 0; padding: 16px; border-radius: 22px;
+  color: var(--ink); font: inherit; background: #173a52 linear-gradient(180deg, #1d4460, #173a52); box-shadow: var(--raise);
+}
+button.tm-tile { cursor: pointer; transition: transform 160ms var(--ease-out), box-shadow 160ms ease; touch-action: manipulation; }
+button.tm-tile:active { transform: scale(.98); }
+@media (hover: hover) and (pointer: fine) { button.tm-tile:hover { transform: translateY(-2px); } }
+.tm-tile > span:last-child { min-width: 0; }
+.tm-tile b { display: block; font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; }
+.tm-tile small { display: block; color: var(--ink-muted); font-size: 14px; line-height: 1.3; margin-top: 3px; }
+.tm-tile small.tm-k { font-size: 12px; margin-top: 6px; color: var(--ink-subtle); }
+.tm-tile.is-new { box-shadow: var(--raise), inset 0 0 0 2px var(--gold); }
+.tm-tile.is-open, .tm-tile.is-past { background: var(--z2); box-shadow: var(--well); }
+.tm-tile.is-open b { color: var(--ink-subtle); }
+.tm-past .tm-av { filter: saturate(.35); opacity: .85; }
+
+/* A tile opens into its card. */
+.tm-focus { border: 0; padding: 16px; background: transparent; max-width: none; max-height: none; width: 100%; height: 100%; display: grid; place-items: center; overflow: auto; }
+.tm-focus:not([open]) { display: none; }
+.tm-focus::backdrop { background: rgba(2, 8, 12, .62); }
+.tm-focus-box { position: relative; width: min(560px, 100%); color: var(--ink); }
+.tm-close {
+  position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer; z-index: 2;
+  background: var(--surface); color: var(--ink); font-size: 22px; box-shadow: var(--raise);
+}
+
+/* ---------- The tour ---------- */
+.tm-tour {
+  position: fixed; inset: 0; z-index: 900; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+  background: var(--ground); color: var(--ink); outline: none; overscroll-behavior: contain;
+}
+.tm-tour-top { display: flex; align-items: center; gap: 16px; padding: max(16px, env(safe-area-inset-top)) clamp(16px, 4vw, 40px) 12px; }
+.tm-brand { display: flex; align-items: center; gap: 10px; }
+.tm-brand img { width: 36px; height: 36px; }
+.tm-brand b { display: block; font-weight: 800; font-stretch: 85%; font-size: 17px; line-height: 1; }
+.tm-brand small { display: block; font: 500 12px/1.2 var(--font-mono); color: var(--ink-subtle); margin-top: 3px; }
+.tm-dots { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; justify-content: center; }
+.tm-dots i { width: 8px; height: 8px; border-radius: 3px; background: var(--z5); transition: background-color 200ms ease, width 300ms var(--ease-out); }
+.tm-dots i.on { width: 22px; background: var(--gold); }
+.tm-dots i.done { background: var(--teal); }
+.tm-stage { position: relative; display: grid; place-items: center; padding: 0 16px; perspective: 1400px; min-height: 0; touch-action: pan-y; }
+.tm-slot { width: min(560px, calc(100vw - 32px)); max-height: 100%; overflow-y: auto; }
+.tm-slot.is-swap { width: min(980px, calc(100vw - 32px)); }
+.tm-slot > .tm-card { transform-style: preserve-3d; }
+.tm-intro, .tm-gtitle { text-align: center; }
+.tm-intro .tm-display { font-size: clamp(56px, 11vw, 150px); }
+.tm-intro p:last-child, .tm-gtitle > p:not(.tm-k) { color: var(--ink-muted); font-size: 19px; margin: 16px auto 0; max-width: 42ch; }
+.tm-gtitle .tm-display { font-size: clamp(46px, 8vw, 104px); margin-top: 12px; }
+.tm-faces { display: flex; justify-content: center; flex-wrap: wrap; margin-top: 24px; padding-left: 10px; }
+.tm-faces .tm-av { --s: 52px; margin-left: -10px; box-shadow: 0 0 0 3px var(--ground); }
+.tm-tour-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px clamp(16px, 4vw, 40px) max(20px, env(safe-area-inset-bottom)); }
+.tm-tour-foot .tm-k { text-align: center; flex: 1; }
+.tm-swap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: center; }
+.tm-swap .tm-card { transform-origin: 50% 100%; }
+.tm-swap-old { position: relative; }
+.tm-swap-label { text-align: center; margin-top: 12px; }
+.tm-caption { text-align: center; margin: 36px auto 0; font-size: 19px; color: var(--ink-muted); max-width: 52ch; }
+.tm-caption b { color: var(--ink); }
+@media (max-width: 859.98px) {
+  .tm-swap { grid-template-columns: 1fr; }
+  .tm-swap-old { display: none; }
+  .tm-brand span { display: none; }
+  .tm-caption { margin-top: 20px; font-size: 17px; }
+}
+
+/* ---------- The manager sheet ---------- */
+.tm-manage-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 78%; font-size: 34px; line-height: 1; }
+.tm-announce { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; background: var(--z2); box-shadow: var(--well); font-weight: 600; }
+.tm-announce input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--gold); flex: none; }
+.tm-form, .tm-seat-more form { display: grid; gap: 12px; }
+.tm-form { padding: 18px; border-radius: 20px; background: var(--surface-raised); }
+.tm-form h3, .tm-manage-group h3 { margin: 0; font-size: 18px; }
+.tm-form label, .tm-seat-more label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.tm-form select, .tm-form input, .tm-seat-more select, .tm-seat-more input { font-size: 16px; }
+.tm-form .btn { justify-self: start; }
+.tm-manage-group ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.tm-manage-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: var(--surface-raised); }
+.tm-manage-who { flex: 1; min-width: 0; }
+.tm-manage-who b, .tm-manage-who small { display: block; overflow-wrap: anywhere; }
+.tm-manage-who small { color: var(--ink-muted); }
+.tm-seat-tools { display: flex; gap: 4px; }
+.tm-seat-more { flex-basis: 100%; }
+.tm-seat-more summary { cursor: pointer; color: var(--link); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.tm-seat-more[open] { display: grid; gap: 14px; padding-top: 6px; }
+.tm-seat-more .btn { justify-self: start; }
+.tm-seat-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  button.tm-tile, .tm-dots i { transition: none; }
+}
