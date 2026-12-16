@@ -10,6 +10,7 @@ import { NavIcon } from '../components/NavIcon';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import '../styles/messages.css';
 import { haptic } from '../lib/feedback';
+import { useVisibleViewport } from '../lib/viewport';
 import { MemberAvatar } from '../components/MemberAvatar';
 import { useMemberPhotos } from '../lib/memberPhotos';
 import { useDepartmentHues } from '../lib/colours';
@@ -128,6 +129,7 @@ export function MessagesPage() {
   };
   const onRead = useCallback(() => { void reloadList(); announceMessagesRead(); }, [reloadList]);
   const channels = list.data ?? [];
+  useVisibleViewport(Boolean(open || view));
 
   return (
     <div className={`page msg-page${open || view ? ' has-open' : ''}${thread ? ' has-thread' : ''}`}>

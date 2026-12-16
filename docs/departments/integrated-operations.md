@@ -1,7 +1,9 @@
 # Integrated Operations: workflow and KPIs
 
 Source: "Integrated Operations KPIs — November 2026", sent to the owner on 2026-12-02 and summarised
-here, with names replaced by roles. Status: **received, not yet built.** The November targets are for
+here, with names replaced by roles. Status: **covered by the workflow builder, Reports and Issues** (16 Dec
+2026): the steps run as workflows, the KPIs run in Reports (feature F), and the escalation ladder is
+the Issues page. The November targets are for
 one month. The **escalation ladder** and the **Friday digest** are standing practice that the portal
 should build in permanently.
 

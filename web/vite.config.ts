@@ -35,7 +35,30 @@ function preloadDisplayFont(): Plugin {
   };
 }
 
+
+/** A phone turned on its side is wider than 700px, so every phone rule switched off and the laptop
+    rail squeezed into a 390px-tall screen. The stylesheets keep one switch, (max-width: 699.98px)
+    for phones and (min-width: 700px) for laptops. This step adds "or a touch screen under 500px
+    tall" to each phone rule, and "but not one of those" to each laptop rule, so landscape phones
+    keep the phone layout. iPads and laptops are taller than 500px and are unchanged. */
+const PHONE = '(max-width: 699.98px)';
+const WIDE = '(min-width: 700px)';
+const SIDEWAYS = '(max-height: 500px) and (pointer: coarse)';
+function landscapePhoneQuery(params: string): string {
+  return params.split(',').flatMap((raw) => {
+    const q = raw.trim();
+    if (q.includes(PHONE)) return [q, q.replace(PHONE, SIDEWAYS)];
+    if (q.includes(WIDE)) return [q.replace(WIDE, WIDE + ' and (min-height: 500.02px)'), q.replace(WIDE, WIDE + ' and (pointer: fine)')];
+    return [q];
+  }).join(', ');
+}
+const landscapePhones = {
+  postcssPlugin: 'pk-landscape-phones',
+  AtRule: { media(at: { params: string }) { at.params = landscapePhoneQuery(at.params); } }
+};
+
 export default defineConfig({
+  css: { postcss: { plugins: [landscapePhones] } },
   plugins: [
     react(),
     preloadBodyFont(),

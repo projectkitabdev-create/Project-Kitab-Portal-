@@ -59,6 +59,26 @@ The numbers are **frozen when a report is sent**, so a report never changes afte
 - **Members never see each other's KPIs.** No ranking, the same rule as Contribution (R5).
 - **A reviewer can never mark their own KPI.** Every mark and every change is in the audit log.
 
+## Proposal: KPIs for ordinary members (waits for the owner's sign-off)
+Today only heads, directors, HR and the Council hold KPI sets. This proposal gives every member a
+small personal set, because it changes who sees member data.
+
+- **What a member's set holds:** three to five KPIs, each done or not done, or a number the portal
+  already counts (tasks finished on time, drives attended, onboarding steps done). No free-text
+  ratings and no scores out of ten.
+- **Who sets them:** the member's department head, from a template per department that HR keeps.
+  A member with no head yet has no set.
+- **Who sees a member's KPIs:** the member, their department head, that department's director, and
+  HR. The Executive Council sees department totals, not named members. Members never see each
+  other's KPIs and there is still no ranking (R5).
+- **Who marks them:** the department head, at month end, as for heads today. The member can add one
+  line of context to each KPI before it is marked. Every mark is in the audit log.
+- **Interns and volunteers:** not included in the first version. Internships keep their own ratings.
+- **Data kept:** marks are kept for twelve months, then only the month's total stays.
+
+Open questions for the owner: (1) are the people who can see a member's KPIs right? (2) should the
+Council see named members, or only totals? (3) include interns and volunteers now, or later?
+
 ## Build plan (after sign-off)
 1. One migration, with tables for KPI definitions, monthly sets and their items, reports with frozen
    numbers, and review marks.
@@ -68,6 +88,13 @@ The numbers are **frozen when a report is sent**, so a report never changes afte
 4. Reminders through the existing notifications and push, and a PARITY row.
 
 Not in the first version: charts across months, PDF export, and KPIs for ordinary members.
+
+**Added 16 Dec 2026:** a **Trends** section in Reports charts each department's headline numbers
+across the last twelve months, one small chart per number, from the frozen numbers in each sent
+report (a month with no report is a gap, not a zero; a table view gives the same numbers as text).
+Each report has **Save as PDF**, which prints only that report, with every number, through the
+browser's own print dialog (free, no library). KPIs for ordinary members still wait for a spec,
+because they change who sees member data.
 
 ## Decisions (owner, 7 Dec 2026: every proposal accepted)
 1. **Standing KPIs:** HR proposes them and the Executive Council approves, like workflow changes.

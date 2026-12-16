@@ -39,6 +39,14 @@ a { color: var(--link); text-decoration: none; }
 img { max-width: 100%; display: block; }
 strong { font-weight: 700; }
 :focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+/* Places the portal moves focus to (the page body after a page change, a sheet's title) are not
+   controls, so they never draw the teal ring. iPhone Safari drew it round the whole page after a tap. */
+[tabindex="-1"]:not(a, button, input, select, textarea):focus-visible { box-shadow: none; outline: none; }
+/* iPhone Safari paints <button> text system blue unless a rule gives it a colour, and turns numbers,
+   dates and addresses into blue links. Controls take the text colour around them; detected links
+   look like the text they came from. */
+:where(button, input, select, textarea) { color: inherit; }
+a[x-apple-data-detectors] { color: inherit !important; font: inherit !important; text-decoration: none !important; }
 ::selection { background: var(--teal); color: var(--gold-ink); }
 
 /* Small labels and quantities */
@@ -313,6 +321,15 @@ kbd { font: 700 var(--fs-12)/1 var(--font-sans); border: 1px solid var(--line-st
   .tab[aria-current="page"] .badge { background: var(--lid-ink); color: #ffffff; }
   /* The page is padded by the bar's height and its float, so the bar never covers the last tile. */
   .shell-body { padding-bottom: calc(var(--tabbar-height) + 20px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* A phone on its side keeps the phone layout (vite.config.ts) but has under 500px of height: the
+   tab bar slims to one line, icon beside label, and floats centred instead of spanning the width. */
+@media (max-height: 500px) and (pointer: coarse) {
+  :root { --tabbar-height: 50px; }
+  :root .tabbar, :root[data-platform="ios"] .tabbar { left: 50%; right: auto; width: min(520px, calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))); translate: -50% 0; }
+  .tab { grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; }
+  .tab .badge { position: static; margin-left: -2px; }
 }
 
 /* The rail (700px and up): dark tin in both themes, so it carries its own night inks. The current
@@ -1942,3 +1959,62 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 /* Held loading stage straight after a Google sign-in: the arrival's own ground colour, so the
    Lid off (styles/arrival.css) plays onto the same screen with no loading panel in between. */
 .ar-hold { position: fixed; inset: 0; background: #071721; }
+
+/* Reports: charts across months (components/ReportTrends.tsx). One series per chart, so one ink:
+   the portal's teal line on the navy tile, 2px, with 8px points and a recessive baseline. */
+.trends { display: grid; gap: var(--sp-4); }
+.trends-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3) var(--sp-4); }
+.trends-pick { min-width: min(100%, 16rem); }
+.trend-grid { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.trend { margin: 0; display: grid; gap: var(--sp-2); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); }
+.trend figcaption { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--sp-2); align-items: baseline; }
+.trend-label { font-size: var(--fs-13); font-weight: 700; color: var(--ink-muted); }
+.trend-value { grid-row: span 2; font: 600 var(--fs-28)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--ink); }
+.trend-when { font-size: var(--fs-12); color: var(--ink-subtle); }
+.trend-svg { width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.trend-grid-line { stroke: var(--line-strong); stroke-width: 1; }
+.trend-grid-line.is-faint { stroke: var(--line); stroke-dasharray: 2 4; }
+.trend-cross { stroke: var(--ink-subtle); stroke-width: 1; }
+.trend-line { fill: none; stroke: var(--teal); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.trend-dot { fill: var(--teal); stroke: var(--surface-raised); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.trend-dot.is-on { fill: var(--ink); }
+.trend-hit { fill: transparent; cursor: crosshair; }
+.trend-axis { display: flex; justify-content: space-between; font-size: var(--fs-12); color: var(--ink-subtle); font-variant-numeric: tabular-nums; }
+.trends-table td, .trends-table th { white-space: nowrap; }
+.report-pdf { margin-left: auto; }
+
+/* Save as PDF: only the chosen report prints, dark ink on white, with every number. */
+.print-only { display: none; }
+@media print {
+  .print-only { display: revert; }
+  .screen-only { display: none !important; }
+  html[data-print-report] body { background: #fff !important; }
+  html[data-print-report] body * { visibility: hidden; }
+  html[data-print-report] .report-card.is-printing, html[data-print-report] .report-card.is-printing * { visibility: visible; color: #111 !important; }
+  html[data-print-report] .report-card.is-printing {
+    position: absolute; inset: 0 0 auto 0; margin: 0; padding: 0; border: 0; background: #fff !important; box-shadow: none !important;
+  }
+  html[data-print-report] .report-card.is-printing :is(button, form, .btn) { display: none !important; }
+}
+
+/* Press (pages/Press.tsx): release cards with their stage track, and the coverage log. */
+.press-list { display: grid; gap: var(--sp-3); }
+.press-card { display: grid; gap: var(--sp-3); }
+.press-card > p { margin: 0; }
+.press-track { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.press-track li { counter-increment: step; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px;
+  border-radius: 999px; border: 1px solid var(--line); font-size: var(--fs-12); color: var(--ink-subtle); }
+.press-track li::before { content: counter(step); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--line); color: var(--ink-muted); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.press-track li.is-done { color: var(--ink-muted); }
+.press-track li.is-done::before { content: '✓'; background: var(--teal); color: var(--gold-ink); }
+.press-track li.is-now { color: var(--ink); border-color: var(--gold); font-weight: 700; }
+.press-track li.is-now::before { background: var(--gold); color: var(--gold-ink); }
+.press-note { padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--gold); background: var(--surface-sunken, transparent); border-radius: 4px; }
+.press-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.press-tones { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.coverage-list { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.coverage-row { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); }
+.coverage-main { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 699.98px) { .coverage-row { grid-template-columns: 1fr; } }

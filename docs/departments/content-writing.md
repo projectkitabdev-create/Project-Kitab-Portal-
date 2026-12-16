@@ -1,7 +1,8 @@
 # Content Writing (Multimedia): workflow requirements
 
 Source: the department's workflow document, sent to the owner on 2026-12-02 (summarised here; the
-original stays with the owner). Status: **received, not yet built.**
+original stays with the owner). Status: **covered by the workflow builder** (16 Dec 2026): the department's steps run as a workflow
+set up on the Workflows page, its KPIs run in Reports, and press-release editing runs on the Press page.
 
 ## Principles the portal must respect
 - **Quality over quantity**, with **originality** and **factual accuracy**. Every statistic or claim
