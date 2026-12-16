@@ -8,6 +8,7 @@ import { ErrorState, SkeletonList } from './States';
 import { ActivityFlags } from './ActivityFlags';
 import type { RosterRow } from './TaskForm';
 import { DriveLink } from './DriveLink';
+import { departmentRoleLabel } from '../lib/departmentRoles';
 
 /* The review queue and the team view of a department's Board. They were the Department management
    page until the owner folded it into the Board (12 Dec 2026). */
@@ -119,8 +120,8 @@ export function DepartmentTeam({ dept, roster, canAssign }: { dept: string; rost
       <ActivityFlags department={dept} />
       <section className="card" aria-labelledby="roster-heading">
         <h2 id="roster-heading">Roster ({roster.length})</h2>
-        <DataTable caption="Department roster" headers={['Name', 'Type', 'Tier', 'Can receive work']} empty="No active members in this department."
-          rows={roster.map((r) => [r.display_name, humanize(r.member_type), humanize(r.tier), r.can_receive_work ? 'Yes' : 'No'])} />
+        <DataTable caption="Department roster" headers={['Name', 'Role', 'Type', 'Tier', 'Can receive work']} empty="No active members in this department."
+          rows={roster.map((r) => [r.display_name, departmentRoleLabel(r.department_role), humanize(r.member_type), humanize(r.tier), r.can_receive_work ? 'Yes' : 'No'])} />
       </section>
     </>
   );
