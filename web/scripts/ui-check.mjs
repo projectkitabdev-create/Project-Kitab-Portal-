@@ -2353,6 +2353,20 @@ const scenarios = [
       await page.getByRole('button', { name: 'File report and close' }).click(); await page.waitForTimeout(400);
       if (lastCall('file_audit_report')?.body.p_audit !== 'AUD-SYN1') problems.push('filing sent ' + JSON.stringify(lastCall('file_audit_report')?.body));
     } },
+  // Interaction sounds (SND01 sine, 16 Dec 2026): the first press loads the recorded sounds from /sounds and they decode.
+  { name: 'sounds', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: { departments: DEPARTMENTS }, act: async (page, problems) => {
+    const wavs = [];
+    page.on('response', (r) => { if (r.url().includes('/sounds/') && r.url().endsWith('.wav')) wavs.push(r.status()); });
+    await page.evaluate(() => {
+      const C = window.AudioContext; window.__decoded = 0; window.__decodeFailed = 0;
+      const orig = C.prototype.decodeAudioData;
+      C.prototype.decodeAudioData = function (b) { return orig.call(this, b).then((x) => { window.__decoded++; return x; }, (e) => { window.__decodeFailed++; throw e; }); };
+    });
+    await page.locator('.msg-compose textarea, .msg-compose [contenteditable]').first().click(); await page.waitForTimeout(1500);
+    const d = await page.evaluate(() => [window.__decoded, window.__decodeFailed]);
+    if (wavs.length !== 12 || wavs.some((s) => s !== 200)) problems.push('the sound files did not all load: ' + JSON.stringify(wavs));
+    if (d[0] !== 12 || d[1] !== 0) problems.push('the sound files did not all decode: ' + JSON.stringify(d));
+  } },
   // Migration 9400: a member flags a message to the conversation's managers; a manager works the queue.
   { name: 'messages-flag', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, profile: PERSONAS.volunteer, tables: { departments: DEPARTMENTS },
     rpcs: { message_flag_queue: { canReview: false, messages: [] }, flag_message: { ok: true, flagId: 'MFL-SYN1' } },

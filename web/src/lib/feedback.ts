@@ -1,4 +1,4 @@
-import { uiSound } from './music';
+import { playChime, sounds } from './sound';
 
 /**
  * The member's "Sounds and vibration" setting: off unless they turn it on (Focus page), stored on
@@ -90,9 +90,9 @@ export function setMessageChimeOn(on: boolean) {
 }
 
 /** A new message or announcement popped up: the chime and a light buzz, each if the member allows it. */
-export function messageFeedback() { if (messageChimeOn()) uiSound('message'); haptic('light'); }
+export function messageFeedback() { if (messageChimeOn()) playChime(); haptic('light'); }
 
 /** The task wheel clicking past a card. */
-export function tickFeedback() { if (soundsOn()) uiSound('tick'); haptic('tick'); }
+export function tickFeedback() { if (soundsOn()) sounds.wheel(); haptic('tick'); }
 /** Opening something chosen (a task from the wheel). */
-export function popFeedback() { if (soundsOn()) uiSound('pop'); haptic('light'); }
+export function popFeedback() { if (soundsOn()) sounds.pop(); haptic('light'); }

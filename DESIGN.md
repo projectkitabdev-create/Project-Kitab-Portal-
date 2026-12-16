@@ -213,7 +213,7 @@ These seven come from the UX critique of 5 December 2026 (`plans/comps/ux-critiq
 3. **Details live in drawers.** A list line holds a reference, a title, a status word, a date and one action. History, notes, fields, team load and settings open in a drawer (laptop) or a sheet (phone). The page never grows to show detail.
 4. **Counts only where you act on them.** A number appears only when clicking it leads to the thing to do: "3 to review", not "0 with reviewer". Zero is never shown as a counter; it becomes a sentence or disappears. Badges are for unread and waiting-on-you only.
 5. **Four primary menu items per persona.** Today and My work for everyone, then two role items. Everything else goes under More (phone) or the menu under your name (laptop), and is reachable from Ctrl K, which lists every page the person may open. (The critique allowed five; the owner chose four with comp D.)
-6. **Motion and sound only at moments that matter.** Allowed: finishing a task; an approval or a credit arriving; a milestone; opening and closing a drawer or sheet. Never on page load, on counters or on keyboard actions, and on lists only in the one exception under Motion. Every such moment has a reduced-motion form: a fade or a still state of the same meaning, with the sound off. Sound plays only after a deliberate action.
+6. **Motion and sound only at moments that matter.** Allowed: finishing a task; an approval or a credit arriving; a milestone; opening and closing a drawer or sheet. Never on page load, on counters or on keyboard actions, and on lists only in the one exception under Motion. Every such moment has a reduced-motion form: a fade or a still state of the same meaning, with the sound off. Sound plays only after a deliberate action. The sounds are recordings from SND01 "sine" by Dentsu Lab Tokyo (snd.dev), free for commercial use; the files ship inside the portal (web/public/sounds) but are never offered for download on their own.
 7. **One memorable moment, earned.** The portal's "woah" is tied to the person's own progress, never to arrival. The same screen visited twice looks the same unless something was done. On Home that moment is the coin.
 
 ## Colors
@@ -421,7 +421,7 @@ The signature moment for finished work (principles 6 and 7). When you **hand wor
 | Rows below | 110ms | 280ms, `cubic-bezier(0.77,0,0.175,1)` | FLIP into the gap |
 | Reduced motion, or socket off screen | — | about 240ms | the disc fades in; no flight, no sound |
 
-- The `drop` sound is a short noise tick, two bright tones and a low knock. It plays only when sounds are on, and never under reduced motion.
+- The `drop` sound is SND's soft "select" sound. It plays only when sounds are on, and never under reduced motion.
 - A second hand-in within 8 seconds gets the coin without the sound.
 - Home plays the coin instead of the date-stamp slip, never both (`Notice` is told the page celebrates itself). Pages without a tray keep the slip.
 - The live region still says "Handed in: <title>".
