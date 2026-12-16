@@ -363,5 +363,13 @@
 .msg-records p { margin: 0; overflow-wrap: anywhere; }
 .msg-records .msg-form { width: 100%; }
 .msg-oversight-pager { display: flex; gap: var(--sp-3); }
+/* Flags (migration 9400): one block per flagged message. */
+.msg-flags { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.msg-flag { display: grid; gap: var(--sp-2); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.msg-flag-text { margin: 0; padding-left: var(--sp-3); border-left: 3px solid var(--line); overflow-wrap: anywhere; }
+.msg-flag-text b { display: block; }
+.msg-flag-reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); font-size: var(--fs-14); overflow-wrap: anywhere; }
+.msg-flag-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.msg-list-head .btn .msg-count { margin-left: var(--sp-1); }
 .storage-meter { display: block; width: 100%; max-width: 420px; height: 14px; }
 .msg-purge { display: grid; gap: var(--sp-3); justify-items: start; margin-top: var(--sp-3); }

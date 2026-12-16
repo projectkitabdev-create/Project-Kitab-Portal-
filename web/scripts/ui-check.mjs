@@ -2353,6 +2353,44 @@ const scenarios = [
       await page.getByRole('button', { name: 'File report and close' }).click(); await page.waitForTimeout(400);
       if (lastCall('file_audit_report')?.body.p_audit !== 'AUD-SYN1') problems.push('filing sent ' + JSON.stringify(lastCall('file_audit_report')?.body));
     } },
+  // Migration 9400: a member flags a message to the conversation's managers; a manager works the queue.
+  { name: 'messages-flag', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, profile: PERSONAS.volunteer, tables: { departments: DEPARTMENTS },
+    rpcs: { message_flag_queue: { canReview: false, messages: [] }, flag_message: { ok: true, flagId: 'MFL-SYN1' } },
+    act: async (page, problems) => {
+      if (await page.locator('.msg-list-head').getByRole('button', { name: /Flags/ }).count()) problems.push('a member who reviews nothing sees the Flags button');
+      await page.locator('#msg-MSG-SYN2').click({ button: 'right', position: { x: 20, y: 10 } }); await page.waitForTimeout(300);
+      const sheet = page.locator('dialog.msg-sheet');
+      if (await sheet.getByRole('button', { name: 'Hide message' }).count()) problems.push('a member is offered Hide');
+      await sheet.getByRole('button', { name: 'Flag to a manager' }).click(); await page.waitForTimeout(300);
+      await page.getByLabel('What is wrong with it?').fill('Rude to a newcomer');
+      await page.screenshot({ path: join(OUT, 'messages-flag-form-' + page.viewportSize().width + '.png') });
+      await page.getByRole('dialog').getByRole('button', { name: 'Send to a manager' }).click(); await page.waitForTimeout(400);
+      const call = (page.rpcCalls ?? []).filter((c) => c.name === 'flag_message').pop()?.body ?? {};
+      if (call.p_message !== 'MSG-SYN2' || call.p_reason !== 'Rude to a newcomer') problems.push('flagging sent ' + JSON.stringify(call));
+      if (!(await page.getByText('Sent to the managers of this conversation and HR.').count())) problems.push('the member is not told the flag went');
+    } },
+  { name: 'messages-flags', path: '/messages?view=flags', session: true, wait: 1500, profile: PERSONAS.head,
+    rpcs: {
+      message_flag_queue: { canReview: true, messages: [
+        { messageId: 'MSG-SYN2', channelId: 'dep:DEP-SYN1', channel: 'Synthetic Outreach', author: 'Synthetic Volunteer A', sentAt: ISO(5), title: null,
+          text: 'A synthetic message someone flagged.', hidden: false,
+          flags: [{ flagId: 'MFL-1', by: 'Synthetic Volunteer B', reason: 'Rude to a newcomer', at: ISO(2) },
+                  { flagId: 'MFL-2', by: 'Synthetic Volunteer C', reason: 'Not kind', at: ISO(1) }] }] },
+      resolve_message_flags: { ok: true, closed: 2 }, hide_message: { ok: true }
+    }, act: async (page, problems) => {
+      const item = page.getByRole('list', { name: 'Flagged messages' }).locator('.msg-flag').first();
+      const text = (await item.textContent()) ?? '';
+      if (!text.includes('Synthetic Volunteer B') || !text.includes('Rude to a newcomer')) problems.push('the queue does not say who flagged it and why: ' + text.slice(0, 160));
+      await page.screenshot({ path: join(OUT, 'messages-flags-' + page.viewportSize().width + '.png'), fullPage: true });
+      await item.getByRole('button', { name: 'Hide message' }).click(); await page.waitForTimeout(300);
+      await page.getByLabel('Reason').fill('Rude to a newcomer');
+      await page.getByRole('dialog').getByRole('button', { name: 'Hide message' }).click(); await page.waitForTimeout(600);
+      const calls = page.rpcCalls ?? [];
+      const hide = calls.filter((c) => c.name === 'hide_message').pop()?.body ?? {};
+      const close = calls.filter((c) => c.name === 'resolve_message_flags').pop()?.body ?? {};
+      if (hide.p_message !== 'MSG-SYN2') problems.push('hiding sent ' + JSON.stringify(hide));
+      if (close.p_message !== 'MSG-SYN2' || close.p_outcome !== 'hidden') problems.push('closing the flag sent ' + JSON.stringify(close));
+    } },
   { name: 'messages-reports', path: '/messages?view=reports', session: true, wait: 1200,
     rpcs: { audit_reports: [{ reportId: 'ARP-SYN1', summary: 'Spoke to the member about the posts.', filedAt: ISO(1), channel: 'Synthetic Outreach', reason: 'A concern was raised.', openedAt: ISO(3), closedAt: ISO(1), hr: 'Synthetic HR Lead' }] },
     act: async (page, problems) => {

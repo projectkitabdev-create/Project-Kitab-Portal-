@@ -4,7 +4,7 @@ import { messageFor } from '../lib/errors';
 import { formatDateTime } from '../lib/labels';
 import { NavIcon } from '../components/NavIcon';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
-import { Picture, type MessagePicture } from '../components/MessageExtras';
+import { HideForm, Picture, type MessagePicture } from '../components/MessageExtras';
 
 /**
  * HR's audit of a conversation and the board's audit reports (migration 8620). HR reads an
@@ -191,6 +191,64 @@ export function ReportsView({ onBack }: { onBack: () => void }) {
             </ul>
           )}
       </div>
+    </div>
+  );
+}
+
+/** Flags sent to a conversation's managers and HR (migration 9400), one entry per message. */
+export type FlagQueue = {
+  canReview: boolean;
+  messages: { messageId: string; channelId: string; channel: string; author: string; sentAt: string; title: string | null; text: string; hidden: boolean;
+              flags: { flagId: string; by: string; reason: string; at: string }[] }[];
+};
+
+export function FlagsView({ queue, onChanged, onOpen, onBack }: {
+  queue: FlagQueue | null; onChanged: () => void; onOpen: (channelId: string) => void; onBack: () => void;
+}) {
+  const [hiding, setHiding] = useState<{ messageId: string; author: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const close = async (messageId: string, outcome: 'kept' | 'hidden') => {
+    setBusy(true); setNote(null);
+    try {
+      await rpc('resolve_message_flags', { p_message: messageId, p_outcome: outcome });
+      setNote(outcome === 'kept' ? 'Kept. The flag is closed.' : 'Hidden. The flag is closed.');
+      onChanged();
+    } catch (err) { setNote(messageFor(err)); }
+    setBusy(false);
+  };
+  const items = queue?.messages ?? [];
+  return (
+    <div className="msg-convo msg-oversight">
+      <Head title="Flagged messages" onBack={onBack} />
+      <div className="msg-scroll">
+        <p className="msg-why">Members sent these to you. Hide a message if it breaks the rules, or keep it. Either way the people who flagged it are not told the outcome.</p>
+        {note && <p className="msg-why" role="status">{note}</p>}
+        {!queue ? <SkeletonList label="Loading flags" /> : items.length === 0 ? (
+          <EmptyState title="Nothing flagged">When a member flags a message in a conversation you look after, it appears here and in your Inbox.</EmptyState>
+        ) : (
+          <ul className="msg-flags" aria-label="Flagged messages">
+            {items.map((m) => (
+              <li key={m.messageId} className="msg-flag">
+                <p className="msg-pending-meta">{m.channel} · {m.author} · {formatDateTime(m.sentAt)}</p>
+                <blockquote className="msg-flag-text">{m.title && <b>{m.title}</b>}{m.hidden ? 'Message hidden' : m.text}</blockquote>
+                <ul className="msg-flag-reasons" aria-label="Why it was flagged">
+                  {m.flags.map((f) => <li key={f.flagId}><b>{f.by}</b>: {f.reason} <span className="subtle">{formatDateTime(f.at)}</span></li>)}
+                </ul>
+                <div className="msg-flag-actions">
+                  <button type="button" className="btn btn-text" onClick={() => onOpen(m.channelId)}>Open the conversation</button>
+                  <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void close(m.messageId, 'kept')}>Keep it</button>
+                  {m.hidden
+                    ? <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void close(m.messageId, 'hidden')}>Close flag</button>
+                    : <button type="button" className="btn btn-primary" disabled={busy} onClick={() => setHiding({ messageId: m.messageId, author: m.author })}>Hide message</button>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {hiding && <HideForm messageId={hiding.messageId} author={hiding.author} onClose={() => setHiding(null)}
+        onHidden={() => void close(hiding.messageId, 'hidden')} />}
     </div>
   );
 }

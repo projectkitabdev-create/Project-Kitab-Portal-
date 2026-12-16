@@ -178,7 +178,7 @@ All tables are in `public`. Members get SELECT only through RLS.
 | `message_reactions` | Columns: message_id, member_id, emoji. |
 | `message_pins` | Columns: message_id, pinned_by, pinned_at. |
 | `announcement_reads` | Columns: message_id, member_id, read_at ("Got it"). |
-| `message_flags` | Columns: message_id, flagged_by, reason, created_at, resolved_by, resolved_at. Only if the flag proposal is accepted. |
+| `message_flags` | Columns: message_id, channel_id, flagged_by, reason, created_at, resolved_by, resolved_at, outcome (kept or hidden). Migration 9400. |
 | `audit_access` | Columns: id, hr_member_id, channel_id, reason, opened_at, closed_at. Written before HR can read. |
 | `audit_reports` | Columns: id, audit_access_id, summary, created_at. Readable by the Council and the Managing Trustee only. |
 | `message_files` | Columns: message_id, storage path, size, mime type. Only if attachments are approved (section 9). |
@@ -201,7 +201,8 @@ All tables are in `public`. Members get SELECT only through RLS.
 | `api.react(id, emoji)` / `api.unreact` | Members | |
 | `api.pin_message` / `api.unpin_message` | Tier 3 and above | |
 | `api.hide_message(id, reason)` | Moderators of that channel, HR | |
-| `api.flag_message(id, reason)` | Members (if approved) | 10 per day |
+| `api.flag_message(id, reason)` | Members who cannot hide in that conversation | 10 per day |
+| `api.message_flag_queue()` / `api.resolve_message_flags(id, outcome)` | Moderators of the conversation, and HR | as other writes |
 | `api.post_announcement(scope, title, body)` | Per section 4 | 10 per day |
 | `api.got_it(message)` | Recipients | |
 | `api.set_channel_notify(channel, level)` / `api.mark_read(channel, at)` | Members | |
@@ -291,7 +292,7 @@ Phases 3, 4 and 5 are approved to build.
 
 1. **Kept for 1 year.** Each year HR is prompted to download the full chat log as one file made by the portal. Once HR confirms the download, messages older than a year are deleted for good (the audit trail stays, as above).
 2. **Attachments: yes.** Images upload and are shrunk to about 200 KB each (about 5,000 fit in the free 1 GB, shared with member photos). PDFs, Google Docs and Sheets are shared as Google Drive links that preview inside the portal and use no portal storage. Uploaded images go with the yearly deletion.
-3. **"Flag to a manager":** waiting for the owner's answer.
+3. **"Flag to a manager": yes** (owner, 16 Dec 2026), and the managers are told who flagged it. Built in migration 9400, see below.
 4. **Tier 3 mentors channel: yes.**
 5. **Drive-day channels:** on hold with every drive feature (owner, 14 Dec 2026: the portal is for internal members; volunteers are external and on the field, and their system comes later).
 6. **Edit window:** 24 hours, as built.
@@ -312,7 +313,9 @@ Phases 3, 4 and 5 are approved to build.
 
 **Since migration 8650** HR is in every team, division, campaign and drive channel, so it reads those without an audit and can hide there. The audit flow still applies to the HR, Executive Council, Integrated Operations and mentors groups. The owner confirmed this on 14 Dec 2026, and that the Managing Trustee is one of the organisation leads.
 
-**Not built.** "Flag to a manager" (no answer yet). Tier rights for Drive links: any member can paste a link in a message.
+**"Flag to a manager" (migration 9400, 16 Dec 2026).** A member who cannot hide a message flags it from the message's actions, with a reason of 5 to 300 characters (10 flags a day, one open flag per message). It goes to the Inbox of everyone who moderates that conversation, HR included, with the flagger's name and reason; the author and the rest of the conversation are not told. Moderators see a **Flags** list in Messages, one entry per message with every flag on it, and either hide the message (then the flags close as "hidden") or keep it. The flagger is not told the outcome; a kept message can be flagged again. Every flag and every decision is in the audit log.
+
+**Not built.** Tier rights for Drive links: any member can paste a link in a message.
 
 ## @all (12 Dec 2026)
 
