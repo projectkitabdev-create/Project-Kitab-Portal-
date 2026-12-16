@@ -59,7 +59,7 @@ The numbers are **frozen when a report is sent**, so a report never changes afte
 - **Members never see each other's KPIs.** No ranking, the same rule as Contribution (R5).
 - **A reviewer can never mark their own KPI.** Every mark and every change is in the audit log.
 
-## Proposal: KPIs for ordinary members (waits for the owner's sign-off)
+## KPIs for ordinary members (signed off as written by the owner, 16 Dec 2026; built)
 Today only heads, directors, HR and the Council hold KPI sets. This proposal gives every member a
 small personal set, because it changes who sees member data.
 
@@ -76,8 +76,26 @@ small personal set, because it changes who sees member data.
 - **Interns and volunteers:** not included in the first version. Internships keep their own ratings.
 - **Data kept:** marks are kept for twelve months, then only the month's total stays.
 
-Open questions for the owner: (1) are the people who can see a member's KPIs right? (2) should the
-Council see named members, or only totals? (3) include interns and volunteers now, or later?
+Open questions, answered by the owner on 16 Dec 2026 ("approve as written"): (1) the people who can see a
+member's KPIs are right as listed; (2) the Council, and the Managing Trustee with it, sees department
+totals only, never named members; (3) interns and volunteers come later.
+
+**As built (migration 20261216009300, the KPIs page):**
+- Templates: HR adds, edits and retires a department's templates (up to 12 active). Each is "done or
+  not done", or a counted number with a goal (at least or at most): tasks finished, tasks finished on
+  time, tasks overdue, volunteering hours approved, drives attended, onboarding steps done. The
+  numbers are counted for that member and month; nothing is typed in.
+- Sets: the department head picks three to five of the department's templates for a member, for this
+  month or next. The set can change until the first mark. The member is told by a notification.
+  Nobody sets their own. Interns on an open internship and appointed roles are left out (appointed
+  roles keep their own KPIs on the Reports page).
+- Marks: from the last week of the month the head marks each KPI Met or Missed (or clears a mark). A
+  counted KPI keeps its number as it stood when marked. Every set, note and mark is in the audit log.
+- Notes: the member adds or clears one line (2 to 200 characters) per KPI until it is marked.
+- Retention: lines older than twelve months are folded into the month's totals (met, missed, not
+  marked) and removed. This runs whenever a head saves a set.
+- The KPIs page sits under "You" in the navigation for ordinary members, heads, directors, HR and the
+  board; each sees only their part (My KPIs, Members, Department totals, Templates).
 
 ## Build plan (after sign-off)
 1. One migration, with tables for KPI definitions, monthly sets and their items, reports with frozen
@@ -93,8 +111,8 @@ Not in the first version: charts across months, PDF export, and KPIs for ordinar
 across the last twelve months, one small chart per number, from the frozen numbers in each sent
 report (a month with no report is a gap, not a zero; a table view gives the same numbers as text).
 Each report has **Save as PDF**, which prints only that report, with every number, through the
-browser's own print dialog (free, no library). KPIs for ordinary members still wait for a spec,
-because they change who sees member data.
+browser's own print dialog (free, no library). KPIs for ordinary members followed the same day (see
+above).
 
 ## Decisions (owner, 7 Dec 2026: every proposal accepted)
 1. **Standing KPIs:** HR proposes them and the Executive Council approves, like workflow changes.

@@ -25,7 +25,7 @@ const PAGE_SIZE = 20;
 const VIEW_ROUTES: Record<string, string> = {
   home: '/', profile: '/profile', work: '/work', onboarding: '/onboarding', volunteering: '/volunteering',
   management: '/workspace?view=review', hr: '/members', administration: '/administration', executive: '/council', operations: '/dashboard?view=operations', campaigns: '/campaigns', drives: '/drives', issues: '/issues', requests: '/requests', workflows: '/workflows', leaves: '/leaves', complaints: '/complaints',
-  reports: '/reports', partners: '/partners', press: '/press', places: '/places', calendar: '/calendar', welcome: '/drives?view=pipeline', internships: '/internships', conduct: '/conduct',
+  reports: '/reports', partners: '/partners', press: '/press', kpis: '/kpis', places: '/places', calendar: '/calendar', welcome: '/drives?view=pipeline', internships: '/internships', conduct: '/conduct',
   messages: '/messages'
 };
 

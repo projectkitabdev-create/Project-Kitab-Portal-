@@ -1788,12 +1788,28 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .kpi-tile.is-met { border-color: color-mix(in srgb, var(--st-done) 45%, transparent); }
 .kpi-tile.is-missed { border-color: color-mix(in srgb, var(--st-late) 45%, transparent); }
 .kpi-head { display: grid; gap: 4px; }
+.kpi-head .status-pill { justify-self: start; }
 .kpi-head h3 { margin: 0; font-size: var(--fs-16); line-height: 1.3; }
 .kpi-kind { font-size: var(--fs-12); color: var(--ink-subtle); text-transform: uppercase; letter-spacing: 0.04em; }
 .kpi-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); margin: 0; font-size: var(--fs-13); color: var(--ink-muted); }
 .kpi-n { font: 600 var(--fs-30)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--ink); }
 .kpi-tile.is-met .kpi-n { color: var(--st-done); }
 .kpi-tile.is-missed .kpi-n { color: var(--st-late); }
+
+/* Member KPIs (migration 9300): one block per member under their department, Met/Missed as a pair. */
+.mkpi-member { padding-block: var(--sp-4); border-top: 1px solid var(--line); }
+.mkpi-member:first-of-type { border-top: 0; padding-top: 0; }
+.mkpi-member-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.mkpi-member-head h3 { margin: 0; font-size: var(--fs-16); }
+.mkpi-mark { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.mkpi-mark .btn { flex: 1; }
+.mkpi-mark .btn[aria-pressed="true"]:first-child { background: color-mix(in srgb, var(--st-done) 18%, transparent); border-color: var(--st-done); }
+.mkpi-mark .btn[aria-pressed="true"]:last-child { background: color-mix(in srgb, var(--st-late) 18%, transparent); border-color: var(--st-late); }
+.mkpi-pick { border: 0; padding: 0; margin: 0 0 var(--sp-2); display: grid; gap: var(--sp-1); }
+.mkpi-templates { list-style: none; padding: 0; margin: var(--sp-3) 0; display: grid; gap: var(--sp-2); }
+.mkpi-templates li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.mkpi-add { margin-top: var(--sp-5); }
+.mkpi-shape { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
 .kpi-note { margin: 0; font-size: var(--fs-14); color: var(--ink-muted); overflow-wrap: anywhere; }
 .kpi-mark { margin: 0; font-size: var(--fs-14); line-height: 1.45; overflow-wrap: anywhere; }
 .kpi-form { margin-top: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
