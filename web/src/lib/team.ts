@@ -9,7 +9,7 @@ import { preparePhoto } from './card';
  * the tour need; managers (Council, Trustee, HR) change it through the team_* functions.
  * Team photos live in the private bucket "team-photos", read by every active member.
  */
-export type TeamGroup = 'council' | 'operations' | 'leads';
+export type TeamGroup = 'council' | 'operations' | 'campaigns' | 'leads';
 export type Seat = {
   seatId: string; group: TeamGroup; title: string; position: number; open: boolean;
   memberId: string | null; name: string | null; photoPath: string | null;
@@ -29,6 +29,7 @@ export type Team = {
 export const GROUPS: { id: TeamGroup; name: string; blurb: string }[] = [
   { id: 'council', name: 'Executive Council', blurb: 'Sets direction, approves big decisions and appoints leads.' },
   { id: 'operations', name: 'Integrated Operations', blurb: 'Keeps every department moving together, week to week.' },
+  { id: 'campaigns', name: 'Campaigns team', blurb: 'Plans and runs the campaigns, from first idea to the last report.' },
   { id: 'leads', name: 'Department leads', blurb: 'Run a department and review its work. Ask them first.' }
 ];
 export const groupName = (g: TeamGroup) => GROUPS.find((x) => x.id === g)?.name ?? g;

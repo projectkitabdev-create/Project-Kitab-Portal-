@@ -40,7 +40,7 @@ Members who join after a change just see the full tour with the current team.
 
 The team is a **list of seats** (for example "Social Media lead"), each held by one member, kept by
 the people who manage the team: the Executive Council, the Managing Trustee and Human Resources. Seats belong to a group: Executive Council,
-Integrated Operations or Department leads. A seat list, rather than reading appointed roles
+Integrated Operations, the Campaigns team (added 16 Dec 2026, migration 9110) or Department leads. A seat list, rather than reading appointed roles
 straight from the role records, means:
 
 - "Replace a person" is one action: the seat keeps its place and gets a new holder.
