@@ -65,13 +65,14 @@ function load(a: AudioContext): Promise<void> {
   return loading;
 }
 /** Play one recorded sound. A sound asked for before the files are ready is skipped, never played late. */
-function play(name: SndName, { gain = 1, force = false } = {}) {
-  const a = force ? context() : audio(); if (!a) return;
+function play(name: SndName, { gain = 1, force = false } = {}): boolean {
+  const a = force ? context() : audio(); if (!a) return false;
   const buf = decoded.get(name);
-  if (!buf) { void load(a); return; }
+  if (!buf) { void load(a); return false; }
   const src = a.createBufferSource(); src.buffer = buf;
   const g = a.createGain(); g.gain.value = gain;
   src.connect(g).connect(direct(a)); src.start();
+  return true;
 }
 /** The new-message chime: its own setting (lib/feedback.ts), so it plays even with interaction sounds off. */
 export function playChime() { play('notification', { gain: 1.3, force: true }); }
@@ -96,8 +97,9 @@ export const sounds = {
   /** Someone arrived. */
   join() { play('notification'); },
   /** A coin dropping into its socket in the week tray (lib/motion.ts coinToTray). Off with the other
-      sounds, and never under reduced motion (coinToTray does not call it then). */
-  drop() { play('select'); },
+      sounds, and never under reduced motion (coinToTray does not call it then). It announces itself
+      with a 'kitab-sound' event so the UI check can tell it from the other sounds. */
+  drop() { if (play('select')) document.dispatchEvent(new CustomEvent('kitab-sound', { detail: 'drop' })); },
   /** One count of a countdown; the last count is the fuller press sound. */
   tick(last = false) { play(last ? 'button' : 'select'); },
   /** The task wheel clicking past a card. Gated by its own setting in lib/feedback.ts. */
