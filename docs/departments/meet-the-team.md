@@ -1,6 +1,6 @@
 # Meet the team: spec
 
-Status: **open questions answered by the owner on 16 Dec 2026; waiting for the go-ahead to build.**
+Status: **built 16 Dec 2026** (migration 20261216009100, `web/src/pages/Team.tsx`, `web/src/components/team/`). New in this build; the old build had no equivalent.
 This is a large feature: it shows member photos and details to every member.
 
 The owner picked prototype **1 · Lineup** on 16 Dec 2026 (prototypes: `plans/comps/meet/`,

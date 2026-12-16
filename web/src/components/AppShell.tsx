@@ -77,7 +77,8 @@ export function useNavItems(): NavItem[] {
     { to: '/campaigns', label: 'Campaigns', hint: 'Plans and deliverables', icon: 'campaigns', group: 'organisation', show: campaigns },
     { to: '/administration', label: 'Administration', hint: 'Structure and role templates', icon: 'administration', group: 'organisation', show: administration },
     { to: '/records', label: 'Records', hint: 'Every item by reference, with history', icon: 'records', group: 'organisation', show: can('work.read.all') || can('hr.audit.read') || managed.length > 0 || campaigns || council || administration || leaves },
-    { to: '/council', label: 'Council', hint: 'Votes, policy and decisions', icon: 'council', group: 'organisation', show: council || policyVoter }
+    { to: '/council', label: 'Council', hint: 'Votes, policy and decisions', icon: 'council', group: 'organisation', show: council || policyVoter },
+    { to: '/team', label: 'Meet the team', hint: 'Who runs Project Kitab, and what to ask them', icon: 'management', group: 'organisation', show: true }
   ];
 }
 

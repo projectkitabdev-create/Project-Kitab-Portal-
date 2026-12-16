@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { setSoundEnabled, soundEnabled } from '../lib/sound';
 import { useProfile } from '../lib/session';
 import { describeRoles, plainWords, roleLabel, tierLabel } from '../lib/labels';
 import { loadTitles, titlesOf } from '../lib/titles';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
-import { rows, useLoad } from '../lib/data';
+import { rows, useAction, useLoad } from '../lib/data';
+import { loadTeam, setTeamLines, useTeam } from '../lib/team';
 import { supabase } from '../lib/supabase';
 import { loadContribution } from '../lib/contribution';
 import {
@@ -15,7 +16,7 @@ import {
 import { messageFor } from '../lib/errors';
 import { MemberCard, type CardFaceData } from '../components/MemberCard';
 import { CardShare } from '../components/CardShare';
-import { Notice, ViewSwitch } from '../components/Ui';
+import { Field, Notice, ViewSwitch } from '../components/Ui';
 import { PushSetting } from '../components/PushSetting';
 import { CalendarFeedSetting } from '../components/GoogleCalendar';
 import { VibrationSetting } from '../components/VibrationSetting';
@@ -247,6 +248,8 @@ export function ProfilePage() {
         </details>
       </section>
 
+      <TeamLines memberId={m.memberId} />
+
       <div className="settings-group" role="group" aria-labelledby="settings-heading">
         <p id="settings-heading" className="settings-title">Settings</p>
         <CalendarFeedSetting />
@@ -257,6 +260,33 @@ export function ProfilePage() {
       </div>
       </div>
     </div>
+  );
+}
+
+/** Meet the team: the two lines on this member's card, shown only while they hold a seat. */
+function TeamLines({ memberId }: { memberId: string }) {
+  const team = useTeam();
+  const [ask, setAsk] = useState('');
+  const [about, setAbout] = useState('');
+  const after = useCallback(async () => { await loadTeam(true); }, []);
+  const { busy, notice, run } = useAction(after);
+  useEffect(() => { setAsk(team?.mine?.ask ?? ''); setAbout(team?.mine?.about ?? ''); }, [team?.mine?.ask, team?.mine?.about]);
+  if (!team?.seats.some((s) => s.memberId === memberId && !s.open)) return null;
+  return (
+    <section className="card" aria-labelledby="team-lines-heading">
+      <h2 id="team-lines-heading">On Meet the team</h2>
+      <p className="muted">Everyone sees these two lines on your card in Meet the team. Leave one empty to hide it.</p>
+      <Notice notice={notice} />
+      <form className="form" onSubmit={(e) => { e.preventDefault(); void run(() => setTeamLines(ask, about), 'Saved. Your card shows them now.'); }}>
+        <Field label="Ask me about" hint={`${ask.length} of 80 characters`}>
+          <input value={ask} maxLength={80} onChange={(e) => setAsk(e.target.value)} placeholder="For example, planning a drive day" />
+        </Field>
+        <Field label="Something about me" hint={`${about.length} of 120 characters`}>
+          <input value={about} maxLength={120} onChange={(e) => setAbout(e.target.value)} />
+        </Field>
+        <button type="submit" className="btn btn-primary" disabled={busy}>Save</button>
+      </form>
+    </section>
   );
 }
 

@@ -19,6 +19,7 @@ const LOADERS: Record<string, Loader> = {
   '/joint-onboarding': page(() => import('../pages/JointOnboarding'), (m) => m.JointOnboardingPage),
   '/campaigns': page(() => import('../pages/Campaigns'), (m) => m.CampaignsPage),
   '/council': page(() => import('../pages/Council'), (m) => m.CouncilPage),
+  '/team': page(() => import('../pages/Team'), (m) => m.TeamPage),
   '/focus': page(() => import('../pages/Focus'), (m) => m.FocusPage),
   '/workspace': page(() => import('../pages/Workspace'), (m) => m.WorkspacePage),
   '/drives': page(() => import('../pages/Drives'), (m) => m.DrivesPage),
