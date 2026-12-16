@@ -44,6 +44,7 @@ const PATHS: Record<string, string> = {
   back: 'M15 5l-7 7 7 7',
   send: 'M4 12h14 M13 6l6 6-6 6',
   reply: 'M9 7l-5 5 5 5 M4 12h10a6 6 0 0 1 6 6v1',
+  flag: 'M5 21V4 M5 4h11l-2 4 2 4H5',
   pin: 'M9 4h6l-1 6 3 3H7l3-3z M12 13v7',
   edit: 'M4 20h4L19 9l-4-4L4 16z M13 7l4 4',
   dots: 'M6 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z M12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z M18 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z',

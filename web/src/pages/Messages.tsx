@@ -17,8 +17,8 @@ import { useDepartmentHues } from '../lib/colours';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useProfile } from '../lib/session';
 import { removeImages, shrinkImage, uploadImage, type Prepared } from '../lib/messageFiles';
-import { AnnounceForm, DrivePreviews, HideForm, Picture, ReadList, type MessagePicture } from '../components/MessageExtras';
-import { AuditView, ReportsView } from './MessageOversight';
+import { AnnounceForm, DrivePreviews, FlagForm, HideForm, Picture, ReadList, type MessagePicture } from '../components/MessageExtras';
+import { AuditView, FlagsView, ReportsView, type FlagQueue } from './MessageOversight';
 
 /** Shared profile photos for everyone in view (migration 7400), by member ID. */
 const Photos = createContext<Record<string, string>>({});
@@ -95,7 +95,11 @@ export function MessagesPage() {
   const roles = useProfile().roles.map((r) => r.roleCode);
   const isHr = roles.includes('hr_admin');
   const isBoard = roles.includes('executive_council') || roles.includes('managing_trustee');
-  const view = params.get('view') === 'audit' && isHr ? 'audit' : params.get('view') === 'reports' && isBoard ? 'reports' : null;
+  const flags = useLoad(() => rpc<FlagQueue>('message_flag_queue'), [], { cacheKey: false });
+  const canFlags = flags.data?.canReview ?? false;
+  const flagCount = flags.data?.messages?.length ?? 0;
+  const view = params.get('view') === 'audit' && isHr ? 'audit' : params.get('view') === 'reports' && isBoard ? 'reports'
+    : params.get('view') === 'flags' && canFlags ? 'flags' : null;
   const open = view ? null : params.get('c');
   const thread = open ? params.get('t') : null;
   const list = useLoad(() => rpc<Channel[]>('my_channels'), [], { cacheKey: 'messages:list' });
@@ -139,6 +143,8 @@ export function MessagesPage() {
           <h2>Messages</h2>
           {isHr && <button type="button" className="btn btn-text" onClick={() => setParams({ view: 'audit' })}>Audit</button>}
           {isBoard && <button type="button" className="btn btn-text" onClick={() => setParams({ view: 'reports' })}>Audit reports</button>}
+          {canFlags && <button type="button" className="btn btn-text" onClick={() => setParams({ view: 'flags' })}>
+            Flags{flagCount > 0 && <span className="msg-count">{flagCount}<span className="visually-hidden"> waiting</span></span>}</button>}
         </div>
         {problem && <p className="msg-error" role="alert">{problem}</p>}
         {Array.isArray(pending.data) && pending.data.length > 0 && (
@@ -160,6 +166,7 @@ export function MessagesPage() {
       <section className="msg-main" aria-label="Conversation">
         {view === 'audit' ? <AuditView onBack={() => choose(null)} />
           : view === 'reports' ? <ReportsView onBack={() => choose(null)} />
+          : view === 'flags' ? <FlagsView queue={flags.data} onChanged={() => void flags.reload()} onOpen={(id) => choose(id)} onBack={() => choose(null)} />
           : open ? <ConversationView key={open} channelId={open} tick={tick} threadId={thread} onBack={() => choose(null)} onRead={onRead} onThread={openThread} />
           : <div className="msg-pick"><EmptyState title="Choose a conversation">Your teams, campaigns and drive days are on the left. People join and leave them with their roles.</EmptyState></div>}
       </section>
@@ -216,6 +223,7 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
   const [menu, setMenu] = useState<Message | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [hiding, setHiding] = useState<Message | null>(null);
+  const [flagging, setFlagging] = useState<Message | null>(null);
   const [readers, setReaders] = useState<Message | null>(null);
   const call = useCallback(async (fn: string, args: Record<string, unknown>, done?: string) => {
     setFlash(null);
@@ -228,6 +236,8 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
     gotIt: (m: Message) => void call('got_it', { p_message: m.messageId }),
     drawers: () => (
       <>
+        {flagging && <FlagForm messageId={flagging.messageId} author={flagging.author} onClose={() => setFlagging(null)}
+          onFlagged={() => setFlash('Sent to the managers of this conversation and HR.')} />}
         {hiding && <HideForm messageId={hiding.messageId} author={hiding.author} onClose={() => setHiding(null)} onHidden={reload} />}
         {readers && <ReadList messageId={readers.messageId} title={readers.title ?? ''} onClose={() => setReaders(null)} />}
       </>
@@ -264,6 +274,9 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
           )}
           {ctx.canModerate && !m.hidden && !m.removed && (
             <li><button type="button" onClick={() => { setMenu(null); setHiding(m); }}><NavIcon name="close" />Hide message</button></li>
+          )}
+          {!ctx.canModerate && !m.mine && !m.hidden && !m.removed && (
+            <li><button type="button" onClick={() => { setMenu(null); setFlagging(m); }}><NavIcon name="flag" />Flag to a manager</button></li>
           )}
         </ul>
       </ActionSheet>

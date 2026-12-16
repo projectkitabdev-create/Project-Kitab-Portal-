@@ -102,6 +102,34 @@ export function AnnounceForm({ channelId, label, onClose, onPosted }: { channelI
   );
 }
 
+/** "Flag to a manager" (migration 9400): for members who cannot hide. The moderators see who flagged. */
+export function FlagForm({ messageId, author, onClose, onFlagged }: { messageId: string; author: string; onClose: () => void; onFlagged: () => void }) {
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const flag = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true); setError(null);
+    try {
+      await rpc('flag_message', { p_message: messageId, p_reason: reason.trim() });
+      onFlagged(); onClose();
+    } catch (err) { setError(messageFor(err)); setBusy(false); }
+  };
+  return (
+    <Drawer label={`Flag ${author}'s message`} onClose={onClose}>
+      <form className="msg-details msg-form" onSubmit={flag}>
+        <div className="msg-details-head"><h2>Flag to a manager</h2><button type="button" className="btn btn-text" onClick={onClose}>Cancel</button></div>
+        <p className="msg-why">The message goes to this conversation's managers and HR, with your name and reason. Nobody else in the conversation is told.</p>
+        {error && <p className="msg-error" role="alert">{error}</p>}
+        <label className="field"><span className="field-label">What is wrong with it?</span>
+          <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} required /></label>
+        <button type="submit" className="btn btn-primary" disabled={busy || reason.trim().length < 5}>Send to a manager</button>
+      </form>
+    </Drawer>
+  );
+}
+
 export function HideForm({ messageId, author, onClose, onHidden }: { messageId: string; author: string; onClose: () => void; onHidden: () => void }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
