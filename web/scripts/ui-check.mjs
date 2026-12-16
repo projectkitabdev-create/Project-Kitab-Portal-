@@ -1557,6 +1557,54 @@ const scenarios = [
     const log = (await page.getByRole('list', { name: 'Coverage log' }).textContent().catch(() => '')) ?? '';
     if (!log.includes('Synthetic Daily') || !log.includes('Negative')) problems.push('the coverage log does not show the outlet and its tone: ' + log.slice(0, 120));
   } },
+  // KPIs for ordinary members (migration 9300): a head marks and sets; a member adds a line of context.
+  { name: 'member-kpis', path: '/kpis', session: true, wait: 1500, profile: PERSONAS.head, rpcs: {
+    member_kpi_board: { period: '2026-12-01', eligible: false, canTemplates: false, markOpens: '2026-01-01', mine: [], totals: null,
+      departments: [{ departmentId: 'content_writing', name: 'Content Writing', canSet: true,
+        templates: [
+          { templateId: 'MKT-1', title: 'Finish tasks', target: 'Three or more tasks approved', kind: 'counted', metricCode: 'tasks_finished', comparator: '>=', threshold: 3 },
+          { templateId: 'MKT-2', title: 'Join a drive', target: 'Attend one drive', kind: 'counted', metricCode: 'drives_attended', comparator: '>=', threshold: 1 },
+          { templateId: 'MKT-3', title: 'Style guide read', target: 'Read the new style guide', kind: 'checked', metricCode: null, comparator: null, threshold: null },
+          { templateId: 'MKT-4', title: 'Nothing overdue', target: 'No task past its date', kind: 'counted', metricCode: 'tasks_overdue', comparator: '<=', threshold: 0 }],
+        members: [
+          { memberId: 'PK-MBR-SYNTH21', name: 'Synthetic Writer', items: [
+            { itemId: 'MKI-1', templateId: 'MKT-1', title: 'Finish tasks', target: 'Three or more tasks approved', kind: 'counted', metricCode: 'tasks_finished',
+              comparator: '>=', threshold: 3, note: 'Two pieces waited on the editor.', mark: null, markedAt: null, value: 2 },
+            { itemId: 'MKI-2', templateId: 'MKT-2', title: 'Join a drive', target: 'Attend one drive', kind: 'counted', metricCode: 'drives_attended',
+              comparator: '>=', threshold: 1, note: null, mark: 'met', markedAt: '2026-12-28T10:00:00Z', value: 1 },
+            { itemId: 'MKI-3', templateId: 'MKT-3', title: 'Style guide read', target: 'Read the new style guide', kind: 'checked', metricCode: null,
+              comparator: null, threshold: null, note: null, mark: null, markedAt: null, value: null }] },
+          { memberId: 'PK-MBR-SYNTH22', name: 'Synthetic Newcomer', items: [] }] }] }
+  }, act: async (page, problems) => {
+    await page.getByRole('group', { name: 'Mark Finish tasks' }).getByRole('button', { name: 'Missed' }).click();
+    const mark = (page.rpcCalls ?? []).find((c) => c.name === 'mark_member_kpi')?.body ?? {};
+    if (mark.p_item_id !== 'MKI-1' || mark.p_mark !== 'missed') problems.push('marking sent ' + JSON.stringify(mark));
+    await page.screenshot({ path: join(OUT, `member-kpis-head-${page.viewportSize().width}.png`), fullPage: true });
+    await page.getByRole('button', { name: 'Set KPIs' }).click();
+    const sheet = page.getByRole('dialog');
+    for (const name of ['Finish tasks', 'Join a drive', 'Style guide read']) await sheet.getByRole('checkbox', { name: new RegExp(name) }).check();
+    await sheet.getByRole('button', { name: 'Save KPIs' }).click();
+    const set = (page.rpcCalls ?? []).find((c) => c.name === 'set_member_kpis')?.body ?? {};
+    if (set.p_member_id !== 'PK-MBR-SYNTH22' || (set.p_template_ids ?? []).length !== 3) problems.push('setting KPIs sent ' + JSON.stringify(set));
+  } },
+  { name: 'member-kpis-mine', path: '/kpis', session: true, wait: 1500, profile: PERSONAS.volunteer, rpcs: {
+    member_kpi_board: { period: '2026-12-01', eligible: true, canTemplates: false, markOpens: '2026-12-25', departments: [], totals: null, mine: [
+      { itemId: 'MKI-1', templateId: 'MKT-1', title: 'Finish tasks', target: 'Three or more tasks approved', kind: 'counted', metricCode: 'tasks_finished',
+        comparator: '>=', threshold: 3, note: null, mark: null, markedAt: null, value: 2, departmentId: 'content_writing' },
+      { itemId: 'MKI-2', templateId: 'MKT-2', title: 'Join a drive', target: 'Attend one drive', kind: 'counted', metricCode: 'drives_attended',
+        comparator: '>=', threshold: 1, note: null, mark: 'met', markedAt: '2026-12-28T10:00:00Z', value: 1, departmentId: 'content_writing' },
+      { itemId: 'MKI-3', templateId: 'MKT-3', title: 'Style guide read', target: 'Read the new style guide', kind: 'checked', metricCode: null,
+        comparator: null, threshold: null, note: null, mark: null, markedAt: null, value: null, departmentId: 'content_writing' }] }
+  }, act: async (page, problems) => {
+    if (await page.getByRole('group', { name: 'Section' }).count()) problems.push('a member sees sections beyond their own KPIs');
+    const tile = page.locator('.kpi-tile').filter({ hasText: 'Finish tasks' });
+    await tile.getByRole('textbox').fill('Two pieces waited on the editor.');
+    await tile.getByRole('button', { name: 'Save' }).click();
+    const note = (page.rpcCalls ?? []).find((c) => c.name === 'note_member_kpi')?.body ?? {};
+    if (note.p_item_id !== 'MKI-1' || !note.p_note) problems.push('the note sent ' + JSON.stringify(note));
+    if (await page.locator('.kpi-tile').filter({ hasText: 'Join a drive' }).getByRole('textbox').count()) problems.push('a marked KPI still takes a note');
+    await page.screenshot({ path: join(OUT, `member-kpis-mine-${page.viewportSize().width}.png`), fullPage: true });
+  } },
   { name: 'partners', path: '/partners', session: true, wait: 1500, rpcs: {
     partner_board: [
       { partner_id: 'PTR-1', name: 'Synthetic Valley School', kind: 'school', city: 'Pune', stage: 5, closed: false, closed_reason: null,

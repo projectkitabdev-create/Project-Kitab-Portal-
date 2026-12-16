@@ -6,7 +6,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
+import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { NavIcon } from './NavIcon';
 import { useMyPhoto } from '../lib/card';
 import { OfflineBanner } from './OfflineBanner';
@@ -46,6 +46,7 @@ export function useNavItems(): NavItem[] {
   const reports = useCanSeeReports();
   const partners = useCanSeePartners();
   const press = useCanSeePress();
+  const memberKpis = useCanSeeMemberKpis();
   const calendar = useCanSeeCalendar();
   const places = useCanSeePlaces();
   const hrDepartments = useHrDepartments();
@@ -59,6 +60,7 @@ export function useNavItems(): NavItem[] {
     { to: '/requests', label: 'Requests', hint: 'Ask another department', icon: 'requests', group: 'department', show: profile.departments.length > 0 },
     { to: '/calendar', label: 'Content calendar', hint: 'The next two weeks of posts', icon: 'calendar', group: 'department', show: calendar },
     { to: '/drives', label: 'Drives', hint: 'Sign up, attendance and hours', icon: 'drives', group: 'department', show: can('volunteer.hours.submit.self') || can('work.assign.all') || profile.capabilities.some((c) => c.code === 'work.assign.department') },
+    { to: '/kpis', label: 'KPIs', hint: 'Your goals for the month', icon: 'reports', group: 'you', show: memberKpis },
     { to: '/volunteering', label: 'Volunteering', hint: 'Your hours, certificates and record', icon: 'volunteering', group: 'department', show: true },
     { to: '/internships', label: 'Internships', hint: 'Interns, supervisors and their reports', icon: 'internships', group: 'organisation', show: can('hr.members.read') || managed.length > 0 || inGroup(profile, 'board') },
     { to: '/conduct', label: 'Conduct notes', hint: 'Notes from drives, and HR’s decisions', icon: 'conduct', group: 'organisation', show: can('hr.members.read') || managed.length > 0 || hrDepartments.length > 0 || inGroup(profile, 'board') },

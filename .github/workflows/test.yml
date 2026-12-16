@@ -55,7 +55,7 @@ jobs:
   # a week when it fails, so the broken screen can be seen from the run page.
   website:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web

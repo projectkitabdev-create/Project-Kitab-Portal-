@@ -222,6 +222,14 @@ export function useCanSeePress(): boolean {
     || profile.roles.some((r) => r.roleCode === 'managing_trustee' || r.roleCode === 'executive_council');
 }
 
+/** KPIs page (migration 9300): ordinary members hold a set; department heads and directors, HR and
+    the board work with them. The server decides what each one sees (api.member_kpi_board). */
+export function useCanSeeMemberKpis(): boolean {
+  const profile = useProfile();
+  return profile.member.memberType === 'regular_member' || inGroup(profile, 'department_head') || inGroup(profile, 'kpi_director')
+    || inGroup(profile, 'board') || profile.roles.some((r) => r.roleCode === 'hr_admin');
+}
+
 /** Who may add a partner: the register's members and heads, and the board (api.add_partner). */
 export function useCanAddPartners(): boolean {
   const profile = useProfile();
