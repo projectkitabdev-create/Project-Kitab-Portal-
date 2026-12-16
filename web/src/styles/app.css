@@ -1066,6 +1066,8 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .team-rows { list-style: none; margin: 0; padding: 0; }
 .team-row { display: grid; grid-template-columns: minmax(0, 1fr) 72px 28px; gap: var(--sp-3); align-items: center; min-height: 40px; border-bottom: 1px solid var(--line); font-size: var(--fs-14); }
 .team-row:last-child { border-bottom: 0; }
+/* Lead and Co-lead on the board (migration 9500): a quiet tag, not a badge. */
+.role-tag { margin-left: var(--sp-2); font-size: var(--fs-12); font-weight: 700; color: var(--ink-subtle); letter-spacing: 0.02em; }
 .team-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-row .num { text-align: right; }
 .team-attention { margin: var(--sp-3) 0 0; font-size: var(--fs-13); color: var(--ink-muted); }

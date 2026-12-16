@@ -236,7 +236,7 @@ const TABLES = {
     { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', email_lower: 'founder@example.org', member_type: 'appointed_role', status: 'active', tier: null, primary_department_id: 'content_writing' },
     { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', email_lower: 'member@example.org', member_type: 'regular_member', status: 'active', tier: 'tier_1', primary_department_id: 'content_writing' },
     { member_id: 'PK-MBR-SYNTH09', display_name: 'New Volunteer', email_lower: 'new@example.org', member_type: 'regular_member', status: 'invited', tier: null, primary_department_id: null }],
-  member_departments: [{ member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing' }, { member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing' }],
+  member_departments: [{ member_id: 'PK-MBR-SYNTH01', department_id: 'content_writing', department_role: 'oversight' }, { member_id: 'PK-MBR-SYNTH02', department_id: 'content_writing', department_role: 'volunteer' }],
   role_assignments: [{ member_id: 'PK-MBR-SYNTH01', role_code: 'executive_council', department_id: null }],
   member_invitations: [{ invitation_id: 'INV-1', member_id: 'PK-MBR-SYNTH09', email_lower: 'new@example.org', display_name: 'New Volunteer', tier: 'tier_1', department_ids: ['pr'], status: 'invited', expires_at: ISO(-720), is_founding: false, emails_paused: false, email_requested_at: null }],
   invitation_emails: [{ invitation_id: 'INV-1', kind: 'invite', sent_at: ISO(48), failed_at: null }],
@@ -447,9 +447,9 @@ const RPCS = {
       { severity: 'info', title: 'Workload concentration', description: 'Content Writing currently holds 67% of tracked open work. Check whether cross-department support is appropriate.' }] },
   my_volunteering_departments: [{ department_id: 'content_writing', name: 'Content Writing', rule_group: 'content_writing' }, { department_id: 'pr', name: 'PR and Outreach', rule_group: null }],
   department_roster: [
-    { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true },
-    { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', member_type: 'appointed_role', tier: null, can_receive_work: true },
-    { member_id: 'PK-MBR-SYNTH05', display_name: 'Volunteer A', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true }]
+    { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true, department_role: 'lead' },
+    { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', member_type: 'appointed_role', tier: null, can_receive_work: true, department_role: 'volunteer' },
+    { member_id: 'PK-MBR-SYNTH05', display_name: 'Volunteer A', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true, department_role: 'volunteer' }]
 };
 
 // Phase 3 references (decision R4): the mock rows carry them, as the real tables do.
@@ -2711,6 +2711,23 @@ const scenarios = [
   } },
   { name: 'management', path: '/workspace?view=review', session: true },
   // Members: the summary tiles, and Invite a member opens in a drawer.
+  // Department roles (migration 9500): the Members list shows each role; an admin sets it per department.
+  { name: 'members-dept-role', path: '/members', session: true, wait: 1200, act: async (page, problems) => {
+    const table = page.getByRole('table', { name: 'Members', exact: true });
+    if (!/Content Writing \(Volunteer\)/.test((await table.textContent()) ?? '')) problems.push('the Members list does not show department roles');
+    await table.getByRole('button', { name: /^Edit/ }).first().click();
+    const dlg = page.getByRole('dialog');
+    if (!(await dlg.getByRole('heading', { name: 'Role in each department' }).count())) problems.push('no Role in each department in the member drawer');
+    await dlg.getByRole('combobox', { name: 'Content Writing' }).selectOption('lead'); await page.waitForTimeout(500);
+    const call = (page.rpcCalls ?? []).find((c) => c.name === 'set_department_role');
+    if (!call || call.body.p_member_id !== 'PK-MBR-SYNTH02' || call.body.p_department_id !== 'content_writing' || call.body.p_role !== 'lead')
+      problems.push('choosing Lead did not set the department role: ' + JSON.stringify(call?.body));
+  } },
+  // The board's Team load marks the Lead (migration 9500).
+  { name: 'board-roles', path: '/workspace', session: true, wait: 1200, act: async (page, problems) => {
+    const tags = await page.locator('.team-load .role-tag').allTextContents();
+    if (!tags.includes('Lead')) problems.push('the board does not mark the Lead: ' + JSON.stringify(tags));
+  } },
   { name: 'members', path: '/members', session: true, wait: 1200, act: async (page, problems) => {
     // Invite emails (migration 7300): the Emails column and HR's buttons.
     const invites = page.getByRole('table', { name: 'Invitations' });

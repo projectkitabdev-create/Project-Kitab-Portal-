@@ -190,3 +190,13 @@ Asked with the recommended answer first; the owner's choice is in bold.
 4. **Moving today's HR holders: the recommended way.** *Recommended:* additive migration; the Council appoints Department HR and
    then removes organisation-wide HR one person at a time. *Other:* Claude lists the member IDs holding HR
    and the owner says which to convert in one migration (needs a second sign-off, as it removes access).
+
+## Department roles (owner's decisions, 16 Dec 2026; built, migration 9500)
+
+Each person linked to a department has a role there, so the department's board lists the people who actually work in it rather than everyone who can see it.
+
+- **Roles:** Lead, Co-lead, Volunteer, Intern, Oversight. The board lists Lead first, then Co-lead, then everyone else by name. Oversight keeps the person's link (and any access it gives) but hides them from the board, the Team load and the assign-work list.
+- **Label only:** a role gives and takes away no powers. Managing a department still comes from appointments.
+- **Per department:** a volunteer in two departments can be a Volunteer in one and Co-lead in the other.
+- **Who sets it:** HR, the Executive Council and the Managing Trustee, on Members → Edit → Role in each department. Nobody changes their own. Each change is audited and the member gets an Inbox notice.
+- **Existing links were sorted once:** a department head appointment for that department → Lead; any other leadership role linked to a department that isn't their primary one → Oversight; an open internship → Intern; everyone else → Volunteer. New links get the same default. Admins correct mistakes by hand.

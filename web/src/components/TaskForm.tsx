@@ -3,7 +3,9 @@ import { humanize, rpc, useAction } from '../lib/data';
 import type { WorkflowTemplate } from '../lib/workflows';
 import { Field } from './Ui';
 
-export type RosterRow = { member_id: string; display_name: string; member_type: string; tier: string | null; can_receive_work: boolean };
+export type RosterRow = { member_id: string; display_name: string; member_type: string; tier: string | null; can_receive_work: boolean;
+  /** The person's role in this department (migration 9500); Oversight links never reach the roster. */
+  department_role?: string };
 
 /**
  * Assign a task in the department's workflow: the usual title, description, due date and

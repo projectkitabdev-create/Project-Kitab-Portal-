@@ -14,6 +14,7 @@ import { ActivityFlags } from '../components/ActivityFlags';
 import { Drawer } from '../components/Drawer';
 import { DeptPicker } from '../components/DeptPicker';
 import { BulkInvite } from './BulkInvite';
+import { DEPARTMENT_ROLES, departmentRoleLabel } from '../lib/departmentRoles';
 
 type Member = { member_id: string; display_name: string; email_lower: string; member_type: string; status: string; tier: string | null; primary_department_id: string | null };
 type Invite = { invitation_id: string; member_id: string; email_lower: string; display_name: string; tier: string | null; department_ids: string[]; status: string; expires_at: string; is_founding: boolean;
@@ -71,7 +72,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
   const { data, error, loading, reload } = useLoad(async () => {
     const [members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles, inviteEmails] = await Promise.all([
       rows<Member>(supabase.from('members').select('member_id, display_name, email_lower, member_type, status, tier, primary_department_id').order('display_name')),
-      rows<{ member_id: string; department_id: string }>(supabase.from('member_departments').select('member_id, department_id')),
+      rows<{ member_id: string; department_id: string; department_role: string }>(supabase.from('member_departments').select('member_id, department_id, department_role')),
       rows<{ member_id: string; role_code: string; department_id: string | null }>(supabase.from('role_assignments').select('member_id, role_code, department_id').is('revoked_at', null)),
       !orgReader ? Promise.resolve([] as Invite[]) : rows<Invite>(supabase.from('member_invitations').select('invitation_id, member_id, email_lower, display_name, tier, department_ids, status, expires_at, is_founding, emails_paused, email_requested_at').order('created_at', { ascending: false }).range(0, 99)),
       can('hr.onboarding.read') || hrDepts.length > 0 ? rows<{ member_id: string; status: string; review_status: string; member_completed_at: string | null }>(
@@ -101,6 +102,9 @@ function MembersRegister({ poster }: { poster: boolean }) {
   const activeDepts = Object.values(byId).filter((x) => x.status === 'active');
   const canManage = can('hr.members.manage');
   const canTier = can('hr.tiers.manage');
+  // Department roles (migration 9500): HR, the Executive Council and the Managing Trustee set them.
+  const canRole = canManage || profile.roles.some((r) => ['executive_council', 'managing_trustee', 'hr_admin'].includes(r.roleCode));
+  const roleIn = (id: string, dept: string) => d.memberDepts.find((x) => x.member_id === id && x.department_id === dept)?.department_role;
   const editMember = d.members.find((m) => m.member_id === editing);
   const closeDrawer = () => { setEditing(''); setInviting(false); setBulk(false); };
   const active = d.members.filter((m) => m.status === 'active').length;
@@ -158,7 +162,8 @@ function MembersRegister({ poster }: { poster: boolean }) {
           <Notice notice={action.notice} />
           {editMember
             ? <EditMember key={editMember.member_id} m={editMember} depts={deptsOf(editMember.member_id)} activeDepts={activeDepts}
-                canManage={canManage} canTier={canTier} action={action} />
+                canManage={canManage} canTier={canTier} canRole={canRole}
+                roles={Object.fromEntries(deptsOf(editMember.member_id).map((x) => [x, roleIn(editMember.member_id, x) ?? 'volunteer']))} action={action} />
             : bulk ? <BulkInvite activeDepts={activeDepts} known={known} myEmail={profile.member.email} action={action} />
             : <InviteForm activeDepts={activeDepts} action={action} onDone={closeDrawer} roleDefs={d.roleDefs} />}
         </Drawer>
@@ -171,12 +176,12 @@ function MembersRegister({ poster }: { poster: boolean }) {
             <><strong>{m.display_name}</strong><br /><span className="muted">{m.email_lower}</span></>,
             <Status value={m.status} />,
             m.member_type === 'appointed_role' ? 'Appointed role' : (m.tier ? tierLabel(m.tier) : 'Regular member'),
-            deptsOf(m.member_id).map((x) => departmentName(byId, x)).join(', ') || '—',
+            deptsOf(m.member_id).map((x) => `${departmentName(byId, x)} (${departmentRoleLabel(roleIn(m.member_id, x))})`).join(', ') || '—',
             rolesOf(m.member_id) || '—',
             humanize(d.runs.find((r) => r.member_id === m.member_id)?.status),
             m.member_id === profile.member.memberId ? '' : (
               <div className="actions">
-                {(canManage || canTier) && m.status !== 'invited' && (
+                {(canManage || canTier || canRole) && m.status !== 'invited' && (
                   <button type="button" className="btn btn-text" onClick={() => setEditing(m.member_id)}>Edit<span className="visually-hidden">: {m.display_name}</span></button>)}
                 {councilVoter && (m.status === 'active' || m.status === 'invited') && (
                   <Link className="btn btn-text" to={`/council?appoint=${encodeURIComponent(m.member_id)}`}>Give a role<span className="visually-hidden">: {m.display_name}</span></Link>)}
@@ -300,8 +305,9 @@ function InviteForm({ activeDepts, action, onDone, roleDefs }: {
   );
 }
 
-function EditMember({ m, depts, activeDepts, canManage, canTier, action }: {
+function EditMember({ m, depts, activeDepts, canManage, canTier, canRole, roles, action }: {
   m: Member; depts: string[]; activeDepts: Department[]; canManage: boolean; canTier: boolean;
+  canRole: boolean; roles: Record<string, string>;
   action: ReturnType<typeof useAction>;
 }) {
   const [nextDepts, setNextDepts] = useState(depts);
@@ -318,7 +324,7 @@ function EditMember({ m, depts, activeDepts, canManage, canTier, action }: {
     <>
       <h2>Edit {m.display_name}</h2>
       <p className="subtle">{m.email_lower}</p>
-      <Field label="Reason for the change" hint="10+ characters. Needed for every change below.">
+      <Field label="Reason for the change" hint="10+ characters. Needed for department, status and tier changes.">
         <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} minLength={10} maxLength={1000} />
       </Field>
       {canManage && (
@@ -335,6 +341,21 @@ function EditMember({ m, depts, activeDepts, canManage, canTier, action }: {
           <button type="button" className="btn btn-secondary" disabled={action.busy || nextDepts.length === 0}
             onClick={() => save('hr_update_member_departments', { p_department_ids: nextDepts, p_primary_department_id: primaryValue }, 'Departments updated.')}>
             Save departments</button>
+        </div>
+      )}
+      {canRole && m.status === 'active' && depts.length > 0 && (
+        <div className="form">
+          <h3>Role in each department</h3>
+          <p className="subtle">How they show on each department's board. Oversight keeps their access but hides them from the board. This gives no extra powers.</p>
+          {depts.map((x) => (
+            <Field key={x} label={activeDepts.find((dd) => dd.department_id === x)?.name ?? x}>
+              <select value={roles[x] ?? 'volunteer'} disabled={action.busy}
+                onChange={(e) => void action.run(() => rpc('set_department_role', { p_member_id: m.member_id, p_department_id: x, p_role: e.target.value }),
+                  'Department role updated.')}>
+                {DEPARTMENT_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label} · {r.hint}</option>)}
+              </select>
+            </Field>
+          ))}
         </div>
       )}
       {canManage && regular && (

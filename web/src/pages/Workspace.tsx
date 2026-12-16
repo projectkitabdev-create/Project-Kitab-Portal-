@@ -10,6 +10,7 @@ import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { Drawer } from '../components/Drawer';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
+import { departmentRoleLabel } from '../lib/departmentRoles';
 import { useIsOrgLead, useManagedDepartments } from '../lib/access';
 import { DepartmentReview, DepartmentTeam, RepeatingTasks } from '../components/DepartmentPanels';
 import { DepartmentMeeting } from '../components/GoogleCalendar';
@@ -245,7 +246,8 @@ function daysLeft(due: string | null): number | null {
 function TeamLoad({ tasks, roster, me }: { tasks: Task[]; roster: RosterRow[]; me: string }) {
   const counts = new Map<string, number>();
   for (const t of tasks) if (OPEN.includes(t.status)) counts.set(t.member_id, (counts.get(t.member_id) ?? 0) + 1);
-  const people = roster.map((r) => ({ id: r.member_id, name: r.member_id === me ? 'You' : r.display_name, n: counts.get(r.member_id) ?? 0 }))
+  const people = roster.map((r) => ({ id: r.member_id, name: r.member_id === me ? 'You' : r.display_name, n: counts.get(r.member_id) ?? 0,
+    lead: r.department_role === 'lead' || r.department_role === 'co_lead' ? departmentRoleLabel(r.department_role) : null }))
     .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   const level = (n: number) => (n === 0 ? '' : n === 1 ? ' load-1' : n <= 3 ? ' load-2' : n <= 5 ? ' load-3' : ' load-4');
   const late = tasks.filter((t) => OPEN.includes(t.status) && t.status !== 'submitted' && (daysLeft(t.due_date) ?? 0) < 0).length;
@@ -256,7 +258,7 @@ function TeamLoad({ tasks, roster, me }: { tasks: Task[]; roster: RosterRow[]; m
       <ul className="team-rows">
         {people.map((p) => (
           <li key={p.id} className="team-row">
-            <span>{p.name}</span>
+            <span>{p.name}{p.lead && <span className="role-tag">{p.lead}</span>}</span>
             <span className={`load${level(p.n)}`} aria-hidden="true" />
             <span className="num">{p.n}</span>
           </li>
