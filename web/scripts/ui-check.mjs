@@ -2280,6 +2280,63 @@ const scenarios = [
     }
     await page.screenshot({ path: join(OUT, 'messages-list-' + page.viewportSize().width + '.png') });
   } },
+  // Messaging update, phase 1: formatting, quote reply, forward, delete, any emoji, drafts, pin to top.
+  { name: 'messages-phase1', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500,
+    tables: { departments: DEPARTMENTS, channels: [{ channel_id: 'dep:DEP-SYN1', department_id: 'pr', description: 'Synthetic outreach notes', icon: '📚' }], channel_settings: [] },
+    rpcs: {
+      channel_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', state: 'open', canPost: true, canPin: true, canModerate: true, reason: 'You are in Synthetic Outreach.', notify: 'mentions', lastReadAt: ISO(1), pins: [], messages: [
+        { messageId: 'MSG-P1', authorId: 'PK-MBR-SYNTH03', author: 'Synthetic Head', badge: 'Head', mine: true, canDelete: true, text: 'Bring *both* banners and the _new_ `box`.\n- banner\n- box', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(3), canEdit: true, pinned: false, replies: 0, lastReplyAt: null, reactions: [] },
+        { messageId: 'MSG-P2', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', badge: 'Tier 1', mine: false, text: 'On it.', quote: { messageId: 'MSG-P1', author: 'Synthetic Head', text: 'Bring both banners.' }, forwarded: true, hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(2), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] },
+        { messageId: 'MSG-P3', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: null, hidden: true, deleted: true, mentionsMe: false, mentions: [], edited: false, at: ISO(1), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] }
+      ] }
+    },
+    act: async (page, problems) => {
+      const phone = page.viewportSize().width < 700;
+      const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
+      const first = page.locator('#msg-MSG-P1');
+      if ((await first.locator('strong').textContent()) !== 'both' || (await first.locator('em').textContent()) !== 'new' || (await first.locator('.msg-md-list li').count()) !== 2) problems.push('message formatting does not render');
+      const main = (await page.locator('main').textContent()) ?? '';
+      for (const s of ['Forwarded', 'Bring both banners.', 'Message deleted.']) if (!main.includes(s)) problems.push('the conversation does not show ' + s);
+      const sheet = page.locator('dialog.msg-sheet');
+      const open = async (id) => { await page.locator('#msg-' + id).click({ button: 'right' }); await page.waitForTimeout(250); };
+      await open('MSG-P2'); await sheet.getByRole('button', { name: 'Reply', exact: true }).click(); await page.waitForTimeout(200);
+      const field = page.getByLabel('Message Synthetic Outreach');
+      await field.fill('Thank you.');
+      await page.screenshot({ path: join(OUT, 'messages-phase1-reply-' + page.viewportSize().width + '.png') });
+      await field.press('Enter'); await page.waitForTimeout(400);
+      const q = lastCall('send_quote');
+      if (q?.body.p_quote !== 'MSG-P2' || q?.body.p_body !== 'Thank you.') problems.push('a quoted reply sent ' + JSON.stringify(q?.body));
+      await open('MSG-P1'); await sheet.getByRole('button', { name: 'Delete for everyone' }).click(); await page.waitForTimeout(300);
+      await page.getByRole('dialog', { name: 'Delete message' }).getByRole('button', { name: 'Delete for everyone' }).click(); await page.waitForTimeout(400);
+      if (lastCall('delete_message')?.body.p_message !== 'MSG-P1') problems.push('Delete did not reach the server');
+      await open('MSG-P2'); await sheet.getByRole('button', { name: 'More emoji' }).click(); await page.waitForTimeout(400);
+      const grid = page.getByRole('dialog', { name: 'React' });
+      if ((await grid.locator('.msg-emoji-grid button').count()) < 300) problems.push('the emoji picker is nearly empty');
+      await page.screenshot({ path: join(OUT, 'messages-phase1-emoji-' + page.viewportSize().width + '.png') });
+      await grid.getByRole('button', { name: '🦒' }).click(); await page.waitForTimeout(300);
+      if (lastCall('toggle_reaction')?.body.p_emoji !== '🦒') problems.push('the picker reaction sent ' + JSON.stringify(lastCall('toggle_reaction')?.body));
+      await open('MSG-P2'); await sheet.getByRole('button', { name: 'Forward' }).click(); await page.waitForTimeout(500);
+      await page.getByRole('dialog', { name: 'Forward message' }).locator('.msg-pin-list button').first().click(); await page.waitForTimeout(400);
+      if (lastCall('forward_message')?.body.p_message !== 'MSG-P2') problems.push('Forward did not reach the server');
+      // Unsent text is still there after leaving the conversation.
+      await field.fill('A synthetic draft'); await page.reload(); await page.waitForTimeout(1500);
+      if ((await page.getByLabel('Message Synthetic Outreach').inputValue()) !== 'A synthetic draft') problems.push('the draft was lost');
+      await page.locator('.msg-title').click(); await page.waitForTimeout(300);
+      await page.screenshot({ path: join(OUT, 'messages-phase1-details-' + page.viewportSize().width + '.png') });
+      await page.getByRole('button', { name: 'Pin to the top of your list' }).click(); await page.waitForTimeout(300);
+      if (lastCall('set_channel_pinned')?.body.p_pinned !== true) problems.push('pinning the conversation sent ' + JSON.stringify(lastCall('set_channel_pinned')?.body));
+      await page.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300);
+      if (phone) {
+        // Swipe a message to the right to reply.
+        await page.locator('#msg-MSG-P2').evaluate((el) => {
+          const r = el.getBoundingClientRect(), y = r.top + r.height / 2;
+          const fire = (type, x) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch', clientX: x, clientY: y }));
+          fire('pointerdown', 40); fire('pointermove', 70); fire('pointermove', 130); fire('pointerup', 130);
+        });
+        await page.waitForTimeout(300);
+        if (!(await page.locator('.msg-replying').count())) problems.push('swiping right does not start a reply');
+      }
+    } },
   // Migrations 8600 to 8630: an announcement, a picture, a Drive link and a hidden message.
   { name: 'messages-announce', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: { departments: DEPARTMENTS },
     rpcs: {
