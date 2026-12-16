@@ -405,3 +405,22 @@
 .msg-pin-top { justify-self: start; display: inline-flex; align-items: center; gap: var(--sp-2); }
 .msg-pin-top svg { width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) { .msg { transition: none; } }
+
+/* Messaging update, phase 2: find, gallery, older pages. */
+.msg-find-btn { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius-md); background: none; color: var(--ink-muted); cursor: pointer; }
+.msg-find-btn:hover { background: var(--surface-hover); color: var(--ink); }
+.msg-find-btn svg { width: 20px; height: 20px; }
+.msg-find-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.msg-find-tabs button { min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-md); background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.msg-find-tabs button[aria-selected="true"] { background: var(--surface-raised); border-color: var(--teal); font-weight: 700; }
+.msg-find-form { display: flex; gap: var(--sp-2); }
+.msg-find-form input { flex: 1; min-width: 0; font-size: 16px; }
+.msg-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--sp-2); list-style: none; margin: 0; padding: 0; }
+.msg-gallery li { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.msg-gallery .msg-picture { max-width: 100%; }
+.msg-gallery img { width: 100%; height: 100%; object-fit: cover; }
+.msg-gallery .btn-text, .msg-link-row .btn-text { justify-self: start; font-size: var(--fs-12); text-align: left; }
+.msg-link-row { display: grid; gap: 2px; min-width: 0; }
+.msg-link-row a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-latest { flex: none; align-self: center; margin: var(--sp-1) 0; }
+.msg-pin-list .msg-link-row button { display: block; width: auto; padding: 0; border: 0; background: none; color: var(--teal); }

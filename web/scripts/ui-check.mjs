@@ -2337,6 +2337,49 @@ const scenarios = [
         if (!(await page.locator('.msg-replying').count())) problems.push('swiping right does not start a reply');
       }
     } },
+  // Messaging update, phase 2: search, mentions, saved, the gallery and going to a date.
+  { name: 'messages-phase2', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: { departments: DEPARTMENTS, message_saved: [] },
+    rpcs: {
+      search_messages: [{ messageId: 'MSG-SYN1', parentId: null, channelId: 'dep:DEP-SYN1', channel: 'Synthetic Outreach', author: 'Synthetic Head', at: ISO(30), text: 'Posters are ready for the weekend.' }],
+      my_mentions: [], saved_messages: [],
+      channel_media: { pictures: [{ messageId: 'MSG-SYN1', parentId: null, channelId: 'dep:DEP-SYN1', channel: 'Synthetic Outreach', author: 'Synthetic Head', at: ISO(30), text: 'Photo', path: 'PK-MBR-SYNTH03/pic.jpg', width: 640, height: 480 }],
+        links: [{ messageId: 'MSG-SYN2', parentId: null, channelId: 'dep:DEP-SYN1', channel: 'Synthetic Outreach', author: 'Synthetic Volunteer A', at: ISO(2), text: 'Plan', url: 'https://example.org/a-very-long-synthetic-link/that/should/not/push/the/drawer/wider' }] },
+      message_anchor: { messageId: 'MSG-SYN1', before: ISO(1) }
+    },
+    act: async (page, problems) => {
+      const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
+      const phone = page.viewportSize().width < 700;
+      const shot = (n) => page.screenshot({ path: join(OUT, 'messages-phase2-' + n + '-' + page.viewportSize().width + '.png') });
+      await page.locator('#msg-MSG-SYN1').click({ button: 'right' }); await page.waitForTimeout(250);
+      await page.locator('dialog.msg-sheet').getByRole('button', { name: 'Save', exact: true }).click(); await page.waitForTimeout(300);
+      if (lastCall('toggle_saved')?.body.p_message !== 'MSG-SYN1') problems.push('Save did not reach the server');
+      await page.locator('.msg-title').click(); await page.waitForTimeout(300);
+      await page.getByLabel('Go to a date').fill('2026-12-01'); await page.waitForTimeout(500);
+      if (lastCall('message_anchor')?.body.p_date !== '2026-12-01') problems.push('the date sent ' + JSON.stringify(lastCall('message_anchor')?.body));
+      const latest = page.getByRole('button', { name: 'Back to the latest messages' });
+      if (!(await latest.isVisible())) problems.push('an older page does not offer the way back');
+      else await latest.click();
+      await page.locator('.msg-title').click(); await page.waitForTimeout(300);
+      await page.getByRole('button', { name: 'Pictures and links' }).click(); await page.waitForTimeout(500);
+      const g = page.getByRole('dialog', { name: 'Pictures and links' });
+      if (!(await g.locator('.msg-link-row a').count())) problems.push('the gallery lists no link');
+      await shot('gallery');
+      await g.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300);
+      if (phone) { await page.getByRole('button', { name: 'Back to conversations' }).click(); await page.waitForTimeout(300); }
+      await page.getByRole('button', { name: 'Find messages' }).click(); await page.waitForTimeout(300);
+      const d = page.getByRole('dialog', { name: 'Find messages' });
+      await d.getByLabel('Search messages').fill('posters'); await d.getByRole('button', { name: 'Search' }).click(); await page.waitForTimeout(500);
+      if (lastCall('search_messages')?.body.p_query !== 'posters') problems.push('search sent ' + JSON.stringify(lastCall('search_messages')?.body));
+      await shot('search');
+      await d.getByRole('tab', { name: 'Saved' }).click(); await page.waitForTimeout(400);
+      if (!((await d.textContent()) ?? '').includes('Nothing saved yet')) problems.push('an empty saved list says nothing');
+      await d.getByRole('tab', { name: 'Search' }).click(); await page.waitForTimeout(200);
+      await d.getByLabel('Search messages').fill('posters'); await d.getByRole('button', { name: 'Search' }).click(); await page.waitForTimeout(400);
+      await d.locator('.msg-pin-list button').first().click(); await page.waitForTimeout(800);
+      if (await d.count()) problems.push('choosing a result leaves the drawer open');
+      if (!(await page.locator('#msg-MSG-SYN1.is-flash').count())) problems.push('a search result does not open at its message');
+      if (new URL(page.url()).searchParams.get('m')) problems.push('the message stays in the address after jumping');
+    } },
   // Migrations 8600 to 8630: an announcement, a picture, a Drive link and a hidden message.
   { name: 'messages-announce', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: { departments: DEPARTMENTS },
     rpcs: {
