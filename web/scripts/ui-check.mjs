@@ -293,6 +293,7 @@ const TEAM = (over = {}) => ({ version: 3, seenVersion: 3, toured: true, canMana
   seats: [
     { seatId: 'TS-1', group: 'council', title: 'Chair', position: 1, open: false, memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Chair', photoPath: 'PK-MBR-SYNTH01/a.jpg', ask: 'Planning a drive day', about: 'Reads a book a week.', since: ISO(24 * 300) },
     { seatId: 'TS-2', group: 'operations', title: 'Operations lead', position: 1, open: false, memberId: 'PK-MBR-SYNTH12', name: 'Synthetic Organiser', photoPath: null, ask: null, about: null, since: ISO(24) },
+    { seatId: 'TS-5', group: 'campaigns', title: 'Campaigns lead', position: 1, open: false, memberId: 'PK-MBR-SYNTH14', name: 'Synthetic Campaigner', photoPath: null, ask: 'Running a book drive', about: null, since: ISO(72) },
     { seatId: 'TS-3', group: 'leads', title: 'Social Media lead', position: 1, open: false, memberId: 'PK-MBR-SYNTH13', name: 'Synthetic Newcomer', photoPath: null, ask: 'Reels', about: null, since: ISO(48) },
     { seatId: 'TS-4', group: 'leads', title: 'Design lead', position: 2, open: true, memberId: null, name: null, photoPath: null, ask: null, about: null, since: ISO(48) }],
   past: [{ pastId: 'TP-1', memberId: 'PK-MBR-SYNTH19', name: 'Synthetic Former Lead', group: 'operations', title: 'Operations lead', since: ISO(24 * 400), until: ISO(24), photoPath: null }],
@@ -2786,7 +2787,7 @@ const scenarios = [
   { name: 'team-tour', path: '/', session: true, wait: 1500, profile: PERSONAS.volunteer, rpcs: { meet_team: TEAM({ toured: false, seenVersion: null }) }, act: async (page, problems) => {
     const tour = page.getByRole('dialog', { name: 'Meet the team' });
     if (!(await tour.count())) { problems.push('the tour did not open for a member who has not seen it'); return; }
-    if (!(await tour.getByText('3 people run Project Kitab').count())) problems.push('the intro does not count the team');
+    if (!(await tour.getByText('4 people run Project Kitab').count())) problems.push('the intro does not count the team');
     await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);
     if (!(await tour.getByRole('heading', { name: 'Executive Council' }).count())) problems.push('ArrowRight did not reach the first group');
     await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);
@@ -2812,7 +2813,7 @@ const scenarios = [
     if (!(await page.locator('.tm-tile.is-new').count())) problems.push('the newcomers have no New sticker on the page');
   } },
   { name: 'team-page', path: '/team', session: true, wait: 1500, profile: PERSONAS.volunteer, rpcs: { meet_team: TEAM() }, act: async (page, problems) => {
-    for (const h of ['Executive Council', 'Integrated Operations', 'Department leads', 'Past team']) if (!(await page.getByRole('heading', { name: h }).count())) problems.push(`the ${h} section is missing`);
+    for (const h of ['Executive Council', 'Integrated Operations', 'Campaigns team', 'Department leads', 'Past team']) if (!(await page.getByRole('heading', { name: h }).count())) problems.push(`the ${h} section is missing`);
     if (!(await page.getByText('Seat open').count())) problems.push('an open seat does not say so');
     if (await page.getByRole('button', { name: 'Manage the team' }).count()) problems.push('an ordinary member can manage the team');
     await page.locator('button.tm-tile', { hasText: 'Synthetic Chair' }).click(); await page.waitForTimeout(600);
