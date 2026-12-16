@@ -19,6 +19,7 @@ import { useProfile } from '../lib/session';
 import { removeImages, shrinkImage, uploadImage, type Prepared } from '../lib/messageFiles';
 import { AnnounceForm, DrivePreviews, FlagForm, HideForm, Picture, ReadList, type MessagePicture } from '../components/MessageExtras';
 import { ChannelInfoForm, EmojiPicker, ForwardForm } from '../components/MessageCompose';
+import { FindDrawer, Gallery, type Hit } from '../components/MessageFind';
 import { formatMessage } from '../lib/messageFormat';
 import { AuditView, FlagsView, ReportsView, type FlagQueue } from './MessageOversight';
 
@@ -120,6 +121,12 @@ export function MessagesPage() {
   const [problem, setProblem] = useState<string | null>(null);
   const [metaVersion, setMetaVersion] = useState(0);
   const meta = useChannelMeta(metaVersion);
+  const [finding, setFinding] = useState(false);
+  const openHit = (h: Hit) => {
+    setFinding(false);
+    setParams({ c: h.channelId, ...(h.parentId ? { t: h.parentId } : {}), m: h.messageId });
+  };
+  const jumped = useCallback(() => setParams((p) => { p.delete('m'); return p; }, { replace: true }), [setParams]);
 
   // One Realtime subscription for the page. RLS decides which changes reach this member. New
   // messages arrive as inserts; replies, reactions, pins and edits touch the message (an update).
@@ -154,6 +161,7 @@ export function MessagesPage() {
       <aside className="msg-list" aria-label="Conversations">
         <div className="msg-list-head">
           <h2>Messages</h2>
+          <button type="button" className="msg-find-btn" aria-label="Find messages" title="Search, mentions and saved" onClick={() => setFinding(true)}><NavIcon name="search" /></button>
           {isHr && <button type="button" className="btn btn-text" onClick={() => setParams({ view: 'audit' })}>Audit</button>}
           {isBoard && <button type="button" className="btn btn-text" onClick={() => setParams({ view: 'reports' })}>Audit reports</button>}
           {canFlags && <button type="button" className="btn btn-text" onClick={() => setParams({ view: 'flags' })}>
@@ -181,9 +189,10 @@ export function MessagesPage() {
           : view === 'reports' ? <ReportsView onBack={() => choose(null)} />
           : view === 'flags' ? <FlagsView queue={flags.data} onChanged={() => void flags.reload()} onOpen={(id) => choose(id)} onBack={() => choose(null)} />
           : open ? <ConversationView key={open} channelId={open} tick={tick} threadId={thread} onBack={() => choose(null)} onRead={onRead} onThread={openThread}
-              meta={meta[open]} onMeta={() => setMetaVersion((v) => v + 1)} jumpTo={params.get('m')} />
+              meta={meta[open]} onMeta={() => setMetaVersion((v) => v + 1)} jumpTo={params.get('m')} onJumped={jumped} onOpenHit={openHit} />
           : <div className="msg-pick"><EmptyState title="Choose a conversation">Your teams, campaigns and drive days are on the left. People join and leave them with their roles.</EmptyState></div>}
       </section>
+      {finding && <FindDrawer onOpen={openHit} onClose={() => setFinding(false)} />}
       {open && thread && <ThreadPanel key={thread} messageId={thread} tick={tick} onClose={() => openThread(null)} />}
     </div>
   );
@@ -258,6 +267,14 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
   const [picking, setPicking] = useState<Message | null>(null);
   const [deleting, setDeleting] = useState<Message | null>(null);
   const [quoting, setQuoting] = useState<Message | null>(null);
+  // Which messages I have saved (my own rows only, by RLS); read when the sheet opens.
+  const [saved, setSaved] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!menu) return;
+    void supabase.from('message_saved').select('message_id').eq('message_id', menu.messageId).then(({ data }) => {
+      setSaved(new Set(Array.isArray(data) ? data.map((r) => r.message_id as string) : []));
+    });
+  }, [menu]);
   const call = useCallback(async (fn: string, args: Record<string, unknown>, done?: string) => {
     setFlash(null);
     try { await rpc(fn, args); if (done) setFlash(done); reload(); return true; }
@@ -304,6 +321,10 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
           {!m.hidden && !m.removed && (
             <li><button type="button" onClick={() => { setMenu(null); setForwarding(m); }}><NavIcon name="next" />Forward</button></li>
           )}
+          {!m.hidden && !m.removed && (
+            <li><button type="button" onClick={() => { setMenu(null); void call('toggle_saved', { p_message: m.messageId }, saved.has(m.messageId) ? 'Removed from saved.' : 'Saved.'); }}>
+              <NavIcon name="flag" />{saved.has(m.messageId) ? 'Remove from saved' : 'Save'}</button></li>
+          )}
           <li><button type="button" onClick={() => {
             setMenu(null);
             const url = new URL(window.location.href);
@@ -345,11 +366,15 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
   };
 }
 
-function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread, meta, onMeta, jumpTo }: {
+function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread, meta, onMeta, jumpTo, onJumped, onOpenHit }: {
   channelId: string; tick: number; threadId: string | null; onBack: () => void; onRead: () => void; onThread: (id: string | null) => void;
-  meta?: ChannelMeta; onMeta: () => void; jumpTo: string | null;
+  meta?: ChannelMeta; onMeta: () => void; jumpTo: string | null; onJumped: () => void; onOpenHit: (h: Hit) => void;
 }) {
-  const convo = useLoad(() => rpc<Conversation>('channel_messages', { p_channel: channelId }), [channelId, tick], { cacheKey: false });
+  // Null shows the latest messages; a time shows the page that ends there.
+  const [before, setBefore] = useState<string | null>(null);
+  const convo = useLoad(() => rpc<Conversation>('channel_messages', { p_channel: channelId, ...(before ? { p_before: before } : {}) }), [channelId, tick, before], { cacheKey: false });
+  const [gallery, setGallery] = useState(false);
+  const pending = useRef<string | null>(null);
   const people = useLoad(() => rpc<Person[]>('channel_people', { p_channel: channelId }), [channelId], { cacheKey: false });
   const [details, setDetails] = useState(false);
   const [pinsOpen, setPinsOpen] = useState(false);
@@ -361,6 +386,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
   const reloadConvo = convo.reload;
   // Actions here can change the conversation list too (mark unread, a reply), so refresh both.
   const reload = useCallback(() => { void reloadConvo(); onRead(); }, [reloadConvo, onRead]);
+  const sent = useCallback(() => { if (before) setBefore(null); else reload(); }, [before, reload]);
   const acts = useMessageActions(reload, (id) => onThread(id));
 
   // Remember where "New" starts before marking the channel read.
@@ -377,19 +403,33 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
     if (el) el.scrollTop = el.scrollHeight;
   }, [data?.messages.length]);
 
-  const jump = (id: string) => {
-    setPinsOpen(false);
+  const show = (id: string) => {
     const el = document.getElementById(`msg-${id}`);
-    if (!el) { acts.setFlash('That message is further back than this page shows.'); return; }
+    if (!el) return false;
     el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     el.classList.remove('is-flash'); void el.offsetWidth; el.classList.add('is-flash');
+    return true;
   };
-
-  // A copied link opens at its message once the conversation has loaded.
-  const jumped = useRef<string | null>(null);
+  // Goes to a message or a date, loading the older page that holds it when it is not on screen.
+  const goTo = async (to: { messageId?: string; date?: string }) => {
+    setPinsOpen(false); setDetails(false);
+    if (to.messageId && show(to.messageId)) return;
+    try {
+      const a = await rpc<{ messageId: string; before: string | null }>('message_anchor', { p_channel: channelId, p_message: to.messageId ?? null, p_date: to.date ?? null });
+      if (a.before === before && show(a.messageId)) return;
+      pending.current = a.messageId;
+      setBefore(a.before);
+    } catch (err) { acts.setFlash(messageFor(err)); }
+  };
+  const jump = (id: string) => void goTo({ messageId: id });
   useEffect(() => {
-    if (!data || !jumpTo || jumped.current === jumpTo) return;
-    jumped.current = jumpTo;
+    if (pending.current && data && show(pending.current)) pending.current = null;
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A copied link or a search result opens at its message once the conversation has loaded.
+  useEffect(() => {
+    if (!data || !jumpTo) return;
+    onJumped();
     requestAnimationFrame(() => jump(jumpTo));
   }, [data, jumpTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -438,7 +478,8 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
           );
         })}
       </div>
-      {data.canPost ? <Composer channelId={channelId} label={data.label} people={people.data ?? []} canShare={!!data.canShareImages} onSent={reload}
+      {before && <button type="button" className="btn btn-secondary msg-latest" onClick={() => setBefore(null)}>Back to the latest messages</button>}
+      {data.canPost ? <Composer channelId={channelId} label={data.label} people={people.data ?? []} canShare={!!data.canShareImages} onSent={sent}
           quote={acts.quoting} onClearQuote={() => acts.setQuoting(null)} />
         : <p className="msg-readonly">{data.state === 'read_only' ? 'This conversation is read-only now.' : 'Only leadership posts here.'}</p>}
       {acts.menu && acts.sheet(acts.menu, ctx)}
@@ -462,9 +503,11 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
           </div>
         </Drawer>
       )}
+      {gallery && <Gallery channelId={channelId} onClose={() => setGallery(false)} onOpen={(h) => { setGallery(false); onOpenHit(h); }} />}
       {details && (
         <Drawer label={`${data.label} details`} onClose={() => setDetails(false)}>
-          <Details convo={data} people={people.data ?? []} meta={meta} onClose={() => setDetails(false)} onChanged={() => { reload(); onMeta(); }} />
+          <Details convo={data} people={people.data ?? []} meta={meta} onClose={() => setDetails(false)} onChanged={() => { reload(); onMeta(); }}
+            onDate={(date) => void goTo({ date })} onGallery={() => { setDetails(false); setGallery(true); }} />
         </Drawer>
       )}
     </div>
@@ -800,8 +843,8 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
   );
 }
 
-function Details({ convo, people, meta, onClose, onChanged }: {
-  convo: Conversation; people: Person[]; meta?: ChannelMeta; onClose: () => void; onChanged: () => void;
+function Details({ convo, people, meta, onClose, onChanged, onDate, onGallery }: {
+  convo: Conversation; people: Person[]; meta?: ChannelMeta; onClose: () => void; onChanged: () => void; onDate: (date: string) => void; onGallery: () => void;
 }) {
   const action = useAction(onChanged);
   const photos = useContext(Photos);
@@ -825,6 +868,9 @@ function Details({ convo, people, meta, onClose, onChanged }: {
         onClick={() => void action.run(() => rpc('set_channel_pinned', { p_channel: convo.channelId, p_pinned: !meta?.pinned }), meta?.pinned ? 'Unpinned.' : 'Pinned to the top.')}>
         <NavIcon name="pin" />{meta?.pinned ? 'Unpin from the top' : 'Pin to the top of your list'}
       </button>
+      <button type="button" className="btn btn-secondary msg-pin-top" onClick={onGallery}><NavIcon name="records" />Pictures and links</button>
+      <label className="field"><span className="field-label">Go to a date</span>
+        <input type="date" onChange={(e) => { if (e.target.value) onDate(e.target.value); }} /></label>
       {convo.canModerate && meta && (
         <ChannelInfoForm key={`${meta.description}|${meta.icon}`} channelId={convo.channelId} description={meta.description} icon={meta.icon} onSaved={onChanged} />
       )}

@@ -1,6 +1,6 @@
 # Messaging update: spec for sign-off
 
-Status: **approved by the owner, 16 Dec 2026. Phase 1 built** (migration 20261217000100); phases 2 to 5 are not built.
+Status: **approved by the owner, 16 Dec 2026. Phases 1 and 2 built** (migrations 20261217000100 and 000200); phases 3 to 5 are not built.
 Builds on [MESSAGING.md](MESSAGING.md). Feature picks: owner, 16 Dec 2026.
 
 ## 1. Picked
