@@ -76,7 +76,7 @@ export function Gallery({ channelId, onOpen, onClose }: { channelId: string; onO
             <>
               <h3>Pictures <span>{d.pictures.length}</span></h3>
               <ul className="msg-gallery">
-                {d.pictures.map((p) => <li key={p.messageId}><Picture image={p} label={`Picture from ${p.author}`} />
+                {d.pictures.map((p) => <li key={p.path}><Picture image={p} label={`Picture from ${p.author}`} />
                   <button type="button" className="btn btn-text" onClick={() => onOpen(p)}>{p.author}, {formatDateTime(p.at)}</button></li>)}
               </ul>
               <h3>Links <span>{d.links.length}</span></h3>

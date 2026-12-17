@@ -412,6 +412,8 @@ const MESSAGES: Record<string, string> = {
   REACTION_INVALID: 'Choose an emoji.',
   REACTION_LIMIT_REACHED: 'This message has as many different reactions as it can hold.',
   SEARCH_TOO_SHORT: 'Type at least two letters.',
+  IMAGE_COUNT_INVALID: 'Send one to five pictures.',
+  STICKER_INVALID: 'That sticker is not available.',
   QUOTE_NOT_FOUND: 'The message you are replying to is no longer there.',
   MESSAGE_DELETE_NOT_ALLOWED: 'You can only delete your own messages.',
   CHANNEL_EDIT_NOT_ALLOWED: 'Only the people who run this conversation can change that.',

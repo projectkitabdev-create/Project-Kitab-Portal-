@@ -57,7 +57,7 @@ set role authenticated;
 select api.forward_message(:'first', 'dep:mq_a') ->> 'messageId' as fwd \gset
 select test.ok((select forwarded from public.messages where message_id = :'fwd'), 'forwarded copy is marked');
 select test.expect_error(format($q$select api.forward_message(%L, 'dep:mq_b')$q$, :'first'), 'CHANNEL_NOT_FOUND');
-select test.expect_error(format($q$select api.forward_message(%L, 'dep:mq_a', 'PK-MQ-A2/x.jpg')$q$, :'first'), 'IMAGE_NOT_UPLOADED');
+select test.expect_error(format($q$select api.forward_message(%L, 'dep:mq_a', array['PK-MQ-A2/x.jpg'])$q$, :'first'), 'IMAGE_NOT_UPLOADED');
 
 -- ---------------------------------------------------------------- reactions: any emoji, never text
 select api.toggle_reaction(:'first', '🦒');
