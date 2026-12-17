@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { setSoundEnabled, soundEnabled } from '../lib/sound';
 import { useProfile } from '../lib/session';
 import { describeRoles, plainWords, roleLabel, tierLabel } from '../lib/labels';
-import { loadTitles, titlesOf } from '../lib/titles';
+import { loadTitles, rolesBesideTitles, titlesOf } from '../lib/titles';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { rows, useAction, useLoad } from '../lib/data';
@@ -233,13 +233,13 @@ export function ProfilePage() {
       <section className="card" aria-labelledby="roles-heading">
         <h2 id="roles-heading">Appointed roles</h2>
         {myTitles.length > 0 && (
-          <p>Council title: <strong>{myTitles.join(', ')}</strong>. A title is a name only; it does not change what you can do.</p>
+          <p>Title: <strong>{myTitles.join(', ')}</strong>. A title is a name only; it does not change what you can do.</p>
         )}
-        {appointed.length === 0 ? (
+        {appointed.length === 0 && myTitles.length === 0 ? (
           <p className="muted">You have no appointed roles. Appointments are made by the Executive Council.</p>
         ) : (
           <ul>
-            {describeRoles(appointed, (id) => departmentName(byId, id)).map((line) => <li key={line}>{line}</li>)}
+            {describeRoles(rolesBesideTitles(appointed, myTitles), (id) => departmentName(byId, id)).map((line) => <li key={line}>{line}</li>)}
           </ul>
         )}
         <details>

@@ -18,6 +18,11 @@ export async function loadTitles(): Promise<{ titles: CouncilTitle[]; holders: T
   return { titles: Array.isArray(titles) ? titles : [], holders: Array.isArray(holders) ? holders : [] };
 }
 
+/** A Managing Trustee with their own title is shown by it, not also as "Founder / Managing Trustee". */
+export function rolesBesideTitles<T extends { roleCode: string }>(roles: T[], titles: string[]): T[] {
+  return titles.includes('CEO & Managing Trustee') ? roles.filter((r) => r.roleCode !== 'managing_trustee') : roles;
+}
+
 /** The names of the titles a member holds, in name order. */
 export function titlesOf(memberId: string, data: { titles: CouncilTitle[]; holders: TitleHolder[] } | null | undefined): string[] {
   if (!data) return [];

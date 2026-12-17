@@ -30,7 +30,7 @@ export function CouncilTitles({ canManage, me, nameOf }: {
   return (
     <section className="card" aria-labelledby="titles-heading">
       <h2 id="titles-heading">Council titles</h2>
-      <p className="subtle">Titles are names only. They show on the holder’s profile, card and the Members list, and add no powers. One person holds each title; only Executive Council members can hold one.</p>
+      <p className="subtle">Titles are names only. They show on the holder’s profile, card and the Members list, and add no powers. One person holds each title; only Executive Council members can hold one, except CEO &amp; Managing Trustee.</p>
       <Notice notice={local.notice} />
       <DataTable caption="Council titles" headers={['Title', 'Held by']} empty="No titles yet."
         rows={active.map((t) => [t.name, holderOf(t.title_code) ? nameOf(holderOf(t.title_code)) : <span className="muted">No one</span>])} />
