@@ -446,3 +446,27 @@
 .msg-preview > span { display: grid; gap: 1px; min-width: 0; font-size: var(--fs-13); }
 .msg-preview small { font-size: var(--fs-12); color: var(--ink-muted); }
 .msg-preview b, .msg-preview > span > span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+
+/* Messaging update, phase 4: polls, events, Meet, scheduled send, rules. */
+.msg-poll, .msg-event { display: grid; gap: var(--sp-2); max-width: 440px; margin-top: var(--sp-1); }
+.msg-poll ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.msg-poll li { display: grid; gap: 1px; min-width: 0; }
+.msg-poll button, .msg-event [role="group"] button {
+  min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--canvas); color: var(--ink); font: inherit; cursor: pointer;
+}
+.msg-poll button { position: relative; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); overflow: hidden; text-align: left; }
+.msg-poll button > span:not(.msg-poll-bar), .msg-poll button > b { position: relative; min-width: 0; overflow-wrap: anywhere; }
+.msg-poll-bar { position: absolute; inset: 0 auto 0 0; background: var(--surface-3); }
+.msg-poll button[aria-pressed="true"], .msg-event button[aria-pressed="true"] { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); font-weight: 700; }
+.msg-poll button:disabled, .msg-event button:disabled { cursor: default; }
+.msg-poll small, .msg-event small { font-size: var(--fs-12); color: var(--ink-muted); overflow-wrap: anywhere; }
+.msg-event p { display: flex; gap: var(--sp-2); align-items: center; margin: 0; }
+.msg-event p svg { width: 20px; height: 20px; flex: none; }
+.msg-event p > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.msg-event [role="group"] { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.msg-meet { justify-self: start; display: inline-flex; margin-top: var(--sp-1); text-decoration: none; }
+.msg-check { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; }
+.msg-scheduled { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.msg-scheduled li { display: grid; gap: 2px; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.msg-scheduled small { color: var(--ink-muted); }
+.msg-sheet-list a { display: flex; align-items: center; gap: var(--sp-3); min-height: 48px; color: inherit; text-decoration: none; }

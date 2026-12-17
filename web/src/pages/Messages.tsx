@@ -21,13 +21,14 @@ import { AnnounceForm, DrivePreviews, FlagForm, HideForm, ReadList, type Message
 import { ChannelInfoForm, EmojiPicker, ForwardForm } from '../components/MessageCompose';
 import { FindDrawer, Gallery, type Hit } from '../components/MessageFind';
 import { askForPreview, LinkPreview, Pictures, Sticker, StickerPicker, type Preview } from '../components/MessageRich';
+import { EventCard, EventForm, MeetJoin, PollCard, PollForm, RulesForm, ScheduleSheet, type ChatEvent, type Poll, type Rules } from '../components/MessageLive';
 import { formatMessage } from '../lib/messageFormat';
 import { AuditView, FlagsView, ReportsView, type FlagQueue } from './MessageOversight';
 
 /** Shared profile photos for everyone in view (migration 7400), by member ID. */
 const Photos = createContext<Record<string, string>>({});
 
-type ChannelMeta = { departmentId: string | null; description: string; icon: string; pinned: boolean };
+type ChannelMeta = { departmentId: string | null; description: string; icon: string; pinned: boolean; rules: Rules };
 
 /** Department (for the colour), description, icon and the member's own pin, per conversation (RLS applies). */
 function useChannelMeta(version: number): Record<string, ChannelMeta> {
@@ -35,14 +36,15 @@ function useChannelMeta(version: number): Record<string, ChannelMeta> {
   useEffect(() => {
     let live = true;
     void Promise.all([
-      supabase.from('channels').select('channel_id, department_id, description, icon'),
+      supabase.from('channels').select('channel_id, department_id, description, icon, post_rule, pin_rule, share_rule, slow_seconds'),
       supabase.from('channel_settings').select('channel_id, pinned_at')
     ]).then(([channels, settings]) => {
       if (!live || !Array.isArray(channels.data)) return;
       const rows = (Array.isArray(settings.data) ? settings.data : []) as { channel_id: string; pinned_at: string | null }[];
       const pinned = new Set(rows.filter((s) => s.pinned_at).map((s) => s.channel_id));
-      setMap(Object.fromEntries((channels.data as { channel_id: string; department_id: string | null; description: string | null; icon: string | null }[])
-        .map((c) => [c.channel_id, { departmentId: c.department_id, description: c.description ?? '', icon: c.icon ?? '', pinned: pinned.has(c.channel_id) }])));
+      setMap(Object.fromEntries((channels.data as { channel_id: string; department_id: string | null; description: string | null; icon: string | null; post_rule?: string; pin_rule?: string; share_rule?: string; slow_seconds?: number }[])
+        .map((c) => [c.channel_id, { departmentId: c.department_id, description: c.description ?? '', icon: c.icon ?? '', pinned: pinned.has(c.channel_id),
+          rules: { post: c.post_rule ?? 'default', pin: c.pin_rule ?? 'default', share: c.share_rule ?? 'default', slow: c.slow_seconds ?? 0 } }])));
     });
     return () => { live = false; };
   }, [version]);
@@ -64,6 +66,7 @@ export type Message = {
   title?: string | null; gotIt?: boolean | null; receipts?: { total: number; read: number } | null;
   image?: MessagePicture | null; hiddenReason?: string | null; removed?: boolean;
   images?: MessagePicture[]; sticker?: string | null; preview?: Preview | null;
+  poll?: Poll | null; event?: ChatEvent | null;
   deleted?: boolean; canDelete?: boolean; forwarded?: boolean; quote?: { messageId: string; author: string; text: string | null } | null;
 };
 type Pin = { messageId: string; author: string; at: string; text: string | null; pinnedBy: string; pinnedAt: string };
@@ -79,6 +82,13 @@ type Person = { memberId: string; name: string; badge: string };
 // to six an hour per member.
 const EVERYONE: Person = { memberId: 'all', name: 'all', badge: 'Everyone in this conversation' };
 const saysAll = (body: string) => /(?:^|\s)@all\b/i.test(body);
+// A role or a department can be mentioned too; the server expands it to the people in this conversation.
+const ROLES: Person[] = [['lead', 'Lead'], ['co_lead', 'Co-lead'], ['volunteer', 'Volunteer'], ['intern', 'Intern']]
+  .map(([id, name]) => ({ memberId: `role:${id}`, name, badge: 'Everyone with this role here' }));
+function useGroups(): Person[] {
+  const { byId } = useDepartments();
+  return useMemo(() => [...ROLES, ...Object.values(byId).map((d) => ({ memberId: `dept:${d.department_id}`, name: d.name, badge: 'Everyone in this department here' }))], [byId]);
+}
 
 const GROUPS: [string, Kind[]][] = [
   ['Announcements', ['announce']], ['Teams', ['department', 'group']], ['Divisions', ['division']],
@@ -372,6 +382,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
   channelId: string; tick: number; threadId: string | null; onBack: () => void; onRead: () => void; onThread: (id: string | null) => void;
   meta?: ChannelMeta; onMeta: () => void; jumpTo: string | null; onJumped: () => void; onOpenHit: (h: Hit) => void;
 }) {
+  const groupNames = useGroups().map((g) => g.name);
   // Null shows the latest messages; a time shows the page that ends there.
   const [before, setBefore] = useState<string | null>(null);
   const convo = useLoad(() => rpc<Conversation>('channel_messages', { p_channel: channelId, ...(before ? { p_before: before } : {}) }), [channelId, tick, before], { cacheKey: false });
@@ -437,7 +448,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
 
   if (convo.error && !data) return <div className="msg-convo"><ErrorState message={convo.error} onRetry={() => void convo.reload()} /></div>;
   if (!data) return <div className="msg-convo"><SkeletonList label="Loading messages" /></div>;
-  const names = ['all', ...(people.data ?? []).map((p) => p.name)];
+  const names = ['all', ...(people.data ?? []).map((p) => p.name), ...groupNames];
   const firstNew = data.messages.find((m) => !m.mine && readMark !== undefined && (readMark === null || m.at > readMark))?.messageId;
   const ctx = { channelId, canPost: data.canPost, canPin: data.canPin, canModerate: !!data.canModerate, open: data.state === 'open', inThread: false };
 
@@ -475,7 +486,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
                 onMenu={() => acts.setMenu(m)} onReact={(e) => acts.react(m, e)}
                 onThread={ctx.canPost || m.replies > 0 ? () => onThread(m.messageId) : undefined}
                 onGotIt={() => acts.gotIt(m)} onReaders={() => acts.setReaders(m)}
-                onReply={ctx.canPost ? () => acts.setQuoting(m) : undefined} onJump={jump} />
+                onReply={ctx.canPost ? () => acts.setQuoting(m) : undefined} onJump={jump} onAct={(fn, args) => void acts.call(fn, args)} />
             </div>
           );
         })}
@@ -483,7 +494,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
       {before && <button type="button" className="btn btn-secondary msg-latest" onClick={() => setBefore(null)}>Back to the latest messages</button>}
       {data.canPost ? <Composer channelId={channelId} label={data.label} people={people.data ?? []} canShare={!!data.canShareImages} onSent={sent}
           quote={acts.quoting} onClearQuote={() => acts.setQuoting(null)} />
-        : <p className="msg-readonly">{data.state === 'read_only' ? 'This conversation is read-only now.' : 'Only leadership posts here.'}</p>}
+        : <p className="msg-readonly">{data.state === 'read_only' ? 'This conversation is read-only now.' : channelId === 'announce' ? 'Only leadership posts here.' : 'Only some people can post here.'}</p>}
       {acts.menu && acts.sheet(acts.menu, ctx)}
       {acts.drawers()}
       {announcing && <AnnounceForm channelId={channelId} label={data.label} onClose={() => setAnnouncing(false)} onPosted={reload} />}
@@ -518,6 +529,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
 }
 
 function ThreadPanel({ messageId, tick, onClose }: { messageId: string; tick: number; onClose: () => void }) {
+  const groupNames = useGroups().map((g) => g.name);
   const thread = useLoad(() => rpc<Thread>('thread_messages', { p_message: messageId }), [messageId, tick], { cacheKey: false });
   const data = thread.data;
   const people = useLoad(() => (data ? rpc<Person[]>('channel_people', { p_channel: data.channelId }) : Promise.resolve([] as Person[])),
@@ -531,14 +543,14 @@ function ThreadPanel({ messageId, tick, onClose }: { messageId: string; tick: nu
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [data?.replies.length]);
-  const names = ['all', ...(people.data ?? []).map((p) => p.name)];
+  const names = ['all', ...(people.data ?? []).map((p) => p.name), ...groupNames];
   // Moderators hide replies from the thread too; the server decides who may.
   const ctx = { channelId: data?.channelId ?? '', canPost: data?.canPost ?? false, canPin: false, canModerate: !!data?.canModerate, open: data?.canPost ?? false, inThread: true };
   const item = (m: Message) => (
     <MessageItem key={m.messageId} m={m} names={names} people={people.data ?? []} open={ctx.open}
       editing={acts.editing === m.messageId} onStopEdit={() => acts.setEditing(null)} onSaved={reload} onError={acts.setFlash}
       onMenu={() => acts.setMenu(m)} onReact={(e) => acts.react(m, e)} onGotIt={() => acts.gotIt(m)} onReaders={() => acts.setReaders(m)}
-      onReply={ctx.canPost ? () => acts.setQuoting(m) : undefined} />
+      onReply={ctx.canPost ? () => acts.setQuoting(m) : undefined} onAct={(fn, args) => void acts.call(fn, args)} />
   );
 
   return (
@@ -569,11 +581,11 @@ function ThreadPanel({ messageId, tick, onClose }: { messageId: string; tick: nu
   );
 }
 
-function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSaved, onError, onMenu, onReact, onThread, onGotIt, onReaders, onReply, onJump }: {
+function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSaved, onError, onMenu, onReact, onThread, onGotIt, onReaders, onReply, onJump, onAct }: {
   m: Message; names: string[]; people: Person[]; open: boolean; active?: boolean; editing: boolean;
   onStopEdit: () => void; onSaved: () => void; onError: (text: string) => void;
   onMenu: () => void; onReact: (emoji: string) => void; onThread?: () => void; onGotIt: () => void; onReaders: () => void;
-  onReply?: () => void; onJump?: (id: string) => void;
+  onReply?: () => void; onJump?: (id: string) => void; onAct: (fn: string, args: Record<string, unknown>) => void;
 }) {
   // Press and hold on touch screens; right-click or Enter elsewhere. Moving the finger cancels.
   const hold = useRef<{ x: number; y: number; timer: number } | null>(null);
@@ -640,6 +652,9 @@ function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSa
             </>
           )}
         {!m.removed && (m.images?.length || m.image) ? <Pictures images={m.images?.length ? m.images : [m.image!]} label={m.text && m.text !== 'Photo' ? m.text : `Picture from ${m.author}`} /> : null}
+        {m.poll && !m.removed && <PollCard messageId={m.messageId} poll={m.poll} open={open} onAct={onAct} />}
+        {m.event && !m.removed && <EventCard messageId={m.messageId} event={m.event} open={open} onAct={onAct} />}
+        {!m.removed && !m.hidden && <MeetJoin text={m.text ?? ''} />}
         {!m.removed && !m.hidden && m.preview && <LinkPreview messageId={m.messageId} preview={m.preview} />}
         {m.title && !m.hidden && (
           m.receipts ? <button type="button" className="msg-replies" onClick={onReaders}>{m.receipts.read} of {m.receipts.total} read</button>
@@ -750,6 +765,8 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
   useEffect(() => { if (quote) field.current?.focus(); }, [quote]);
   const [images, setImages] = useState<(Prepared & { preview: string })[]>([]);
   const [stickers, setStickers] = useState(false);
+  const [more, setMore] = useState<'menu' | 'poll' | 'event' | 'later' | null>(null);
+  const groups = useGroups();
   const drop = (gone?: string) => setImages((old) => old.filter((i) => {
     if (gone && i.preview !== gone) return true;
     URL.revokeObjectURL(i.preview); return false;
@@ -770,7 +787,7 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
     catch (err) { setError(messageFor(err)); }
   };
   const query = /(?:^|\s)@([^\s@]{0,20})$/.exec(text)?.[1];
-  const matches = useMemo(() => (query === undefined ? [] : [EVERYONE, ...people].filter((p) => p.name.toLowerCase().startsWith(query.toLowerCase())).slice(0, 6)), [query, people]);
+  const matches = useMemo(() => (query === undefined ? [] : [EVERYONE, ...people, ...groups].filter((p) => p.name.toLowerCase().startsWith(query.toLowerCase())).slice(0, 6)), [query, people, groups]);
   const fieldId = `compose-${parent ?? channelId}`;
 
   const pick = (p: Person) => {
@@ -816,6 +833,7 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
   };
 
   return (
+    <>
     <form className="msg-compose" onSubmit={send}>
       {error && <p className="msg-error" role="alert">{error}</p>}
       {matches.length > 0 && (
@@ -851,12 +869,33 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
         <label className="visually-hidden" htmlFor={fieldId}>{parent ? 'Reply in the thread' : `Message ${label}`}</label>
         <textarea id={fieldId} ref={field} rows={1} maxLength={4000} value={text} placeholder={parent ? 'Reply…' : `Message ${label}`}
           enterKeyHint="send" onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
-        <button type="button" className="msg-attach" aria-label="Stickers" title="Stickers" onClick={() => setStickers(true)}><span aria-hidden="true">😊</span></button>
+        <button type="button" className="msg-attach" aria-label="Stickers and more" title="Stickers and more" onClick={() => setMore('menu')}><NavIcon name="more" /></button>
         <button type="submit" className="msg-send" disabled={(!text.trim() && images.length === 0) || busy} aria-label={parent ? 'Send reply' : 'Send'}><NavIcon name="send" /></button>
       </div>
       {!parent && <p className="msg-hint">Type @ to mention someone, or @all for everyone here. Enter sends; Shift+Enter adds a line. *bold*, _italic_, `code`; lines starting with a dash make a list. Paste a Google Drive link to share a document. Right-click or press and hold a message for more.</p>}
-      {stickers && <StickerPicker onPick={(id) => void sendSticker(id)} onClose={() => setStickers(false)} />}
     </form>
+      {more === 'menu' && (
+        <Drawer label="Add to the conversation" onClose={() => setMore(null)}>
+          <div className="msg-details">
+            <div className="msg-details-head"><h2>Add</h2><button type="button" className="btn btn-text" onClick={() => setMore(null)}>Cancel</button></div>
+            <ul className="msg-sheet-list">
+              <li><button type="button" onClick={() => { setMore(null); setStickers(true); }}><span aria-hidden="true">😊</span>Stickers</button></li>
+              {!parent && (<>
+              <li><button type="button" onClick={() => setMore('poll')}><NavIcon name="grid" />Poll</button></li>
+              <li><button type="button" onClick={() => setMore('event')}><NavIcon name="drives" />Event</button></li>
+              <li><button type="button" onClick={() => setMore('later')}><NavIcon name="send" />Send later</button></li>
+              <li><a href="https://meet.google.com/new" target="_blank" rel="noreferrer noopener" onClick={() => setMore(null)}><NavIcon name="next" />Start a Meet call, then paste its link here</a></li>
+              </>)}
+            </ul>
+          </div>
+        </Drawer>
+      )}
+      {more === 'poll' && <PollForm channelId={channelId} onClose={() => setMore(null)} onSent={onSent} />}
+      {more === 'event' && <EventForm channelId={channelId} onClose={() => setMore(null)} onSent={onSent} />}
+      {more === 'later' && <ScheduleSheet channelId={channelId} text={text.trim()} onClose={() => setMore(null)} onScheduled={() => { setText(''); setPicked([]); }}
+        mentions={[...picked.filter((p) => p !== EVERYONE && text.includes(`@${p.name}`)).map((p) => p.memberId), ...(saysAll(text) ? ['all'] : [])]} />}
+      {stickers && <StickerPicker onPick={(id) => void sendSticker(id)} onClose={() => setStickers(false)} />}
+    </>
   );
 }
 
@@ -888,6 +927,7 @@ function Details({ convo, people, meta, onClose, onChanged, onDate, onGallery }:
       <button type="button" className="btn btn-secondary msg-pin-top" onClick={onGallery}><NavIcon name="records" />Pictures and links</button>
       <label className="field"><span className="field-label">Go to a date</span>
         <input type="date" onChange={(e) => { if (e.target.value) onDate(e.target.value); }} /></label>
+      {convo.canModerate && meta && <RulesForm key={Object.values(meta.rules).join('|')} channelId={convo.channelId} rules={meta.rules} onSaved={onChanged} />}
       {convo.canModerate && meta && (
         <ChannelInfoForm key={`${meta.description}|${meta.icon}`} channelId={convo.channelId} description={meta.description} icon={meta.icon} onSaved={onChanged} />
       )}

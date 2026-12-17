@@ -2399,12 +2399,63 @@ const scenarios = [
       const wide = await page.locator('.msg-scroll').evaluate((e) => e.scrollWidth - e.clientWidth);
       if (wide > 1) problems.push('the conversation scrolls sideways by ' + wide);
       await shot('conversation');
-      await page.getByRole('button', { name: 'Stickers' }).click(); await page.waitForTimeout(400);
+      await page.getByRole('button', { name: 'Stickers and more' }).click(); await page.waitForTimeout(300);
+      await page.getByRole('dialog', { name: 'Add to the conversation' }).getByRole('button', { name: 'Stickers' }).click(); await page.waitForTimeout(400);
       const d = page.getByRole('dialog', { name: 'Stickers' });
       if ((await d.locator('.msg-sticker').count()) !== 24) problems.push('the sticker set is not complete');
       await shot('stickers');
       await d.locator('button:has([aria-label="Sticker: On it"])').click(); await page.waitForTimeout(400);
       if (lastCall('send_sticker')?.body.p_sticker !== 'on-it') problems.push('the sticker sent ' + JSON.stringify(lastCall('send_sticker')?.body));
+    } },
+  // Messaging update, phase 4: a poll, an event, a Meet link, send later and the rules.
+  { name: 'messages-phase4', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500,
+    tables: { departments: DEPARTMENTS, scheduled_messages: [{ scheduled_id: 'SCH-SYN1', body: 'Reminder about Saturday', send_at: ISO(-48), failed_reason: null }],
+      channels: [{ channel_id: 'dep:DEP-SYN1', department_id: 'pr', description: '', icon: null, post_rule: 'default', pin_rule: 'default', share_rule: 'default', slow_seconds: 0 }], channel_settings: [] },
+    rpcs: {
+      channel_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', state: 'open', canPost: true, canPin: true, canModerate: true, reason: 'You are in Synthetic Outreach.', notify: 'mentions', lastReadAt: ISO(1), pins: [], messages: [
+        { messageId: 'MSG-L1', authorId: 'PK-MBR-SYNTH03', author: 'Synthetic Head', badge: 'Head', mine: false, text: 'Which day suits you for the synthetic drive?', poll: { multiple: false, closesAt: null, closed: false, options: [{ choice: 1, label: 'Saturday', mine: false, voters: ['Synthetic Volunteer A', 'Synthetic Volunteer B'] }, { choice: 2, label: 'Sunday afternoon, after the reading circle finishes', mine: true, voters: ['Synthetic Head'] }] }, hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(3), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] },
+        { messageId: 'MSG-L2', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', badge: 'Tier 1', mine: false, text: 'Planning meet', event: { title: 'Planning meet', startsAt: ISO(-72), endsAt: ISO(-73), place: 'Synthetic library, room 1', mine: null, going: ['Synthetic Head'], maybe: 1, cant: 0 }, hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(2), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] },
+        { messageId: 'MSG-L3', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: 'Join here https://meet.google.com/abc-defg-hij', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(1), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] }
+      ] }
+    },
+    act: async (page, problems) => {
+      const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
+      const shot = (n) => page.screenshot({ path: join(OUT, 'messages-phase4-' + n + '-' + page.viewportSize().width + '.png') });
+      const wide = await page.locator('.msg-scroll').evaluate((e) => e.scrollWidth - e.clientWidth);
+      if (wide > 1) problems.push('the conversation scrolls sideways by ' + wide);
+      await shot('conversation');
+      await page.locator('#msg-MSG-L1 .msg-poll button').first().click(); await page.waitForTimeout(300);
+      if (JSON.stringify(lastCall('vote_poll')?.body.p_choices) !== '[1]') problems.push('the vote sent ' + JSON.stringify(lastCall('vote_poll')?.body));
+      await page.locator('#msg-MSG-L2').getByRole('button', { name: 'Going', exact: true }).click(); await page.waitForTimeout(300);
+      if (lastCall('rsvp_chat_event')?.body.p_status !== 'going') problems.push('the answer did not reach the server');
+      if (!(await page.getByRole('link', { name: 'Join the Meet call' }).count())) problems.push('a Meet link has no Join button');
+      const field = page.getByLabel('Message Synthetic Outreach');
+      await field.fill('@Vol'); await page.getByRole('list', { name: 'People to mention' }).getByRole('button', { name: /^Volunteer/ }).first().click();
+      await field.press('End'); await field.type('please come'); await field.press('Enter'); await page.waitForTimeout(400);
+      if (!JSON.stringify(lastCall('send_message')?.body.p_mentions ?? []).includes('role:volunteer')) problems.push('a role mention sent ' + JSON.stringify(lastCall('send_message')?.body));
+      const add = async (name) => { await page.getByRole('button', { name: 'Stickers and more' }).click(); await page.waitForTimeout(300); await page.getByRole('dialog', { name: 'Add to the conversation' }).getByRole('button', { name }).click(); await page.waitForTimeout(400); };
+      await add('Poll');
+      const poll = page.getByRole('dialog', { name: 'New poll' });
+      await poll.getByLabel('Question').fill('Tea or coffee?'); await poll.getByLabel('Choice 1').fill('Tea'); await poll.getByLabel('Choice 2').fill('Coffee');
+      await shot('poll');
+      await poll.getByRole('button', { name: 'Post the poll' }).click(); await page.waitForTimeout(400);
+      if (lastCall('create_poll')?.body.p_options?.length !== 2) problems.push('the poll sent ' + JSON.stringify(lastCall('create_poll')?.body));
+      await add('Event');
+      const ev = page.getByRole('dialog', { name: 'New event' });
+      await ev.getByLabel('Title').fill('Story hour'); await ev.getByRole('button', { name: 'Post the event' }).click(); await page.waitForTimeout(400);
+      if (lastCall('create_chat_event')?.body.p_title !== 'Story hour') problems.push('the event sent ' + JSON.stringify(lastCall('create_chat_event')?.body));
+      await field.fill('See you tomorrow'); await add('Send later');
+      const later = page.getByRole('dialog', { name: 'Send later' });
+      if (!((await later.textContent()) ?? '').includes('Reminder about Saturday')) problems.push('waiting messages are not listed');
+      await shot('later');
+      await later.getByRole('button', { name: 'Schedule' }).click(); await page.waitForTimeout(400);
+      if (lastCall('schedule_message')?.body.p_body !== 'See you tomorrow') problems.push('scheduling sent ' + JSON.stringify(lastCall('schedule_message')?.body));
+      await later.getByRole('button', { name: 'Cancel' }).click(); await page.waitForTimeout(300);
+      await page.locator('.msg-title').click(); await page.waitForTimeout(300);
+      await page.getByLabel(/Slow mode/).selectOption('30');
+      await shot('rules');
+      await page.getByRole('button', { name: 'Save the rules' }).click(); await page.waitForTimeout(300);
+      if (lastCall('set_channel_rules')?.body.p_slow !== 30) problems.push('the rules sent ' + JSON.stringify(lastCall('set_channel_rules')?.body));
     } },
   // Migrations 8600 to 8630: an announcement, a picture, a Drive link and a hidden message.
   { name: 'messages-announce', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: { departments: DEPARTMENTS },
