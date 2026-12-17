@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
-import { loadTitles, titlesOf } from '../lib/titles';
+import { loadTitles, rolesBesideTitles, titlesOf } from '../lib/titles';
 import { describeRoles, eventLabel, formatDateTime, joinNames, TIER_LABELS, tierLabel } from '../lib/labels';
 import { useCanHostJointOnboarding, useCanPostBanner, useCanSeeMembers, useHrDepartments } from '../lib/access';
 import { BannerCard } from '../components/BannerCard';
@@ -95,7 +95,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
   if (loading && !data) return <div className="page box"><SkeletonList label="Loading members" /></div>;
   const d = data!;
   // Council titles (migration 6700) come first; they are names only.
-  const rolesOf = (id: string) => [...titlesOf(id, d.titles), ...describeRoles(d.roles.filter((r) => r.member_id === id).map((r) => ({ roleCode: r.role_code, departmentId: r.department_id })),
+  const rolesOf = (id: string) => [...titlesOf(id, d.titles), ...describeRoles(rolesBesideTitles(d.roles.filter((r) => r.member_id === id).map((r) => ({ roleCode: r.role_code, departmentId: r.department_id })), titlesOf(id, d.titles)),
     (x) => departmentName(byId, x))].join(' · ');
   const deptsOf = (id: string) => d.memberDepts.filter((x) => x.member_id === id).map((x) => x.department_id);
   const nameOf = (id: string | null) => (id && d.members.find((m) => m.member_id === id)?.display_name) || id || '—';

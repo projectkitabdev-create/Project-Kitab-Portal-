@@ -6,8 +6,8 @@
 \set QUIET 1
 
 select test.ok((select array_agg(name order by name) from public.council_titles where status = 'active')
-                 = array['Chief Executive Officer', 'General Secretary', 'Strategy Director'],
-               'council titles: the three titles are there from the start');
+                 = array['CEO & Managing Trustee', 'Chief Executive Officer', 'General Secretary', 'Strategy Director'],
+               'council titles: the seeded titles are there');
 select test.ok(not exists (select 1 from public.role_definitions where role_code in (select title_code from public.council_titles))
                and not exists (select 1 from public.role_groups where role_code in (select title_code from public.council_titles)),
                'council titles: no title is a role or sits in a role group');
