@@ -17,9 +17,10 @@ import { useDepartmentHues } from '../lib/colours';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useProfile } from '../lib/session';
 import { removeImages, shrinkImage, uploadImage, type Prepared } from '../lib/messageFiles';
-import { AnnounceForm, DrivePreviews, FlagForm, HideForm, Picture, ReadList, type MessagePicture } from '../components/MessageExtras';
+import { AnnounceForm, DrivePreviews, FlagForm, HideForm, ReadList, type MessagePicture } from '../components/MessageExtras';
 import { ChannelInfoForm, EmojiPicker, ForwardForm } from '../components/MessageCompose';
 import { FindDrawer, Gallery, type Hit } from '../components/MessageFind';
+import { askForPreview, LinkPreview, Pictures, Sticker, StickerPicker, type Preview } from '../components/MessageRich';
 import { formatMessage } from '../lib/messageFormat';
 import { AuditView, FlagsView, ReportsView, type FlagQueue } from './MessageOversight';
 
@@ -62,6 +63,7 @@ export type Message = {
   canEdit: boolean; pinned: boolean; replies: number; lastReplyAt: string | null; reactions: Reaction[];
   title?: string | null; gotIt?: boolean | null; receipts?: { total: number; read: number } | null;
   image?: MessagePicture | null; hiddenReason?: string | null; removed?: boolean;
+  images?: MessagePicture[]; sticker?: string | null; preview?: Preview | null;
   deleted?: boolean; canDelete?: boolean; forwarded?: boolean; quote?: { messageId: string; author: string; text: string | null } | null;
 };
 type Pin = { messageId: string; author: string; at: string; text: string | null; pinnedBy: string; pinnedAt: string };
@@ -633,11 +635,12 @@ function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSa
           ) : (
             <>
               {m.title && <p className="msg-ann-title"><span>Announcement</span>{m.title}</p>}
-              <div className="msg-text">{formatMessage(m.text ?? '', names)}</div>
+              {m.sticker ? <Sticker id={m.sticker} /> : <div className="msg-text">{formatMessage(m.text ?? '', names)}</div>}
               <DrivePreviews text={m.text ?? ''} />
             </>
           )}
-        {m.image && !m.removed && <Picture image={m.image} label={m.text && m.text !== 'Photo' ? m.text : `Picture from ${m.author}`} />}
+        {!m.removed && (m.images?.length || m.image) ? <Pictures images={m.images?.length ? m.images : [m.image!]} label={m.text && m.text !== 'Photo' ? m.text : `Picture from ${m.author}`} /> : null}
+        {!m.removed && !m.hidden && m.preview && <LinkPreview messageId={m.messageId} preview={m.preview} />}
         {m.title && !m.hidden && (
           m.receipts ? <button type="button" className="msg-replies" onClick={onReaders}>{m.receipts.read} of {m.receipts.total} read</button>
             : m.gotIt ? <p className="msg-gotit">You got it.</p>
@@ -745,16 +748,26 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
   const [busy, setBusy] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { if (quote) field.current?.focus(); }, [quote]);
-  const [image, setImage] = useState<(Prepared & { preview: string }) | null>(null);
-  const drop = () => setImage((old) => { if (old) URL.revokeObjectURL(old.preview); return null; });
-  const attach = async (file: File | undefined) => {
-    if (!file) return;
-    setError(null);
+  const [images, setImages] = useState<(Prepared & { preview: string })[]>([]);
+  const [stickers, setStickers] = useState(false);
+  const drop = (gone?: string) => setImages((old) => old.filter((i) => {
+    if (gone && i.preview !== gone) return true;
+    URL.revokeObjectURL(i.preview); return false;
+  }));
+  const attach = async (files: File[]) => {
+    if (files.length === 0) return;
+    setError(images.length + files.length > 5 ? 'Up to five pictures in one message.' : null);
     try {
-      const prepared = await shrinkImage(file);
-      drop();
-      setImage({ ...prepared, preview: URL.createObjectURL(prepared.blob) });
+      for (const file of files.slice(0, 5 - images.length)) {
+        const prepared = await shrinkImage(file);
+        setImages((old) => (old.length < 5 ? [...old, { ...prepared, preview: URL.createObjectURL(prepared.blob) }] : old));
+      }
     } catch (err) { setError(messageFor(err)); }
+  };
+  const sendSticker = async (id: string) => {
+    setError(null);
+    try { await rpc('send_sticker', { p_channel: channelId, p_sticker: id, ...(parent ? { p_parent: parent } : {}) }); onSent(); }
+    catch (err) { setError(messageFor(err)); }
   };
   const query = /(?:^|\s)@([^\s@]{0,20})$/.exec(text)?.[1];
   const matches = useMemo(() => (query === undefined ? [] : [EVERYONE, ...people].filter((p) => p.name.toLowerCase().startsWith(query.toLowerCase())).slice(0, 6)), [query, people]);
@@ -768,31 +781,33 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
   const send = useCallback(async (e?: FormEvent) => {
     e?.preventDefault();
     const body = text.trim();
-    if ((!body && !image) || busy) return;
-    if (image && quote) { setError('Send the picture and the reply separately.'); return; }
+    if ((!body && images.length === 0) || busy) return;
     setBusy(true); setError(null);
     try {
       const mentions = picked.filter((p) => p !== EVERYONE && body.includes(`@${p.name}`)).map((p) => p.memberId);
       if (saysAll(body)) mentions.push('all');
-      if (image) {
-        const path = await uploadImage(me, image);
+      if (images.length > 0) {
+        const paths: string[] = [];
+        let sent: unknown;
         try {
-          await rpc('send_image', { p_channel: channelId, p_path: path, p_width: image.width, p_height: image.height, p_caption: body,
-            p_mentions: mentions, p_parent: parent ?? null });
-        } catch (err) { await removeImages([path]); throw err; }
-        drop();
+          for (const image of images) paths.push(await uploadImage(me, image));
+          sent = await rpc('send_images', { p_channel: channelId, p_images: images.map((image, i) => ({ path: paths[i], width: image.width, height: image.height })),
+            p_caption: body, p_mentions: mentions, p_parent: parent ?? null, p_quote: quote?.messageId ?? null });
+        } catch (err) { await removeImages(paths); throw err; }
+        drop(); onClearQuote(); askForPreview(sent, body);
       } else if (quote) {
-        await rpc('send_quote', { p_channel: channelId, p_body: body, p_quote: quote.messageId, p_mentions: mentions, p_parent: parent ?? null });
-        onClearQuote();
+        const sent = await rpc('send_quote', { p_channel: channelId, p_body: body, p_quote: quote.messageId, p_mentions: mentions, p_parent: parent ?? null });
+        onClearQuote(); askForPreview(sent, body);
       } else {
-        await rpc('send_message', parent ? { p_channel: channelId, p_body: body, p_mentions: mentions, p_parent: parent }
+        const sent = await rpc('send_message', parent ? { p_channel: channelId, p_body: body, p_mentions: mentions, p_parent: parent }
           : { p_channel: channelId, p_body: body, p_mentions: mentions });
+        askForPreview(sent, body);
       }
       setText(''); setPicked([]); onSent();
     } catch (err) {
       setError(messageFor(err));
     } finally { setBusy(false); }
-  }, [text, busy, picked, channelId, parent, onSent, image, me, quote, onClearQuote]);
+  }, [text, busy, picked, channelId, parent, onSent, images, me, quote, onClearQuote]);
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -816,19 +831,19 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
           <button type="button" className="btn btn-text" onClick={onClearQuote}>Cancel</button>
         </p>
       )}
-      {image && (
-        <p className="msg-attached">
-          <img src={image.preview} alt="The picture to send" />
+      {images.map((image, i) => (
+        <p className="msg-attached" key={image.preview}>
+          <img src={image.preview} alt={`Picture ${i + 1} to send`} />
           <span>{Math.ceil(image.blob.size / 1024)} KB</span>
-          <button type="button" className="btn btn-text" onClick={drop}>Remove</button>
+          <button type="button" className="btn btn-text" onClick={() => drop(image.preview)}>Remove</button>
         </p>
-      )}
+      ))}
       <div className="msg-field">
         {canShare ? (
           <label className="msg-attach" title="Add a picture">
             <NavIcon name="plus" /><span className="visually-hidden">Add a picture</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="visually-hidden"
-              onChange={(e) => { void attach(e.target.files?.[0]); e.target.value = ''; }} />
+            <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="visually-hidden"
+              onChange={(e) => { void attach([...(e.target.files ?? [])]); e.target.value = ''; }} />
           </label>
         ) : (
           <button type="button" className="msg-attach" disabled aria-label="Add a picture (from Tier 2)" title="Pictures: from Tier 2"><NavIcon name="plus" /></button>
@@ -836,9 +851,11 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
         <label className="visually-hidden" htmlFor={fieldId}>{parent ? 'Reply in the thread' : `Message ${label}`}</label>
         <textarea id={fieldId} ref={field} rows={1} maxLength={4000} value={text} placeholder={parent ? 'Reply…' : `Message ${label}`}
           enterKeyHint="send" onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
-        <button type="submit" className="msg-send" disabled={(!text.trim() && !image) || busy} aria-label={parent ? 'Send reply' : 'Send'}><NavIcon name="send" /></button>
+        <button type="button" className="msg-attach" aria-label="Stickers" title="Stickers" onClick={() => setStickers(true)}><span aria-hidden="true">😊</span></button>
+        <button type="submit" className="msg-send" disabled={(!text.trim() && images.length === 0) || busy} aria-label={parent ? 'Send reply' : 'Send'}><NavIcon name="send" /></button>
       </div>
       {!parent && <p className="msg-hint">Type @ to mention someone, or @all for everyone here. Enter sends; Shift+Enter adds a line. *bold*, _italic_, `code`; lines starting with a dash make a list. Paste a Google Drive link to share a document. Right-click or press and hold a message for more.</p>}
+      {stickers && <StickerPicker onPick={(id) => void sendSticker(id)} onClose={() => setStickers(false)} />}
     </form>
   );
 }

@@ -424,3 +424,25 @@
 .msg-link-row a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msg-latest { flex: none; align-self: center; margin: var(--sp-1) 0; }
 .msg-pin-list .msg-link-row button { display: block; width: auto; padding: 0; border: 0; background: none; color: var(--teal); }
+
+/* Messaging update, phase 3: stickers, several pictures, link previews. */
+.msg-sticker {
+  display: inline-grid; justify-items: center; align-content: center; gap: 2px; width: 112px; height: 112px; padding: var(--sp-2);
+  border-radius: 28px; background: hsl(var(--h) 70% 88%); color: hsl(var(--h) 60% 18%); text-align: center; transform: rotate(-2deg);
+}
+.msg-sticker > span { font-size: 44px; line-height: 1.1; }
+.msg-sticker > b { font-family: var(--font-display); font-size: var(--fs-13); line-height: 1.1; }
+.msg-sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--sp-2); justify-items: center; }
+.msg-sticker-grid button { padding: 4px; border: 0; border-radius: 30px; background: none; cursor: pointer; }
+.msg-sticker-grid button:hover, .msg-sticker-grid button:focus-visible { background: var(--surface-hover); }
+.msg-pictures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; max-width: 320px; }
+.msg-pictures .msg-picture { width: 100% !important; aspect-ratio: 1 !important; }
+.msg-pictures img { width: 100%; height: 100%; object-fit: cover; }
+.msg-preview {
+  display: flex; gap: var(--sp-3); align-items: center; max-width: 440px; margin-top: var(--sp-1); padding: var(--sp-2);
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--canvas); color: var(--ink); text-decoration: none;
+}
+.msg-preview img { flex: none; width: 72px; height: 72px; border-radius: var(--radius-sm); object-fit: cover; }
+.msg-preview > span { display: grid; gap: 1px; min-width: 0; font-size: var(--fs-13); }
+.msg-preview small { font-size: var(--fs-12); color: var(--ink-muted); }
+.msg-preview b, .msg-preview > span > span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }

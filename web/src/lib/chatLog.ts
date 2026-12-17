@@ -7,7 +7,7 @@ import { downloadImage } from './messageFiles';
  */
 type Row = {
   messageId: string; parentId: string | null; channel: string; authorId: string; author: string; at: string;
-  title: string | null; text: string; hiddenReason: string | null; image: string | null; toDelete: boolean;
+  title: string | null; text: string; hiddenReason: string | null; images: string[]; toDelete: boolean;
   edits: { text: string; replacedAt: string }[];
 };
 export type ExportResult = { exportId: string; messages: number; missingImages: number };
@@ -41,9 +41,9 @@ export async function downloadChatLog(progress: (done: number, total: number) =>
       html += `<p>${esc(r.text)}</p>`;
       if (r.hiddenReason) html += `<p class="hidden">Hidden by a moderator: ${esc(r.hiddenReason)}</p>`;
       for (const e of r.edits) html += `<p><small>Before the edit of ${esc(when(e.replacedAt))}: ${esc(e.text)}</small></p>`;
-      if (r.image) {
+      for (const path of r.images ?? []) {
         if (r.toDelete) {
-          const blob = await downloadImage(r.image);
+          const blob = await downloadImage(path);
           if (blob) html += `<img alt="Picture" src="${await dataUrl(blob)}">`;
           else { missing += 1; html += '<p><small>A picture could not be read.</small></p>'; }
         } else html += '<p><small>Picture: kept in the portal.</small></p>';

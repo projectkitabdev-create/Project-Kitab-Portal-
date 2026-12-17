@@ -2380,6 +2380,32 @@ const scenarios = [
       if (!(await page.locator('#msg-MSG-SYN1.is-flash').count())) problems.push('a search result does not open at its message');
       if (new URL(page.url()).searchParams.get('m')) problems.push('the message stays in the address after jumping');
     } },
+  // Messaging update, phase 3: a link preview, several pictures and stickers.
+  { name: 'messages-phase3', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500,
+    tables: { departments: DEPARTMENTS, link_previews: [] },
+    rpcs: {
+      channel_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', state: 'open', canPost: true, canPin: true, canShareImages: true, reason: 'You are in Synthetic Outreach.', notify: 'mentions', lastReadAt: ISO(1), pins: [], messages: [
+        { messageId: 'MSG-R1', authorId: 'PK-MBR-SYNTH03', author: 'Synthetic Head', badge: 'Head', mine: false, text: 'See https://example.org/a-very-long-synthetic-address/that/goes/on/and/on', preview: { url: 'https://www.example.org/a-very-long-synthetic-address', title: 'A synthetic page with a rather long title that has to wrap on a phone screen', description: 'Two lines of synthetic description about nothing in particular.', hasImage: false }, hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(3), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] },
+        { messageId: 'MSG-R2', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', badge: 'Tier 1', mine: false, text: 'Photo', images: [1, 2, 3].map((n) => ({ path: 'PK-MBR-SYNTH61/' + n + '.jpg', width: 640, height: 480 })), hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(2), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] },
+        { messageId: 'MSG-R3', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: 'Sticker', sticker: 'shabash', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(1), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] }
+      ] }
+    },
+    act: async (page, problems) => {
+      const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
+      const shot = (n) => page.screenshot({ path: join(OUT, 'messages-phase3-' + n + '-' + page.viewportSize().width + '.png') });
+      if (!(await page.locator('#msg-MSG-R1 .msg-preview').count())) problems.push('the link preview is missing');
+      if ((await page.locator('#msg-MSG-R2 .msg-pictures .msg-picture').count()) !== 3) problems.push('three pictures do not show');
+      if (!(await page.getByRole('img', { name: 'Sticker: Shabash!' }).count())) problems.push('the sticker does not show');
+      const wide = await page.locator('.msg-scroll').evaluate((e) => e.scrollWidth - e.clientWidth);
+      if (wide > 1) problems.push('the conversation scrolls sideways by ' + wide);
+      await shot('conversation');
+      await page.getByRole('button', { name: 'Stickers' }).click(); await page.waitForTimeout(400);
+      const d = page.getByRole('dialog', { name: 'Stickers' });
+      if ((await d.locator('.msg-sticker').count()) !== 24) problems.push('the sticker set is not complete');
+      await shot('stickers');
+      await d.locator('button:has([aria-label="Sticker: On it"])').click(); await page.waitForTimeout(400);
+      if (lastCall('send_sticker')?.body.p_sticker !== 'on-it') problems.push('the sticker sent ' + JSON.stringify(lastCall('send_sticker')?.body));
+    } },
   // Migrations 8600 to 8630: an announcement, a picture, a Drive link and a hidden message.
   { name: 'messages-announce', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: { departments: DEPARTMENTS },
     rpcs: {
@@ -2425,8 +2451,8 @@ const scenarios = [
       await page.waitForTimeout(600);
       if (!(await page.locator('.msg-attached img').count())) problems.push('the chosen picture is not shown before sending');
       await page.locator('.msg-compose .msg-send').click(); await page.waitForTimeout(600);
-      const si = lastCall('send_image');
-      if (si?.body.p_width !== 1600 || si?.body.p_height !== 800 || !String(si.body.p_path).startsWith('PK-MBR-SYNTH01/')) problems.push('send_image sent ' + JSON.stringify(si?.body));
+      const si = lastCall('send_images'), one = si?.body.p_images?.[0];
+      if (one?.width !== 1600 || one?.height !== 800 || !String(one?.path).startsWith('PK-MBR-SYNTH01/')) problems.push('send_images sent ' + JSON.stringify(si?.body));
       if (phone) { await page.getByRole('button', { name: 'Back to conversations' }).click(); await page.waitForTimeout(300); }
       if (!(await page.locator('.msg-pending .msg-pending-title').count())) problems.push('the waiting announcement is not on top of the list');
       await page.screenshot({ path: join(OUT, 'messages-pending-' + vw + '.png') });
@@ -2513,7 +2539,7 @@ const scenarios = [
   { name: 'administration-records', path: '/administration', session: true, wait: 1200, roles: [{ roleCode: 'hr_admin', departmentId: null }],
     rpcs: {
       begin_chat_export: { ok: true, exportId: 'EXP-SYN1', total: 1 },
-      chat_export_page: { next: null, rows: [{ messageId: 'MSG-A1', parentId: null, channel: 'Synthetic Outreach', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', at: ISO(24 * 400), title: null, text: '<b>Synthetic</b> words', hiddenReason: null, image: null, toDelete: true, edits: [] }] },
+      chat_export_page: { next: null, rows: [{ messageId: 'MSG-A1', parentId: null, channel: 'Synthetic Outreach', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', at: ISO(24 * 400), title: null, text: '<b>Synthetic</b> words', hiddenReason: null, images: [], toDelete: true, edits: [] }] },
       purge_old_messages: { ok: true, deleted: 3, emptied: 0, files: [] }
     }, act: async (page, problems) => {
       const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();

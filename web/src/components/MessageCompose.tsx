@@ -53,7 +53,7 @@ type Target = { channelId: string; label: string; canPost: boolean; state: strin
 
 /** Forward a message into a conversation you can post in. A picture is copied first. */
 export function ForwardForm({ message, onClose, onSent }: {
-  message: { messageId: string; image?: MessagePicture | null }; onClose: () => void; onSent: (label: string) => void;
+  message: { messageId: string; image?: MessagePicture | null; images?: MessagePicture[] }; onClose: () => void; onSent: (label: string) => void;
 }) {
   const me = useProfile().member.memberId;
   const list = useLoad(() => rpc<Target[]>('my_channels'), [], { cacheKey: false });
@@ -62,17 +62,17 @@ export function ForwardForm({ message, onClose, onSent }: {
   const send = async (to: Target) => {
     if (busy) return;
     setBusy(true); setError(null);
-    let path: string | null = null;
+    const paths: string[] = [];
     try {
-      if (message.image) {
-        const blob = await downloadImage(message.image.path);
+      for (const image of message.images ?? (message.image ? [message.image] : [])) {
+        const blob = await downloadImage(image.path);
         if (!blob) throw new Error('IMAGE_UNREADABLE');
-        path = await uploadImage(me, { blob, width: message.image.width, height: message.image.height });
+        paths.push(await uploadImage(me, { blob, width: image.width, height: image.height }));
       }
-      await rpc('forward_message', { p_message: message.messageId, p_channel: to.channelId, p_path: path });
+      await rpc('forward_message', { p_message: message.messageId, p_channel: to.channelId, p_paths: paths.length ? paths : null });
       onSent(to.label); onClose();
     } catch (err) {
-      if (path) await removeImages([path]);
+      await removeImages(paths);
       setError(messageFor(err)); setBusy(false);
     }
   };

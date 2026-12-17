@@ -14,7 +14,7 @@ type AuditChannel = { channelId: string; label: string; messages: number; lastAt
 type Audit = { auditId: string; label: string; reason: string; openedAt: string; open: boolean; reported: boolean };
 type AuditMessage = {
   messageId: string; parentId: string | null; author: string; at: string; title: string | null; text: string; hidden: boolean;
-  hiddenReason: string | null; image: MessagePicture | null; edits: { text: string; replacedAt: string }[];
+  hiddenReason: string | null; image: MessagePicture | null; images?: MessagePicture[]; edits: { text: string; replacedAt: string }[];
 };
 type Report = { reportId: string; summary: string; filedAt: string; channel: string; reason: string; openedAt: string; closedAt: string | null; hr: string };
 
@@ -120,7 +120,7 @@ function Transcript({ auditId, onBack }: { auditId: string; onBack: () => void }
                     <b>{m.author}</b><span>{formatDateTime(m.at)}{m.parentId ? ' · reply' : ''}</span>
                     {m.title && <p><strong>Announcement: {m.title}</strong></p>}
                     <p className="msg-text">{m.text}</p>
-                    {m.image && <Picture image={m.image} label={`Picture from ${m.author}`} />}
+                    {(m.images ?? (m.image ? [m.image] : [])).map((image) => <Picture key={image.path} image={image} label={`Picture from ${m.author}`} />)}
                     {m.edits.map((e) => <p key={e.replacedAt} className="msg-hint">Before the edit of {formatDateTime(e.replacedAt)}: {e.text}</p>)}
                     {m.hidden ? <p className="msg-hidden-why">Hidden: {m.hiddenReason}</p>
                       : hiding === m.messageId ? (
