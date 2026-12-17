@@ -41,7 +41,7 @@ export async function downloadChatLog(progress: (done: number, total: number) =>
       html += `<p>${esc(r.text)}</p>`;
       if (r.hiddenReason) html += `<p class="hidden">Hidden by a moderator: ${esc(r.hiddenReason)}</p>`;
       for (const e of r.edits) html += `<p><small>Before the edit of ${esc(when(e.replacedAt))}: ${esc(e.text)}</small></p>`;
-      for (const path of r.images) {
+      for (const path of r.images ?? []) {
         if (r.toDelete) {
           const blob = await downloadImage(path);
           if (blob) html += `<img alt="Picture" src="${await dataUrl(blob)}">`;

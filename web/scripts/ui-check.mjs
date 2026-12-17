@@ -2539,7 +2539,7 @@ const scenarios = [
   { name: 'administration-records', path: '/administration', session: true, wait: 1200, roles: [{ roleCode: 'hr_admin', departmentId: null }],
     rpcs: {
       begin_chat_export: { ok: true, exportId: 'EXP-SYN1', total: 1 },
-      chat_export_page: { next: null, rows: [{ messageId: 'MSG-A1', parentId: null, channel: 'Synthetic Outreach', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', at: ISO(24 * 400), title: null, text: '<b>Synthetic</b> words', hiddenReason: null, image: null, toDelete: true, edits: [] }] },
+      chat_export_page: { next: null, rows: [{ messageId: 'MSG-A1', parentId: null, channel: 'Synthetic Outreach', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', at: ISO(24 * 400), title: null, text: '<b>Synthetic</b> words', hiddenReason: null, images: [], toDelete: true, edits: [] }] },
       purge_old_messages: { ok: true, deleted: 3, emptied: 0, files: [] }
     }, act: async (page, problems) => {
       const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
