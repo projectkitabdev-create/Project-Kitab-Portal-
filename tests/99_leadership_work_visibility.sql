@@ -68,9 +68,8 @@ select test.ok(exists (select 1 from public.role_capabilities where role_code = 
                and exists (select 1 from public.role_capabilities where role_code = 'managing_trustee' and capability_code = 'work.assign.all'),
                'the Managing Trustee assigns and reviews work, as the Council does (migration 6900)');
 
--- HR keeps read-only work access. (Campaigns leadership may assign since migration 6110.)
+-- HR reads all work and may assign it (migration 20261218000200).
 select set_config('request.jwt.claims', '{"sub":"47474747-0000-0000-0000-000000000004"}', false);
 set role authenticated;
-select test.expect_error($q$select api.assign_shared_task('cd', array['PK-LV-M1', 'PK-LV-MGR'], 'Campaign poster', 'A synthetic campaign poster.', null)$q$,
-                         'DEPARTMENT_ACTION_NOT_AUTHORISED');
+select test.ok((api.assign_shared_task('cd', array['PK-LV-M1', 'PK-LV-MGR'], 'Campaign poster', 'A synthetic campaign poster.', null) ->> 'ok')::boolean, 'HR assigns a shared task');
 reset role;
