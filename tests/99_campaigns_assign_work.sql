@@ -24,7 +24,7 @@ insert into public.role_assignments (member_id, role_code, department_id) values
 select test.ok(exists (select 1 from public.role_capabilities where role_code = 'campaigns_leadership' and capability_code = 'work.assign.all'),
                'Campaigns leadership holds work.assign.all');
 select test.ok(app.member_has_capability('PK-CW-CL', 'work.assign.all'), 'a Campaigns leadership member has work.assign.all');
-select test.ok(not app.member_has_capability('PK-CW-HR', 'work.assign.all'), 'HR still does not (read-only, migration 4700)');
+select test.ok(app.member_has_capability('PK-CW-HR', 'work.assign.all'), 'the HR Lead holds it too (migration 20261218000200)');
 
 -- Campaigns leadership assigns a task in a department they are not part of.
 select set_config('request.jwt.claims', '{"sub":"61106110-0000-0000-0000-000000000002"}', false);
@@ -45,9 +45,10 @@ select test.expect_error($q$select api.review_work_submission((select submission
                          'NOT_AUTHORISED');
 reset role;
 
--- HR, with read-only work access, still cannot assign.
+-- The HR Lead (migration 20261218000200) assigns in any department but still cannot review.
 select set_config('request.jwt.claims', '{"sub":"61106110-0000-0000-0000-000000000003"}', false);
 set role authenticated;
-select test.expect_error($q$select api.create_work_assignment('caw_a', 'PK-CW-T1', 'Another task', 'HR should not be able to assign this.', current_date + 5)$q$,
-                         'DEPARTMENT_ACTION_NOT_AUTHORISED');
+select test.ok((api.create_work_assignment('caw_a', 'PK-CW-T1', 'Another task', 'The HR Lead can assign this one.', current_date + 5) ->> 'ok')::boolean,
+               'the HR Lead assigns a task');
+select test.expect_error($q$select api.review_work_submission((select submission_id from public.work_submissions limit 1), 'approve', '')$q$, 'NOT_AUTHORISED');
 reset role;
