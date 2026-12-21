@@ -94,6 +94,30 @@ export function makeKit(page, startedAt, total = 1) {
       await page.evaluate((r) => window.__spot?.(r), box);
       await page.waitForTimeout(ms);
     },
+    /** Spotlights the nth match of a selector if it is on screen; false when it is not. */
+    async spotSel(sel, i = 0, ms = 700) {
+      const loc = page.locator(sel).nth(i);
+      if (!(await loc.isVisible().catch(() => false))) return false;
+      await loc.scrollIntoViewIfNeeded().catch(() => {});
+      const box = await loc.boundingBox();
+      const vp = page.viewportSize();
+      if (!box || !vp) return false;
+      const x = Math.max(box.x, 8), y = Math.max(box.y, 8);
+      const r = { x, y, width: Math.min(box.x + box.width, vp.width - 8) - x, height: Math.min(box.y + box.height, vp.height - 80) - y };
+      cue('swipe_0' + (1 + (n++ % 5)), 0.55);
+      await page.evaluate((b) => window.__spot?.(b), r);
+      await page.waitForTimeout(ms);
+      return true;
+    },
+    /** Goes to a page the way a member does: the rail link when it is there, otherwise in-app navigation. */
+    async visit(href) {
+      const link = page.locator('.sidebar a[href="' + href + '"]').first();
+      if (await link.isVisible().catch(() => false)) { await kit.press(link, { sound: 'select', page: true, after: 700 }); return; }
+      cue('select', 0.7);
+      await page.evaluate((h) => { history.pushState({}, '', h); dispatchEvent(new PopStateEvent('popstate')); }, href);
+      await page.waitForTimeout(90); cue('transition_down', 0.5);
+      await page.waitForTimeout(800);
+    },
     async unspot(ms = 160) { await page.evaluate(() => window.__spot?.(null)); await page.waitForTimeout(ms); },
     /** Glides the cursor to the element in about 0.4 s, with a whoosh that lasts as long as the move. */
     async glide(locator, ms = 420) {

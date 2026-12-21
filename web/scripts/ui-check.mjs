@@ -11,6 +11,7 @@ import { extname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { gzipSync } from 'node:zlib';
 import { GUIDE_INIT, makeKit } from './guide-kit.mjs';
+import { defineClips } from './guide-clips.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -3636,6 +3637,7 @@ const PLATFORM_UA = {
 const SHOT_SUFFIX = (PLATFORM ? '-' + PLATFORM : '');
 // UI_VIDEO=<dir>: scenarios marked guide:true are recorded (see scripts/guide-kit.mjs).
 const VIDEO = process.env.UI_VIDEO ? resolve(process.env.UI_VIDEO) : null;
+if (VIDEO) scenarios.push(...defineClips(scenarios, {}));
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 let failures = 0;
