@@ -913,34 +913,44 @@ const scenarios = [
   { name: 'arrival-calm', path: '/', session: true, wait: 200, calm: true, init: arrivalInit(1000, -1), act: (page, problems) => arrivalCheck(page, problems, 'calm') },
   { name: 'arrival-stale', path: '/', session: true, wait: 200, init: arrivalInit(11 * 60 * 1000, -1), act: (page, problems) => arrivalCheck(page, problems, 'stale') },
   // Guide videos (UI_VIDEO=guides UI_WIDTHS=1440 UI_ONLY=guide-1-member). Made-up data only.
-  { name: 'guide-1-member', path: '/', session: true, wait: 1500, profile: asPersona(null), guide: async (page, g) => {
+  { name: 'guide-1-member', path: '/', session: true, wait: 1500, profile: asPersona(null), beats: 11, guide: async (page, g) => {
     const rail = (href) => page.locator(`.sidebar a[href="${href}"]`).first();
-    await g.chapter('Welcome to the Project Kitab portal', 'Part 1 · Everyone');
-    await g.say('This is Home. It opens on what needs you first.', 2800);
-    await g.point(page.locator('.box-focus'), 1200);
-    await g.say('The gold lid holds the one thing to do next.', 2600);
-    await g.point(page.locator('.counts'), 800);
-    await g.say('These boxes count what is late, due this week, and later.', 2800);
-    await g.press(page.locator('.cbox.late'), { after: 900 });
-    await g.say('Press one to filter the list below.', 2200);
-    await g.press(page.locator('.cbox.late'), { after: 500 });
+    await g.chapter('The Project Kitab portal', 'Part 1 · Everyone');
+    await g.beat();
+    await g.say('Home. Your day, at a glance.', 1500);
+    await g.beat();
+    await g.spot(page.locator('.box-focus'), 700);
+    await g.say('Do this first.', 1300);
+    await g.beat();
+    await g.unspot();
+    await g.spot(page.locator('.counts'), 600);
+    await g.say('Late. This week. Later.', 1500);
+    await g.unspot(100);
+    await g.press(page.locator('.cbox.late'), { after: 300 });
+    await g.say('Tap one to filter.', 1100);
+    await g.press(page.locator('.cbox.late'), { after: 200 });
+    await g.beat();
     await g.hush();
-    await g.chapter('Your pages', 'The rail on the left');
-    await g.say('Everything you can use sits in the rail.', 2400);
-    await g.point(rail('/work'), 600);
-    await g.say('My work: the tasks given to you.', 2200);
-    await g.press(rail('/work'), { sound: 'select', after: 1500 });
-    await g.hush(200);
-    await g.point(rail('/messages'), 600);
-    await g.say('Messages: your teams talk here.', 2200);
-    await g.press(rail('/messages'), { sound: 'select', after: 1500 });
-    await g.hush(200);
-    await g.point(rail('/inbox'), 600);
-    await g.say('Inbox: everything the portal wants you to know.', 2600);
-    await g.press(rail('/inbox'), { sound: 'select', after: 1500 });
-    await g.hush(200);
+    await g.chapter('Your pages', 'Always on the left', 1000);
+    await g.beat();
+    await g.spot(page.locator('.rail-nav'), 600);
+    await g.say('Everything lives here.', 1300);
+    await g.unspot(100);
+    await g.beat();
+    await g.say('My work: your tasks.', 900);
+    await g.press(rail('/work'), { sound: 'select', page: true, after: 900 });
+    await g.beat();
+    await g.say('Messages: your teams.', 900);
+    await g.press(rail('/messages'), { sound: 'select', page: true, after: 900 });
+    await g.beat();
+    await g.say('Inbox: what you must know.', 900);
+    await g.press(rail('/inbox'), { sound: 'select', page: true, after: 900 });
+    await g.beat();
+    await g.hush(100);
+    await g.press(rail('/'), { sound: 'select', page: true, after: 500 });
     await g.success();
-    await g.chapter('That is the basics', 'Next: the roles', 2000);
+    await g.chapter('Ready.', 'Next: your role', 1200);
+    await g.beat();
   } },
   // Home, "The Geometry Box" (comp D): the head and date coin, the one thing on the gold lid with the
   // page's only primary button, the bento areas, the week tray's sockets, the well, and a day filter.
@@ -3671,7 +3681,7 @@ for (const vp of viewports) {
     await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
     const acted = [];
     if (VIDEO && s.guide) {
-      const kit = makeKit(page, videoStart);
+      const kit = makeKit(page, videoStart, s.beats);
       await page.mouse.move(720, 450);
       try { await s.guide(page, kit); } catch (e) { console.log(`FAIL ${s.name}: ${e.message.split("\n")[0]}`); failures += 1; }
       await writeFile(join(VIDEO, s.name + ".cues.json"), JSON.stringify({ length: Date.now() - videoStart, cues: kit.cues }, null, 1));
