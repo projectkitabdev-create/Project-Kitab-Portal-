@@ -22,3 +22,4 @@ web/dist-e2e/
 web/e2e-report/
 web/e2e-results/
 web/e2e/.state.json
+guides-out/
