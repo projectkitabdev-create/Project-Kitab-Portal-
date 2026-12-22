@@ -176,7 +176,7 @@ h3 { font-stretch: 92% !important; font-weight: 700; }
 .page.box .stat.is-alert .stat-n { color: var(--st-late); }
 
 /* ---- View switches and filter chips: D's segmented control, a well with a white pill for the chosen one ---- */
-.view-switch { justify-self: start; align-self: start; width: fit-content; max-width: 100%; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-radius: 999px; background: #0d2534; box-shadow: var(--well); }
+.view-switch { justify-self: start; align-self: start; width: fit-content; max-width: 100%; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-radius: 28px; background: #0d2534; box-shadow: var(--well); }
 .page.box .view-switch .btn-secondary, .view-switch .btn-secondary { min-height: 40px; padding: 0 16px; border: 0; background: transparent; box-shadow: none; color: var(--ink-muted); }
 .page.box .view-switch .btn-secondary[aria-pressed="true"], .view-switch .btn-secondary[aria-pressed="true"] { background: #f4f8fa; color: #0b2234; box-shadow: var(--raise-sm); }
 .view-switch .tick { display: none; }
@@ -191,3 +191,46 @@ h3 { font-stretch: 92% !important; font-weight: 700; }
 .sidebar-brand.d-brand small { display: block; font: 500 12px/1.3 var(--font-sans); letter-spacing: 0; color: var(--ink-subtle); }
 .page.box .view-switch .btn-secondary, .view-switch .btn-secondary { min-height: 44px; }
 .inbox-item.is-unread .meta { color: var(--ink-muted); }
+
+/* ---- Open and close (22 Dec 2026): only things the person opens or shuts move. Never on page load. ---- */
+/* Drawers slide in from their edge and leave the way they came, a little faster (components/Drawer.tsx). */
+.task-drawer[open] { transition: translate 260ms var(--ease-drawer), opacity 160ms var(--ease-out); }
+.task-drawer[open]::backdrop { transition: opacity 200ms var(--ease-out); }
+@starting-style {
+  .task-drawer[open] { translate: 100% 0; }
+  .task-drawer[open]::backdrop { opacity: 0; }
+}
+.task-drawer[open].is-leaving { translate: 100% 0; opacity: 0.6; transition-duration: 180ms; pointer-events: none; }
+.task-drawer[open].is-leaving::backdrop { opacity: 0; transition-duration: 180ms; }
+
+/* Disclosures unfold and fold, instead of jumping the page. Browsers without ::details-content just open. */
+details::details-content {
+  block-size: 0; overflow: clip; overflow-clip-margin: 8px;
+  transition: block-size 220ms var(--ease-drawer), content-visibility 220ms allow-discrete;
+}
+details[open]::details-content { block-size: auto; }
+
+/* A form unfolded from its button rises out of where the button was. */
+.reveal { transition: opacity 180ms var(--ease-out), translate 180ms var(--ease-out); }
+@starting-style { .reveal { opacity: 0; translate: 0 -6px; } }
+
+/* The finder opens in place; on phones it already rises as a sheet. */
+@media (min-width: 700px) {
+  .launcher[open] { transition: opacity 120ms var(--ease-out), scale 160ms var(--ease-out); }
+  @starting-style { .launcher[open] { opacity: 0; scale: 0.98; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-drawer[open] { transition: opacity var(--t-quick) var(--ease-out); }
+  .reveal { transition: opacity var(--t-quick) var(--ease-out); }
+  .launcher[open] { transition: opacity var(--t-quick) var(--ease-out); }
+  details::details-content { transition: content-visibility var(--t-quick) allow-discrete; }
+  @starting-style {
+    .task-drawer[open] { translate: none; opacity: 0; }
+    .reveal { translate: none; }
+    .launcher[open] { scale: none; }
+  }
+}
+
+/* In a phone's stacked table a chip keeps its own width instead of filling the column. */
+.data-table td > .status-pill { justify-self: start; }
