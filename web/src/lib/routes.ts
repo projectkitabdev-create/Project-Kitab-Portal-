@@ -34,6 +34,7 @@ const LOADERS: Record<string, Loader> = {
   '/partners': page(() => import('../pages/Partners'), (m) => m.PartnersPage),
   '/kpis': page(() => import('../pages/MemberKpis'), (m) => m.MemberKpisPage),
   '/press': page(() => import('../pages/Press'), (m) => m.PressPage),
+  '/meetings': page(() => import('../pages/Meetings'), (m) => m.MeetingsPage),
   '/calendar': page(() => import('../pages/Calendar'), (m) => m.CalendarPage),
   '/places': page(() => import('../pages/Places'), (m) => m.PlacesPage),
   '/internships': page(() => import('../pages/Internships'), (m) => m.InternshipsPage),

@@ -2945,6 +2945,47 @@ const scenarios = [
     if (!keyed || keyed.p_item_id !== 'meet_team') problems.push(`Enter on the seal did not stamp meet_team (${JSON.stringify(keyed)})`);
   } },
   // Volunteering: the summary tiles, and Log volunteering opens in a drawer.
+  { name: 'meetings', path: '/meetings', session: true, wait: 1200,
+    rpcs: {
+      my_meetings: { orgWide: true, departments: [{ id: 'pr', name: 'PR and Outreach' }], meetings: [
+        { meetingId: 'MTG-SYN1', title: 'Weekly check-in about the synthetic reading circle and the books for it', status: 'scheduled', startsAt: ISO(-48), endsAt: ISO(-49), department: 'PR and Outreach' },
+        { meetingId: 'MTG-SYN2', title: 'Last month', status: 'minuted', startsAt: ISO(400), endsAt: ISO(399), department: null }] },
+      meeting: { meetingId: 'MTG-SYN2', title: 'Last month', agenda: 'Books for Saturday', status: 'minuted', startsAt: ISO(400), endsAt: ISO(399), place: 'Library', meetUrl: null, departmentId: 'pr', department: 'PR and Outreach', minutes: 'We agreed the list.\nThe second line.', decisions: ['Take 40 books'], canRun: true, minutesBy: 'Synthetic Head',
+        invitees: [{ memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', attended: true }, { memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B', attended: false }],
+        actions: [{ actionId: 'MTA-SYN1', title: 'Pack the books', owner: 'Synthetic Volunteer A', due: '2026-12-28', taskStatus: 'assigned' }] },
+      meeting_people: [{ memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', departments: ['pr'] }, { memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B', departments: [] }],
+      schedule_meeting: { ok: true, meetingId: 'MTG-SYN2' }
+    },
+    act: async (page, problems) => {
+      const shot = (n) => page.screenshot({ path: join(OUT, 'meetings-' + n + '-' + page.viewportSize().width + '.png') });
+      await page.getByRole('button', { name: /^Last month/ }).click(); await page.waitForTimeout(500);
+      const sheet = page.getByRole('dialog', { name: 'Meeting' });
+      if (!(await sheet.getByText('Take 40 books').count())) problems.push('the decisions are missing');
+      await shot('minutes');
+      await sheet.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300);
+      await page.getByRole('button', { name: 'Schedule a meeting' }).click(); await page.waitForTimeout(500);
+      const form = page.getByRole('dialog', { name: 'Schedule a meeting' });
+      await form.getByLabel('Title').fill('Planning'); await form.getByLabel('Starts').fill('2027-01-05T17:00');
+      await form.getByRole('button', { name: 'Add the whole department' }).click();
+      await shot('schedule');
+      await form.getByRole('button', { name: 'Schedule', exact: true }).click(); await page.waitForTimeout(500);
+      const call = (page.rpcCalls ?? []).filter((c) => c.name === 'schedule_meeting').pop();
+      if (call?.body.p_invitees?.[0] !== 'PK-MBR-SYNTH61') problems.push('scheduling sent ' + JSON.stringify(call?.body));
+    } },
+  { name: 'leaderboard', path: '/volunteering?view=board', session: true, wait: 1200,
+    rpcs: {
+      leaderboard: { month: '2026-12-01', people: 14, myHours: 6.5, optedOut: false, totalHours: 112, drives: 7, mine: { rank: 11, hours: 6.5 }, top: [
+        { rank: 1, memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer With A Very Long Name Indeed Of The Library Team', hours: 42.25, me: false },
+        { rank: 2, memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B', hours: 30, me: false },
+        { rank: 3, memberId: 'PK-MBR-SYNTH63', name: 'Synthetic Volunteer C', hours: 18, me: false },
+        { rank: 4, memberId: 'PK-MBR-SYNTH64', name: 'Synthetic Volunteer D', hours: 9, me: false }] }
+    },
+    act: async (page, problems) => {
+      if (!(await page.getByRole('region', { name: 'Your place' }).getByText('#11').count())) problems.push('own rank is missing');
+      await page.getByRole('button', { name: 'Take me off the board' }).click(); await page.waitForTimeout(300);
+      const call = (page.rpcCalls ?? []).filter((c) => c.name === 'set_leaderboard_optout').pop();
+      if (call?.body.p_out !== true) problems.push('opting out sent ' + JSON.stringify(call?.body));
+    } },
   { name: 'volunteering', path: '/volunteering', session: true, wait: 1200, act: async (page, problems) => {
     const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
     if (!stats.includes('Verified hours') || !stats.includes('Milestone')) problems.push(`summary wrong: ${stats}`);
@@ -3579,7 +3620,7 @@ const scenarios = [
     if (n !== 3) problems.push(`month by month lists ${n} rows, expected the 3 with approved work`);
     const next = (await page.getByRole('region', { name: 'Milestones' }).textContent().catch(() => '')) ?? '';
     if (!next.includes('12.5 h of 20 h')) problems.push('progress toward the next milestone is missing');
-    if (/rank|leaderboard|top volunteer/i.test((await page.locator('main').textContent()) ?? '')) problems.push('the record compares the member with others');
+    if (/rank|leaderboard|top volunteer/i.test(((await page.locator('main').textContent()) ?? '').replace('Leaderboard', ''))) problems.push('the record compares the member with others');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as CSV' }).click()]);
     const csv = await readFile(await download.path(), 'utf8');
     if (!csv.includes('TSK-0142 Monsoon reading list') || !csv.includes('Synthetic Manager') || !csv.includes('Certificate')) problems.push('the download is missing approvals or certificates');

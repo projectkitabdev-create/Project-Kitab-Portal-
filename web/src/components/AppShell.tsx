@@ -59,6 +59,7 @@ export function useNavItems(): NavItem[] {
     { to: '/workspace', label: 'Board', hint: 'Your department’s board', icon: 'workspace', group: 'department', show: can('work.read.self') },
     { to: '/onboarding', label: 'Onboarding', hint: 'Your induction checklist', icon: 'onboarding', group: 'you', show: can('onboarding.read.self') },
     { to: '/requests', label: 'Requests', hint: 'Ask another department', icon: 'requests', group: 'department', show: profile.departments.length > 0 },
+    { to: '/meetings', label: 'Meetings', hint: 'Agendas, minutes and actions', icon: 'calendar', group: 'department', show: true },
     { to: '/calendar', label: 'Content calendar', hint: 'The next two weeks of posts', icon: 'calendar', group: 'department', show: calendar },
     { to: '/drives', label: 'Drives', hint: 'Sign up, attendance and hours', icon: 'drives', group: 'department', show: can('volunteer.hours.submit.self') || can('work.assign.all') || profile.capabilities.some((c) => c.code === 'work.assign.department') },
     { to: '/kpis', label: 'KPIs', hint: 'Your goals for the month', icon: 'reports', group: 'you', show: memberKpis },
