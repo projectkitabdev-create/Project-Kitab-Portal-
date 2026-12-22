@@ -1,0 +1,17 @@
+.lb-filters { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.lb-filters .field { min-width: 200px; }
+.lb-me { display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-5); text-align: center; }
+.lb-me p { margin: 0; }
+.lb-rank { font-size: 4rem; font-weight: 800; line-height: 1; color: var(--accent, #f4b400); }
+.lb-list { list-style: none; margin: var(--sp-3) 0 var(--sp-5); padding: 0; display: grid; gap: var(--sp-2); }
+.lb-list li { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+.lb-list li.is-me { outline: 2px solid var(--accent, #f4b400); }
+.lb-place { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 2px solid var(--line); font-weight: 800; }
+.is-top1 .lb-place { background: #f4b400; border-color: #f4b400; color: #07131e; }
+.is-top2 .lb-place { background: #cfd8e3; border-color: #cfd8e3; color: #07131e; }
+.is-top3 .lb-place { background: #d9925b; border-color: #d9925b; color: #07131e; }
+.lb-name { overflow-wrap: anywhere; font-weight: 600; }
+.lb-marks p { margin: var(--sp-3) 0 var(--sp-2); }
+.lb-marks ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.lb-marks li { min-width: 3.5rem; padding: var(--sp-2) var(--sp-3); border: 1px dashed var(--line); border-radius: 999px; text-align: center; color: var(--ink-muted); }
+.lb-marks li.is-got { border-style: solid; border-color: var(--accent, #f4b400); background: var(--accent, #f4b400); color: #07131e; font-weight: 700; }

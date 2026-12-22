@@ -2945,6 +2945,20 @@ const scenarios = [
     if (!keyed || keyed.p_item_id !== 'meet_team') problems.push(`Enter on the seal did not stamp meet_team (${JSON.stringify(keyed)})`);
   } },
   // Volunteering: the summary tiles, and Log volunteering opens in a drawer.
+  { name: 'leaderboard', path: '/volunteering?view=board', session: true, wait: 1200,
+    rpcs: {
+      leaderboard: { month: '2026-12-01', people: 14, myHours: 6.5, optedOut: false, totalHours: 112, drives: 7, mine: { rank: 11, hours: 6.5 }, top: [
+        { rank: 1, memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer With A Very Long Name Indeed Of The Library Team', hours: 42.25, me: false },
+        { rank: 2, memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B', hours: 30, me: false },
+        { rank: 3, memberId: 'PK-MBR-SYNTH63', name: 'Synthetic Volunteer C', hours: 18, me: false },
+        { rank: 4, memberId: 'PK-MBR-SYNTH64', name: 'Synthetic Volunteer D', hours: 9, me: false }] }
+    },
+    act: async (page, problems) => {
+      if (!(await page.getByRole('region', { name: 'Your place' }).getByText('#11').count())) problems.push('own rank is missing');
+      await page.getByRole('button', { name: 'Take me off the board' }).click(); await page.waitForTimeout(300);
+      const call = (page.rpcCalls ?? []).filter((c) => c.name === 'set_leaderboard_optout').pop();
+      if (call?.body.p_out !== true) problems.push('opting out sent ' + JSON.stringify(call?.body));
+    } },
   { name: 'volunteering', path: '/volunteering', session: true, wait: 1200, act: async (page, problems) => {
     const stats = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
     if (!stats.includes('Verified hours') || !stats.includes('Milestone')) problems.push(`summary wrong: ${stats}`);

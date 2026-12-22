@@ -7,6 +7,7 @@ import { formatDateTime } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, PageTabs, Status, useTab } from '../components/Ui';
 import { ContributionPage } from './Contribution';
+import { LeaderboardPage } from './Leaderboard';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { VolunteeringHRPanel } from './VolunteeringHR';
 import { Drawer } from '../components/Drawer';
@@ -46,9 +47,11 @@ export function VolunteeringPage() {
   const { can } = useSession();
   const reviewer = useIsVolunteeringReviewer();
   const hours = can('volunteer.hours.read.self') || reviewer;
-  const tabs = [...(hours ? [{ value: 'hours', label: 'Hours' }] : []), { value: 'record', label: 'My record' }];
+  const tabs = [...(hours ? [{ value: 'hours', label: 'Hours' }] : []), { value: 'record', label: 'My record' }, { value: 'board', label: 'Leaderboard' }];
   const switcher = <PageTabs tabs={tabs} />;
-  return useTab(tabs) === 'record' ? <ContributionPage tabs={switcher} /> : <Hours tabs={switcher} />;
+  const tab = useTab(tabs);
+  if (tab === 'board') return <LeaderboardPage tabs={switcher} />;
+  return tab === 'record' ? <ContributionPage tabs={switcher} /> : <Hours tabs={switcher} />;
 }
 
 function Hours({ tabs }: { tabs: ReactNode }) {
