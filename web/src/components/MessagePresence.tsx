@@ -119,7 +119,7 @@ function StatusForm({ current, onSaved }: { current: string | null; onSaved: () 
     <form className="msg-status-form" onSubmit={save}>
       <Notice notice={action.notice} />
       <label className="field"><span className="field-label">Your status</span>
-        <input value={text} maxLength={60} placeholder="At the library till 5" onChange={(e) => setText(e.target.value)} /></label>
+        <input type="text" value={text} maxLength={60} placeholder="At the library till 5" onChange={(e) => setText(e.target.value)} /></label>
       <label className="field"><span className="field-label">Keep it</span>
         <select value={minutes ?? ''} onChange={(e) => setMinutes(e.target.value ? Number(e.target.value) : null)}>
           {STATUS_FOR.map(([label, v]) => <option key={label} value={v ?? ''}>{label}</option>)}

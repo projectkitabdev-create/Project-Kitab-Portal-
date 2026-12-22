@@ -101,14 +101,14 @@ function ScheduleForm({ scopes, onClose, onDone }: { scopes: List; onClose: () =
             {scopes.departments.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </Field>
-        <Field label="Title"><input required minLength={3} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <Field label="Title"><input type="text" required minLength={3} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
         <Field label="Starts"><input type="datetime-local" required value={start} onChange={(e) => setStart(e.target.value)} /></Field>
         <Field label="Length">
           <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
             {[15, 30, 45, 60, 90, 120, 180].map((n) => <option key={n} value={n}>{n} minutes</option>)}
           </select>
         </Field>
-        <Field label="Place (optional)"><input maxLength={200} value={place} onChange={(e) => setPlace(e.target.value)} /></Field>
+        <Field label="Place (optional)"><input type="text" maxLength={200} value={place} onChange={(e) => setPlace(e.target.value)} /></Field>
         <Field label="Google Meet link (optional)"><input type="url" placeholder="https://meet.google.com/…" value={meet} onChange={(e) => setMeet(e.target.value)} /></Field>
         <Field label="Agenda"><textarea rows={4} maxLength={4000} value={agenda} onChange={(e) => setAgenda(e.target.value)} /></Field>
         <fieldset className="mtg-people">
@@ -218,7 +218,7 @@ function ActionForm({ meeting, departments, busy, onAdd }: {
   };
   return (
     <form className="mtg-form" onSubmit={save} aria-label="Add an action item">
-      <Field label="Action"><input required minLength={5} maxLength={140} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+      <Field label="Action"><input type="text" required minLength={5} maxLength={140} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
       <Field label="Who"><select required value={owner} onChange={(e) => setOwner(e.target.value)}>
         <option value="">Pick a person</option>
         {meeting.invitees.map((p) => <option key={p.memberId} value={p.memberId}>{p.name}</option>)}
