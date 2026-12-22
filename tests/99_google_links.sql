@@ -116,6 +116,14 @@ set role authenticated;
 select test.ok(not exists (select 1 from public.department_meetings where department_id = 'gl_a'), 'a member of another department does not see it');
 select test.ok(exists (select 1 from public.department_meetings where department_id = 'gl_b'), 'they see their own department''s link');
 reset role;
+-- The HR Lead reads them all, and still cannot set one.
+insert into public.role_assignments (member_id, role_code) values ('PK-GL-OUT', 'hr_admin');
+select set_config('request.jwt.claims', :'out', false);
+set role authenticated;
+select test.ok((select count(*) from public.department_meetings) = 2, 'the HR Lead reads every department''s link');
+select test.expect_error($q$select api.set_department_meet_link('gl_a', '')$q$, 'MEET_LINK_NOT_ALLOWED');
+reset role;
+delete from public.role_assignments where member_id = 'PK-GL-OUT' and role_code = 'hr_admin';
 set role anon;
 select test.expect_error($q$select count(*) from public.department_meetings$q$, 'permission denied');
 reset role;
