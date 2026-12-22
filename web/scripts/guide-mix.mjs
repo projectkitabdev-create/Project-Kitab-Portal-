@@ -26,7 +26,7 @@ parts.push(`[1:a]${cues.map((_, i) => `[s${i}]`).join('')}amix=inputs=${cues.len
 const script = join(dir, name + '.filter.txt');
 await writeFile(script, parts.join(';\n'));
 args.push('-filter_complex_script', script, '-map', '0:v', '-map', '[a]',
-  '-c:v', 'libx264', '-preset', 'medium', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+  '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
   '-c:a', 'aac', '-b:a', '128k', '-shortest', join(dir, name + '.mp4'));
 const r = spawnSync(ffmpeg, args, { stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' });
 if (r.status !== 0) { console.error(r.stderr.split('\n').slice(-12).join('\n')); process.exit(1); }
