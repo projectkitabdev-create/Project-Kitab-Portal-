@@ -120,8 +120,20 @@
 .msg-seg button.is-on { background: var(--gold); color: var(--gold-ink); }
 .msg-details h3 { margin: var(--sp-2) 0 0; font-size: var(--fs-16); }
 .msg-details h3 span { color: var(--ink-subtle); font-weight: 400; }
-.msg-people li { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; }
-.msg-people li > span:last-child { color: var(--ink-muted); font-size: var(--fs-12); }
+.msg-person { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: var(--sp-3); align-items: center; width: 100%; padding: var(--sp-1) 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.msg-person > .msg-who { grid-row: span 2; }
+.msg-person > span:last-child { color: var(--ink-muted); font-size: var(--fs-12); overflow-wrap: anywhere; }
+.msg-who { position: relative; display: inline-grid; justify-self: start; align-self: start; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.msg-dot { position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%; background: #3ecf6b; border: 2px solid var(--bg, #07131e); }
+.msg-ticks { font-size: var(--fs-12); letter-spacing: -0.2em; padding-right: 0.2em; color: var(--ink-subtle); }
+.msg-ticks.is-read { color: #5bb8ff; }
+.msg-typing { min-height: 1.2em; margin: 0 var(--sp-3); font-size: var(--fs-12); color: var(--ink-muted); font-style: italic; }
+.msg-card { display: grid; justify-items: center; gap: var(--sp-1); text-align: center; }
+.msg-card p { margin: 0; }
+.msg-card-status { overflow-wrap: anywhere; }
+.msg-card-depts, .msg-info-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
+.msg-card-depts { color: var(--ink-muted); font-size: var(--fs-13); }
+.msg-status-form { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }
 
 /* Phase 2: threads, reactions, pins, edits (migration 6100). */
 .msg-page.has-thread { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(300px, 380px); }

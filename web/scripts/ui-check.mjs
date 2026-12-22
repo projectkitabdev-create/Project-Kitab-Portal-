@@ -2500,6 +2500,38 @@ const scenarios = [
       if (lastCall('set_channel_rules')?.body.p_slow !== 30) problems.push('the rules sent ' + JSON.stringify(lastCall('set_channel_rules')?.body));
     } },
   // Migrations 8600 to 8630: an announcement, a picture, a Drive link and a hidden message.
+  { name: 'messages-phase5', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500,
+    tables: { departments: DEPARTMENTS },
+    rpcs: {
+      channel_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', state: 'open', canPost: true, canPin: true, canModerate: false, reason: 'You are in Synthetic Outreach.', notify: 'all', lastReadAt: null, pins: [], messages: [
+        { messageId: 'MSG-P1', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', badge: 'Tier 2', mine: false, text: 'Who is bringing the books?', hidden: false, mentions: [], reactions: [], replies: 0, at: ISO(3) },
+        { messageId: 'MSG-P2', authorId: 'PK-MBR-SYNTH01', author: 'Synthetic Member', badge: 'Member', mine: true, text: 'I am.', hidden: false, mentions: [], reactions: [], replies: 0, at: ISO(2) }
+      ] },
+      channel_people: [{ memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', badge: 'Tier 2' }, { memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Member', badge: 'Member' }],
+      channel_presence: { readTo: ISO(1), people: [
+        { memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', online: true, lastSeen: ISO(0), status: 'At the library till five, back after that', typing: true },
+        { memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Member', online: true, lastSeen: ISO(0), status: null, typing: false }] },
+      member_profile_card: { memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', mine: false, badge: 'Tier 2', departments: [{ name: 'PR and Outreach', role: 'volunteer' }], status: 'At the library till five', online: true, lastSeen: ISO(0) },
+      message_reads: { read: ['Synthetic Volunteer A'], notYet: [] }
+    },
+    act: async (page, problems) => {
+      const shot = (n) => page.screenshot({ path: join(OUT, 'messages-phase5-' + n + '-' + page.viewportSize().width + '.png') });
+      if (!(await page.getByText('Synthetic Volunteer A is typing…').count())) problems.push('the typing line is missing');
+      if (!(await page.locator('#msg-MSG-P2 .msg-ticks.is-read').count())) problems.push('a read message has no two ticks');
+      await shot('conversation');
+      await page.locator('#msg-MSG-P1 .msg-who').click(); await page.waitForTimeout(400);
+      if (!(await page.getByRole('dialog', { name: 'Profile card' }).getByText('PR and Outreach · Volunteer').count())) problems.push('the profile card did not open');
+      await shot('card');
+      await page.getByRole('dialog', { name: 'Profile card' }).getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300);
+      await page.locator('.msg-title').click(); await page.waitForTimeout(400);
+      await shot('people');
+      await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+      const field = page.getByLabel('Message Synthetic Outreach');
+      await field.fill('@here'); await field.press('Escape'); await field.press('End'); await field.type(' now'); await field.press('Enter'); await page.waitForTimeout(400);
+      const sent = (page.rpcCalls ?? []).filter((c) => c.name === 'send_message').pop();
+      if (!JSON.stringify(sent?.body.p_mentions ?? []).includes('here')) problems.push('@here sent ' + JSON.stringify(sent?.body));
+      if (!(page.rpcCalls ?? []).some((c) => c.name === 'presence_ping' && c.body?.p_typing === 'dep:DEP-SYN1')) problems.push('typing was not announced');
+    } },
   { name: 'messages-announce', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500, tables: { departments: DEPARTMENTS },
     rpcs: {
       channel_messages: { channelId: 'dep:DEP-SYN1', label: 'Synthetic Outreach', state: 'open', canPost: true, canPin: true, canAnnounce: true, canModerate: true, canShareImages: true,
