@@ -1050,7 +1050,18 @@ const scenarios = [
   { name: 'nav-head', path: '/', session: true, profile: PERSONAS.head, act: (page, problems) => shellNav(page, problems, [], 'head') },
   { name: 'nav-operations', path: '/', session: true, profile: PERSONAS.operations, act: (page, problems) => shellNav(page, problems, ['Dashboard', 'Requests'], 'operations') },
   { name: 'inbox', path: '/inbox', session: true },
-  { name: 'profile', path: '/profile', session: true },
+  { name: 'status-menu', path: '/', session: true,
+    rpcs: { member_profile_card: { memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Member', mine: true, badge: 'Tier 2', departments: [], cardStyle: 'sun_halo', memberSince: ISO(4000), status: 'At the library', online: true, lastSeen: null } },
+    act: async (page, problems) => {
+      if (page.viewportSize().width < 900) return;   // phones reach it on Profile
+      await page.getByRole('button', { name: /^Your menu/ }).click();
+      await page.getByRole('button', { name: 'Set your status' }).click(); await page.waitForTimeout(600);
+      const box = page.getByRole('dialog', { name: 'Your status' }).getByLabel('Your status');
+      if ((await box.inputValue().catch(() => '')) !== 'At the library') problems.push('the status box did not open with the current status');
+      await page.screenshot({ path: join(OUT, 'status-menu-open.png') });
+    } },
+  { name: 'profile', path: '/profile', session: true,
+    rpcs: { member_profile_card: { memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Member', mine: true, badge: 'Tier 2', departments: [], cardStyle: 'sun_halo', memberSince: ISO(4000), status: 'At the library', online: true, lastSeen: null } } },
   // Calendar link (migration 8700): off until the member makes one; then the link, Copy, Google's
   // subscribe page and a way to replace it after sharing it by mistake.
   { name: 'profile-calendar-off', path: '/profile', session: true, wait: 1200, rpcs: { my_calendar_feed: { ok: true, on: false } }, act: async (page, problems) => {
@@ -2511,7 +2522,7 @@ const scenarios = [
       channel_presence: { readTo: ISO(1), people: [
         { memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', online: true, lastSeen: ISO(0), status: 'At the library till five, back after that', typing: true },
         { memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Member', online: true, lastSeen: ISO(0), status: null, typing: false }] },
-      member_profile_card: { memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', mine: false, badge: 'Tier 2', departments: [{ name: 'PR and Outreach', role: 'volunteer' }], status: 'At the library till five', online: true, lastSeen: ISO(0) },
+      member_profile_card: { cardStyle: 'torn_sheet', memberSince: ISO(4000), memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', mine: false, badge: 'Tier 2', departments: [{ id: 'pr', name: 'PR and Outreach', role: 'volunteer' }], status: 'At the library till five', online: true, lastSeen: ISO(0) },
       message_reads: { read: ['Synthetic Volunteer A'], notYet: [] }
     },
     act: async (page, problems) => {
@@ -2520,7 +2531,7 @@ const scenarios = [
       if (!(await page.locator('#msg-MSG-P2 .msg-ticks.is-read').count())) problems.push('a read message has no two ticks');
       await shot('conversation');
       await page.locator('#msg-MSG-P1 .msg-who').click(); await page.waitForTimeout(400);
-      if (!(await page.getByRole('dialog', { name: 'Profile card' }).getByText('PR and Outreach · Volunteer').count())) problems.push('the profile card did not open');
+      if (!(await page.getByRole('dialog', { name: 'Profile card' }).getByText('PR and Outreach').count())) problems.push('the profile card did not open');
       await shot('card');
       await page.getByRole('dialog', { name: 'Profile card' }).getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300);
       await page.locator('.msg-title').click(); await page.waitForTimeout(400);

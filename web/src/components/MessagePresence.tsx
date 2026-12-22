@@ -4,13 +4,19 @@ import { seenText } from '../lib/presence';
 import { useMemberPhotos } from '../lib/memberPhotos';
 import { Drawer } from './Drawer';
 import { NavIcon } from './NavIcon';
-import { MemberAvatar } from './MemberAvatar';
+import { ChatCard, type CardFaceData } from './MemberCard';
+import { departmentColour } from '../lib/departmentColours';
+import { useDepartments } from '../lib/useDepartments';
+import { loadTitles, titlesOf } from '../lib/titles';
+import { useProfile } from '../lib/session';
+import type { CardStyle } from '../lib/card';
 import { Notice } from './Ui';
 import { ErrorState, SkeletonList } from './States';
 
 export type Here = { memberId: string; name: string; online: boolean; lastSeen: string | null; status: string | null; typing: boolean };
 type Card = {
-  memberId: string; name: string; mine: boolean; badge: string; departments: { name: string; role: string | null }[];
+  memberId: string; name: string; mine: boolean; badge: string; departments: { id: string; name: string; role: string | null }[];
+  cardStyle: CardStyle; memberSince: string | null;
   status: string | null; online: boolean; lastSeen: string | null;
 };
 
@@ -81,27 +87,50 @@ const ROLE_WORD: Record<string, string> = { lead: 'Lead', co_lead: 'Co-lead', vo
 function ProfileCard({ memberId, onClose, onChanged }: { memberId: string; onClose: () => void; onChanged: () => void }) {
   const card = useLoad(() => rpc<Card>('member_profile_card', { p_member: memberId }), [memberId], { cacheKey: false });
   const photos = useMemberPhotos([memberId]);
+  const titles = useLoad(loadTitles, []);
+  const { byId } = useDepartments();
   const c = card.data;
+  const faces: CardFaceData | null = c ? {
+    style: c.cardStyle, name: c.name, memberId: c.memberId, roleLine: titlesOf(c.memberId, titles.data)[0] ?? c.badge, membershipLine: '',
+    departments: c.departments.map((d) => ({ id: d.id, colour: departmentColour(byId, d.id), name: d.role && ROLE_WORD[d.role] && d.role !== 'volunteer' ? `${d.name} · ${ROLE_WORD[d.role]}` : d.name })),
+    memberSince: c.memberSince, photoUrl: photos[c.memberId] ?? null, credit: null, verifyUrl: ''
+  } : null;
   return (
     <Drawer label="Profile card" onClose={onClose}>
       <div className="msg-details">
         <div className="msg-details-head"><h2>{c?.name ?? 'Profile'}</h2><button type="button" className="btn btn-text" onClick={onClose}>Done</button></div>
         {card.error && !c ? <ErrorState message={card.error} onRetry={() => void card.reload()} />
-          : !c ? <SkeletonList label="Loading the card" />
+          : !c || !faces ? <SkeletonList label="Loading the card" />
           : (
             <>
               <div className="msg-card">
-                <MemberAvatar memberId={c.memberId} name={c.name} photo={photos[c.memberId]} size={88} />
-                <p><b>{c.badge}</b></p>
+                <ChatCard data={faces} />
                 {c.status && <p className="msg-card-status">“{c.status}”</p>}
                 <p className="msg-hint">{seenText(c.online, c.lastSeen)}</p>
-                <ul className="msg-card-depts">
-                  {c.departments.map((d) => <li key={d.name}>{d.name}{d.role && ROLE_WORD[d.role] ? ` · ${ROLE_WORD[d.role]}` : ''}</li>)}
-                </ul>
               </div>
               {c.mine && <StatusForm current={c.status} onSaved={() => { void card.reload(); onChanged(); }} />}
             </>
           )}
+      </div>
+    </Drawer>
+  );
+}
+
+/** Your status, from the account menu or the Profile page. */
+export function StatusSetting({ onSaved }: { onSaved?: () => void }) {
+  const me = useProfile().member.memberId;
+  const card = useLoad(() => rpc<Card>('member_profile_card', { p_member: me }), [me], { cacheKey: false });
+  if (card.error && !card.data) return <ErrorState message={card.error} onRetry={() => void card.reload()} />;
+  if (!card.data) return <SkeletonList label="Loading your status" />;
+  return <StatusForm current={card.data.status} onSaved={() => { void card.reload(); onSaved?.(); }} />;
+}
+
+export function StatusDrawer({ onClose }: { onClose: () => void }) {
+  return (
+    <Drawer label="Your status" onClose={onClose}>
+      <div className="msg-details">
+        <div className="msg-details-head"><h2>Your status</h2><button type="button" className="btn btn-text" onClick={onClose}>Done</button></div>
+        <StatusSetting />
       </div>
     </Drawer>
   );

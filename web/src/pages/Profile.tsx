@@ -5,6 +5,7 @@ import { describeRoles, plainWords, roleLabel, tierLabel } from '../lib/labels';
 import { loadTitles, rolesBesideTitles, titlesOf } from '../lib/titles';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
+import { StatusSetting } from '../components/MessagePresence';
 import { rows, useAction, useLoad } from '../lib/data';
 import { loadTeam, setTeamLines, useTeam } from '../lib/team';
 import { supabase } from '../lib/supabase';
@@ -211,6 +212,12 @@ export function ProfilePage() {
       </section>
 
       <div className="profile-side">
+      <section className="card" aria-labelledby="status-heading">
+        <h2 id="status-heading">Your status</h2>
+        <p className="muted">People you share a conversation with see this on your card in Messages.</p>
+        <StatusSetting />
+      </section>
+
       <section className="card" aria-labelledby="membership-heading">
         <h2 id="membership-heading">Membership</h2>
         <ul className="mem-rows">

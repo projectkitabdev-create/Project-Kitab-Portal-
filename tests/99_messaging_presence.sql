@@ -74,6 +74,7 @@ select set_config('request.jwt.claims', :'a1', false);
 set role authenticated;
 select test.ok(api.member_profile_card('PK-MC-A2') ->> 'status' = 'At the library', 'the card shows the status');
 select test.ok((api.member_profile_card('PK-MC-A2') ->> 'mine')::boolean is false, 'not my own card');
+select test.ok((api.member_profile_card('PK-MC-A1') ->> 'mine')::boolean and api.member_profile_card('PK-MC-A2') ->> 'cardStyle' = 'sun_halo', 'my own card, with a design');
 select test.expect_error($q$select api.member_profile_card('PK-MC-NOBODY')$q$, 'MEMBER_NOT_FOUND');
 reset role;
 update public.member_presence set status_until = now() - interval '1 minute' where member_id = 'PK-MC-A2';

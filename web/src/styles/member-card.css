@@ -170,6 +170,9 @@ span.L-wm { background: currentColor; -webkit-mask: url(/brand/wordmark.png) cen
 .mc-torn.idc-back .L-qr { width: 42cqw; height: 42cqw; }
 .mc-torn.idc-back .L-foot b { font-size: 3.8cqw; overflow-wrap: anywhere; }
 
+/* The card in Messages: looked at, not handled. */
+.mc-chat .idc { cursor: default; }
+
 /* ------------------------------------------------------------ Profile page */
 .mc-layout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-6, 32px); align-items: start; }
 @media (max-width: 720px) { .mc-layout { grid-template-columns: minmax(0, 1fr); justify-items: center; } }
