@@ -3620,7 +3620,7 @@ const scenarios = [
     if (n !== 3) problems.push(`month by month lists ${n} rows, expected the 3 with approved work`);
     const next = (await page.getByRole('region', { name: 'Milestones' }).textContent().catch(() => '')) ?? '';
     if (!next.includes('12.5 h of 20 h')) problems.push('progress toward the next milestone is missing');
-    if (/rank|leaderboard|top volunteer/i.test(((await page.locator('main').textContent()) ?? '').replace('Leaderboard', '')) problems.push('the record compares the member with others');
+    if (/rank|leaderboard|top volunteer/i.test(((await page.locator('main').textContent()) ?? '').replace('Leaderboard', ''))) problems.push('the record compares the member with others');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as CSV' }).click()]);
     const csv = await readFile(await download.path(), 'utf8');
     if (!csv.includes('TSK-0142 Monsoon reading list') || !csv.includes('Synthetic Manager') || !csv.includes('Certificate')) problems.push('the download is missing approvals or certificates');
