@@ -123,7 +123,7 @@ export function PlacesPage() {
       {openId && (
         <Drawer label="Place" onClose={() => setOpenId(null)}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={() => setOpenId(null)}>Close<span className="visually-hidden"> the place</span></button>
-          <PlaceRecord id={openId} pins={pins} onOpen={setOpenId} onChanged={() => void reloadAll()} />
+          <PlaceRecord id={openId} rows={rows} pins={pins} onOpen={setOpenId} onChanged={() => void reloadAll()} />
         </Drawer>
       )}
     </>
@@ -334,7 +334,7 @@ function AddPlace({ rows, canAddCities, action, onDone }: { rows: Row[]; canAddC
   );
 }
 
-function PlaceRecord({ id, pins, onOpen, onChanged }: { id: string; pins: Map<string, Pin>; onOpen: (id: string) => void; onChanged: () => void }) {
+function PlaceRecord({ id, rows, pins, onOpen, onChanged }: { id: string; rows: Row[]; pins: Map<string, Pin>; onOpen: (id: string) => void; onChanged: () => void }) {
   const me = useProfile().member.memberId;
   const detail = useLoad(() => rpc<Detail>('place_detail', { p_place_id: id }), [id], { cacheKey: false });
   const action = useAction(async () => { await detail.reload(); onChanged(); });
@@ -402,6 +402,7 @@ function PlaceRecord({ id, pins, onOpen, onChanged }: { id: string; pins: Map<st
         </Section>
       )}
       {(p.can_edit && p.kind !== 'city') && <SiteStatus p={p} action={action} />}
+      {p.can_edit && p.kind !== 'state' && <Move key={p.place_id + p.parent_id} p={p} rows={rows} action={action} />}
       {p.can_edit && <Rename p={p} action={action} />}
       {d.events && d.events.length > 0 && (
         <Section title="History" count={d.events.length}>
@@ -741,6 +742,35 @@ function SiteStatus({ p, action }: { p: Place; action: Action }) {
         <button type="submit" className="btn btn-secondary" disabled={action.busy || !to}>Save</button>
       </form>
     </Section>
+  );
+}
+
+function Move({ p, rows, action }: { p: Place; rows: Row[]; action: Action }) {
+  const [open, setOpen] = useState(false);
+  const [to, setTo] = useState(p.parent_id ?? '');
+  const word = p.kind === 'city' ? 'state' : p.kind === 'sector' ? 'city' : 'city or sector';
+  const label = (r: Row) => {
+    const up = rows.find((x) => x.place_id === r.parent_id);
+    return up ? `${r.name}, ${up.name}` : r.name;
+  };
+  const choices = rows.filter((r) => r.status === 'active' && (p.kind === 'city' ? r.kind === 'state'
+    : p.kind === 'sector' ? r.kind === 'city' : r.kind === 'city' || r.kind === 'sector'));
+  if (!open) return <button type="button" className="btn btn-text" onClick={() => setOpen(true)}>Change {word}</button>;
+  return (
+    <form className="form" onSubmit={async (e) => {
+      e.preventDefault();
+      if (await action.run(() => rpc('move_place', { p_place_id: p.place_id, p_parent_id: to }), 'Moved.')) setOpen(false);
+    }}>
+      <Field label={`New ${word}`}>
+        <select value={to} onChange={(e) => setTo(e.target.value)} required>
+          {choices.map((r) => <option key={r.place_id} value={r.place_id}>{label(r)}</option>)}
+        </select>
+      </Field>
+      <div className="actions">
+        <button type="submit" className="btn btn-secondary" disabled={action.busy || to === p.parent_id}>Move</button>
+        <button type="button" className="btn btn-text" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+    </form>
   );
 }
 
