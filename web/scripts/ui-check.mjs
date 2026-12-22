@@ -2971,6 +2971,25 @@ const scenarios = [
     if (!keyed || keyed.p_item_id !== 'meet_team') problems.push(`Enter on the seal did not stamp meet_team (${JSON.stringify(keyed)})`);
   } },
   // Volunteering: the summary tiles, and Log volunteering opens in a drawer.
+  { name: 'submissions', path: '/submissions', session: true, wait: 1200,
+    rpcs: {
+      submissions_board: { period: '2026-11-01', reports: [{ ref: 'pr', who: 'PR and Outreach', departmentId: 'pr', state: 'missing', remindedAt: null, canRemind: true }],
+        tasks: [{ ref: 'WA-SYN1', who: 'Synthetic Volunteer A', departmentId: 'pr', title: 'Draft the synthetic poster for the reading circle', due: '2026-12-01', state: 'assigned', overdue: true, remindedAt: null, canRemind: true },
+          { ref: 'WA-SYN2', who: 'Synthetic Volunteer B', departmentId: 'pr', title: 'Count the books', due: null, state: 'submitted', overdue: false, note: 'Forty books counted.', link: 'https://example.org/sheet', sentAt: ISO(30), remindedAt: null, canRemind: false }],
+        induction: [], internships: [] },
+      remind_submission: { ok: true }
+    },
+    act: async (page, problems) => {
+      const shot = (n) => page.screenshot({ path: join(OUT, 'submissions-' + n + '-' + page.viewportSize().width + '.png') });
+      await page.getByText('What was sent').click();
+      if (!(await page.getByText('Forty books counted.').count())) problems.push('the submitted note is missing');
+      await shot('tasks');
+      await page.getByRole('button', { name: 'Send a reminder' }).click(); await page.waitForTimeout(400);
+      const call = (page.rpcCalls ?? []).filter((c) => c.name === 'remind_submission').pop();
+      if (call?.body.p_ref !== 'WA-SYN1' || call?.body.p_kind !== 'task') problems.push('the reminder sent ' + JSON.stringify(call?.body));
+      await page.getByRole('button', { name: 'Monthly reports' }).click(); await page.waitForTimeout(300);
+      if (!(await page.getByText('Not sent').count())) problems.push('the missing report is not listed');
+    } },
   { name: 'meetings', path: '/meetings', session: true, wait: 1200,
     rpcs: {
       my_meetings: { orgWide: true, departments: [{ id: 'pr', name: 'PR and Outreach' }], meetings: [
