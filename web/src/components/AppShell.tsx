@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePresenceBeat } from '../lib/presence';
 import { KIND_LABEL, searchRecords, type RecordRow } from '../lib/records';
 import { Drawer } from './Drawer';
@@ -15,6 +15,8 @@ import { PortalBanner } from './PortalBanner';
 import { useMessagesUnread } from '../lib/messagesUnread';
 import { needsTotal, useNeeds, useNeedsRefresh, type Need } from '../lib/needs';
 import { usePins } from '../lib/pins';
+// Loaded when asked for: it brings the Messages card with it.
+const StatusDrawer = lazy(() => import('./MessagePresence').then((m) => ({ default: m.StatusDrawer })));
 
 export type NavGroup = 'today' | 'department' | 'you' | 'organisation';
 type NavItem = { to: string; label: string; hint: string; icon: string; group: NavGroup; badge?: number; show: boolean; menu?: false };
@@ -301,6 +303,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   usePresenceBeat();
   const profile = useProfile();
   const { signOut } = useSession();
+  const [statusOpen, setStatusOpen] = useState(false);
   const { byId } = useDepartments();
   const location = useLocation();
   const [finderOpen, setFinderOpen] = useState(false);
@@ -419,6 +422,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="who"><strong>{profile.member.displayName}</strong><span>{roleLabel}</span></span></span>}>
             <MenuLinks items={yourItems} label={GROUP_LABELS.you} />
             <div className="menu-foot">
+              <button type="button" className="menu-link" onClick={() => setStatusOpen(true)}><NavIcon name="edit" /><span className="menu-label">Set your status</span></button>
               <button type="button" className="menu-link" onClick={handleSignOut}><NavIcon name="signout" /><span className="menu-label">Sign out</span></button>
             </div>
           </NavMenu>
@@ -462,6 +466,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Launcher items={items} open={finderOpen} onClose={() => setFinderOpen(false)} onRecord={setRecordRef}
         pins={pins} onTogglePin={togglePin} needs={needs} groupLabel={groupLabel}
         foot={<><button type="button" className="sidebar-action sign-out" onClick={handleSignOut}><NavIcon name="signout" /><span className="nav-text">Sign out</span></button></>} />
+      {statusOpen && <Suspense fallback={null}><StatusDrawer onClose={() => setStatusOpen(false)} /></Suspense>}
       {recordRef && (
         <Drawer label={`Record ${recordRef}`} onClose={() => setRecordRef(null)}>
           <RecordSheet recordRef={recordRef} onClose={() => setRecordRef(null)} />

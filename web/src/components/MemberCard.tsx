@@ -132,7 +132,7 @@ function Photo({ d }: { d: CardFaceData }) {
   );
 }
 
-function Details({ d }: { d: CardFaceData }) {
+function Details({ d, chat }: { d: CardFaceData; chat?: boolean }) {
   const since = monthYear(d.memberSince);
   // A card has room for two departments. With more, it names the first (the primary) and counts
   // the rest; the back lists them all. Before 12 Dec 2026 a member in five or more departments
@@ -150,7 +150,7 @@ function Details({ d }: { d: CardFaceData }) {
         </div>
       )}
       <div className="L-foot">
-        <div className="L-id"><code>{d.memberId}</code>{since && <span>Member since {since}</span>}</div>
+        <div className="L-id">{!chat && <code>{d.memberId}</code>}{since && <span>Member since {since}</span>}</div>
         <span className="L-seal" aria-hidden="true"><span className="idc-holo-film" /><span className="L-seal-mark" /></span>
       </div>
       <p className="L-tagline">har haath mein kitab</p>
@@ -181,7 +181,7 @@ function BackDetails({ d }: { d: CardFaceData }) {
   );
 }
 
-function Front({ d }: { d: CardFaceData }) {
+function Front({ d, chat }: { d: CardFaceData; chat?: boolean }) {
   if (d.style === 'torn_sheet') {
     return (
       <div className="L">
@@ -189,7 +189,7 @@ function Front({ d }: { d: CardFaceData }) {
         <div className="l2-wrap"><div className="l2-sheet">
           <span className="L-wm" role="img" aria-label="Project Kitab" />
           <Photo d={d} />
-          <Details d={d} />
+          <Details d={d} chat={chat} />
         </div></div>
       </div>
     );
@@ -201,7 +201,7 @@ function Front({ d }: { d: CardFaceData }) {
         <img className="L-wm" src="/brand/wordmark.png" alt="Project Kitab" />
         <div className="l3-sun"><span className="l3-rays" aria-hidden="true"><span className="idc-holo-film l3-gold" /></span><Photo d={d} /></div>
       </div>
-      <div className="l3-paper"><Details d={d} /></div>
+      <div className="l3-paper"><Details d={d} chat={chat} /></div>
     </div>
   );
 }
@@ -233,6 +233,28 @@ function Back({ d }: { d: CardFaceData }) {
 }
 
 const faceClass = (d: CardFaceData) => d.style === 'torn_sheet' ? 'mc-torn' : 'mc-sun';
+
+/** Roughens the edges of the torn sheet. */
+function PaperFilter() {
+  return (
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+      <filter id="pk-card-rough" x="-4%" y="-4%" width="108%" height="108%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045 0.07" numOctaves={4} seed={8} result="t" />
+      <feDisplacementMap in="SourceGraphic" in2="t" scale={7} xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+  );
+}
+
+/** The same card as it appears in Messages: front only, still, and without the member ID or the check code. */
+export function ChatCard({ data }: { data: CardFaceData }) {
+  return (
+    <div className="mc-scope mc-chat">
+      {data.style === 'torn_sheet' && <PaperFilter />}
+      <span className="idc"><span className="idc-tilt"><span className={`idc-face idc-front ${data.style === 'torn_sheet' ? 'mc-torn' : 'mc-sun'}`}><Front d={data} chat /></span></span></span>
+    </div>
+  );
+}
 
 export function MemberCard({ data }: { data: CardFaceData }) {
   const smallRef = useRef<HTMLDivElement>(null);
@@ -340,12 +362,7 @@ export function MemberCard({ data }: { data: CardFaceData }) {
   return (
     <div className="mc-scope">
       {/* Roughens the torn sheet's edges (used by .l2-wrap::before). */}
-      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
-        <filter id="pk-card-rough" x="-4%" y="-4%" width="108%" height="108%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.045 0.07" numOctaves={4} seed={8} result="t" />
-          <feDisplacementMap in="SourceGraphic" in2="t" scale={7} xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
+      <PaperFilter />
       {/* The artwork is not inside the button, so the button's name is just what it does. */}
       <div ref={smallRef} className="idc">
         <span className="idc-tilt" aria-hidden="true">
