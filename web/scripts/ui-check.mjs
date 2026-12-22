@@ -10,6 +10,8 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { gzipSync } from 'node:zlib';
+import { GUIDE_INIT, makeKit } from './guide-kit.mjs';
+import { defineClips } from './guide-clips.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -911,6 +913,46 @@ const scenarios = [
   { name: 'arrival-skip', path: '/', session: true, wait: 200, init: arrivalInit(1000, 300), act: (page, problems) => arrivalCheck(page, problems, 'skip') },
   { name: 'arrival-calm', path: '/', session: true, wait: 200, calm: true, init: arrivalInit(1000, -1), act: (page, problems) => arrivalCheck(page, problems, 'calm') },
   { name: 'arrival-stale', path: '/', session: true, wait: 200, init: arrivalInit(11 * 60 * 1000, -1), act: (page, problems) => arrivalCheck(page, problems, 'stale') },
+  // Guide videos (UI_VIDEO=guides UI_WIDTHS=1440 UI_ONLY=guide-1-member). Made-up data only.
+  { name: 'guide-1-member', path: '/', session: true, wait: 1500, profile: asPersona(null), beats: 11, guide: async (page, g) => {
+    const rail = (href) => page.locator(`.sidebar a[href="${href}"]`).first();
+    await g.chapter('The Project Kitab portal', 'Part 1 · Everyone');
+    await g.beat();
+    await g.say('Home. Your day, at a glance.', 1500);
+    await g.beat();
+    await g.spot(page.locator('.box-focus'), 700);
+    await g.say('Do this first.', 1300);
+    await g.beat();
+    await g.unspot();
+    await g.spot(page.locator('.counts'), 600);
+    await g.say('Late. This week. Later.', 1500);
+    await g.unspot(100);
+    await g.press(page.locator('.cbox.late'), { after: 300 });
+    await g.say('Tap one to filter.', 1100);
+    await g.press(page.locator('.cbox.late'), { after: 200 });
+    await g.beat();
+    await g.hush();
+    await g.chapter('Your pages', 'Always on the left', 1000);
+    await g.beat();
+    await g.spot(page.locator('.rail-nav'), 600);
+    await g.say('Everything lives here.', 1300);
+    await g.unspot(100);
+    await g.beat();
+    await g.say('My work: your tasks.', 900);
+    await g.press(rail('/work'), { sound: 'select', page: true, after: 900 });
+    await g.beat();
+    await g.say('Messages: your teams.', 900);
+    await g.press(rail('/messages'), { sound: 'select', page: true, after: 900 });
+    await g.beat();
+    await g.say('Inbox: what you must know.', 900);
+    await g.press(rail('/inbox'), { sound: 'select', page: true, after: 900 });
+    await g.beat();
+    await g.hush(100);
+    await g.press(rail('/'), { sound: 'select', page: true, after: 500 });
+    await g.success();
+    await g.chapter('Ready.', 'Next: your role', 1200);
+    await g.beat();
+  } },
   // Home, "The Geometry Box" (comp D): the head and date coin, the one thing on the gold lid with the
   // page's only primary button, the bento areas, the week tray's sockets, the well, and a day filter.
   { name: 'home', path: '/', session: true, wait: 1200, act: async (page, problems) => {
@@ -3593,6 +3635,9 @@ const PLATFORM_UA = {
   android: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
 };
 const SHOT_SUFFIX = (PLATFORM ? '-' + PLATFORM : '');
+// UI_VIDEO=<dir>: scenarios marked guide:true are recorded (see scripts/guide-kit.mjs).
+const VIDEO = process.env.UI_VIDEO ? resolve(process.env.UI_VIDEO) : null;
+if (VIDEO) scenarios.push(...defineClips(scenarios, {}));
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
 let failures = 0;
@@ -3603,9 +3648,11 @@ for (const vp of viewports) {
     const touch = vp.w < 600;
     // Service workers only where a scenario checks them: elsewhere the precache download would
     // compete with the screen being measured.
-    const context = await browser.newContext({ serviceWorkers: s.sw ? 'allow' : 'block', viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
+    const context = await browser.newContext({ serviceWorkers: s.sw ? 'allow' : 'block', viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(VIDEO && s.guide ? { recordVideo: { dir: VIDEO, size: { width: vp.w, height: vp.h } } } : {}), ...(PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
+    const videoStart = Date.now();
     const page = await context.newPage();
     const errors = [];
+    if (VIDEO && s.guide) await page.addInitScript(GUIDE_INIT);
     page.on('pageerror', (e) => errors.push(e.message));
     if (s.realtime) await fakeRealtime(page);
     await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {}, rpcs: s.rpcs ?? {}, stall: s.stall ?? [], refuse: s.refuse ?? {}, profile: s.profile ?? PROFILE });
@@ -3635,6 +3682,17 @@ for (const vp of viewports) {
     // Measure once entrance animations have finished (a rising card is briefly scaled to 98.5%).
     await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
     const acted = [];
+    if (VIDEO && s.guide) {
+      const kit = makeKit(page, videoStart, s.beats);
+      await page.mouse.move(720, 450);
+      try { await s.guide(page, kit); } catch (e) { console.log(`FAIL ${s.name}: ${e.message.split("\n")[0]}`); failures += 1; }
+      await writeFile(join(VIDEO, s.name + ".cues.json"), JSON.stringify({ length: Date.now() - videoStart, cues: kit.cues }, null, 1));
+      const video = page.video();
+      await context.close();
+      await video.saveAs(join(VIDEO, s.name + ".webm"));
+      console.log(`RECORDED ${s.name} (${kit.cues.length} sounds)`);
+      continue;
+    }
     if (s.act) { try { await s.act(page, acted); } catch (e) { acted.push(`interaction failed: ${e.message.split('\n')[0]}`); } }
     // Forms opened by an interaction animate in too; measure them at rest.
     if (s.act) await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
