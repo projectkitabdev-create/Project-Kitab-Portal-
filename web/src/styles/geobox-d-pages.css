@@ -352,7 +352,7 @@
 @media (max-width: 699.98px) { .page.box .issue.has-slip { grid-template-columns: 46px minmax(0, 1fr); column-gap: 12px; } .page.box .issue.has-slip > .wslip { width: 46px; height: 52px; } }
 
 /* Issues: the ladder slip, four rungs from the board at the top down to the department (prototype D). */
-.wslip.issue-ladder { display: flex; flex-direction: column-reverse; justify-content: center; gap: 4px; padding: 0 10px; }
+.wslip.issue-ladder { display: flex; flex-direction: column-reverse; justify-content: center; align-items: stretch; gap: 4px; padding: 0 10px; }
 .issue-ladder i { display: block; height: 5px; border-radius: 3px; background: rgba(234, 242, 246, 0.14); }
 .issue-ladder i.is-on { background: #ff9f6b; }
 .issue-ladder.is-done i.is-on { background: #8fd18f; }
