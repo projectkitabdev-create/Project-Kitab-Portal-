@@ -23,6 +23,8 @@ import { FindDrawer, Gallery, type Hit } from '../components/MessageFind';
 import { askForPreview, LinkPreview, Pictures, Sticker, StickerPicker, type Preview } from '../components/MessageRich';
 import { EventCard, EventForm, MeetJoin, PollCard, PollForm, RulesForm, ScheduleSheet, type ChatEvent, type Poll, type Rules } from '../components/MessageLive';
 import { formatMessage } from '../lib/messageFormat';
+import { CardItem, MessageInfo, OnlineCount, OnlineDot, Presence, Ticks, TypingLine, usePresence } from '../components/MessagePresence';
+import { seenText } from '../lib/presence';
 import { AuditView, FlagsView, ReportsView, type FlagQueue } from './MessageOversight';
 
 /** Shared profile photos for everyone in view (migration 7400), by member ID. */
@@ -82,6 +84,8 @@ type Person = { memberId: string; name: string; badge: string };
 // to six an hour per member.
 const EVERYONE: Person = { memberId: 'all', name: 'all', badge: 'Everyone in this conversation' };
 const saysAll = (body: string) => /(?:^|\s)@all\b/i.test(body);
+const HERE: Person = { memberId: 'here', name: 'here', badge: 'Online now (Tier 2 and up)' };
+const saysHere = (body: string) => /(?:^|\s)@here\b/i.test(body);
 // A role or a department can be mentioned too; the server expands it to the people in this conversation.
 const ROLES: Person[] = [['lead', 'Lead'], ['co_lead', 'Co-lead'], ['volunteer', 'Volunteer'], ['intern', 'Intern']]
   .map(([id, name]) => ({ memberId: `role:${id}`, name, badge: 'Everyone with this role here' }));
@@ -279,6 +283,7 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
   const [picking, setPicking] = useState<Message | null>(null);
   const [deleting, setDeleting] = useState<Message | null>(null);
   const [quoting, setQuoting] = useState<Message | null>(null);
+  const [info, setInfo] = useState<Message | null>(null);
   // Which messages I have saved (my own rows only, by RLS); read when the sheet opens.
   const [saved, setSaved] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -301,6 +306,7 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
         {flagging && <FlagForm messageId={flagging.messageId} author={flagging.author} onClose={() => setFlagging(null)}
           onFlagged={() => setFlash('Sent to the managers of this conversation and HR.')} />}
         {hiding && <HideForm messageId={hiding.messageId} author={hiding.author} onClose={() => setHiding(null)} onHidden={reload} />}
+        {info && <MessageInfo messageId={info.messageId} onClose={() => setInfo(null)} />}
         {readers && <ReadList messageId={readers.messageId} title={readers.title ?? ''} onClose={() => setReaders(null)} />}
         {forwarding && <ForwardForm message={forwarding} onClose={() => setForwarding(null)} onSent={(label) => { setFlash(`Forwarded to ${label}.`); reload(); }} />}
         {picking && <EmojiPicker label="React" onPick={(e) => react(picking, e)} onClose={() => setPicking(null)} />}
@@ -327,6 +333,10 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
           </div>
         )}
         <ul className="msg-sheet-list">
+          <CardItem memberId={m.authorId} onPick={() => setMenu(null)} />
+          {m.mine && !m.hidden && !m.removed && (
+            <li><button type="button" onClick={() => { setMenu(null); setInfo(m); }}><NavIcon name="records" />Message info</button></li>
+          )}
           {ctx.canPost && !m.hidden && !m.removed && (
             <li><button type="button" onClick={() => { setMenu(null); setQuoting(m); }}><NavIcon name="reply" />Reply</button></li>
           )}
@@ -409,7 +419,10 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
     void rpc('mark_channel_read', { p_channel: channelId }).then(onRead, () => undefined);
   }, [data, readMark, channelId, onRead]);
   useEffect(() => {
-    if (tick > 0 && data) void rpc('mark_channel_read', { p_channel: channelId }).then(onRead, () => undefined);
+    const mark = () => { if (document.visibilityState === 'visible') void rpc('mark_channel_read', { p_channel: channelId }).then(onRead, () => undefined); };
+    if (tick > 0 && data) mark();
+    document.addEventListener('visibilitychange', mark);
+    return () => document.removeEventListener('visibilitychange', mark);
   }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const el = scroller.current;
@@ -448,18 +461,19 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
 
   if (convo.error && !data) return <div className="msg-convo"><ErrorState message={convo.error} onRetry={() => void convo.reload()} /></div>;
   if (!data) return <div className="msg-convo"><SkeletonList label="Loading messages" /></div>;
-  const names = ['all', ...(people.data ?? []).map((p) => p.name), ...groupNames];
+  const names = ['all', 'here', ...(people.data ?? []).map((p) => p.name), ...groupNames];
   const firstNew = data.messages.find((m) => !m.mine && readMark !== undefined && (readMark === null || m.at > readMark))?.messageId;
   const ctx = { channelId, canPost: data.canPost, canPin: data.canPin, canModerate: !!data.canModerate, open: data.state === 'open', inThread: false };
 
   return (
+    <Presence channelId={channelId}>
     <Photos.Provider value={photos}>
     <div className="msg-convo">
       <header className="msg-head">
         <button type="button" className="msg-back compact-only" onClick={onBack} aria-label="Back to conversations"><NavIcon name="back" /></button>
         <button type="button" className="msg-title" onClick={() => setDetails(true)}>
           <b>{data.label}</b>
-          <span>{people.data ? `${people.data.length} ${people.data.length === 1 ? 'person' : 'people'}` : 'People'} · details</span>
+          <span>{people.data ? `${people.data.length} ${people.data.length === 1 ? 'person' : 'people'}` : 'People'}<OnlineCount /> · details</span>
         </button>
         {data.canAnnounce && (
           <button type="button" className="btn btn-secondary msg-announce-btn" onClick={() => setAnnouncing(true)}><NavIcon name="megaphone" />Announce</button>
@@ -492,6 +506,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
         })}
       </div>
       {before && <button type="button" className="btn btn-secondary msg-latest" onClick={() => setBefore(null)}>Back to the latest messages</button>}
+      <TypingLine />
       {data.canPost ? <Composer channelId={channelId} label={data.label} people={people.data ?? []} canShare={!!data.canShareImages} onSent={sent}
           quote={acts.quoting} onClearQuote={() => acts.setQuoting(null)} />
         : <p className="msg-readonly">{data.state === 'read_only' ? 'This conversation is read-only now.' : channelId === 'announce' ? 'Only leadership posts here.' : 'Only some people can post here.'}</p>}
@@ -525,6 +540,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
       )}
     </div>
     </Photos.Provider>
+    </Presence>
   );
 }
 
@@ -554,6 +570,7 @@ function ThreadPanel({ messageId, tick, onClose }: { messageId: string; tick: nu
   );
 
   return (
+    <Presence channelId={data?.channelId ?? ''}>
     <Photos.Provider value={photos}>
     <aside className="msg-thread" aria-label="Thread">
       <header className="msg-head">
@@ -578,6 +595,7 @@ function ThreadPanel({ messageId, tick, onClose }: { messageId: string; tick: nu
       {acts.drawers()}
     </aside>
     </Photos.Provider>
+    </Presence>
   );
 }
 
@@ -592,6 +610,7 @@ function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSa
   const cancelHold = () => { if (hold.current) { clearTimeout(hold.current.timer); hold.current = null; } };
   useEffect(() => cancelHold, []);
   const photos = useContext(Photos);
+  const { openCard } = usePresence();
   // Swipe right to reply (touch). The row follows the finger up to 72px, then springs back.
   const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
   const row = useRef<HTMLElement>(null);
@@ -624,11 +643,15 @@ function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSa
       }}
       onPointerUp={(e) => { cancelHold(); endSwipe(swipe.current ? e.clientX - swipe.current.x : 0); }}
       onPointerCancel={() => { cancelHold(); endSwipe(0); }}>
-      <MemberAvatar memberId={m.authorId} name={m.author} photo={photos[m.authorId]} />
+      {/* A shortcut for pointers; keyboards use “Profile card” in the message menu. */}
+      <button type="button" className="msg-who" tabIndex={-1} aria-hidden="true" onClick={() => openCard(m.authorId)}>
+        <MemberAvatar memberId={m.authorId} name={m.author} photo={photos[m.authorId]} /><OnlineDot memberId={m.authorId} />
+      </button>
       <div className="msg-b">
         <p className="msg-h">
           <b>{m.mine ? `${m.author} (you)` : m.author}</b><span className="msg-tag">{m.badge}</span><time dateTime={m.at}>{time(m.at)}</time>
           {m.edited && <span className="msg-edited">edited</span>}
+          {m.mine && !m.hidden && !m.removed && <Ticks at={m.at} />}
           {m.pinned && <span className="msg-edited"><NavIcon name="pin" /><span className="visually-hidden">Pinned</span></span>}
         </p>
         {m.forwarded && !m.hidden && <p className="msg-fwd"><NavIcon name="next" />Forwarded</p>}
@@ -787,8 +810,15 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
     catch (err) { setError(messageFor(err)); }
   };
   const query = /(?:^|\s)@([^\s@]{0,20})$/.exec(text)?.[1];
-  const matches = useMemo(() => (query === undefined ? [] : [EVERYONE, ...people, ...groups].filter((p) => p.name.toLowerCase().startsWith(query.toLowerCase())).slice(0, 6)), [query, people, groups]);
+  const matches = useMemo(() => (query === undefined ? [] : [EVERYONE, HERE, ...people, ...groups].filter((p) => p.name.toLowerCase().startsWith(query.toLowerCase())).slice(0, 6)), [query, people, groups]);
   const fieldId = `compose-${parent ?? channelId}`;
+  // "is typing…" for others: at most one beat every 4 seconds while there is text.
+  const pinged = useRef(0);
+  const typing = () => {
+    if (Date.now() - pinged.current < 4000) return;
+    pinged.current = Date.now();
+    void rpc('presence_ping', { p_typing: channelId }).catch(() => undefined);
+  };
 
   const pick = (p: Person) => {
     setText((t) => t.replace(/@([^\s@]{0,20})$/, `@${p.name} `));
@@ -801,8 +831,9 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
     if ((!body && images.length === 0) || busy) return;
     setBusy(true); setError(null);
     try {
-      const mentions = picked.filter((p) => p !== EVERYONE && body.includes(`@${p.name}`)).map((p) => p.memberId);
+      const mentions = picked.filter((p) => p !== EVERYONE && p !== HERE && body.includes(`@${p.name}`)).map((p) => p.memberId);
       if (saysAll(body)) mentions.push('all');
+      if (saysHere(body)) mentions.push('here');
       if (images.length > 0) {
         const paths: string[] = [];
         let sent: unknown;
@@ -868,7 +899,7 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
         )}
         <label className="visually-hidden" htmlFor={fieldId}>{parent ? 'Reply in the thread' : `Message ${label}`}</label>
         <textarea id={fieldId} ref={field} rows={1} maxLength={4000} value={text} placeholder={parent ? 'Reply…' : `Message ${label}`}
-          enterKeyHint="send" onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
+          enterKeyHint="send" onChange={(e) => { setText(e.target.value); if (e.target.value.trim()) typing(); }} onKeyDown={onKey} />
         <button type="button" className="msg-attach" aria-label="Stickers and more" title="Stickers and more" onClick={() => setMore('menu')}><NavIcon name="more" /></button>
         <button type="submit" className="msg-send" disabled={(!text.trim() && images.length === 0) || busy} aria-label={parent ? 'Send reply' : 'Send'}><NavIcon name="send" /></button>
       </div>
@@ -893,7 +924,7 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
       {more === 'poll' && <PollForm channelId={channelId} onClose={() => setMore(null)} onSent={onSent} />}
       {more === 'event' && <EventForm channelId={channelId} onClose={() => setMore(null)} onSent={onSent} />}
       {more === 'later' && <ScheduleSheet channelId={channelId} text={text.trim()} onClose={() => setMore(null)} onScheduled={() => { setText(''); setPicked([]); }}
-        mentions={[...picked.filter((p) => p !== EVERYONE && text.includes(`@${p.name}`)).map((p) => p.memberId), ...(saysAll(text) ? ['all'] : [])]} />}
+        mentions={[...picked.filter((p) => p !== EVERYONE && p !== HERE && text.includes(`@${p.name}`)).map((p) => p.memberId), ...(saysAll(text) ? ['all'] : []), ...(saysHere(text) ? ['here'] : [])]} />}
       {stickers && <StickerPicker onPick={(id) => void sendSticker(id)} onClose={() => setStickers(false)} />}
     </>
   );
@@ -904,6 +935,8 @@ function Details({ convo, people, meta, onClose, onChanged, onDate, onGallery }:
 }) {
   const action = useAction(onChanged);
   const photos = useContext(Photos);
+  const { here, openCard } = usePresence();
+  const myId = useProfile().member.memberId;
   const [level, setLevel] = useState<Notify>(convo.notify);
   const choose = async (n: Notify) => {
     const before = level;
@@ -941,9 +974,21 @@ function Details({ convo, people, meta, onClose, onChanged, onDate, onGallery }:
         </div>
         <p className="msg-hint">Announcements always reach you.</p>
       </fieldset>
+      <button type="button" className="btn btn-secondary msg-pin-top" onClick={() => openCard(myId)}>Set your status</button>
       <h3>People <span>{people.length}</span></h3>
       <ul className="msg-people">
-        {people.map((p) => <li key={p.memberId}><MemberAvatar memberId={p.memberId} name={p.name} photo={photos[p.memberId]} /><b>{p.name}</b><span>{p.badge}</span></li>)}
+        {people.map((p) => {
+          const h = here.get(p.memberId);
+          const line = [p.badge, h?.status, h && seenText(h.online, h.lastSeen)].filter(Boolean).join(' · ');
+          return (
+            <li key={p.memberId}>
+              <button type="button" className="msg-person" onClick={() => openCard(p.memberId)}>
+                <span className="msg-who"><MemberAvatar memberId={p.memberId} name={p.name} photo={photos[p.memberId]} /><OnlineDot memberId={p.memberId} /></span>
+                <b>{p.name}</b><span>{line}</span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

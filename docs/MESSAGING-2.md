@@ -1,6 +1,6 @@
 # Messaging update: spec for sign-off
 
-Status: **approved by the owner, 16 Dec 2026. Phases 1 to 4 built** (migrations 20261217000100 to 000400, function `link-preview`); phase 5 is not built.
+Status: **approved by the owner, 16 Dec 2026. All five phases built** (migrations 20261217000100 to 000400 and 20261219000100, function `link-preview`).
 Builds on [MESSAGING.md](MESSAGING.md). Feature picks: owner, 16 Dec 2026.
 
 ## 1. Picked

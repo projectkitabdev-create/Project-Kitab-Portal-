@@ -415,6 +415,7 @@ const MESSAGES: Record<string, string> = {
   IMAGE_COUNT_INVALID: 'Send one to five pictures.',
   STICKER_INVALID: 'That sticker is not available.',
   SLOW_MODE: 'Slow mode is on here. Wait a little before the next message.',
+  STATUS_INVALID: 'Keep the status to 60 characters.',
   CHANNEL_RULE_INVALID: 'That rule cannot be set for this conversation.',
   SCHEDULE_TIME_INVALID: 'Pick a time in the next 30 days.',
   SCHEDULE_LIMIT_REACHED: 'You already have 20 messages waiting.',

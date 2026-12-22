@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePresenceBeat } from '../lib/presence';
 import { KIND_LABEL, searchRecords, type RecordRow } from '../lib/records';
 import { Drawer } from './Drawer';
 import { RecordSheet } from './RecordHistory';
@@ -296,6 +297,7 @@ function Avatar({ name }: { name: string }) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  usePresenceBeat();
   const profile = useProfile();
   const { signOut } = useSession();
   const { byId } = useDepartments();
