@@ -3613,7 +3613,7 @@ const scenarios = [
 // it took to show its title; over PHONE_BUDGET_MS fails the screen.
 const PHONE = process.env.UI_PHONE === '1';
 const PHONE_BUDGET_MS = 4000;
-const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_WIDTHS ? process.env.UI_WIDTHS.split(',').map((w) => ({ w: Number(w), h: 900 })) : [{ w: 1440, h: 900 }, { w: 390, h: 844 }];
+const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_WIDTHS ? process.env.UI_WIDTHS.split(',').map((w) => ({ w: Number(w), h: process.env.UI_VIDEO ? Math.round(Number(w) * 0.625) : 900 })) : [{ w: 1440, h: 900 }, { w: 390, h: 844 }];
 
 // The preview server does not send public/_headers, so the screens above cannot see the live CSP.
 // Check it here: on 4 Dec 2026 a missing img-src entry hid every uploaded card photo on the live site.

@@ -16,7 +16,7 @@ export const GUIDE_INIT = () => {
       box-shadow:0 0 0 9999px rgba(3,10,16,.66),0 0 0 4px #f4b400,0 0 34px 6px rgba(244,180,0,.55);
       transition:left 240ms cubic-bezier(.2,.9,.3,1),top 240ms cubic-bezier(.2,.9,.3,1),width 240ms cubic-bezier(.2,.9,.3,1),height 240ms cubic-bezier(.2,.9,.3,1),opacity 180ms}
     #g-spot.on{opacity:1}
-    #g-cap{position:fixed;left:50%;bottom:36px;transform:translate(-50%,24px) scale(.9);z-index:2147483645;max-width:min(1000px,88vw);
+    #g-cap{position:fixed;left:50%;bottom:120px;transform:translate(-50%,24px) scale(.9);z-index:2147483645;max-width:min(1000px,88vw);
       padding:16px 34px;border-radius:18px;background:#f4b400;color:#07131e;font:800 40px/1.15 system-ui,sans-serif;letter-spacing:-.01em;
       text-align:center;opacity:0;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.45);
       transition:opacity 140ms ease-out,transform 260ms cubic-bezier(.2,1.4,.4,1)}
