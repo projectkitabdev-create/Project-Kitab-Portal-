@@ -1,4 +1,6 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { PinPicker } from '../components/PinPicker';
+import { directionsUrl, type LatLng } from '../lib/places';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
@@ -17,7 +19,7 @@ import { DriveLink } from '../components/DriveLink';
 import { AddToGoogleCalendar } from '../components/GoogleCalendar';
 
 export type Drive = {
-  drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; starts_at: string; ends_at: string;
+  drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; lat?: number | null; lng?: number | null; starts_at: string; ends_at: string;
   details: string; capacity: number | null; poc_member_id: string; status: 'open' | 'completed' | 'cancelled'; briefed_at: string | null;
   reminders_sent_at: string | null; feedback_reminded_at?: string | null; volunteers_called_at?: string | null; list_locked_at?: string | null; created_at?: string; photo_url: string | null; closed_at: string | null; cancel_reason: string | null;
 };
@@ -40,7 +42,7 @@ const HOUR = 3600e3;
 const SHIFT_COLUMNS = 'shift_id, drive_id, role, starts_at, ends_at, places, notes';
 const SHIFT_MEMBER_COLUMNS = 'shift_id, drive_id, member_id, backup';
 const BRIEF_COLUMNS = 'drive_id, reporting_point, map_url, dress_code, bring, contact, group_url, notes, updated_at';
-const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason';
+const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, lat, lng, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric' }).format(new Date(iso));
 const wday = (iso: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'short' }).format(new Date(iso));
@@ -231,7 +233,8 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
           {d.kind === 'event' && <span className="drive-kind">Event</span>}
           {d.status !== 'open' && <Status value={d.status} />}
         </div>
-        <p className="dwhen"><span className="visually-hidden">{weekday(d.starts_at)}, </span>{clock(d.starts_at)} to {clock(d.ends_at)} · {d.location}</p>
+        <p className="dwhen"><span className="visually-hidden">{weekday(d.starts_at)}, </span>{clock(d.starts_at)} to {clock(d.ends_at)} · {d.location}
+          {d.lat != null && d.lng != null && <> · <a href={directionsUrl(Number(d.lat), Number(d.lng))} target="_blank" rel="noopener noreferrer">Directions</a></>}</p>
         <p className="dcap">
           {d.capacity != null ? <><b>{n} of {d.capacity}</b> places taken</> : <><b>{n}</b> going</>}
           {full && d.status === 'open' && !going ? ' · full' : ''} · {departmentName(byId, d.department_id)}
@@ -351,6 +354,17 @@ function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Act
     return () => { live = false; };
   }, []);
   const site = sites.find((s) => s.place_id === f.site);
+  // A pin on the map for this drive. Places pinned on earlier drives are offered by name.
+  const [pinning, setPinning] = useState(false);
+  const [point, setPoint] = useState<LatLng | null>(null);
+  const [spots, setSpots] = useState<Spot[]>([]);
+  useEffect(() => {
+    let live = true;
+    rows<Spot>(supabase.from('drives').select('location, lat, lng').not('lat', 'is', null).order('starts_at', { ascending: false }).limit(200))
+      .then((r) => { if (live) setSpots([...new Map(r.map((x) => [x.location, x])).values()]); }).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
+  const saved = spots.find((s) => s.location === f.location);
   useEffect(() => {
     let live = true;
     rpc<RosterRow[]>('department_roster', { p_department_id: dept }).then((r) => { if (live) setRoster(r ?? []); }).catch(() => { if (live) setRoster([]); });
@@ -360,10 +374,14 @@ function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Act
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const at = (t: string) => new Date(`${f.date}T${t}`).toISOString();
-    const ok = await action.run(() => rpc('create_drive', {
+    const ok = await action.run(async () => {
+      const made = await rpc<{ driveId: string }>('create_drive', {
       p_department_id: dept, p_kind: f.kind, p_title: f.title, p_location: f.location, p_starts_at: at(f.start), p_ends_at: at(f.end),
       p_details: f.details, p_capacity: f.capacity ? Number(f.capacity) : null, p_poc_member_id: f.poc, p_site_id: f.site || null
-    }), `${f.kind === 'event' ? 'Event' : 'Drive'} planned.`);
+      });
+      const pin: LatLng | null = point ?? (saved ? [Number(saved.lat), Number(saved.lng)] : null);
+      if (pin) await rpc('set_drive_location', { p_drive_id: made.driveId, p_lat: pin[0], p_lng: pin[1] });
+    }, `${f.kind === 'event' ? 'Event' : 'Drive'} planned.`);
     if (ok) onDone();
   };
   return (
@@ -402,9 +420,17 @@ function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Act
           </Field>
         )}
         <Field label="Location" hint={f.site ? 'Optional: the site’s name and area are used when this is empty.' : 'The site, and the city or campus.'}>
-          <input type="text" value={f.location} onChange={set('location')} minLength={3} maxLength={200} required={!f.site}
+          <input type="text" list="drive-spots" value={f.location} onChange={set('location')} minLength={3} maxLength={200} required={!f.site}
             placeholder={site ? [site.name, site.area].filter(Boolean).join(', ') : undefined} />
         </Field>
+        <datalist id="drive-spots">{spots.map((s) => <option key={s.location} value={s.location} />)}</datalist>
+        {saved && !pinning && <p className="subtle">This location already has a pin on the map.</p>}
+        <div className="actions">
+          <button type="button" className="btn btn-secondary" aria-expanded={pinning} onClick={() => { setPinning(!pinning); setPoint(null); }}>
+            {pinning ? 'Leave it off the map' : saved ? 'Change the pin' : 'Add it on the map'}
+          </button>
+        </div>
+        {pinning && <PinPicker start={saved ? [Number(saved.lat), Number(saved.lng)] : null} onChange={setPoint} />}
         <div className="form-row">
           <Field label="Date"><input type="date" value={f.date} onChange={set('date')} required /></Field>
           <Field label="Starts"><input type="time" value={f.start} onChange={set('start')} required /></Field>
@@ -426,6 +452,38 @@ function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Act
         </div>
       </form>
     </>
+  );
+}
+
+type Spot = { location: string; lat: number; lng: number };
+
+/** The drive's pin on its own page: see it, open it in Google Maps, set or move it. */
+function DrivePin({ d, action }: { d: Drive; action: ReturnType<typeof useAction> }) {
+  const [open, setOpen] = useState(false);
+  const [point, setPoint] = useState<LatLng | null>(null);
+  const pin: LatLng | null = d.lat != null && d.lng != null ? [Number(d.lat), Number(d.lng)] : null;
+  const save = async (p: LatLng | null) => {
+    if (await action.run(() => rpc('set_drive_location', { p_drive_id: d.drive_id, p_lat: p?.[0] ?? null, p_lng: p?.[1] ?? null }), p ? 'Location saved.' : 'Pin removed.')) setOpen(false);
+  };
+  return (
+    <section className="partner-section" aria-label="Location on the map">
+      {!open && (
+        <div className="actions">
+          {pin && <a className="btn btn-secondary" href={directionsUrl(pin[0], pin[1])} target="_blank" rel="noopener noreferrer">Directions</a>}
+          <button type="button" className="btn btn-text" onClick={() => { setPoint(pin); setOpen(true); }}>{pin ? 'Move the pin' : 'Add the location on the map'}</button>
+        </div>
+      )}
+      {open && (
+        <form className="form" onSubmit={(e) => { e.preventDefault(); if (point) void save(point); }}>
+          <PinPicker start={pin} onChange={setPoint} />
+          <div className="actions">
+            <button type="submit" className="btn btn-primary" disabled={action.busy || !point}>Save location</button>
+            {pin && <button type="button" className="btn btn-text" disabled={action.busy} onClick={() => void save(null)}>Remove pin</button>}
+            <button type="button" className="btn btn-text" onClick={() => setOpen(false)}>Cancel</button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }
 
@@ -480,6 +538,7 @@ function DriveDesk({ driveId }: { driveId: string }) {
       <PageHeader eyebrow={departmentName(byId, d.department_id)} title={d.title}
         lead={`${weekday(d.starts_at)}, ${clock(d.starts_at)} to ${clock(d.ends_at)} · ${d.location}`} />
       <Notice notice={action.notice} />
+      <DrivePin d={d} action={action} />
       {d.status !== 'open' && <p className="drive-state"><Status value={d.status} /> {d.status === 'cancelled' ? d.cancel_reason : 'Hours have been added from the register.'}</p>}
       <section className="stats" aria-label="This drive">
         <div className="stat">

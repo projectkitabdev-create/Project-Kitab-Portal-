@@ -62,6 +62,19 @@ select test.ok((select poc_member_id = 'PK-POC' and status = 'open' and capacity
 select test.ok(exists (select 1 from public.notifications where recipient_member_id = 'PK-POC' and event_type = 'drive.poc_assigned'), 'the POC is told');
 select test.ok(exists (select 1 from public.audit_log where event_type = 'drive.created' and target_id = :'d1'), 'planning is audited');
 
+-- A map pin on the drive: its runners set it; a volunteer from elsewhere cannot.
+select set_config('request.jwt.claims', '{"sub":"88888888-0000-0000-0000-000000000005"}', false);
+set role authenticated;
+select test.expect_error(format('select api.set_drive_location(%L, 28.6, 77.2)', :'d1'), 'DRIVE_ACTION_NOT_AUTHORISED');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"88888888-0000-0000-0000-000000000001"}', false);
+set role authenticated;
+select test.expect_error(format('select api.set_drive_location(%L, 51.5, -0.12)', :'d1'), 'PLACE_PIN_OUTSIDE_INDIA');
+select test.expect_error(format('select api.set_drive_location(%L, 28.6, null)', :'d1'), 'PLACE_PIN_INVALID');
+select api.set_drive_location(:'d1', 28.6315, 77.2167);
+reset role;
+select test.ok((select lat = 28.631500 and lng = 77.216700 from public.drives where drive_id = :'d1'), 'the drive has its pin');
+
 -- ================================================================== RSVP ==
 select set_config('request.jwt.claims', '{"sub":"88888888-0000-0000-0000-000000000008"}', false);
 set role authenticated;

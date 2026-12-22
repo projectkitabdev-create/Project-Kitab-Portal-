@@ -1981,6 +1981,21 @@ const scenarios = [
     const raise = (page.rpcCalls ?? []).find((c) => c.name === 'raise_issue');
     if (raise?.body.p_category !== 'operations' || raise?.body.p_to_board !== false || !raise?.body.p_department_id) problems.push(`raising sent ${JSON.stringify(raise?.body)}`);
   } },
+  // A drive's own pin, from a pasted Google Maps link.
+  { name: 'drive-pin', path: '/drives?drive=DRV-3', session: true, wait: 1500, act: async (page, problems) => {
+    const box = page.getByRole('region', { name: 'Location on the map' });
+    await box.getByRole('button', { name: 'Add the location on the map' }).click();
+    const link = box.getByLabel('Google Maps link');
+    await link.fill('https://maps.app.goo.gl/abc');
+    if (!(await box.getByText('That is a short link').count())) problems.push('a short link gets no advice');
+    await link.fill('https://www.google.com/maps/place/Library/@18.5,73.8,15z/data=!3m1!4b1!3d18.5204!4d73.8567');
+    if ((await box.getByLabel('Latitude').inputValue()) !== '18.520400') problems.push('the link did not place the pin');
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: join(OUT, `drive-pin-${page.viewportSize().width}.png`) });
+    await box.getByRole('button', { name: 'Save location' }).click(); await page.waitForTimeout(400);
+    const sent = (page.rpcCalls ?? []).find((c) => c.name === 'set_drive_location')?.body ?? {};
+    if (sent.p_lat !== 18.5204 || sent.p_lng !== 73.8567) problems.push(`saving sent ${JSON.stringify(sent)}`);
+  } },
   { name: 'drives-actions', path: '/drives', session: true, wait: 1500, act: async (page, problems) => {
     const phone = page.viewportSize().width < 600;
     const press = async (loc, step) => {

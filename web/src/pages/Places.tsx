@@ -9,6 +9,8 @@ import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { PlacesOverview } from '../components/PlacesOverview';
 import { SiteLocation } from '../components/SiteLocation';
+import { PinPicker } from '../components/PinPicker';
+import type { LatLng } from '../lib/places';
 
 /**
  * Places (feature G, docs/departments/places-register.md): one map of where Project Kitab works,
@@ -275,6 +277,7 @@ function AddPlace({ rows, canAddCities, action, onDone }: { rows: Row[]; canAddC
   const [name, setName] = useState('');
   const [stage, setStage] = useState('0');
   const [area, setArea] = useState('');
+  const [point, setPoint] = useState<LatLng | null>(null);
   const parents = kind === 'city' ? rows.filter((r) => r.kind === 'state')
     : kind === 'sector' ? rows.filter((r) => r.kind === 'city' && r.status === 'active')
     : kind === 'site' ? rows.filter((r) => (r.kind === 'city' || r.kind === 'sector') && r.status === 'active') : [];
@@ -292,6 +295,7 @@ function AddPlace({ rows, canAddCities, action, onDone }: { rows: Row[]; canAddC
           p_stage: kind === 'city' ? Number(stage) : null, p_area: kind === 'site' ? area || null : null
         });
         id = r.placeId;
+        if (kind === 'site' && point) await rpc('set_site_location', { p_site_id: id, p_lat: point[0], p_lng: point[1] });
       }, `${KINDS[kind]} added.`);
       if (ok) onDone(id);
     }}>
@@ -324,6 +328,7 @@ function AddPlace({ rows, canAddCities, action, onDone }: { rows: Row[]; canAddC
           <input type="text" value={area} onChange={(e) => setArea(e.target.value)} maxLength={160} />
         </Field>
       )}
+      {kind === 'site' && <PinPicker start={null} onChange={setPoint} />}
       <button type="submit" className="btn btn-primary" disabled={action.busy}>Add {KINDS[kind].toLowerCase()}</button>
     </form>
   );
