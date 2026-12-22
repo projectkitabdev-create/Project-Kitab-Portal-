@@ -7,7 +7,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
+import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { NavIcon } from './NavIcon';
 import { useMyPhoto } from '../lib/card';
 import { OfflineBanner } from './OfflineBanner';
@@ -53,6 +53,8 @@ export function useNavItems(): NavItem[] {
   const calendar = useCanSeeCalendar();
   const places = useCanSeePlaces();
   const hrDepartments = useHrDepartments();
+  // Organisation leads, Department HR and department heads follow up submissions (migration 1225).
+  const followsUp = useIsOrgLead() || profile.roles.some((r) => r.roleCode === 'department_hr') || inGroup(profile, 'department_head');
   return [
     { to: '/', label: 'Today', hint: 'Your next step', icon: 'home', group: 'today', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', icon: 'inbox', group: 'today', badge: profile.unreadNotifications, show: true },
@@ -61,6 +63,7 @@ export function useNavItems(): NavItem[] {
     { to: '/workspace', label: 'Board', hint: 'Your department’s board', icon: 'workspace', group: 'department', show: can('work.read.self') },
     { to: '/onboarding', label: 'Onboarding', hint: 'Your induction checklist', icon: 'onboarding', group: 'you', show: can('onboarding.read.self') },
     { to: '/requests', label: 'Requests', hint: 'Ask another department', icon: 'requests', group: 'department', show: profile.departments.length > 0 },
+    { to: '/submissions', label: 'Submissions', hint: 'What is in, what is waiting', icon: 'records', group: 'department', show: followsUp },
     { to: '/meetings', label: 'Meetings', hint: 'Agendas, minutes and actions', icon: 'calendar', group: 'department', show: true },
     { to: '/calendar', label: 'Content calendar', hint: 'The next two weeks of posts', icon: 'calendar', group: 'department', show: calendar },
     { to: '/drives', label: 'Drives', hint: 'Sign up, attendance and hours', icon: 'drives', group: 'department', show: can('volunteer.hours.submit.self') || can('work.assign.all') || profile.capabilities.some((c) => c.code === 'work.assign.department') },
