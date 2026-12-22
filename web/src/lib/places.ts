@@ -26,6 +26,20 @@ export type Pin = { place_id: string; lat: number; lng: number };
 /** The same box as the places_pin_india constraint. */
 export const inIndiaBox = (lat: number, lng: number) => lat >= 6 && lat <= 37.6 && lng >= 68 && lng <= 97.5;
 
+/** The spot in a Google Maps address (the place's own pin first, then what the link points at), or in a
+    "latitude, longitude" pair. Short links carry no numbers. Null when none is inside India. */
+export function parseMapsLink(text: string): LatLng | null {
+  let s = text.trim();
+  try { s = decodeURIComponent(s); } catch { /* keep it as typed */ }
+  const n = String.raw`(-?\d+(?:\.\d+)?)`;
+  const found = s.match(new RegExp(`!3d${n}!4d${n}`))
+    ?? s.match(new RegExp(`[?&](?:q|query|ll|destination)=(?:loc:)?${n},\\s*\\+?${n}`))
+    ?? s.match(new RegExp(`@${n},${n}`))
+    ?? s.match(new RegExp(`/(?:search|place|dir)/${n},\\s*\\+?${n}`));
+  const pair: LatLng | null = found ? [Number(found[1]), Number(found[2])] : parsePair(s);
+  return pair && inIndiaBox(pair[0], pair[1]) ? pair : null;
+}
+
 export const googleMapsUrl = (lat: number, lng: number) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 export const directionsUrl = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 
