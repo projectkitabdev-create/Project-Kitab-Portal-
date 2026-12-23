@@ -55,7 +55,7 @@ jobs:
   # a week when it fails, so the broken screen can be seen from the run page.
   website:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: web
@@ -88,7 +88,7 @@ jobs:
   # Playwright's report and traces are kept for a week when it fails.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

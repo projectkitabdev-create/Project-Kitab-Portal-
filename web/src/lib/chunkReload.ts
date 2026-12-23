@@ -2,7 +2,9 @@
    automatic reload fetches the new version. A second failure within a minute is shown to the
    member instead, so a real fault never turns into a reload loop. */
 
-const KEY = 'pk-chunk-reload-at';
+const KEY = 'pk-chunk-reload-at';   // public/address-boot.js uses the same key
+
+declare global { interface Window { pkFreshFiles?: (more?: string[]) => Promise<boolean> } }
 
 /** True for "this page's code file could not be fetched" errors from any browser. */
 export function isChunkLoadError(error: unknown): boolean {
@@ -12,8 +14,9 @@ export function isChunkLoadError(error: unknown): boolean {
 
 /**
  * Reloads once, unless that already happened in the last minute. Returns whether it reloads.
- * Page files named in the error are fetched again past the cache first: right after a deploy the
- * edge can briefly answer one with index.html, and /assets files are cached for a year.
+ * Every file the page uses is fetched again past the caches first (pkFreshFiles in
+ * public/address-boot.js): right after a deploy the edge can briefly answer one with index.html,
+ * /assets files are cached for a year, and the error names only the file at the top.
  */
 export function reloadOnceForNewVersion(error?: unknown): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
@@ -23,7 +26,8 @@ export function reloadOnceForNewVersion(error?: unknown): boolean {
   try { sessionStorage.setItem(KEY, String(Date.now())); } catch { return false; }
   const msg = error instanceof Error ? error.message : String(error ?? '');
   const urls = [...new Set(msg.match(/https?:\/\/[^\s'"]+\/assets\/[^\s'"]+/g) ?? [])];
-  void Promise.all(urls.map((u) => fetch(u, { cache: 'reload' }).catch(() => undefined))).then(() => window.location.reload());
+  const fresh = window.pkFreshFiles?.(urls) ?? Promise.all(urls.map((u) => fetch(u, { cache: 'reload' }).catch(() => undefined)));
+  void fresh.catch(() => undefined).then(() => window.location.reload());
   return true;
 }
 
