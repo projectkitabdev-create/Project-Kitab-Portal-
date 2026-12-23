@@ -1,0 +1,15 @@
+.vol-form { display: grid; gap: var(--sp-4); text-align: left; }
+.vol-form > * { margin: 0; min-width: 0; }
+.vol-form h1:focus { outline: none; }
+.vol-form .actions .btn-primary { flex: 1; }
+.vol-options { border: 0; padding: 0; display: grid; gap: var(--sp-1); }
+.vol-options legend { padding: 0; margin-bottom: var(--sp-2); }
+.vol-options label { display: flex; align-items: center; gap: var(--sp-3); min-height: 44px; cursor: pointer; }
+.vol-promises { list-style: none; padding: 0; display: grid; gap: var(--sp-3); }
+.vol-promises strong, .vol-promises span { display: block; }
+.vol-parent { display: grid; gap: var(--sp-3); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+.vol-parent > *, .vol-parent form > * { margin: 0; }
+.vol-parent form { display: grid; gap: var(--sp-3); }
+.vol-parent h2 { font-size: var(--fs-16); }
+.vol-email { overflow-wrap: anywhere; }
+.vol-form + .identity { margin-top: var(--sp-6); }

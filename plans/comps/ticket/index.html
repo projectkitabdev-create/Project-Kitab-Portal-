@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Volunteer Portal ticket design</title>
+<meta name="claude:search" content="A clickable phone design for a volunteer drive app where each drive is a paper ticket. Holes are punched as you book, confirm, read the briefing and arrive, and the stub tears off at check-in. Step through joining, approval, the drive day and feedback, and try long names, no drives and no signal. A mobile app prototype with made-up people.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#5fc0d4">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d3c4b">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@property --ground{syntax:"<color>";inherits:true;initial-value:#5fc0d4}
+:root{color-scheme:light dark;
+ --ground:light-dark(#5fc0d4,#0d3c4b);--on:light-dark(#0b2234,#f2f8fa);--on2:light-dark(#143c4d,#b5d3dc);
+ --bar:light-dark(#fff,#0b2234);--barink:light-dark(#456071,#b9cad3);--page:light-dark(#dbe7ec,#071721);
+ --ink:#0b2234;--ink2:#456071;--line:#cfdce2;--field:#7f98a5;--gold:#f5b800;--teal:#0a6b80;--tin:#5fc0d4;--late:#a8321a;
+ --out:cubic-bezier(.23,1,.32,1);--sheet:cubic-bezier(.32,.72,0,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{margin:0;background:var(--page);color:var(--on);font:1rem/1.45 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+::selection{background:var(--gold);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}[tabindex="-1"]:focus{outline:0}
+.scr>h1:focus-visible,.tabs :focus-visible,.strip.on :focus-visible{outline-color:var(--on)}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2,h3{font-stretch:82%;font-weight:800;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Demo controls: not part of the design */
+.demo{padding:10px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;color:light-dark(#0b2234,#f2f8fa)}
+.demo h1,.demo p{display:none}
+.demo label{font-size:.875rem;font-weight:600}
+.demo select{display:block;width:100%;min-height:44px;margin-top:2px;padding:0 10px;border:1px solid var(--field);border-radius:8px;background:light-dark(#fff,#143246);font-size:1rem;font-weight:500}
+
+/* The phone */
+.ph{position:relative;display:flex;flex-direction:column;overflow:hidden;background:var(--ground);height:calc(100dvh - 88px)}
+.scr{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:22px 16px 28px;scrollbar-width:thin;scrollbar-color:var(--on2) transparent}
+.scr>h1{font-size:2rem;margin:0 4px 6px}.scr>h2{font-size:1.375rem;margin:26px 4px 10px}
+.sub{color:var(--on2);font-size:1.0625rem;margin:0 4px 16px;text-wrap:pretty}
+.scr>h1+.tk,.scr>h1+.strip{margin-top:14px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:var(--bar);padding:6px 6px max(8px,env(safe-area-inset-bottom,0px))}
+.tabs button{border:0;background:none;min-height:54px;padding:4px 0;border-radius:12px;font-size:.8125rem;font-weight:600;color:var(--barink);display:grid;justify-items:center;align-content:center;gap:2px}
+.tabs svg{width:24px;height:24px}.tabs [aria-current]{color:#0b2234;background:var(--tin)}.tabs button:active{background:color-mix(in srgb,var(--tin) 35%,transparent)}.tabs [aria-current]:active{background:var(--tin)}
+
+/* One gold button a screen */
+.go,.alt{width:100%;font-weight:700;border:0;padding:8px 16px;overflow-wrap:anywhere}
+.go{min-height:56px;border-radius:12px;font-size:1.125rem;background:var(--gold);color:var(--ink);box-shadow:inset 0 1px 0 #ffe48a,0 3px 0 #b98a00;transition:transform .12s var(--out),box-shadow .12s var(--out)}
+.go:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #d9a300,0 0 0 #b98a00}
+.go:disabled{background:#dfe7eb;color:#456071;box-shadow:none;transform:none;cursor:default}
+.alt{background:none;font-weight:600;min-height:48px;margin-top:6px;border-radius:12px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.alt:active{background:#0b22340f}
+
+/* The ticket */
+.tk{color:var(--ink);filter:drop-shadow(0 1px 0 #0b22342e) drop-shadow(0 10px 14px #0b22342e);--n:11px}
+.a,.b{background:#fff;padding:20px}
+.a{padding-top:0;border-radius:16px 16px 0 0;
+ mask:radial-gradient(circle var(--n) at 0 100%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 100%,#0000 97%,#000) right/51% 100% no-repeat}
+.b{border-radius:0 0 16px 16px;background:#fff linear-gradient(90deg,#8ba3af 50%,#0000 0) 16px 0/12px 2px repeat-x;
+ mask:radial-gradient(circle var(--n) at 0 0,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 0,#0000 97%,#000) right/51% 100% no-repeat}
+.torn .a{mask:radial-gradient(circle 3px at 50% 100%,#0000 92%,#000) bottom/12px 100% round;padding-bottom:22px}
+.torn .b{margin-top:12px;background:#fff;mask:radial-gradient(circle 3px at 50% 0,#0000 92%,#000) top/12px 100% round;padding-top:24px}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:0 -20px 20px;padding:12px 20px;background:var(--ink);color:#fff;font-weight:700;font-size:.9375rem}
+.head span{margin-left:auto;font-weight:500;color:#c4d5de}
+.when{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 14px}
+.when b{font-size:4rem;font-weight:800;font-stretch:76%;line-height:.82;letter-spacing:-.025em;white-space:nowrap}
+.when span{font-size:1.0625rem;font-weight:600;line-height:1.25}
+.a h2{font-size:1.75rem;margin:16px 0 10px}
+.inf{margin:0 -8px}
+.inf>*{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:7px 8px;border:0;border-radius:10px;background:none;text-align:left;font-size:1.0625rem;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+.inf svg{width:22px;height:22px;color:var(--teal);align-self:flex-start;margin-top:3px}
+.inf small{display:block;font-size:.9375rem;font-weight:400;color:var(--ink2)}
+.inf i{margin-left:auto;flex:none;font-style:normal;font-size:.9375rem;font-weight:700;color:var(--teal);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.inf button:active{background:#e6f1f4}
+.pun{display:grid;grid-template-columns:repeat(auto-fit,minmax(4.2rem,1fr));gap:10px 0;margin:14px -8px 0}
+.pun li{display:grid;justify-items:center;align-content:start;gap:6px;font-size:.875rem;font-stretch:90%;line-height:1.2;color:var(--ink2);text-align:center;position:relative}
+.pun .y{color:var(--ink);font-weight:700}
+.o{position:relative;display:block;width:22px;height:22px;border-radius:50%;border:2px dashed #8ba3af}
+.y>.o,.o.y{border:0;background:var(--ground);box-shadow:inset 0 2px 3px #0b22346b,0 1px 0 #fff}
+.chad{position:absolute;inset:1px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0b223480;opacity:0;pointer-events:none}
+.b h3{font-size:1.5625rem}.b p{margin:6px 0 16px;color:var(--ink2);font-size:1.0625rem;text-wrap:pretty}.b p:last-child{margin-bottom:2px}
+.note{display:flex;gap:10px;align-items:flex-start;margin:0 4px 14px;font-weight:600;line-height:1.35}.note svg{width:22px;height:22px}
+
+/* Paper strips: lists are rows of one strip, torn along the same perforation */
+.tk,.strip,.sh{color-scheme:light}
+.strip{background:#fff;color:var(--ink);border-radius:14px;overflow:hidden;box-shadow:0 1px 0 #0b22342e,0 8px 16px #0b22341f}
+.strip li+li{background:linear-gradient(90deg,#a9bcc6 50%,#0000 0) 8px 0/12px 1.5px repeat-x}
+.strip li>button,.strip .row{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 16px;border:0;background:none;text-align:left;font-size:1.0625rem;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.strip li>button:active{background:#e6f1f4}
+.strip small{display:block;margin-top:2px;font-size:.9375rem;font-weight:400;color:var(--ink2)}
+.strip li>button>svg{width:20px;height:20px;margin-left:auto;color:var(--ink2)}
+.dr{padding:16px!important}.dr .d{flex:none;width:58px;align-self:stretch;display:grid;align-content:center;padding-right:14px;border-right:2px dashed #a9bcc6;font-size:.9375rem;font-weight:600;line-height:1.1;text-align:center;width:68px}
+.dr .d b{display:block;font-size:2rem;font-weight:800;font-stretch:78%;line-height:1}
+.dr strong{font-size:1.1875rem;font-stretch:90%;line-height:1.15;display:block}.dr em{display:block;margin-top:5px;font-style:normal;font-size:.9375rem;font-weight:700;color:var(--teal)}
+.pad{padding:20px 18px}
+
+/* Punch card */
+.card{padding:20px}.card>b{display:block;font-size:1.375rem;font-weight:800;font-stretch:84%;line-height:1.15;text-wrap:balance}
+.card ol{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 8px;justify-items:center;margin:18px 0 16px}.card .o{width:38px;height:38px}
+.card .o:last-child{border:2px solid var(--gold);background:#fff3c7}.card .o.y:last-child{border:0;background:var(--ground)}
+.card p{color:var(--ink2)}
+
+/* Forms */
+.f{display:block;font-weight:600;margin:0 0 16px}.f input,.f select{display:block;width:100%;min-height:52px;margin-top:5px;padding:0 14px;border:1.5px solid var(--field);border-radius:10px;background:#fff;color:var(--ink);font-size:1.0625rem;font-weight:400;accent-color:var(--teal);caret-color:var(--teal)}
+.f small{display:block;font-weight:400;color:var(--ink2);font-size:.9375rem}
+fieldset{border:0;margin:0 0 16px;padding:0}legend{font-weight:600;padding:0 0 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two label,.ok{display:flex;align-items:center;gap:12px;min-height:52px;font-weight:500}.two label{border:1.5px solid var(--field);border-radius:10px;padding:0 14px}
+.two label:has(:checked){border-color:var(--teal);background:#e6f1f4;font-weight:700}
+.two input,.ok input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--teal)}.ok{margin-bottom:16px;align-items:flex-start}
+.er{color:var(--late);font-weight:600;font-size:.9375rem;margin-top:5px}.er:empty{display:none}[aria-invalid=true]{border-color:var(--late)!important}
+.rate{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.rate button{min-height:52px;border-radius:10px;border:1.5px solid var(--field);background:#fff;font-weight:700;font-size:1.125rem;transition:transform .12s var(--out)}.rate button:active{transform:scale(.96)}.rate [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.ends{display:flex;justify-content:space-between;margin:4px 2px 14px;font-size:.9375rem;color:var(--ink2)}
+
+/* Sheet: follows the finger, then finishes on its own */
+.dim{position:absolute;inset:0;background:#071721;opacity:0;pointer-events:none;transition:opacity .34s var(--sheet)}
+.sh{position:absolute;inset:auto 0 0;max-height:88%;display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:20px 20px 0 0;transform:translateY(102%);visibility:hidden;transition:transform .34s var(--sheet),visibility 0s .34s}
+.open .dim{opacity:.62;pointer-events:auto}.open .sh{transform:none;visibility:visible;transition:transform .34s var(--sheet)}
+.grab{touch-action:none;cursor:grab;padding:26px 20px 10px;position:relative}.grab::before{content:"";position:absolute;top:10px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:9px;background:#a9bcc6}
+.grab h2{font-size:1.75rem}
+.bod{overflow-y:auto;overscroll-behavior:contain;padding:4px 20px max(16px,env(safe-area-inset-bottom,0px))}
+.bod p{margin:0 0 16px;font-size:1.0625rem;text-wrap:pretty}
+.bod dl{display:grid;grid-template-columns:84px 1fr;gap:12px 10px;margin:4px 0 18px}.bod dt{color:var(--ink2)}.bod dd{font-weight:600;overflow-wrap:anywhere}
+.bod ul{list-style:disc;padding-left:20px;margin:0 0 14px;display:grid;gap:8px}
+.time{margin:0 0 16px;display:grid;gap:2px}.time li{display:grid;grid-template-columns:66px 1fr;gap:10px;align-items:center;padding:10px 0;font-size:1.0625rem}.time b{font-weight:800}
+.opt{display:grid;gap:8px;margin-bottom:4px}.opt button{min-height:54px;border:1.5px solid var(--field);border-radius:12px;background:#fff;font-weight:700;font-size:1.0625rem}.opt button:active{background:#e6f1f4}
+
+.say{position:absolute;left:14px;right:14px;bottom:86px;padding:14px 16px;border-radius:12px;background:var(--ink);color:#fff;border:1px solid #2f5670;font-weight:600;box-shadow:0 10px 24px #07172159;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s var(--out),transform .2s var(--out)}.say.on{opacity:1;transform:none}
+
+@media(max-width:359px){.when b{font-size:3.25rem}.a,.b{padding-inline:16px}.head{margin-inline:-16px;padding-inline:16px}.tabs button{font-size:.8125rem}}
+@media(min-width:700px){
+ body{min-height:100dvh;display:grid;align-items:center}
+ .all{display:grid;grid-template-columns:minmax(220px,340px) 390px;gap:clamp(28px,6vw,88px);justify-content:center;align-items:center;padding:28px 24px}
+ .demo{grid-template-columns:1fr;gap:16px;padding:0}.demo h1,.demo p{display:block}.demo h1{font-size:2.5rem}.demo p{font-size:1.0625rem;text-wrap:pretty}
+ .ph{height:min(820px,calc(100dvh - 56px));border-radius:36px;box-shadow:0 0 0 9px #14212b,0 24px 50px #07172155}.sh{border-radius:20px 20px 36px 36px}
+}
+@media(hover:hover) and (pointer:fine){.inf button:hover,.strip li>button:hover{background:#f0f6f8}.tabs button:not([aria-current]):hover{background:color-mix(in srgb,var(--tin) 18%,transparent)}.go:not(:disabled):hover{background:#ffc51f}}
+@media(prefers-reduced-motion:reduce){.sh,.open .sh{transition:none}.go,.say,.rate button{transition:opacity .2s}.go:active,.rate button:active{transform:none}}
+@media(prefers-contrast:more){.go{outline:2px solid var(--ink)}:root{--ink2:#0b2234;--on2:var(--on)}}
+</style>
+</head>
+<body>
+<div class="all">
+<section class="demo" aria-label="Demo controls">
+  <h1>The ticket, reworked</h1>
+  <p>Tap through the phone as a volunteer would. Use these two menus to jump to a moment or try difficult cases. People, places and drives are made up.</p>
+  <label>Moment<select id="mo"></select></label>
+  <label>Try it with<select id="da"></select></label>
+</section>
+<main class="ph" id="ph">
+  <div class="scr" id="scr"></div>
+  <nav class="tabs" id="tabs" aria-label="Main"></nav>
+  <div class="dim" id="dim"></div>
+  <div class="sh" id="sh" role="dialog" aria-modal="true" aria-labelledby="sht"><div class="grab" id="grab"><h2 id="sht" tabindex="-1"></h2></div><div class="bod" id="bod"></div></div>
+  <div class="say" id="say" role="status"></div>
+</main>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),ph=$('ph'),scr=$('scr'),tabs=$('tabs'),sh=$('sh'),bod=$('bod'),dim=$('dim'),sayEl=$('say');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const M=[['new','Joining'],['wait','Waiting for approval'],['ready','Approved'],['joined','Place taken'],['tomorrow','Day before'],['day','Drive day'],['in','Checked in'],['after','Afterwards'],['done','Feedback sent']];
+const near=[
+ {t:'Reading circle',d:'Sat',n:9,time:'9:30',end:'11:30 am',area:'Riverside',site:'Riverside Primary School',gate:'Gate 2',left:4},
+ {t:'Story afternoon',d:'Sun',n:10,time:'2:00',end:'4:00 pm',area:'Hill Road',site:'Hill Road Library',gate:'Front desk',left:9},
+ {t:'Maths games',d:'Sat',n:16,time:'9:30',end:'11:30 am',area:'Riverside',site:'Riverside Primary School',gate:'Gate 2',left:0}];
+const base={me:'Asha Verma',first:'Asha',lead:'Meera',tel:1,area:'Riverside',had:0,seen:'9:28',room:'Room 4',list:near};
+const DATA={normal:['Everyday details',base],
+ long:['Long details',{...base,me:'Lakshmi Priyadarshini Venkatasubramanian',first:'Lakshmi Priyadarshini',lead:'Mohammed Abdul Rahman Siddiqui',tel:0,area:'Shanti Nagar Extension (East)',had:126,seen:'12:41',room:'the first-floor activity room beside the library',list:[
+  {t:'Storytelling and picture books for first-time readers',d:'Wed',n:27,time:'12:30',end:'2:30 pm',area:'Shanti Nagar Extension (East)',site:'Government Girls’ Senior Secondary School, Shanti Nagar Extension, Block C',gate:'the side gate opposite the water tank',left:1},near[1],near[2]]}],
+ none:['No drives nearby',{...base,list:[],mine:near[0]}],
+ off:['No signal',{...base,off:1}]};
+const P={pin:'<path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/>',tel:'<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/>',doc:'<path d="M6 3h8l4 4v14H6zM9.500 12h5M9.500 16h5"/>',go:'<path d="m9 5 7 7-7 7"/>',off:'<path d="M3 3l18 18M5 12a10 10 0 0 1 4-2.500M2 8.500A15 15 0 0 1 6 6M19 12a10 10 0 0 0-3-2M22 8.500A15 15 0 0 0 11 5M9 16a4.500 4.500 0 0 1 6 0M12 20h0"/>',
+ today:'<path d="M4 7h16v3.500a1.800 1.800 0 0 0 0 3.500V17H4v-3a1.800 1.800 0 0 0 0-3.500zM14 7v10"/>',drives:'<path d="M5 6h14v14H5zM5 10h14M9 3.500V7M15 3.500V7"/>',learn:'<path d="M12 6c-2-2-5-2-8-1.500v13c3-.5 6-.5 8 1.500 2-2 5-2 8-1.500v-13C17 4 14 4 12 6zm0 0v13"/>',ask:'<path d="M4 5h16v11h-9l-5 4v-4H4z"/>',me:'<circle cx="12" cy="8" r="3.800"/><path d="M4.500 20c1-4 4-6 7.500-6s6.500 2 7.500 6"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${P[n]}</svg>`;
+const T=[['today','Today'],['drives','Drives'],['learn','Learn'],['ask','Ask'],['me','Me']];
+const a={s:'tomorrow',tab:'today',data:'normal',i:0,r:0,late:'',wl:new Set()};
+const D=()=>DATA[a.data][1],mine=()=>D().mine||D().list[a.i],going=()=>['joined','tomorrow','sure','read','day','in'].includes(a.s);
+const hours=n=>n===1?'1 hour':n+' hours',hrs=()=>D().had+(['after','done'].includes(a.s)?2:0);
+
+/* What the ticket says at each moment. at = holes punched */
+const S={
+ joined:x=>({t:'Your next drive',at:1,h:'You have a place',p:'We’ll ask you to confirm the day before.',cant:1}),
+ tomorrow:x=>({t:'Your drive is tomorrow',at:1,h:'Are you still coming?',p:'Tell us now so the children are not left waiting.',go:['I’m coming','sure'],cant:1}),
+ sure:x=>({t:'Your drive is tomorrow',at:2,h:'Read your briefing',p:'It takes about 3 minutes. Everyone reads it before a drive.',go:['Open the briefing','#brief']}),
+ read:x=>({t:'Your drive is tomorrow',at:3,h:'You’re all set',p:`Report to ${x.gate}. ${D().lead} checks you in.`,cant:1}),
+ day:x=>({t:'Your drive is today',at:3,big:1,h:`Find ${D().lead}`,p:a.late?D().off?`We’ll tell ${D().lead} you’ll be ${a.late} late once you have signal.`:`${D().lead} knows you’ll be ${a.late} late.`:'Your drive lead checks you in when you arrive.',go:['Get directions','!This opens the map on your phone'],late:!a.late}),
+ in:x=>({t:'You’re at your drive',at:4,big:1,torn:1,h:'You’re checked in',p:`You arrived at ${D().seen}. Your group is in ${D().room}.`,go:['Open today’s lesson','#lesson']}),
+ after:x=>({t:'How did it go?',at:4,torn:1,rate:1,h:'Rate your drive',p:'Your 2 hours are counted. Tell us while you still remember.'}),
+ done:x=>({t:'Thank you for coming',at:4})};
+
+const punches=n=>`<ol class="pun" aria-label="Progress">${['Booked','Confirmed','Briefed','Arrived'].map((w,i)=>`<li class="${i<n?'y':''}"><span class="o"></span>${w}<span style="position:absolute;clip-path:inset(50%)">${i<n?', done':', not yet'}</span></li>`).join('')}</ol>`;
+const ticket=()=>{const x=mine(),m=S[a.s](x),d=D(),dir=m.go&&m.go[0]==='Get directions';
+ const date=`${x.d} ${x.n} January`;
+ return `<h1>${m.t}</h1>${d.off?`<p class="note">${ic('off')}<span>No signal. This ticket and your briefing are saved on your phone.</span></p>`:''}
+ <article class="tk ${m.torn?'torn':''}" aria-label="Your ticket"><div class="a"><div class="head">Project Kitab<span lang="hi-Latn">Har Haath Mein Kitab</span></div>
+ <div class="when">${m.big?`<b>${x.time}</b><span>until ${x.end}<br>${date}</span>`:`<b>${x.d} ${x.n}</b><span>January<br>${x.time} to ${x.end}</span>`}</div>
+ <h2>${esc(x.t)}</h2>${m.rate?'':`<div class="inf">
+ ${dir?`<div>${ic('pin')}<span>${esc(x.site)}<small>Report to ${esc(x.gate)}</small></span></div>`:`<button data-go="!This opens the map on your phone">${ic('pin')}<span>${esc(x.site)}<small>Report to ${esc(x.gate)}</small></span><i>Map</i></button>`}
+ ${d.tel?`<button data-go="!This calls ${esc(d.lead)}">${ic('tel')}<span>${esc(d.lead)}<small>Drive lead</small></span><i>Call</i></button>`:`<div>${ic('me')}<span>${esc(d.lead)}<small>Drive lead</small></span></div>`}
+ ${m.at>2&&!m.rate?`<button data-go="#brief">${ic('doc')}<span>Your briefing<small>What to wear and bring</small></span><i>Read</i></button>`:''}</div>`}${punches(m.at)}</div>
+ <div class="b"><h3 id="stub" tabindex="-1">${esc(m.h)}</h3><p>${esc(m.p)}</p>${m.rate?rate():''}${m.go?`<button class="go" data-go="${m.go[1]}">${m.go[0]}</button>`:''}${m.late?`<button class="alt" data-go="#late">I’m running late</button>`:''}${m.cant?`<button class="alt" data-go="#cant">I can’t come</button>`:''}</div></article>`};
+const rate=()=>`<div class="rate" role="group" aria-label="Rating out of 5">${[1,2,3,4,5].map(n=>`<button data-rate="${n}" aria-pressed="${a.r===n}" aria-label="${n} out of 5">${n}</button>`).join('')}</div><div class="ends"><span>Hard going</span><span>Went well</span></div><button class="go" data-go="done" ${a.r?'':'disabled'}>${a.r?'Send feedback':'Choose 1 to 5'}</button>`;
+const card=()=>{const h=hrs(),n=Math.min(h,10);return `<div class="strip card"><b>${h>=10?`${hours(h)}. You can ask for a certificate`:h?`${hours(h)} done, ${10-h} to your first certificate`:'10 hours earn your first certificate'}</b><ol role="img" aria-label="${n} of 10 holes punched">${Array.from({length:10},(_,i)=>`<li class="o ${i<n?'y':''}"></li>`).join('')}</ol><p>One hole is punched for every hour you volunteer.</p></div>`};
+const status=(x,i)=>going()&&a.i===i?'You’re going':a.wl.has(i)?'You’re on the waitlist':x.left?(x.left===1?'1 place left':x.left+' places left'):'Full, join the waitlist';
+const list=()=>D().list.length?`<ul class="strip">${D().list.map((x,i)=>`<li><button class="dr" data-go="#d${i}"><span class="d">${x.d}<b>${x.n}</b>Jan</span><span><strong>${esc(x.t)}</strong><small>${esc(x.area)}, ${x.time} to ${x.end}</small><em>${status(x,i)}</em></span></button></li>`).join('')}</ul>`:`<div class="strip pad"><h2 style="font-size:1.5rem">No drives near you yet</h2><p style="margin:8px 0 16px;color:var(--ink2)">We’ll send a notification when one opens in ${esc(D().area)}.</p><button class="go" data-go="!This shows drives in every area">See every area</button></div>`;
+const rows=r=>`<ul class="strip">${r.map(([t,s,g])=>`<li><button data-go="${esc(g)}"><span>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</span>${ic('go')}</button></li>`).join('')}</ul>`;
+const guide=['Volunteer Guidelines','What we expect on a drive','#guide'],lesson=['How a lesson runs','Four short steps','#lesson'];
+const V={
+ new:()=>`<h1>Join a drive near you</h1><p class="sub">Help children read. Drives last up to 2 hours.</p>
+ <form class="strip pad" id="join" novalidate><label class="f">Your name<input id="nm" autocomplete="name" value="${esc(D().me)}" maxlength="80"><small>From your Google account</small></label><p class="er" id="e-nm" style="margin:-10px 0 14px"></p>
+ <label class="f">Phone number<input id="tl" type="tel" inputmode="tel" autocomplete="off" placeholder="10 digits" aria-describedby="e-tl"><span class="er" id="e-tl" style="display:block"></span></label>
+ <label class="f">Your area<select id="ar"><option>Riverside<option>Hill Road<option>Lake Town</select></label>
+ <label class="f">How did you hear about us?<select id="hw"><option>A friend<option>Social media<option>My college<option>I saw a drive</select></label>
+ <fieldset><legend>Are you 18 or over?</legend><div class="two"><label><input type="radio" name="g" value="y">Yes</label><label><input type="radio" name="g" value="n">No</label></div><p class="er" id="e-g"></p></fieldset>
+ <label class="ok"><input type="checkbox" id="gl"><span>I have read the Volunteer Guidelines and will follow them</span></label><button type="button" class="alt" style="margin:-12px 0 10px;text-align:left;padding-left:36px" data-go="#guide">Read the guidelines</button><p class="er" id="e-gl" style="margin:-6px 0 14px"></p><button class="go">Ask to join</button></form>`,
+ wait:()=>`<h1>You’ve asked to join</h1><p class="sub">Volunteer Management will welcome you within 3 days. We’ll send a notification.</p><h2>While you wait</h2>${rows([guide,lesson,['See drives near you','You can join once you’re approved','@drives']])}`,
+ ready:()=>`<h1>Pick your ${D().had?'next':'first'} drive</h1><p class="sub">You’re approved, ${esc(D().first)}. Welcome to the team.</p>${list()}`,
+ done:()=>`<h1 id="stub" tabindex="-1">Thank you for coming</h1><p class="sub">Your feedback is with the team.</p>${card()}<div style="height:16px"></div><button class="go" data-go="@drives">Find another drive</button>`,
+ drives:()=>`<h1>Drives near you</h1><p class="sub">${esc(D().area)} and nearby areas</p>${list()}`,
+ learn:()=>`<h1>Learn</h1><p class="sub">Read these before a drive.</p>${rows([...(going()?[['Your briefing','Where to go and what to bring','#brief']]:[]),lesson,guide])}`,
+ ask:()=>`<h1>Ask a question</h1><p class="sub">Answers written by the Kitab team.</p>${rows([['What should I wear?','','?Comfortable, modest clothes and closed shoes. Your briefing says if the site needs anything else.'],['What if I can’t come?','','?Open your ticket and press I can’t come, at least 24 hours before.'],['How do I get a certificate?','','?You can ask for one after 10 counted hours.']])}<div style="height:16px"></div><button class="go" data-go="!This sends your question to the team">Ask a person</button>`,
+ me:()=>`<h1>${esc(D().me)}</h1><p class="sub">${esc(D().area)}</p>${card()}${hrs()>D().had?`<h2>Past drives</h2><ul class="strip"><li><div class="row"><span>${esc(mine().t)}<small>${mine().d} ${mine().n} January, 2 hours</small></span></div></li></ul>`:''}<h2>Your account</h2>${rows([['Report a mistake in my hours','','!This tells your drive lead, who checks and corrects it'],['Notifications','','!This opens your notification settings'],['My details','','!This opens your details'],['Sign out','','!This signs out this phone only']])}`};
+
+const draw=keep=>{const y=scr.scrollTop,out=a.s==='new';
+ scr.innerHTML=out||a.tab==='today'?(V[a.s]?V[a.s]():ticket()):V[a.tab]();
+ tabs.hidden=out||a.s==='wait';tabs.style.display=tabs.hidden?'none':'';
+ tabs.innerHTML=T.map(t=>`<button data-tab="${t[0]}" ${a.tab===t[0]?'aria-current="page"':''}>${ic(t[0])}${t[1]}</button>`).join('');
+ scr.scrollTop=keep?y:0;$('mo').value=M.some(m=>m[0]===a.s)?a.s:'tomorrow';$('da').value=a.data};
+
+/* Motion: only when a hole is punched, the stub tears, or a ticket arrives */
+const OUT='cubic-bezier(.23,1,.32,1)',DR='cubic-bezier(.32,.72,0,1)';
+const punch=(o,wait=0)=>{if(!o)return;if(calm.matches)return o.animate([{opacity:.2},{opacity:1}],200);
+ const c=document.createElement('i');c.className='chad';o.append(c);
+ c.animate([{opacity:1,transform:'none'},{opacity:1,transform:'translate(3px,14px) rotate(20deg)',offset:.45},{opacity:0,transform:'translate(7px,46px) rotate(70deg)'}],{duration:460,delay:wait,easing:OUT,fill:'backwards'}).onfinish=()=>c.remove();
+ setTimeout(()=>navigator.vibrate?.(12),wait)};
+const moment=(from,to)=>{const tk=scr.querySelector('.tk');
+ if(to==='joined'&&tk&&!calm.matches)tk.animate([{opacity:0,transform:'translateY(56px)'},{opacity:1,transform:'none'}],{duration:420,easing:DR});
+ if(['sure','read'].includes(to))punch(scr.querySelectorAll('.pun .o')[S[to](mine()).at-1]);
+ if(to==='in'&&from==='day'&&tk){const b=tk.querySelector('.b');if(!calm.matches)b.animate([{transform:'translateY(-12px)'},{transform:'translateY(3px) rotate(-1.600deg)',offset:.45},{transform:'none'}],{duration:480,easing:DR});punch(scr.querySelectorAll('.pun .o')[3],120)}
+ if(to==='done'&&from==='after'){const o=scr.querySelectorAll('.card .o.y');punch(o[o.length-2],80);punch(o[o.length-1],210)}};
+const go=(to,focus=1)=>{sayEl.classList.remove('on');const f=a.s;a.s=to;a.tab='today';if(to!=='day')a.late='';if(to!=='after')a.r=0;draw();moment(f,to);if(focus)(($('stub'))||scr.querySelector('h1')).focus?.({preventScroll:true})};
+
+let tm;const say=t=>{sayEl.textContent=t;sayEl.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>sayEl.classList.remove('on'),3200)};
+
+/* Sheet */
+let back=null;
+const body=k=>{const d=D(),x=mine();
+ if(k[0]==='?')return['Answer',`<p>${esc(k.slice(1))}</p>`];
+ if(k[0]==='d'){const i=+k[1],x=d.list[i],can=['ready','after','done'].includes(a.s),me=going()&&a.i===i;
+  return[x.t,`<dl><dt>When</dt><dd>${x.d} ${x.n} January, ${x.time} to ${x.end}</dd><dt>Where</dt><dd>${esc(a.s==='wait'?x.area:x.site)}</dd><dt>Places</dt><dd>${x.left?x.left+' left':'Full'}</dd></dl><p>${a.s==='wait'?'You’ll see the address once you’re approved.':'Read with a small group of children aged 7 to 9. The lesson is ready for you.'}</p>`+(me?`<button class="go" data-go="@today">See your ticket</button>`:a.s==='wait'?`<button class="go" disabled>Waiting for approval</button>`:a.wl.has(i)?`<button class="go" disabled>You’re on the waitlist</button><button class="alt" data-wl="${i}">Leave the waitlist</button>`:x.left?(can?`<button class="go" data-take="${i}">Take a place</button>`:'<p>You can take another place after your next drive.</p>'):`<button class="go" data-wl="${i}">Join the waitlist</button>`)]}
+ return{brief:()=>['Your briefing',`<dl><dt>Report to</dt><dd>${esc(x.gate)}, ${esc(x.site)}</dd><dt>Time</dt><dd>${x.time}</dd><dt>Wear</dt><dd>Closed shoes</dd><dt>Bring</dt><dd>Water and a pen</dd><dt>Ask for</dt><dd>${esc(d.lead)}, drive lead</dd></dl><p>Stay with your group. Ask before taking any photo.</p>`+(a.s==='sure'?`<button class="go" data-go="read">I’ve read it</button>`:'')],
+ lesson:()=>['Reading circle lesson',`<ol class="time"><li><b>5 min</b>Show: read a page aloud</li><li><b>10 min</b>Try: read it together</li><li><b>10 min</b>Apply: each child reads a line</li><li><b>5 min</b>Share: what did they like?</li></ol><p>Use the language the children are most comfortable in.</p>`],
+ guide:()=>['Volunteer Guidelines',`<ul><li>Arrive on time and stay until cleanup is done.</li><li>Ask before any physical contact with a child.</li><li>Never post photos of children on your own accounts.</li><li>If you can’t come, say so 24 hours before.</li></ul>`],
+ late:()=>['How late will you be?',`<p>We’ll tell ${esc(d.lead)} for you.</p><div class="opt">${['about 10 minutes','about 20 minutes','30 minutes or more'].map(t=>`<button data-late="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`],
+ cant:()=>['Give up your place?',`<p>We’ll offer it to the next person waiting.</p><button class="go" data-go="ready">Give up my place</button>`]}[k]()};
+const isOpen=()=>ph.classList.contains('open');
+const open=k=>{const[t,h]=body(k);if(!isOpen())back=document.activeElement?.dataset?.go;$('sht').textContent=t;bod.innerHTML=h+`<button class="alt" data-x>${k==='cant'?'Keep my place':'Close'}</button>`;bod.scrollTop=0;sh.style.cssText=dim.style.cssText='';ph.classList.add('open');scr.inert=tabs.inert=true;$('sht').focus({preventScroll:true})};
+const close=ms=>{if(!isOpen())return;scr.inert=tabs.inert=false;const t=calm.matches?0:ms||260;sh.style.transition=`transform ${t}ms ${DR},visibility 0s ${t}ms`;dim.style.transition=`opacity ${t}ms ${DR}`;sh.style.transform=dim.style.opacity='';ph.classList.remove('open');
+ if(back)[...scr.querySelectorAll('[data-go]')].find(b=>b.dataset.go===back)?.focus({preventScroll:true})};
+let g=null;const grab=$('grab');
+grab.addEventListener('pointerdown',e=>{if(g||!isOpen()||e.button)return;const y=new DOMMatrix(getComputedStyle(sh).transform).m42;g={id:e.pointerId,y0:e.clientY-y,y,h:[[e.timeStamp,e.clientY]]};sh.style.transition=dim.style.transition='none';sh.style.transform=`translateY(${y}px)`;grab.setPointerCapture(e.pointerId)});
+grab.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;let y=e.clientY-g.y0;if(y<0)y=y*60*.55/(60-.55*y);g.y=y;g.h.push([e.timeStamp,e.clientY]);if(g.h.length>5)g.h.shift();sh.style.transform=`translateY(${y}px)`;dim.style.opacity=.62*Math.max(0,1-Math.max(0,y)/sh.offsetHeight)});
+const drop=e=>{if(!g||e.pointerId!==g.id)return;const[f,l]=[g.h[0],g.h.at(-1)],v=e.timeStamp-l[0]>80?0:(l[1]-f[1])/Math.max(1,l[0]-f[0]),H=sh.offsetHeight,y=g.y;g=null;
+ if(e.type!=='pointercancel'&&(y>H*.4||(v>.4&&y>8)))close(Math.max(140,Math.min(260,(H-y)/Math.max(v,.5))));else{sh.style.transition=`transform 220ms ${OUT}`;dim.style.transition=`opacity 220ms ${OUT}`;sh.style.transform='none';dim.style.opacity=''}};
+grab.addEventListener('pointerup',drop);grab.addEventListener('pointercancel',drop);
+dim.addEventListener('click',()=>close());
+addEventListener('keydown',e=>{if(!isOpen())return;if(e.key==='Escape')return close();if(e.key==='Tab'){const f=[...bod.querySelectorAll('button:not(:disabled)')],i=f.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===f.length-1){e.preventDefault();f.at(e.shiftKey?-1:0).focus()}}});
+
+ph.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.tab){a.tab=d.tab;return draw()}
+ if('x'in d)return close();
+ if(d.rate){a.r=+d.rate;draw(1);return scr.querySelector(`[data-rate="${a.r}"]`).focus({preventScroll:true})}
+ if(d.take){a.i=+d.take;close();return go('joined')}
+ if(d.wl){const i=+d.wl;a.wl.has(i)?a.wl.delete(i):a.wl.add(i);close();draw(1);return say(a.wl.has(i)?'You’re on the waitlist. We’ll tell you if a place opens':'You’ve left the waitlist')}
+ if(d.late){a.late=d.late;close();draw(1);$('stub').focus({preventScroll:true});return D().off&&say('Saved. We’ll send this when you’re back online')}
+ const v=d.go;if(!v)return;
+ if(v[0]==='!')return say(v.slice(1));if(v[0]==='#')return open(v.slice(1));if(v[0]==='?')return open(v);
+ if(v[0]==='@'){close();a.tab=v.slice(1);return draw()}
+ close();go(v);if(D().off&&['sure','done','ready'].includes(v))say('Saved. We’ll send this when you’re back online')});
+ph.addEventListener('submit',e=>{e.preventDefault();const q=s=>scr.querySelector(s),bad=[];const set=(k,m,el)=>{$('e-'+k).textContent=m;el?.setAttribute('aria-invalid',!!m);if(m)bad.push(el||q('[name=g]'))};
+ set('nm',$('nm').value.trim()?'':'Enter your name',$('nm'));set('tl',/^(\+?91)?\d{10}$/.test($('tl').value.replace(/[\s-]/g,''))?'':'Enter a 10-digit phone number',$('tl'));
+ const age=q('[name=g]:checked')?.value;set('g',!age?'Choose Yes or No':age==='n'?'How under-18s join is still being decided':'');set('gl',$('gl').checked?'':'Read the guidelines and tick the box',$('gl'));
+ if(bad.length)return bad[0].focus();go('wait')});
+$('mo').innerHTML=M.map(m=>`<option value="${m[0]}">${m[1]}`).join('');$('da').innerHTML=Object.entries(DATA).map(([k,v])=>`<option value="${k}">${v[0]}`).join('');
+const url=()=>history.replaceState(null,'',`#${a.s}-${a.data}`);
+$('mo').onchange=e=>{close();go(e.target.value,0);url()};$('da').onchange=e=>{close();a.data=e.target.value;a.i=0;a.wl.clear();draw();url()};
+const[s0,d0]=location.hash.slice(1).split('-');if(S[s0]||V[s0]&&M.some(m=>m[0]===s0))a.s=s0;if(DATA[d0])a.data=d0;draw();
+}
+</script>
+</body>
+</html>

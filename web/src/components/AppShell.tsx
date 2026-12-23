@@ -7,7 +7,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
+import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanSeeVolunteers, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { useCanSeeFundraising } from '../lib/fundraising';
 import { NavIcon } from './NavIcon';
 import { useMyPhoto } from '../lib/card';
@@ -46,6 +46,7 @@ export function useNavItems(): NavItem[] {
   const dashboard = useCanSeeDashboard();
   const jointHost = useCanHostJointOnboarding();
   const workflows = useCanSeeWorkflows();
+  const volunteers = useCanSeeVolunteers();
   const issues = useCanSeeIssues();
   const reports = useCanSeeReports();
   const partners = useCanSeePartners();
@@ -89,6 +90,7 @@ export function useNavItems(): NavItem[] {
     { to: '/places', label: 'Places', hint: 'Where we run drives, and the cities we are opening', icon: 'places', group: 'organisation', show: places },
     { to: '/issues', label: 'Issues', hint: 'The escalation ladder', icon: 'issues', group: 'organisation', show: issues },
     { to: '/members', label: 'Members', hint: 'Invite and review members', icon: 'members', group: 'organisation', show: members },
+    { to: '/volunteers', label: 'Volunteers', hint: 'On-field volunteers and their requests to join', icon: 'management', group: 'organisation', show: volunteers },
     { to: '/campaigns', label: 'Campaigns', hint: 'Plans and deliverables', icon: 'campaigns', group: 'organisation', show: campaigns },
     { to: '/administration', label: 'Administration', hint: 'Structure and role templates', icon: 'administration', group: 'organisation', show: administration },
     { to: '/records', label: 'Records', hint: 'Every item by reference, with history', icon: 'records', group: 'organisation', show: can('work.read.all') || can('hr.audit.read') || managed.length > 0 || campaigns || council || administration || leaves },

@@ -1,0 +1,100 @@
+# Volunteer Portal: Release 1 build spec
+
+Status: **approved by the owner; steps 1 and 2 built** (23 December 2026). The full plan is the "Volunteer Portal plan" document; this file is what gets built first.
+Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/comps/volunteer-app/`; the earlier single-look version is `plans/comps/ticket/`. The three first ideas stay in `plans/comps/volunteer/`.
+
+## Decided (owner, 23 December 2026)
+- A volunteer signs up with Google. Volunteer Management or HR approves them before they can join a drive. No separate safeguarding check is recorded.
+- Volunteer Management, HR, Integrated Operations, the Executive Council and Campaigns leadership see everything about volunteers and drives, including contact details.
+- The Programs and Education director and that division's department heads see totals, drives and module feedback, without private details.
+- Under-18s can sign up. They have 7 days after sign-up to add a parent's or guardian's email, and the portal emails that person to ask for consent. They can join drives during those 7 days, before consent.
+- The phone design is Ticket.
+- A shared link shows a drive's date, area and places left before sign-in, never its address or any name.
+
+## Still open
+- **Lawyer's check** of the consent wording, and of how we confirm that the person answering is the parent, and of letting under-18s join drives during the first 7 days without consent. India's data protection rules ask for verifiable consent before a child's data is used; the main duties start around 13 May 2027. Public sign-up stays off until this is done.
+
+## Step 1 as built (migration 20270105000100)
+- Tables `volunteers`, `volunteer_private` (contact details) and `volunteer_settings`. No account can read them directly; everything goes through `api.my_volunteer`, `volunteer_sign_up`, `volunteer_set_parent_email`, `volunteer_directory`, `volunteer_contact` and `volunteer_decide`.
+- Approving, and seeing a parent's email: HR, and the heads of the Volunteer Management department. Ordinary members of that department do not see the list. Reading the list and contact details: Integrated Operations, Campaigns leadership, the Executive Council and the Managing Trustee.
+- Every look at contact details is written to the audit log.
+- `app.volunteer_can_join(volunteer, date)` is the one rule for the 7 days and the lock. Step 2 must call it before every sign-up.
+- `tests/99_volunteer_accounts.sql` calls every `api.*` function and reads every table as a volunteer. A new function that answers a non-member fails that test until it is listed there.
+- The sign-up steps work but use the member portal's look. Step 3 gives them the approved phone design, press-and-hold and the notifications step.
+- **Must exist before `signup_open` is set to true:** the consent email and the page where a parent answers, the reminder, the automatic lock notice and deletion after 14 days, an alert to the team when someone asks to join, and the lawyer's check.
+
+## Step 2 as built (migration 20270105000200)
+- A drive is closed to volunteers until someone who runs it opens it on the drive desk and names the area volunteers see.
+- `api.volunteer_drives` gives the date, area and places left. The address, pin, drive lead and briefing pack come only with a place, and go once the drive is closed. People on the waitlist do not see them.
+- Members and volunteers share places and one waitlist, oldest first (`app.drive_places_taken`, `app.drive_next_from_waitlist`). Every change locks the volunteer, then the drive.
+- A volunteer cannot hold two drives, or waitlist places, that overlap. Members can still do so.
+- Pausing or declining someone, or a parent's no, gives up their coming places at once.
+- Attendance, lateness and hours follow the members' rules when the drive lead closes the drive.
+- The drive lead sees who is under 18 and whether consent is in, and can open one phone number at a time, which is recorded.
+- **Not built yet (step 4):** volunteers get no notifications or reminders; conduct notes, shifts and the dashboards' "going" numbers cover members only; hours corrections.
+
+## Its own address
+Volunteers will use `volunteer.projectkitab.org`, the same site and database as the member portal. A phone keeps sign-ins separately for each address. The address decides which side opens; the database still decides what an account may see.
+
+## Release 1 does
+1. Google sign-up, a short form (name, phone, city and area, how they heard, 18 or over) and acceptance of the Volunteer Guidelines.
+2. An approval list for Volunteer Management and HR, with the 3-day welcome target.
+3. Today, Drives and Me on the phone: join, waitlist, confirm, cancel, running late. Learn and Ask come in Releases 2 and 3.
+4. The briefing pack, directions and one-tap call to the drive lead, for people going on that drive only.
+5. Check-in and check-out by the drive lead on the existing drive desk, with members and volunteers on one list. Hours are counted from those times.
+6. Phone notifications, the drive preview link, a check that stops one person joining two drives at the same time, and "Report a mistake in my hours".
+
+## Under-18s
+1. The first sign-up step asks "Are you 18 or over?". If No, no phone number is asked for until a parent or guardian agrees.
+2. Volunteer Management or HR approves them as usual. The 7 days start at approval, because nobody can join a drive before it. A reminder with the days left stays on Today.
+3. During the 7 days they can join drives on or before the last day. Drives after it open once the parent agrees.
+4. They add the parent's or guardian's email. Their own email is refused. The email says what volunteering involves and what data is kept, and links to a page with "I agree" and "No, delete the account". The link is single use and expires. It goes out through the same free Gmail sender as the invite emails, which runs hourly, so the screen must not promise instant delivery.
+5. No consent by the end of day 7, whether the email was never added or never answered: drives lock and coming places are given up. The parent can still agree. After 7 more days the account and its data are deleted.
+6. "No" at any time locks drives at once, gives up coming places and starts deletion. A parent who agreed can withdraw later with the same result.
+7. The database enforces the lock, not only the screen. The answer, its time and the wording shown are recorded.
+8. The volunteer area shows staff who is under 18 and where consent stands, and the drive lead sees "consent not in yet" on the drive list. The parent's email is visible only to Volunteer Management and HR.
+
+## How the ticket works
+- Four holes show progress: booked, confirmed, briefed, arrived. Each is punched by a real event, never by the clock.
+- The stub always holds the one thing to do. It tears off when the drive lead checks the volunteer in.
+- The big figure is the date until the drive day, then the time.
+- "I'm running late" asks how late (about 10, about 20, 30 minutes or more) and the drive lead sees the answer.
+- One hole on the punch card is one counted hour. After 10 hours the card stays full and the total is written above it.
+- The ticket and the briefing stay readable with no signal. Answers given offline are saved and sent later, and the screen says so.
+- Motion is used only when a hole is punched, the stub tears or a new ticket arrives. With reduced motion set, nothing moves.
+
+## One workflow, two native looks
+- The order of screens, the words and the ticket are the same on every phone. The bars, lists, controls, sheets, alerts, transitions and Back belong to the platform.
+- Android follows Material 3 Expressive: tonal surfaces, a navigation bar, segmented lists, shapes that change on press, snackbars, system Back.
+- iPhone follows Liquid Glass: a floating glass tab bar that shrinks on scroll, glass buttons, inset sheets, swipe from the edge to go back. Content stays solid; only controls are glass.
+- Chrome-type browsers can bend the picture behind the glass. Safari cannot do this for a web app, so iPhones get blur, tint and light edges instead. With Reduce Transparency on, the glass is solid.
+- Sign-up is five short steps: name, 18 or over and phone, area, how they heard, the four promises (press and hold), notifications.
+- Before approval a volunteer sees a drive's area, never its address.
+
+## How it is kept separate
+- **New record, not a member.** `public.volunteers` has its own ID (`VOL-`), linked to the Google account, with a status: waiting, approved, declined, paused. `app.current_member_id()` stays empty for a volunteer, so rules based on it keep departments, messages, tasks and Council pages closed.
+- **One account type at a time.** `claim_invitation` runs first, so an invited member always becomes a member. Someone with no invitation is offered the volunteer form.
+- **New tables beside the members' ones** for sign-ups, attendance and feedback. The members' tables are not rewritten and no live row changes.
+- **Places are counted together.** Members and volunteers share a drive's places and one waitlist, under the same row lock, so a drive cannot be overfilled.
+- **Volunteers read through functions that return only their fields.** They get no direct access to `public.drives`, because it holds more than a volunteer needs.
+- **Private details** (phone, email, emergency contact) sit in their own table. Opening them goes through a function that records who looked.
+
+## To fix on the way
+- `role_groups` can be read by every signed-in account. Limit it to active members before volunteers can sign in.
+- Check every `api.*` function that signed-in accounts can call, and prove with a test that a volunteer account is refused by each one that is not meant for volunteers.
+- Drives are not linked to the Places register; they carry a typed location and an optional pin. Add an optional site to a drive now, and require it for new drives when the regional dashboard is built.
+
+## Order of work
+Migrations use the range 20270105000100 to 20270105009900.
+
+| Step | What | Can be seen by the public |
+| --- | --- | --- |
+| 1 | Volunteer record, sign-up, approval list, access tests | No, sign-up is off |
+| 2 | Drives for volunteers: join, waitlist, clash check, confirm, attendance, hours | No |
+| 3 | The phone screens in the chosen design | No |
+| 4 | Volunteers area for the teams, notifications, hours corrections | No |
+| 5 | Drive preview link | Yes, date and area only |
+| 6 | Pilot at one site for four drives, then switch sign-up on | Yes |
+
+Every function gets an allowed test and a refused test. Screens are checked at 360 px and 390 px.
+Sign-up is one setting, so it can be switched off again without a deploy.

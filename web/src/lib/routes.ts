@@ -13,6 +13,7 @@ const LOADERS: Record<string, Loader> = {
   '/work': page(() => import('../pages/Work'), (m) => m.WorkPage),
   '/onboarding': page(() => import('../pages/Onboarding'), (m) => m.OnboardingPage),
   '/volunteering': page(() => import('../pages/Volunteering'), (m) => m.VolunteeringPage),
+  '/volunteers': page(() => import('../pages/Volunteers'), (m) => m.VolunteersPage),
   '/members': page(() => import('../pages/Members'), (m) => m.MembersPage),
   '/administration': page(() => import('../pages/Administration'), (m) => m.AdministrationPage),
   '/dashboard': page(() => import('../pages/Dashboard'), (m) => m.DashboardPage),

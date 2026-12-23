@@ -10,3 +10,8 @@
 .sub-state.is-late { border-color: currentColor; color: var(--danger, #e8766a); font-weight: 700; }
 .sub-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--sp-2) 0 0; }
 .sub-row summary { cursor: pointer; min-height: 32px; }
+.vol-contact { display: grid; gap: var(--sp-1); margin: 0; }
+.vol-contact > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); }
+.vol-contact dt { color: var(--ink-muted); }
+.vol-contact dd { margin: 0; overflow-wrap: anywhere; }
+.vol-contact a { display: inline-flex; align-items: center; min-height: 44px; }
