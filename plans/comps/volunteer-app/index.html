@@ -9,7 +9,7 @@
 <style>
 :root{color-scheme:light dark;--sg:light-dark(#b9d8e0,#02090d);--si:light-dark(#0b2234,#eef6f8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
-*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--sg);color:var(--si);font:15px/1.4 "Inter K",system-ui,sans-serif;overscroll-behavior:none}
+*{box-sizing:border-box}html{font-size:17px}html,body{height:100%}body{margin:0;background:var(--sg);color:var(--si);font:15px/1.4 "Inter K",system-ui,sans-serif;overscroll-behavior:none}
 .top{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:14px 24px;max-width:1240px;margin:auto}.top h1{font-size:18px;margin:0;line-height:1.2}.top p{margin:0;opacity:.8}.top>div:first-child{margin-right:auto}
 .top :is(select,button){font:600 16px "Inter K",system-ui,sans-serif;color:var(--si);background:light-dark(#fff8,#fff2);border:0;border-radius:22px;height:44px;padding:0 16px;cursor:pointer;max-width:100%}.top option{color:#0b2234;background:#fff}.top button[aria-pressed=true]{background:var(--si);color:var(--sg)}.top #next{background:var(--si);color:var(--sg)}.top :focus-visible{outline:3px solid #0a6b80;outline-offset:2px}
 #which{display:none}.stage{display:flex;justify-content:center;align-items:flex-start;gap:calc(56px*var(--s,1));padding-bottom:24px}
@@ -32,7 +32,9 @@ for(const[k,v]of Object.entries(Shapes))R.style.setProperty('--'+k,v);
 $('jump').innerHTML=STORY.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
 const [hp,hk]=location.hash.slice(1).split('-');let show=hp==='ios'||hp==='android'?hp:/iPhone|iPad|Mac OS/.test(navigator.userAgent)?'ios':'android';
 const at=STORY.some(s=>s[0]===hk)?hk:'welcome',mount=o=>{if(apps[o])return;const k=$('jump').value;apps[o]=new App($(o==='ios'?'ios':'and'),o,{onstep:k=>$('jump').value=k});$('jump').value=k;if(k!=='welcome')apps[o].jump(k,1)};
-const fit=()=>{const s=small.matches;for(const o of['ios','android']){const d=document.querySelector(o==='ios'?'.i':'.a');d.classList.toggle('show',o===show);if(!s||o===show)mount(o);apps[o]?.root.classList.toggle('full',s)}
+/* follow the iPhone's text size setting, within what the ticket can hold */
+const text=()=>{if(!small.matches||!CSS.supports('font','-apple-system-body')){R.style.fontSize='';return}const t=document.createElement('i');t.style.font='-apple-system-body';document.body.append(t);R.style.fontSize=Math.max(15,Math.min(23,parseFloat(getComputedStyle(t).fontSize)||17))+'px';t.remove()};
+const fit=()=>{const s=small.matches;text();for(const o of['ios','android']){const d=document.querySelector(o==='ios'?'.i':'.a');d.classList.toggle('show',o===show);if(!s||o===show)mount(o);apps[o]?.root.classList.toggle('full',s)}
  R.style.setProperty('--s',s?1:Math.min(1,Math.max(.6,(innerHeight-130)/898),(innerWidth-56)/920));$('which').textContent=show==='ios'?'iPhone':'Android';$('which').setAttribute('aria-label','Showing '+$('which').textContent+'. Switch version');for(const a of Object.values(apps))a.lenses()};
 $('jump').value=at;fit();addEventListener('resize',fit);
 const each=f=>Object.values(apps).forEach(f);

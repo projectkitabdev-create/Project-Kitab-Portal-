@@ -1,4 +1,7 @@
 /** The volunteer account (migration 20270105000100). Not a member: see docs/VOLUNTEER-PORTAL.md. */
+export const PORTAL_URL = 'https://portal.projectkitab.org';
+export const VOLUNTEER_URL = 'https://volunteer.projectkitab.org';
+
 export type VolunteerStatus = 'waiting' | 'approved' | 'declined' | 'paused';
 export type Consent = 'not_needed' | 'needed' | 'email_given' | 'agreed' | 'refused';
 

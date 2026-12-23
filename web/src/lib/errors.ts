@@ -67,6 +67,7 @@ const MESSAGES: Record<string, string> = {
   JOURNEY_MEMBER_NOT_FOUND: 'That volunteer isn’t on the journey. Reload the page.',
   JOURNEY_BROUGHT_BY_INVALID: 'A friend’s Member ID only goes with “A friend”, and it can’t be the volunteer’s own.',
   JOURNEY_BROUGHT_BY_NOT_FOUND: 'No current member has that Member ID. Check it on their ID card.',
+  DRIVE_BRIEF_NOT_READY: 'Your drive lead hasn’t written the briefing yet.',
   DRIVE_BRIEF_MISSING: 'Write the briefing pack first: where to report and who to call on the day.',
   DRIVE_BRIEF_POINT_REQUIRED: 'Say where to report (3 to 200 characters).',
   DRIVE_BRIEF_CONTACT_REQUIRED: 'Say who to call on the day (3 to 200 characters).',

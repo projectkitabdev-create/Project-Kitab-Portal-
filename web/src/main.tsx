@@ -1,40 +1,12 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-/* Atkinson Hyperlegible Next for text, Newsreader for titles and figures, and Bricolage
-   Grotesque as the display face for big titles only (DESIGN.md, Typography).
-   Newsreader is one static weight, 600 (about 24 KB), instead of the 132 KB variable font;
-   its lighter uses moved to Bricolage or 600 in the 12 Dec 2026 page-weight pass.
-   a browser fetches only the weights a page shows. The body font and Bricolage latin are
-   preloaded (vite.config.ts). Homemade Apple, the handwritten tagline face, loads only with the
-   member card (styles/member-card.css); elsewhere the tagline uses the system script face. */
-import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
-import '@fontsource/newsreader/600.css';
-import '@fontsource-variable/bricolage-grotesque/wght.css';
-/* Prototype D (owner, 15 Dec 2026): Archivo with its width axis for headings, text and figures,
-   Martian Mono for references and dates, Tiro Devanagari for the Hindi tagline. */
-import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource-variable/martian-mono/index.css';
-import '@fontsource/tiro-devanagari-hindi/400.css';
-import { App } from './App';
-import { installMotion } from './lib/motion';
-import { installTheme } from './lib/theme';
-import { installChunkReload } from './lib/chunkReload';
-import { installServiceWorker } from './lib/pwa';
-import './styles/tokens.css';
-import './styles/app.css';
-import './styles/platform.css';
-import './styles/phone-ready.css';
-import './styles/geobox-d.css';
-import './styles/geobox-d-global.css';
-import './styles/geobox-d-pages.css';
+/* One site, two addresses. volunteer.projectkitab.org opens the on-field volunteer app; every other
+   address opens the member portal. Each side has its own code and styles, so neither downloads the
+   other. address-boot.js has already started fetching the right files. */
+import { reloadOnceForNewVersion } from './lib/chunkReload';
 
-installTheme();
-installMotion();
-installChunkReload();
-installServiceWorker();
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+const side = location.hostname.startsWith('volunteer.') ? import('./volunteer/volunteerMain') : import('./portalMain');
+side.catch((error: unknown) => {
+  if (reloadOnceForNewVersion(error)) return;
+  const line = document.querySelector('.boot p');
+  if (line) line.textContent = 'This page could not open. Check your connection, then reload it.';
+  console.error(error);
+});

@@ -1,0 +1,93 @@
+import { useEffect, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { SessionProvider, useSession } from '../lib/session';
+import { installChunkReload } from '../lib/chunkReload';
+import { PORTAL_URL, type MyVolunteer } from '../lib/volunteer';
+import { VolunteerApp } from './app';
+import type { Os } from './art';
+import { installVolunteerWorker } from './worker';
+import './base.css';
+import './ios.css';
+import './android.css';
+
+/** Apple devices get the iPhone look; everything else gets Material. */
+const os: Os = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? 'ios' : 'android';
+
+/** Follows the iPhone's text size setting, within what the ticket can hold. */
+function followTextSize(): void {
+  if (os !== 'ios' || !CSS.supports('font', '-apple-system-body')) return;
+  const probe = document.createElement('i');
+  probe.style.font = '-apple-system-body';
+  document.body.append(probe);
+  document.documentElement.style.fontSize = `${Math.max(15, Math.min(23, parseFloat(getComputedStyle(probe).fontSize) || 17))}px`;
+  probe.remove();
+}
+
+let app: VolunteerApp | null = null;
+
+/** Holds the app. It draws itself (app.ts), so React only starts it, stops it and passes news on. */
+function Host({ email, mine, notice }: { email: string; mine: MyVolunteer | null; notice?: string }) {
+  const { signIn, signOut, keepVolunteer } = useSession();
+  const box = useRef<HTMLDivElement>(null);
+  const deps = useRef({ email, mine, notice, signIn, signOut, onMine: keepVolunteer });
+  useEffect(() => {
+    const running = new VolunteerApp(box.current!, os, deps.current);
+    app = running;
+    return () => { running.destroy(); app = null; };
+  }, []);
+  // The session came back after no signal, or was checked again: fetch what is new.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    void app?.refresh();
+  }, [mine]);
+  return <div className="vol-host"><div ref={box} /></div>;
+}
+
+function Message({ title, text, email, children }: { title: string; text: string; email?: string; children?: React.ReactNode }) {
+  const { signOut } = useSession();
+  return (
+    <div className="vol-host"><main className={`app ${os}`}><div className="plain">
+      <h1 className="big">{title}</h1>
+      <p className="sub">{text}</p>
+      {children}
+      {email !== undefined && <button type="button" className="btn soft" onClick={() => void signOut()}><span>Use another Google account</span></button>}
+      {email && <p className="lf">Signed in as {email}</p>}
+    </div></main></div>
+  );
+}
+
+function Gate() {
+  const { state } = useSession();
+  switch (state.status) {
+    case 'config-missing': return <Message title="Not set up yet" text="This copy of the site has no connection settings." />;
+    case 'loading': return <Message title="Opening your page" text="Checking your sign-in." />;
+    case 'signed-out': return <Host key="out" email="" mine={null} notice={state.notice} />;
+    case 'volunteer': return <Host key={state.email} email={state.email} mine={state.mine} />;
+    case 'not-member': return (
+      <Message title="Sign-up isn’t open yet" email={state.email} text="Project Kitab will open volunteer sign-up here soon. If you already have a volunteer account, use the Google account you signed up with." />
+    );
+    case 'ready': return (
+      <Message title="You’re a member" email={state.profile.member.email} text="This page is for on-field volunteers. Members join drives from the member portal.">
+        <a className="btn go" href={PORTAL_URL}><span>Open the member portal</span></a>
+      </Message>
+    );
+    case 'error': return (
+      <Message title="This page could not open" text={state.message} email="">
+        <button type="button" className="btn go" onClick={() => location.reload()}><span>Try again</span></button>
+      </Message>
+    );
+  }
+}
+
+followTextSize();
+installChunkReload();
+installVolunteerWorker(() => app?.idle ?? true);
+// Coming back to the app, getting signal back, and a quiet check while a ticket is on screen.
+const wake = () => { if (document.visibilityState === 'visible') void app?.refresh(); };
+document.addEventListener('visibilitychange', () => { followTextSize(); wake(); });
+addEventListener('online', wake);
+addEventListener('offline', wake);
+setInterval(() => { if (navigator.onLine) wake(); }, 120_000);
+
+createRoot(document.getElementById('root')!).render(<SessionProvider><Gate /></SessionProvider>);

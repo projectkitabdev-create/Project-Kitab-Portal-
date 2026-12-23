@@ -50,6 +50,8 @@ type SessionApi = {
   /** Capability for a specific department (department-scoped role) OR organisation-wide. */
   canInDepartment: (capability: string, departmentId: string) => boolean;
   setUnread: (count: number) => void;
+  /** The volunteer app has a newer copy of the account: keep it for opening with no signal. */
+  keepVolunteer: (mine: MyVolunteer) => void;
 };
 
 // Set while a member signs out on purpose, so other tabs don't call it an unexpected end.
@@ -64,6 +66,32 @@ function keepStorage(): void {
   void navigator.storage?.persist?.().catch(() => undefined);
 }
 
+/** A volunteer's account as kept on this device, under the Google account's ID. */
+type SavedVolunteer = { email: string; mine: MyVolunteer };
+const volunteerKey = (authUserId: string) => `${authUserId}|volunteer`;
+function saveVolunteer(authUserId: string, email: string, mine: MyVolunteer): void {
+  if (!mine.volunteer) return;
+  setCacheOwner(mine.volunteer.volunteerId);
+  void saveProfile(volunteerKey(authUserId), { email, mine } satisfies SavedVolunteer);
+  rememberAccount({ name: mine.volunteer.name, email });
+  keepStorage();
+}
+
+/** What this device saved for this person, so the site opens with no connection. */
+async function savedState(session: Session): Promise<SessionState | null> {
+  const profile = await readProfile<Profile>(session.user.id);
+  if (profile) {
+    setCacheOwner(profile.member.memberId);
+    return { status: 'ready', session, profile };
+  }
+  const kept = await readProfile<SavedVolunteer>(volunteerKey(session.user.id));
+  if (!kept?.mine.volunteer) return null;
+  setCacheOwner(kept.mine.volunteer.volunteerId);
+  return { status: 'volunteer', ...kept };
+}
+/** Signed in and open: a check in the background must not close what is on screen. */
+const isOpen = (s: SessionState) => s.status === 'ready' || s.status === 'volunteer';
+
 const SLOW_START_MS = 4000;
 
 const SessionContext = createContext<SessionApi | null>(null);
@@ -71,11 +99,13 @@ const SessionContext = createContext<SessionApi | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>(isConfigured ? { status: 'loading' } : { status: 'config-missing' });
   const loadingFor = useRef<string | null>(null);
+  const signedInAs = useRef<{ id: string; email: string } | null>(null);
 
   const loadMember = useCallback(async (session: Session) => {
     if (loadingFor.current === session.access_token) return;
     loadingFor.current = session.access_token;
-    setState((s) => (s.status === 'ready' ? s : { status: 'loading' }));
+    signedInAs.current = { id: session.user.id, email: session.user.email ?? '' };
+    setState((s) => (isOpen(s) ? s : { status: 'loading' }));
     try {
       // First sign-in links a pending invitation; afterwards this is a harmless no-op.
       const claim = await api().rpc('claim_invitation');
@@ -85,8 +115,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (error) throw error;
       if (!data || data.ok !== true) {
         const own = await api().rpc('my_volunteer');
+        // No signal is not an answer: fall back to the saved copy below, never to "not a member".
+        if (own.error && isNetworkFailure(own.error)) throw own.error;
         const mine = own.error ? null : own.data as MyVolunteer | null;
         if (mine?.volunteer || mine?.signupOpen) {
+          saveVolunteer(session.user.id, session.user.email ?? '', mine);
           setState({ status: 'volunteer', email: session.user.email ?? '', mine });
           return;
         }
@@ -103,12 +136,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       loadingFor.current = null;
       // No connection: open with the profile saved last time, so saved pages can be read.
-      const saved = isNetworkFailure(error) ? await readProfile<Profile>(session.user.id) : null;
+      const saved = isNetworkFailure(error) ? await savedState(session) : null;
       if (saved) {
-        setCacheOwner(saved.member.memberId);
         const retry = () => { window.removeEventListener('online', retry); void loadMember(session); };
         window.addEventListener('online', retry);
-        setState({ status: 'ready', session, profile: saved });
+        setState((s) => (isOpen(s) ? s : saved));
         return;
       }
       setState({ status: 'error', message: messageFor(error, 'We could not verify your membership.') });
@@ -140,13 +172,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const hold = async (kept: Session, sayWhy: boolean) => {
       held = true;
       setRenewing(true);
-      const saved = await readProfile<Profile>(kept.user.id);
+      signedInAs.current = { id: kept.user.id, email: kept.user.email ?? '' };
+      const saved = await savedState(kept);
       if (!active || !held) return;
       if (saved) {
-        setCacheOwner(saved.member.memberId);
-        setState((s) => (s.status === 'ready' ? s : { status: 'ready', session: kept, profile: saved }));
+        setState((s) => (isOpen(s) ? s : saved));
       } else if (sayWhy) {
-        setState((s) => (s.status === 'ready' ? s : { status: 'error', message: 'You’re still signed in, but the portal can’t be reached. Check your connection and try again.' }));
+        setState((s) => (isOpen(s) ? s : { status: 'error', message: 'You’re still signed in, but the portal can’t be reached. Check your connection and try again.' }));
       }
     };
     const noSession = () => {
@@ -247,15 +279,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return { ...s, profile: { ...s.profile, unreadNotifications: next } };
   }), []);
 
+  const keepVolunteer = useCallback((mine: MyVolunteer) => {
+    const who = signedInAs.current;
+    if (who) saveVolunteer(who.id, who.email, mine);
+  }, []);
+
   const value = useMemo<SessionApi>(() => {
     const caps = state.status === 'ready' ? state.profile.capabilities : [];
     return {
       state, signIn, signOut, signOutEverywhere, refreshProfile,
       can: (c) => caps.some((x) => x.code === c && !x.departmentId),
       canInDepartment: (c, d) => caps.some((x) => x.code === c && (!x.departmentId || x.departmentId === d)),
-      setUnread
+      setUnread, keepVolunteer
     };
-  }, [state, signIn, signOut, signOutEverywhere, refreshProfile, setUnread]);
+  }, [state, signIn, signOut, signOutEverywhere, refreshProfile, setUnread, keepVolunteer]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

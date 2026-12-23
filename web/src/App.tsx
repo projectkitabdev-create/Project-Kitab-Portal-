@@ -8,7 +8,7 @@ import { rpc } from './lib/data';
 import { messageFor } from './lib/errors';
 import { installInteractionSounds } from './lib/sound';
 import { captureJoinLink, clearJoinCode, pendingJoinCode, type JointState } from './lib/joint';
-import { ConfigMissingScreen, ErrorScreen, NotMemberScreen, SignInScreen } from './pages/AccessScreens';
+import { ConfigMissingScreen, ErrorScreen, NotMemberScreen, SignInScreen, VolunteerElsewhereScreen } from './pages/AccessScreens';
 import { HomePage } from './pages/Home';
 import { PAGES, prefetch } from './lib/routes';
 import { useNavItems } from './components/AppShell';
@@ -23,8 +23,6 @@ import { TeamTourGate } from './components/team/TeamTourGate';
 // Shown once per member, so its code and styles load only when it is needed.
 const PortalIntro = lazy(() => import('./components/intro/PortalIntro').then((m) => ({ default: m.PortalIntro })));
 const Arrival = lazy(() => import('./components/Arrival').then((m) => ({ default: m.Arrival })));
-// Volunteers never download the member portal, nor members this.
-const VolunteerAccount = lazy(() => import('./pages/VolunteerAccount').then((m) => ({ default: m.VolunteerAccount })));
 const JointLobby = lazy(() => import('./components/joint/JointLobby').then((m) => ({ default: m.JointLobby })));
 
 // A joint onboarding link (/join/JNT-…) is kept for this tab before anything else runs, so it
@@ -104,11 +102,7 @@ function Gate() {
     case 'loading': return <LoadingPanel title="Connecting your workspace" detail="Verifying your Project Kitab membership." />;
     case 'signed-out': return <SignInScreen notice={state.notice} />;
     case 'not-member': return <NotMemberScreen email={state.email} message={state.message} />;
-    case 'volunteer': return (
-      <Suspense fallback={<LoadingPanel title="Project Kitab" detail="Opening volunteer sign-up." />}>
-        <VolunteerAccount mine={state.mine} email={state.email} />
-      </Suspense>
-    );
+    case 'volunteer': return <VolunteerElsewhereScreen email={state.email} />;
     case 'error': return <ErrorScreen message={state.message} />;
     case 'ready':
       return <PhoneSetupGate><IntroGate /></PhoneSetupGate>;

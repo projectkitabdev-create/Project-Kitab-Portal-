@@ -1,40 +1,61 @@
 import { defineConfig, type Plugin } from 'vite';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-/** Preloads the body font (Atkinson, Latin) only: titles can arrive a moment later. */
-function preloadBodyFont(): Plugin {
+type Bundle = Record<string, { type: string; isDynamicEntry?: boolean; name?: string; imports?: string[]; viteMetadata?: { importedCss: Set<string>; importedAssets: Set<string> } }>;
+
+/** The files one side of the site needs before it can draw: its chunk, what that imports, and their styles. */
+function filesOf(bundle: Bundle, name: string): string[] {
+  const start = Object.keys(bundle).find((f) => bundle[f].isDynamicEntry && bundle[f].name === name);
+  if (!start) throw new Error(`The build has no ${name} chunk`);
+  const js = new Set<string>();
+  const css = new Set<string>();
+  const walk = (f: string) => {
+    if (js.has(f) || !bundle[f]) return;
+    js.add(f);
+    bundle[f].viteMetadata?.importedCss.forEach((x) => css.add(x));
+    bundle[f].imports?.forEach(walk);
+  };
+  walk(start);
+  return [...css, ...js].map((f) => `/${f}`);
+}
+
+/** One site, two addresses (src/main.tsx). Lists each side's files on the address-boot script tag, so
+    the right ones start loading at once and neither side downloads the other. Members also get the
+    body font (Atkinson) and the display face (Bricolage) early, Latin only. Then writes the volunteer
+    side's own service worker (scripts/volunteer-sw.js). Build only: the dev server has no file names. */
+function twoSides(): Plugin {
+  const TAG = '<script src="/address-boot.js"';
+  let index = '';
   return {
-    name: 'pk-preload-body-font',
+    name: 'pk-two-sides',
     apply: 'build',
+    enforce: 'post',
     transformIndexHtml: {
       order: 'post',
-      handler(_html, ctx) {
-        const file = Object.keys(ctx.bundle ?? {}).find((f) => /atkinson-hyperlegible-next-latin-wght-normal-[\w-]+\.woff2$/.test(f));
-        return file ? [{ tag: 'link', injectTo: 'head', attrs: { rel: 'preload', href: `/${file}`, as: 'font', type: 'font/woff2', crossorigin: '' } }] : [];
+      handler(html, ctx) {
+        const bundle = ctx.bundle as unknown as Bundle;
+        const fonts = Object.keys(bundle).filter((f) => /(atkinson-hyperlegible-next|bricolage-grotesque)-latin-wght-normal-[\w-]+\.woff2$/.test(f)).map((f) => `/${f}`);
+        if (!html.includes(TAG)) throw new Error('index.html has no address-boot script');
+        index = html.replace(TAG, `${TAG} data-portal="${[...fonts, ...filesOf(bundle, 'portalMain')].join(' ')}" data-volunteer="${filesOf(bundle, 'volunteerMain').join(' ')}"`);
+        return index;
       }
+    },
+    generateBundle(_options, output) {
+      const bundle = output as unknown as Bundle;
+      const main = Object.keys(bundle).filter((f) => /assets\/(index|main)-[\w-]+\.js$/.test(f)).map((f) => `/${f}`);
+      const fonts = Object.keys(bundle).filter((f) => /assets\/vol-[\w-]+\.woff2$/.test(f)).map((f) => `/${f}`);
+      const still = ['/address-boot.js', '/theme-boot.js', '/volunteer.webmanifest', '/brand/favicon.png', '/brand/volunteer-touch-icon.png'];
+      const files = ['/', ...new Set([...main, ...filesOf(bundle, 'volunteerMain'), ...fonts, ...still])];
+      const hash = createHash('sha256').update(files.join()).update(readFileSync('index.html', 'utf8'));
+      for (const f of still) hash.update(readFileSync(`public${f}`, 'latin1'));
+      const source = readFileSync('scripts/volunteer-sw.js', 'utf8').replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('__FILES__', JSON.stringify(files));
+      this.emitFile({ type: 'asset', fileName: 'volunteer-sw.js', source });
     }
   };
 }
-
-/** Preloads the display face's latin file only (about 40 KB), so big titles paint in Bricolage
-    without waiting for the CSS; its other subsets stay on demand. Build only: the dev server
-    has no hashed file names. */
-function preloadDisplayFont(): Plugin {
-  return {
-    name: 'kitab-preload-display-font',
-    apply: 'build',
-    transformIndexHtml: {
-      order: 'post',
-      handler(_html, ctx) {
-        const file = Object.keys(ctx.bundle ?? {}).find((f) => /bricolage-grotesque-latin-wght-normal-[^/]*\.woff2$/.test(f));
-        if (!file) return [];
-        return [{ tag: 'link', attrs: { rel: 'preload', href: `/${file}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' }];
-      }
-    }
-  };
-}
-
 
 /** A phone turned on its side is wider than 700px, so every phone rule switched off and the laptop
     rail squeezed into a 390px-tall screen. The stylesheets keep one switch, (max-width: 699.98px)
@@ -61,8 +82,7 @@ export default defineConfig({
   css: { postcss: { plugins: [landscapePhones] } },
   plugins: [
     react(),
-    preloadBodyFont(),
-    preloadDisplayFont(),
+    twoSides(),
     // Installable app + offline shell. The service worker precaches the shell, every page's
     // code and the Latin fonts, so the portal opens with no connection; data comes from the
     // offline read cache (src/lib/offline.ts). public/push-sw.js adds push notifications.
@@ -93,7 +113,8 @@ export default defineConfig({
         // Other scripts' fonts load only when a page shows such text; cached on first use.
         // The map library is large: only people who open a map download it, then it is kept.
         globIgnores: ['**/*-latin-ext-*.woff2', '**/*-vietnamese-*.woff2', '**/PlaceMap-*', '**/maplibre-gl-worker-*',
-          'brand/volunteer-*'],  // only the volunteer address uses these
+          // Only the volunteer address uses these; it has its own worker.
+          'brand/volunteer-*', '**/volunteerMain-*', '**/vol-*.woff2', 'volunteer-sw.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/brand\//, /^\/assets\//, /\/[^/?]+\.[a-z0-9]+$/i],
         cleanupOutdatedCaches: true,

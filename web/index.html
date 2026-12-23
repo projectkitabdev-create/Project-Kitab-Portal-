@@ -26,6 +26,9 @@
       .boot .bl-socket:nth-child(3) i { animation-delay: 0.44s; }
       @keyframes boot-coin { 0% { opacity: 0; transform: translateY(-30px) rotate(-120deg); } 8% { opacity: 1; } 20% { transform: translateY(0) scale(1.18, 0.84); } 30%, 70% { opacity: 1; transform: translateY(0) scale(1); } 86%, 100% { opacity: 0; transform: translateY(-14px) scale(0.7); } }
       @keyframes boot-fade { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+      [data-side="volunteer"] body { background: light-dark(#dcedf2, #07161f); }
+      [data-side="volunteer"] .boot { color: light-dark(#47606f, #a5bcc8); }
+      [data-side="volunteer"] .boot img { display: none; }
       @media (prefers-reduced-motion: reduce) { .boot .bl-socket i { animation-name: boot-fade; } }
     </style>
   </head>
