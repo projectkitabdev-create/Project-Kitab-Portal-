@@ -14,7 +14,7 @@
  *   SUPABASE_URL       https://<project-ref>.supabase.co
  *   SUPABASE_ANON_KEY  the project's public anon key
  *   DIGEST_TOKEN       from: select app.create_digest_token('Friday digest script');
- *   PORTAL_URL         optional, e.g. https://kitab-portal.projectkitabdev.workers.dev
+ *   PORTAL_URL         optional, e.g. https://portal.projectkitab.org
  *
  * Set the project's time zone to Asia/Kolkata (Project Settings), run sendFridayDigest once
  * by hand to grant permissions and check the email, then run installFridayTrigger.

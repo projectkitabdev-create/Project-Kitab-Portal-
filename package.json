@@ -6,7 +6,7 @@
   "scripts": {
     "test": "bash tests/run_windows.sh",
     "build": "npm --prefix web run build",
-    "deploy": "npm --prefix web run build && cf deploy web/dist",
+    "deploy": "npm --prefix web run build && npx -y wrangler@4.177.0 pages deploy web/dist --project-name kitab-portal --branch main --commit-dirty=true",
     "e2e:start": "supabase start -x imgproxy,mailpit,studio,postgres-meta,logflare,vector,supavisor,edge-runtime,realtime",
     "e2e:reset": "supabase db reset",
     "e2e:stop": "supabase stop --no-backup",

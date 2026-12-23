@@ -14,7 +14,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const TOKEN = /^pkcal_[0-9a-f]{64}$/;
 // The portal's address, for each item's "Open in the portal" line. Optional secret PORTAL_URL.
-const PORTAL_URL = (Deno.env.get('PORTAL_URL') ?? 'https://kitab-portal.projectkitabdev.workers.dev').replace(/\/+$/, '');
+const PORTAL_URL = (Deno.env.get('PORTAL_URL') ?? 'https://portal.projectkitab.org').replace(/\/+$/, '');
 
 const text = (status: number, body: string, type = 'text/plain; charset=utf-8') =>
   new Response(body, {

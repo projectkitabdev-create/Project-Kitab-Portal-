@@ -61,16 +61,19 @@ Open http://localhost:5173.
   and no JavaScript errors. Screenshots go to `web/ui-check-output/`. One-time setup:
   `npm i --no-save playwright` then `npx playwright install chromium`.
 
-## Deploy (Cloudflare Workers Static Assets, free)
-The live draft is https://kitab-portal.projectkitabdev.workers.dev. From the repository root, with the `cf` CLI signed in
-(`cf auth login`) and `web/.env.production.local` holding the two public Supabase values (same format as `.env.example`):
+## Deploy (Cloudflare Pages, free)
+The portal is https://portal.projectkitab.org (DNS at Hostinger: CNAME `portal` to `kitab-portal.pages.dev`). From the
+repository root, signed in once with `npx wrangler login`, with `web/.env.production.local` holding the two public
+Supabase values (same format as `.env.example`):
 ```powershell
 npm run deploy
 ```
-That builds `web/` and runs `cf deploy web/dist`. `cloudflare.config.ts` (repo root) names the Worker and turns on
-single-page-app routing so deep links like `/council` work; `public/_headers` adds the security headers (including a
-Content-Security-Policy that only allows this site and `*.supabase.co`). Roll back with `cf workers versions list kitab-portal`.
+That builds `web/` and uploads `web/dist` to the Pages project `kitab-portal` (`cf` cannot upload to Pages, so it uses
+`wrangler`). Pages serves `index.html` for unknown paths; `public/_headers` adds the security headers. Roll back from the
+project's Deployments tab in the Cloudflare dashboard.
 
-After the first deploy, in Supabase → Authentication → URL Configuration:
-- **Site URL**: `https://kitab-portal.projectkitabdev.workers.dev`
-- **Redirect URLs**: add `https://kitab-portal.projectkitabdev.workers.dev/**` and `http://localhost:5173/**`
+The old address is the Worker in `redirect/`, deployed with `npx wrangler deploy --config redirect/wrangler.jsonc`.
+
+In Supabase → Authentication → URL Configuration:
+- **Site URL**: `https://portal.projectkitab.org`
+- **Redirect URLs**: `https://portal.projectkitab.org/**` and `http://localhost:5173/**`
