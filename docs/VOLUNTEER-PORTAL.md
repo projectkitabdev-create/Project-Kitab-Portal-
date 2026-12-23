@@ -7,13 +7,12 @@ Phone design: **Ticket**. The full prototype, waiting for the owner's approval, 
 - A volunteer signs up with Google. Volunteer Management or HR approves them before they can join a drive. No separate safeguarding check is recorded.
 - Volunteer Management, HR, Integrated Operations, the Executive Council and Campaigns leadership see everything about volunteers and drives, including contact details.
 - The Programs and Education director and that division's department heads see totals, drives and module feedback, without private details.
-- Under-18s can sign up. They have 7 days after sign-up to add a parent's or guardian's email, and the portal emails that person to ask for consent.
+- Under-18s can sign up. They have 7 days after sign-up to add a parent's or guardian's email, and the portal emails that person to ask for consent. They can join drives during those 7 days, before consent.
 - The phone design is Ticket.
 - A shared link shows a drive's date, area and places left before sign-in, never its address or any name.
 
 ## Still open
-- **Drives before consent.** This spec keeps drives locked until the parent or guardian agrees. The owner has not confirmed this yet.
-- **Lawyer's check** of the consent wording, and of how we confirm that the person answering is the parent. India's data protection rules ask for verifiable consent before a child's data is used; the main duties start around 13 May 2027. Public sign-up stays off until this is done.
+- **Lawyer's check** of the consent wording, and of how we confirm that the person answering is the parent, and of letting under-18s join drives during the first 7 days without consent. India's data protection rules ask for verifiable consent before a child's data is used; the main duties start around 13 May 2027. Public sign-up stays off until this is done.
 
 ## Release 1 does
 1. Google sign-up, a short form (name, phone, city and area, how they heard, 18 or over) and acceptance of the Volunteer Guidelines.
@@ -25,12 +24,13 @@ Phone design: **Ticket**. The full prototype, waiting for the owner's approval, 
 
 ## Under-18s
 1. The first sign-up step asks "Are you 18 or over?". If No, no phone number is asked for until a parent or guardian agrees.
-2. The volunteer has 7 days to add the email. Their own email is refused. With no email after 7 days, the request and its data are deleted.
-3. The email says what volunteering involves and what data is kept, and links to a page with "I agree" and "No, delete the request". The link is single use and expires. It goes out through the same free Gmail sender as the invite emails, which runs hourly, so the screen must not promise instant delivery.
-4. Order: consent first, then approval by Volunteer Management or HR, then drives. The database enforces it, not only the screen.
-5. The answer, its time and the wording shown are recorded. A parent can withdraw at any time, which cancels coming drives and starts deletion.
-6. The volunteer area shows staff who is under 18 and where consent stands. The parent's email is visible only to Volunteer Management and HR.
-7. If the parent does not answer: one reminder, then the request is deleted 7 days after the email was sent.
+2. Volunteer Management or HR approves them as usual. The 7 days start at approval, because nobody can join a drive before it. A reminder with the days left stays on Today.
+3. During the 7 days they can join drives on or before the last day. Drives after it open once the parent agrees.
+4. They add the parent's or guardian's email. Their own email is refused. The email says what volunteering involves and what data is kept, and links to a page with "I agree" and "No, delete the account". The link is single use and expires. It goes out through the same free Gmail sender as the invite emails, which runs hourly, so the screen must not promise instant delivery.
+5. No consent by the end of day 7, whether the email was never added or never answered: drives lock and coming places are given up. The parent can still agree. After 7 more days the account and its data are deleted.
+6. "No" at any time locks drives at once, gives up coming places and starts deletion. A parent who agreed can withdraw later with the same result.
+7. The database enforces the lock, not only the screen. The answer, its time and the wording shown are recorded.
+8. The volunteer area shows staff who is under 18 and where consent stands, and the drive lead sees "consent not in yet" on the drive list. The parent's email is visible only to Volunteer Management and HR.
 
 ## How the ticket works
 - Four holes show progress: booked, confirmed, briefed, arrived. Each is punched by a real event, never by the clock.
