@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volunteer Portal phone designs</title>
+<meta name="claude:search" content="Three clickable phone designs for a volunteer sign-up and drive app: Ticket, Route and Box. Join, wait for approval, take a place on a drive, confirm, see the drive day and give feedback, then compare the three. A mobile app prototype with made-up people and drives.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..900&display=swap">
+<style>
+:root{color-scheme:light;--navy:#0b2234;--navy2:#143246;--gold:#f5b800;--gold2:#ffd04a;--teal:#0a6b80;--tin:#5fc0d4;--mist:#e6eff3;--ink2:#456071;--line:#c4d3db;--late:#b3371b}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+body{margin:0;background:#d3e0e6;color:var(--navy);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2,h3{font-stretch:82%;font-weight:800;line-height:1.05;text-wrap:balance}
+.bar{padding:18px 24px 6px;max-width:1300px;margin:auto}
+.bar h1{font-size:34px}.bar>p{max-width:68ch;color:#29475a;margin-top:6px}
+.pick,.mom{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pick{display:none}
+.bar button{border:1px solid #9fb5c0;background:#fff;border-radius:8px;min-height:44px;padding:0 13px;font-size:15px}
+.bar button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.row{display:grid;grid-template-columns:repeat(3,390px);justify-content:center;gap:28px;padding:18px 16px 40px}
+.col>h2{font-size:24px}.col>p{color:#29475a;margin:2px 0 12px;min-height:46px;font-size:15px}
+.ph{position:relative;height:790px;background:#fff;border-radius:34px;overflow:hidden;box-shadow:0 0 0 9px #14212b,0 22px 50px #0b223444;display:flex;flex-direction:column}
+.scr{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px 18px 24px}
+.top{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:16px}.top img{width:34px;height:34px;object-fit:contain;border-radius:8px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:#fff;padding:4px 4px 8px}
+.tabs button{border:0;background:none;min-height:54px;border-radius:12px;font-size:13px;font-weight:600;color:var(--ink2);display:grid;justify-items:center;align-content:center;gap:2px}
+.tabs svg{width:24px;height:24px}.tabs [aria-current]{color:var(--navy);background:var(--gold)}
+.go,.alt{width:100%;min-height:56px;border-radius:12px;font-weight:700;font-size:18px;border:0;padding:8px 16px}
+.go{background:var(--gold);color:var(--navy);box-shadow:0 3px 0 #b98a00}.go:active{translate:0 3px;box-shadow:none}
+.go:disabled{background:#d9e1e5;color:#456071;box-shadow:none;cursor:default}
+.alt{background:none;font-size:16px;font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:48px}
+.big{font-size:34px}.lead{font-size:18px;color:var(--ink2);margin:8px 0 18px}
+label{display:block;font-weight:600;margin:0 0 14px}label input,label select{display:block;width:100%;min-height:52px;border:1.5px solid #7f98a5;border-radius:10px;background:#fff;padding:0 14px;margin-top:5px;font-size:17px;font-weight:400}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{font-weight:600;padding:0 0 6px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two label{margin:0;display:flex;align-items:center;gap:10px;border:1.5px solid #7f98a5;border-radius:10px;min-height:52px;padding:0 14px;font-weight:500;background:#fff}.two input,.ok input{width:22px;min-height:22px;height:22px;margin:0;flex:none;accent-color:var(--teal)}
+.ok{display:flex;gap:12px;align-items:flex-start;font-weight:500}
+.dr{display:grid;grid-template-columns:62px 1fr;gap:14px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:16px 0;align-items:center}
+.dt{background:var(--navy);color:#fff;border-radius:10px;text-align:center;padding:8px 0;font-size:14px;line-height:1.1}.dt b{display:block;font-size:26px;font-weight:800;font-stretch:80%}
+.dr strong{display:block;font-size:19px;line-height:1.2}.dr small{font-size:15px;color:var(--ink2)}.dr em{font-style:normal;font-weight:700;color:var(--teal);font-size:15px}
+.li{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;min-height:62px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:17px;font-weight:600;padding:10px 0}.li small{display:block;font-weight:400;color:var(--ink2);font-size:15px}
+.hrs{background:var(--navy);color:#fff;border-radius:16px;padding:20px;margin:14px 0}.hrs b{font-size:56px;font-weight:800;font-stretch:80%;line-height:1;display:block}
+.hrs i{display:block;height:10px;border-radius:9px;background:#2f5670;margin:14px 0 8px;overflow:hidden}.hrs i u{display:block;height:100%;background:var(--gold)}
+.sheet{position:absolute;inset:0;background:#0b2234aa;display:flex;align-items:flex-end;z-index:3}
+.sheet>div{background:#fff;color:var(--navy);width:100%;max-height:90%;overflow:auto;border-radius:22px 22px 0 0;padding:24px 20px 20px;animation:up .24s cubic-bezier(.2,.8,.2,1)}
+.sheet h2{font-size:29px}.sheet p{margin:10px 0}.sheet dl{margin:14px 0;display:grid;grid-template-columns:92px 1fr;gap:10px}.sheet dt{color:var(--ink2)}.sheet dd{margin:0;font-weight:600}
+@keyframes up{from{translate:0 40%}}
+.say{position:absolute;left:16px;right:16px;bottom:84px;background:var(--navy);color:#fff;border-radius:12px;padding:14px 16px;z-index:4;font-weight:600;box-shadow:0 6px 20px #0b223455}
+.rate{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}.rate button{min-height:52px;border-radius:10px;border:1.5px solid #7f98a5;background:#fff;font-weight:700;font-size:18px;color:var(--navy)}.rate [aria-pressed=true]{background:var(--navy);color:#fff}
+.steps{display:grid;gap:6px;margin:14px 0}.steps li{display:grid;grid-template-columns:64px 1fr;font-size:16px}.steps b{font-weight:800}
+
+/* Ticket */
+.t .scr{background:var(--tin)}.t .scr .lead,.t .scr small{color:#173f50}.t .dr,.t .li{border-color:#2f93a8}.t .dr em{color:var(--navy)}
+.tk{filter:drop-shadow(0 8px 14px #0b223433)}
+.tk>div{background:#fff;padding:22px 20px}.tk .a{border-radius:18px 18px 0 0;-webkit-mask:radial-gradient(circle 11px at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat}
+.tk .b{border-radius:0 0 18px 18px;background-image:linear-gradient(90deg,#8ba3af 55%,#0000 0);background-size:14px 2px;background-repeat:repeat-x;background-position:7px 0;-webkit-mask:radial-gradient(circle 11px at 0 0,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 0,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,#0000 98%,#000) right/51% 100% no-repeat}
+.tk .when{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px}.tk .when b{font-size:64px;font-weight:800;font-stretch:78%;line-height:.85;letter-spacing:-.02em}.tk .when span{text-align:right;font-size:17px;font-weight:600;line-height:1.2}
+.tk h2{font-size:30px}.tk .f{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.tk .f span{font-size:14px;color:var(--ink2)}.tk .f b{display:block;font-size:17px;color:var(--navy);line-height:1.25}
+.tk .b h3{font-size:25px}.tk .b p{margin:6px 0 16px;color:var(--ink2);font-size:17px}
+.stamp{position:absolute;right:18px;top:46%;border:3px solid var(--teal);color:var(--teal);border-radius:8px;padding:5px 12px;font-weight:800;font-size:19px;font-stretch:80%;rotate:-9deg;background:#fffd;z-index:1}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.quick button{min-height:64px;border:0;border-radius:12px;font-weight:700;font-size:15px;background:var(--navy);color:#fff}
+
+/* Route */
+.r .scr{background:#fff}.r .hd{background:var(--navy);color:#fff;margin:-18px -18px 0;padding:18px 18px 26px}.r .hd h2{font-size:38px}.r .hd p{text-wrap:balance;color:#c4d5de;font-size:18px;margin-top:6px}
+.rt{padding-top:22px}.rt li{position:relative;padding:0 0 22px 48px;font-size:18px;min-height:52px}
+.rt li::before{content:"";position:absolute;left:14px;top:14px;bottom:-14px;width:8px;background:#c4d3db}.rt li:last-child::before{display:none}.rt .was::before{background:var(--teal)}
+.rt li::after{content:"";position:absolute;left:7px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;border:6px solid #9fb5c0}
+.rt .was::after{border-color:var(--teal);background:var(--teal)}.rt .was{color:var(--ink2)}.rt li>b{font-weight:700}.rt li>span{float:right;color:var(--ink2);font-size:16px}
+.rt .now::after{left:0;top:-4px;width:36px;height:36px;background:var(--gold);border:8px solid var(--navy)}
+.rt .now>b{font-size:29px;font-weight:800;font-stretch:82%;line-height:1.05;display:block}.rt .now>span{display:none}.rt .now p{margin:6px 0 14px;color:var(--ink2);font-size:17px}
+.r .quick button,.r .tabs [aria-current]{background:var(--navy);color:#fff}
+
+/* Box */
+.x .scr{background:var(--navy);color:#fff}.x .scr .lead,.x .scr .dr small,.x .scr .li small{color:#b9cad3}
+.x .scr>.dr,.x .scr>.li{background:#0f2f45;border:0;border-radius:14px;padding:14px;margin-bottom:10px;color:#fff}.x .dt{background:var(--gold);color:var(--navy)}.x .dr em{color:var(--tin)}
+.x label input,.x label select,.x .two label{color:var(--navy)}
+.lid{background:linear-gradient(170deg,var(--gold2),#edb000);color:var(--navy);border-radius:22px;padding:22px 20px 20px;box-shadow:inset 0 2px 0 #fff8,inset 0 -5px 0 #b98a00,0 10px 20px #0006}
+.lid h2{font-size:37px}.lid p{font-size:18px;margin:8px 0 18px}.lid .go{background:var(--navy);color:#fff;box-shadow:0 3px 0 #000}.lid .go:disabled{background:#0b223422;color:var(--navy);box-shadow:none}.lid .rate button{border-color:var(--navy)}
+.well{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;background:#05121b;border-radius:22px;padding:10px;box-shadow:inset 0 3px 8px #000}
+.well button{border:0;border-radius:14px;background:var(--navy2);color:#fff;text-align:left;padding:14px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;font-size:15px;box-shadow:inset 0 1px 0 #ffffff2b,0 2px 0 #000}.well b{font-size:20px;font-weight:800;font-stretch:82%;line-height:1.1}.well .tl{background:var(--tin);color:var(--navy)}
+.x .alt{color:#fff}.lid .alt{color:var(--navy)}.x .hrs{background:#05121b}
+@media(max-width:1259px){
+ .pick{display:flex}.row{grid-template-columns:minmax(0,430px);padding:10px 14px 30px}.col{display:none}.col.on{display:block}.col>h2{display:none}.col>p{min-height:0;margin:0 0 10px}
+}
+@media(max-width:600px){.bar{padding:14px 14px 0}.bar h1{font-size:26px}.bar>p{font-size:15px}.mom{flex-wrap:nowrap;overflow-x:auto;padding:3px 3px 6px;margin-inline:-3px}.mom button{flex:none}.ph{height:min(790px,92dvh);border-radius:20px;box-shadow:0 0 0 4px #14212b}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Three designs for the volunteer portal</h1>
+  <p>Tap through each one as a volunteer would. The buttons below jump to a moment, including what the team does, such as approving you. People, places and drives are made up.</p>
+  <div class="pick" role="group" aria-label="Design"></div>
+  <div class="mom" role="group" aria-label="Moment"></div>
+</header>
+<main class="row"></main>
+<script>
+{
+const D=[
+ {id:'ticket',c:'t',n:'Ticket',d:'Your drive is a ticket. The stub at the bottom always holds the one thing to do.'},
+ {id:'route',c:'r',n:'Route',d:'Your drive is a line of stops. You always see where you are and what comes next.'},
+ {id:'box',c:'x',n:'Box',d:'Closest to the member portal. A gold lid says what to do, and compartments hold the rest.'}];
+const M=[['new','Joining'],['wait','Waiting'],['ready','Approved'],['tomorrow','Day before'],['day','Drive day'],['in','Checked in'],['after','Afterwards']];
+const DR=[{t:'Reading circle',d:'Sat',n:9,a:'Riverside',s:'Riverside Primary School, Gate 2',l:4},{t:'Story afternoon',d:'Sun',n:10,a:'Hill Road',s:'Hill Road Library',l:9},{t:'Maths games',d:'Sat',n:16,a:'Riverside',s:'Riverside Primary School, Gate 2',l:0}];
+const S={
+ joined:{h:'You have a place',p:'We’ll ask you to confirm before the drive.',at:1},
+ tomorrow:{h:'Are you still coming?',p:'Your drive is tomorrow. Tell us now so the children are not left waiting.',go:['I’m coming','sure'],no:1,at:1},
+ sure:{h:'Read your briefing',p:'It takes about 3 minutes. Everyone reads it before a drive.',go:['Open the briefing','#brief'],at:2},
+ read:{h:'You’re all set',p:'Be at the gate by 9:30 tomorrow morning.',at:3},
+ day:{h:'Be there by 9:30',p:'Find Meera at Gate 2. She checks you in.',go:['Get directions','!Opens the map on your phone'],late:1,at:3},
+ in:{h:'You’re checked in',p:'You arrived at 9:28. Your group is in Room 4.',go:['Open today’s lesson','#lesson'],at:4},
+ after:{h:'How did it go?',p:'Your 2 hours are counted. Tell us while you still remember.',rate:1,at:5},
+ done:{h:'Thank you for coming',p:'Your 2 hours are counted. 8 more and you can ask for a certificate.',go:['Find another drive','@drives'],at:6}};
+const I={today:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',drives:'<path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/>',learn:'<path d="M12 6c-2-2-5-2-8-1.500v13c3-.5 6-.5 8 1.500 2-2 5-2 8-1.500v-13C17 4 14 4 12 6zm0 0v13"/>',ask:'<path d="M4 5h16v11h-9l-5 4v-4H4z"/>',me:'<circle cx="12" cy="8" r="3.800"/><path d="M4.500 20c1-4 4-6 7.500-6s6.500 2 7.500 6"/>'};
+const T=[['today','Today'],['drives','Drives'],['learn','Learn'],['ask','Ask'],['me','Me']];
+const A=D.map(()=>({s:'new',tab:'today',sh:'',say:'',r:0,p:0}));let cur=0;
+const top=()=>`<div class="top"><img src="mark.png" alt="">Project Kitab</div>`;
+const quick=()=>`<div class="quick"><button data-go="!Opens the map on your phone">Directions</button><button data-go="!Calls Meera, your drive lead">Call Meera</button><button data-go="#brief">Briefing</button></div>`;
+const rate=a=>`<div class="rate" role="group" aria-label="Rating out of 5">${[1,2,3,4,5].map(n=>`<button data-rate="${n}" aria-pressed="${a.r===n}" aria-label="${n} out of 5">${n}</button>`).join('')}</div><button class="go" data-go="done" ${a.r?'':'disabled'}>${a.r?'Send feedback':'Choose 1 to 5'}</button>`;
+const act=(a,m)=>(m.rate?rate(a):m.go?`<button class="go" data-go="${m.go[1]}">${m.go[0]}</button>`:'')+(m.no?`<button class="alt" data-go="#cant">I can’t come</button>`:'')+(m.late?`<button class="alt" data-go="!Meera knows you’re running late">I’m running late</button>`:'');
+const join=()=>`<h2 class="big">Join a drive near you</h2><p class="lead">Help children read. Drives last up to 2 hours.</p>
+ <form data-join><label>Your name<input name="n" autocomplete="off" value="Asha Verma" required></label><label>Phone number<input name="p" inputmode="tel" autocomplete="off" placeholder="10 digits"></label>
+ <label>Your area<select name="a"><option>Riverside<option>Hill Road<option>Lake Town</select></label>
+ <label>How did you hear about us?<select name="h"><option>A friend<option>Social media<option>My college<option>I saw a drive</select></label>
+ <fieldset><legend>Are you 18 or over?</legend><div class="two"><label><input type="radio" name="g" value="y" checked>Yes</label><label><input type="radio" name="g" value="n">No</label></div></fieldset>
+ <label class="ok"><input type="checkbox" name="k" required>I have read the Volunteer Guidelines and will follow them</label><button class="go">Ask to join</button></form>`;
+const wait=()=>`<h2 class="big">You’ve asked to join</h2><p class="lead">Volunteer Management will welcome you within 3 days. We’ll send a notification.</p><h3 style="font-size:22px;margin:0 0 4px">While you wait</h3><button class="li" data-go="#guide"><span>Volunteer Guidelines<small>What we expect on a drive</small></span></button><button class="li" data-go="#lesson"><span>How a lesson runs<small>Four short steps</small></span></button><button class="li" data-go="@drives"><span>See drives near you<small>You can join once you’re approved</small></span></button>`;
+const list=a=>DR.map((d,i)=>`<button class="dr" data-go="#d${i}"><span class="dt">${d.d}<b>${d.n}</b></span><span><strong>${d.t}</strong><small>${d.a}, 9:30 to 11:30 am</small><br><em>${S[a.s]&&a.s!=='done'&&a.p===i?'You’re going':d.l?d.l+' places left':'Full, join the waitlist'}</em></span></button>`).join('');
+const today=(k,a)=>{
+ if(a.s==='new')return top()+join();if(a.s==='wait')return top()+wait();
+ if(a.s==='ready'){const h='Pick your first drive',p='You’re approved, Asha. Welcome to the team.';return k==='x'?top()+`<div class="lid"><h2>${h}</h2><p>${p}</p><button class="go" data-go="@drives">See all drives</button></div><div style="height:16px"></div>`+list(a):k==='r'?`<div class="hd">${top()}<h2>${h}</h2><p>${p}</p></div>`+list(a):top()+`<h2 class="big">${h}</h2><p class="lead">${p}</p>`+list(a)}
+ const m=S[a.s],d=DR[a.p],near=a.s==='day'||a.s==='in';
+ if(k==='t')return top()+`<div class="tk" style="position:relative"><div class="a"><div class="when"><b>9:30</b><span>${near?'Today':d.d+' '+d.n+' Jan'}<br>until 11:30 am</span></div><h2>${d.t}</h2><div class="f"><span>Where<b>${d.s}</b></span><span>Drive lead<b>Meera</b></span></div></div>${m.at>1&&a.s!=='after'?`<div class="stamp" style="background:#fffd;padding:5px 12px">${a.s==='done'?'2 hours':a.s==='in'?'Arrived':'Confirmed'}</div>`:''}<div class="b"><h3>${m.h}</h3><p>${m.p}</p>${act(a,m)}</div></div>`+(m.at<5?quick():'');
+ if(k==='r'){const st=[['Place taken',''],['Confirm','Day before'],['Briefing','Evening before'],['Arrive','9:30'],['Teach','9:45'],['Feedback','After 11:30']];return `<div class="hd">${top()}<h2>${d.t}</h2><p>${near?'Today':d.d+' '+d.n+' Jan'}, ${d.s}</p></div><ol class="rt">${st.map((x,i)=>i===m.at?`<li class="now" aria-current="step"><b>${m.h}</b><p>${m.p}</p>${act(a,m)}</li>`:`<li class="${i<m.at?'was':''}"><b>${x[0]}</b><span>${i<m.at?'Done':x[1]}</span></li>`).join('')}${m.at===6?`<li class="now"><b>${m.h}</b><p>${m.p}</p>${act(a,m)}</li>`:''}</ol>`+(m.at<5?quick():'')}
+ return top()+`<div class="lid"><h2>${m.h}</h2><p>${m.p}</p>${act(a,m)}</div><div class="well"><button class="tl" data-go="#d${a.p}"><span>${near?'Today':d.d+' '+d.n+' Jan'}</span><b>${d.t}, 9:30 am</b></button><button data-go="!Opens the map on your phone"><span>Directions</span><b>${d.s}</b></button><button data-go="!Calls Meera, your drive lead"><span>Drive lead</span><b>Call Meera</b></button><button data-go="#brief"><span>3 minutes</span><b>Read the briefing</b></button></div>`};
+const page=(k,a)=>{
+ const h=a.s==='done'?2:a.s==='after'?2:0;
+ if(a.tab==='drives')return `<h2 class="big">Drives near you</h2><p class="lead">Riverside and nearby areas</p>`+list(a);
+ if(a.tab==='learn')return `<h2 class="big">Learn</h2><p class="lead">Read these before a drive.</p><button class="li" data-go="#brief"><span>Your briefing<small>Where to go and what to bring</small></span></button><button class="li" data-go="#lesson"><span>Reading circle lesson<small>Ages 7 to 9, 30 minutes</small></span></button><button class="li" data-go="#guide"><span>Volunteer Guidelines<small>What we expect on a drive</small></span></button>`;
+ if(a.tab==='ask')return `<h2 class="big">Ask a question</h2><p class="lead">Answers written by the Kitab team.</p>${[['What should I wear?','Comfortable, modest clothes and closed shoes. Your briefing says if the site needs anything else.'],['What if I can’t come?','Open your drive and press I can’t come, at least 24 hours before.'],['How do I get a certificate?','You can ask for one after 10 counted hours.']].map((q,i)=>`<button class="li" data-go="?${q[1]}"><span>${q[0]}</span></button>`).join('')}<div style="height:18px"></div><button class="go" data-go="!Sends your question to the team">Ask a person</button>`;
+ return `<h2 class="big">Asha Verma</h2><p class="lead">Riverside</p><div class="hrs"><b>${h} of 10</b>hours towards your first certificate<i><u style="width:${h*10}%"></u></i></div><button class="li" data-go="!Tells your drive lead. They check and correct it"><span>Report a mistake in my hours</span></button><button class="li" data-go="!Opens your notification settings"><span>Notifications</span></button><button class="li" data-go="!Opens your details"><span>My details</span></button><button class="li" data-go="!Signs out this phone only"><span>Sign out</span></button>`};
+const sheet=a=>{const x=a.sh;if(!x)return'';let b='';const ok=S[a.s]&&a.s!=='done';
+ if(x[0]==='d'){const i=+x[1],d=DR[i],mine=ok&&a.p===i,can=a.s==='ready'||a.s==='done';b=`<h2>${d.t}</h2><dl><dt>When</dt><dd>${d.d} ${d.n} Jan, 9:30 to 11:30 am</dd><dt>Where</dt><dd>${a.s==='wait'?d.a+'. You’ll see the address once you’re approved':d.s}</dd><dt>Places</dt><dd>${d.l?d.l+' left':'Full'}</dd></dl><p>Read with a small group of children aged 7 to 9. The lesson is ready for you.</p>`+(mine?`<button class="alt" data-go="#cant">I can’t come</button>`:can?(d.l?`<button class="go" data-take="${i}">Take a place</button>`:`<button class="go" data-go="!You’re on the waitlist. We’ll tell you if a place opens">Join the waitlist</button>`):a.s==='wait'?`<button class="go" disabled>Waiting for approval</button>`:'')}
+ if(x==='brief')b=`<h2>Your briefing</h2><dl><dt>Report to</dt><dd>${DR[a.p].s}</dd><dt>Time</dt><dd>9:30 am</dd><dt>Wear</dt><dd>Closed shoes</dd><dt>Bring</dt><dd>Water and a pen</dd><dt>Call</dt><dd>Meera, drive lead</dd></dl><p>Stay with your group. Ask before taking any photo.</p>`+(a.s==='sure'?`<button class="go" data-go="read">I’ve read it</button>`:'');
+ if(x==='lesson')b=`<h2>Reading circle</h2><ol class="steps"><li><b>5 min</b>Show: read a page aloud</li><li><b>10 min</b>Try: read it together</li><li><b>10 min</b>Apply: each child reads a line</li><li><b>5 min</b>Share: what did they like?</li></ol><p>Use the language the children are most comfortable in.</p>`;
+ if(x==='guide')b=`<h2>Volunteer Guidelines</h2><ul style="padding-left:20px;list-style:disc"><li>Arrive on time and stay until cleanup is done.</li><li>Ask before any physical contact with a child.</li><li>Never post photos of children on your own accounts.</li><li>If you can’t come, say so 24 hours before.</li></ul>`;
+ if(x==='cant')b=`<h2>Give up your place?</h2><p>We’ll offer it to the next person waiting.</p><button class="go" data-go="ready">Give up my place</button>`;
+ if(x[0]==='?')b=`<h2>Answer</h2><p>${x.slice(1)}</p>`;
+ return `<div class="sheet" role="dialog" aria-modal="true"><div>${b}<button class="alt" data-x>Close</button></div></div>`};
+const row=document.querySelector('.row'),mom=document.querySelector('.mom'),pick=document.querySelector('.pick');
+row.innerHTML=D.map((d,i)=>`<section class="col" aria-label="${d.n}"><h2>${d.n}</h2><p>${d.d}</p><div class="ph ${d.c}" data-i="${i}"></div></section>`).join('');
+const draw=(i,keep)=>{const a=A[i],k=D[i].c,el=row.querySelectorAll('.ph')[i],y=keep?el.querySelector('.scr')?.scrollTop:0,off=a.s==='new';
+ el.innerHTML=`<div class="scr">${a.tab==='today'||off?today(k,a):page(k,a)}</div>${off?'':`<nav class="tabs" aria-label="Main">${T.map(t=>`<button data-tab="${t[0]}" ${a.tab===t[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${I[t[0]]}</svg>${t[1]}</button>`).join('')}</nav>`}${sheet(a)}${a.say?`<div class="say" role="status">${a.say}</div>`:''}`;
+ el.querySelector('.scr').scrollTop=y||0;if(a.sh)el.querySelector('.sheet button').focus({preventScroll:true})};
+const say=(i,t)=>{A[i].say=t;draw(i,1);clearTimeout(A[i].tm);A[i].tm=setTimeout(()=>{A[i].say='';row.querySelectorAll('.ph')[i].querySelector('.say')?.remove()},2800)};
+const bars=()=>{pick.innerHTML=D.map((d,i)=>`<button data-p="${i}" aria-pressed="${i===cur}">${d.n}</button>`).join('');mom.innerHTML=M.map(m=>`<button data-m="${m[0]}" aria-pressed="${A[cur].s===m[0]}">${m[1]}</button>`).join('');row.querySelectorAll('.col').forEach((c,i)=>c.classList.toggle('on',i===cur))};
+const all=()=>{D.forEach((_,i)=>draw(i));bars()};
+row.addEventListener('submit',e=>{e.preventDefault();const i=+e.target.closest('.ph').dataset.i;if(e.target.g.value==='n')return say(i,'How under-18s join is still being decided');A[i].s='wait';draw(i);bars()});
+row.addEventListener('click',e=>{const p=e.target.closest('.ph');if(!p)return;const i=+p.dataset.i,a=A[i],b=e.target.closest('button');
+ if(!b){if(e.target.classList.contains('sheet')){a.sh='';draw(i,1)}return}
+ if(b.dataset.tab){a.tab=b.dataset.tab;a.sh='';return draw(i)}
+ if('x'in b.dataset){a.sh='';return draw(i,1)}
+ if(b.dataset.rate){a.r=+b.dataset.rate;return draw(i,1)}
+ if(b.dataset.take){a.p=+b.dataset.take;a.s='joined';a.sh='';a.tab='today';draw(i);bars();return}
+ const g=b.dataset.go;if(!g)return;
+ if(g[0]==='!'){a.sh='';return say(i,g.slice(1))}if(g[0]==='?'){a.sh=g;return draw(i,1)}if(g[0]==='#'){a.sh=g.slice(1);return draw(i,1)}
+ if(g[0]==='@'){a.tab=g.slice(1);return draw(i)}
+ a.s=g;a.sh='';a.tab='today';draw(i);bars()});
+addEventListener('keydown',e=>{if(e.key==='Escape')A.forEach((a,i)=>{if(a.sh){a.sh='';draw(i,1)}})});
+mom.addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;A.forEach(a=>Object.assign(a,{s:m,tab:'today',sh:'',say:'',r:0,p:0}));all()});
+pick.addEventListener('click',e=>{if(e.target.dataset.p){cur=+e.target.dataset.p;history.replaceState(null,'','#'+D[cur].id);bars()}});
+const hash=()=>{const i=D.findIndex(d=>'#'+d.id===location.hash);if(i>=0)cur=i;bars()};addEventListener('hashchange',hash);
+D.forEach((_,i)=>{A[i].s='tomorrow'});all();hash();
+}
+</script>
+</body>
+</html>
