@@ -158,7 +158,7 @@ export function volunteerScenarios(OUT) {
   } });
 
   // The parent's page: no account, and the code never leaves the part after #.
-  const consent = (state) => { let s = state; return () => ({ st: {}, rpcs: { consent_view: () => ({ state: s, name: 'Kiran' }), consent_answer: (b) => { s = b.p_agree ? 'agreed' : 'refused'; return { state: s, name: 'Kiran' }; } } }); };
+  const consent = (state) => () => { let s = state; return { st: {}, rpcs: { consent_view: () => ({ state: s, name: 'Kiran' }), consent_answer: (b) => { s = b.p_agree ? 'agreed' : 'refused'; return { state: s, name: 'Kiran' }; } } }; };
   both('consent', { path: '/parent#' + 'a'.repeat(64), session: false, make: consent('ask'), act: async ({ page, problems, tap, title, see, sent, shot }) => {
     await title('Can Kiran volunteer with Project Kitab?'); await shot('ask');
     await tap('I agree'); await see('Enter your name'); await page.getByLabel('Your name').fill('Synthetic Parent');
