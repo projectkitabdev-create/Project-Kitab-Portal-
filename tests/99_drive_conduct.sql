@@ -37,10 +37,11 @@ values (now() - interval '60 days', 'PK-VOLUNTEERING-2025-v1', 'PK-CD-MGR');
 \set out  '{"sub":"54545454-0000-0000-0000-000000000008"}'
 
 -- A drive run by the POC, with V1, V2, V3 and the desk volunteer going, and a registration desk shift.
+select test.ready_site('Community library', 'CP', 'PK-CD-POC') as site \gset
 select set_config('request.jwt.claims', :'mgr', false);
 set role authenticated;
 select (api.create_drive('volunteer_management', 'drive', 'Story hour', 'Community library', date_trunc('hour', now()) + interval '2 days',
-        date_trunc('hour', now()) + interval '2 days 2 hours', 'Reading with the children.', null, 'PK-CD-POC') ->> 'driveId') as d1 \gset
+        date_trunc('hour', now()) + interval '2 days 2 hours', 'Reading with the children.', null, 'PK-CD-POC', :'site') ->> 'driveId') as d1 \gset
 reset role;
 select set_config('request.jwt.claims', :'v1', false);   set role authenticated; select api.rsvp_drive(:'d1', true); reset role;
 select set_config('request.jwt.claims', :'v2', false);   set role authenticated; select api.rsvp_drive(:'d1', true); reset role;

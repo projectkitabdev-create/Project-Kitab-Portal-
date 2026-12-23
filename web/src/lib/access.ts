@@ -272,13 +272,13 @@ export function useIsPlacesBoard(): boolean {
     || profile.departments.some((d) => PLACES_DIVISIONS.includes(byId[d]?.division_id ?? ''));
 }
 
-/** Who adds states and cities and moves them through the board (app.places_expansions):
-    Expansions members, IO heads and the board. */
-export function useCanAddCities(): boolean {
+/** Who adds any place (app.places_adder; owner, 23 Dec 2026): heads in Programs and Education, Volunteer
+    Management included, Campaigns leadership, Integrated Operations and the Executive Council. */
+export function useCanAddPlaces(): boolean {
   const profile = useProfile();
   const { byId } = useDepartments();
-  return useIsPlacesHead()
-    || profile.departments.some((d) => byId[d]?.division_id === PLACES_EXPANSIONS_DIVISION);
+  return useIsPlacesHead() || inGroup(profile, 'places_member')
+    || groupDepartments(profile, 'department_head').some((d) => d === 'volunteer_management' || byId[d]?.division_id === 'programs_education');
 }
 
 /** Who has Places in the menu (owner, 12 Dec 2026): the places register's own people, department

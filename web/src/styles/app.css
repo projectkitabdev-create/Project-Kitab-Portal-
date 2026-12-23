@@ -598,7 +598,7 @@ details[open] > summary::before { transform: rotate(45deg); }
 .field-label { font-weight: 700; font-size: var(--fs-14); color: var(--ink); }
 .field-hint { font-size: var(--fs-13); color: var(--ink-subtle); }
 .ws-dept-pick { max-width: 22rem; margin-bottom: 16px; }
-input[type=text], input[type=email], input[type=tel], input[type=url], input[type=number], input[type=date], input[type=datetime-local], input[type=search], select, textarea {
+input[type=text], input[type=email], input[type=tel], input[type=url], input[type=number], input[type=date], input[type=time], input[type=datetime-local], input[type=search], select, textarea {
   font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); min-height: var(--target); width: 100%;
   transition: border-color var(--t-quick) var(--ease-out), box-shadow var(--t-quick) var(--ease-out);
@@ -1726,7 +1726,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .page.box .chip .subtle { color: var(--ink-muted); }
 
 /* Fields and quotes: pressed in. */
-.page.box :is(input[type=text], input[type=email], input[type=tel], input[type=url], input[type=number], input[type=date], input[type=datetime-local], input[type=search], select, textarea) {
+.page.box :is(input[type=text], input[type=email], input[type=tel], input[type=url], input[type=number], input[type=date], input[type=time], input[type=datetime-local], input[type=search], select, textarea) {
   border-radius: 14px; box-shadow: var(--well); }
 .page.box :is(input, select, textarea):focus-visible { box-shadow: var(--well), var(--focus-ring); }
 .page.box .quote { border: 0; border-radius: 14px; box-shadow: var(--well); }

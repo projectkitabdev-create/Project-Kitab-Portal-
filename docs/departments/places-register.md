@@ -48,9 +48,8 @@ rest with a link or note:
    when that decision is approved; a rejected Gate A returns it to Signal, a rejected Gate B pauses it.
 2. **At most two cities in Set up or Pilot at once** (proposed): a third can't move into Set up until one
    moves on or pauses.
-3. **A site can't host a drive without a coordinator and a POC.** In cities at Set up or Pilot, a drive
-   must name its site, so pilot drives are counted. Everywhere else the site is optional for now and the
-   free-text location stays.
+3. **A site can't host a drive without a coordinator and a POC.** Every new drive names its site (owner,
+   23 Dec 2026; see "Drives at locations" below). An event may still type its place.
 4. **Moving back** one stage is always allowed with a note. Every change is in the audit log.
 
 ## Who sees what
@@ -60,20 +59,32 @@ rest with a link or note:
   HR** also see the expansion board, paused and closed places, and the checklists.
 - **The coordinator's phone and email** follow the partner register's contact rules (feature D).
 - **Who changes what:**
-  - **Expansions members** add cities and move them through the board; the City Lead (or an Expansions
-    head) ticks the checklist.
-  - **Volunteer Management heads** add and edit sites: POC, drive days, notes and status.
+  - **Adding a state, city, sector or site** (owner, 23 Dec 2026): heads in Programs and Education
+    (Volunteer Management included), Campaigns leadership, Integrated Operations and the Executive
+    Council. They also edit sites: POC, drive days, notes and status.
+  - **Expansions members** move cities through the board; the City Lead (or an Expansions head) ticks the
+    checklist. They no longer add places.
   - **PR and Outreach** links a site's partner and coordinator (the partner's owner, or a PR head).
   - **Integrated Operations heads and the board** can do all of it, and set City Leads and Sector Leads.
 
 ## Links to the rest of the portal
 - **Partners (D):** a partner's free-text city links to a city on the map; its page lists its sites.
-- **Drives (C):** a drive can name its site; picking a site fills in the location. A site's page lists
+- **Drives (C):** a drive names its site, and its address and map pin come from it. A site's page lists
   its drives and turnout.
 - **Issues (E):** an issue can name a site; an open safety issue blocks Gate B's checklist line.
 - **KPIs (F):** new counted numbers for Expansions: *cities in Scout that reached Gate A within 30 days*
   and the headline *launched cities still running at 3 months*; tracked: *days per stage* and
   *volunteers per city*.
+
+## Drives at locations (owner, 23 Dec 2026, migration 20270105000400)
+- A new drive is planned at an active site; nothing is typed. Its address and pin come from the site, and
+  coming drives follow when the site's name, area or pin changes. An event may still type its place.
+- The site's POC can plan drives at that site, from the Drives page. They own the drive, and it belongs to
+  Volunteer Management. They can't plan elsewhere, plan an event or name someone else as POC.
+- A new drive shows on the volunteer portal at once, with the sector and city only. The site's name and
+  address come with a place. The drive lead can close it to volunteers until someone has joined.
+- A drive planned before this keeps its typed address. It needs its site before it can open to volunteers.
+- The Managing Trustee can add places too, through the board group.
 
 ## Build plan (after sign-off)
 1. One migration: states, cities, sectors, sites, the expansion stage history and checklist ticks; the

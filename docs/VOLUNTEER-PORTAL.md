@@ -23,7 +23,7 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 - **Must exist before `signup_open` is set to true:** the consent email and the page where a parent answers, the reminder, the automatic lock notice and deletion after 14 days, an alert to the team when someone asks to join, and the lawyer's check.
 
 ## Step 2 as built (migration 20270105000200)
-- A drive is closed to volunteers until someone who runs it opens it on the drive desk and names the area volunteers see.
+- A drive is open to volunteers from the start since migration 20270105000400, and shows its site's sector and city. The drive lead can close it, or change the area, on the drive desk. Events start members-only.
 - `api.volunteer_drives` gives the date, area and places left. The address, pin, drive lead and briefing pack come only with a place, and go once the drive is closed. People on the waitlist do not see them.
 - Members and volunteers share places and one waitlist, oldest first (`app.drive_places_taken`, `app.drive_next_from_waitlist`). Every change locks the volunteer, then the drive.
 - A volunteer cannot hold two drives, or waitlist places, that overlap. Members can still do so.
@@ -96,7 +96,7 @@ The address also installs as its own app, "Kitab Volunteer", with its own iPhone
 ## To fix on the way
 - `role_groups` can be read by every signed-in account. Limit it to active members before volunteers can sign in.
 - Check every `api.*` function that signed-in accounts can call, and prove with a test that a volunteer account is refused by each one that is not meant for volunteers.
-- Drives are not linked to the Places register; they carry a typed location and an optional pin. Add an optional site to a drive now, and require it for new drives when the regional dashboard is built.
+- Done (migration 20270105000400): every new drive names a site from the Places page. See "Drives at locations" in docs/departments/places-register.md.
 
 ## Order of work
 Migrations use the range 20270105000100 to 20270105009900.

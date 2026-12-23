@@ -27,10 +27,11 @@ insert into public.volunteering_config (programme_launch_at, rule_version, launc
 values (now() - interval '60 days', 'PK-VOLUNTEERING-2025-v1', 'PK-BR-MGR');
 
 -- A drive in 2 days, run by the POC. Volunteer 1 is going; volunteer 2 is not.
+select test.ready_site('Community library', 'CP', 'PK-BR-POC') as site \gset
 select set_config('request.jwt.claims', '{"sub":"50505050-0000-0000-0000-000000000001"}', false);
 set role authenticated;
 select (api.create_drive('vm', 'drive', 'Story hour', 'Community library, CP', date_trunc('hour', now()) + interval '2 days',
-        date_trunc('hour', now()) + interval '2 days 2 hours', 'Reading with the children.', null, 'PK-BR-POC') ->> 'driveId') as d1 \gset
+        date_trunc('hour', now()) + interval '2 days 2 hours', 'Reading with the children.', null, 'PK-BR-POC', :'site') ->> 'driveId') as d1 \gset
 reset role;
 select set_config('request.jwt.claims', '{"sub":"50505050-0000-0000-0000-000000000003"}', false);
 set role authenticated; select api.rsvp_drive(:'d1', true); reset role;

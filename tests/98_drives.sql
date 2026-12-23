@@ -47,16 +47,17 @@ set role authenticated;
 select test.expect_error($q$select api.create_drive('vm', 'drive', 'Reading circle', 'Community library, CP', now() + interval '5 days', now() + interval '5 days 2 hours')$q$, 'DRIVE_ACTION_NOT_AUTHORISED');
 reset role;
 
+select test.ready_site('Community library', 'CP', 'PK-POC') as site \gset
 select set_config('request.jwt.claims', '{"sub":"88888888-0000-0000-0000-000000000001"}', false);
 set role authenticated;
-select test.expect_error($q$select api.create_drive('vm', 'drive', 'Reading circle', 'Community library, CP', now() - interval '1 hour', now() + interval '1 hour')$q$, 'DRIVE_MUST_BE_IN_FUTURE');
-select test.expect_error($q$select api.create_drive('vm', 'drive', 'Reading circle', 'Community library, CP', now() + interval '5 days', now() + interval '4 days')$q$, 'DRIVE_TIMES_INVALID');
-select test.expect_error($q$select api.create_drive('vm', 'drive', 'Reading circle', 'Community library, CP', now() + interval '5 days', now() + interval '5 days 13 hours')$q$, 'DRIVE_TIMES_INVALID');
+select test.expect_error(format($q$select api.create_drive('vm', 'drive', 'Reading circle', 'Community library, CP', now() - interval '1 hour', now() + interval '1 hour', '', null, null, %L)$q$, :'site'), 'DRIVE_MUST_BE_IN_FUTURE');
+select test.expect_error(format($q$select api.create_drive('vm', 'drive', 'Reading circle', 'Community library, CP', now() + interval '5 days', now() + interval '4 days', '', null, null, %L)$q$, :'site'), 'DRIVE_TIMES_INVALID');
+select test.expect_error(format($q$select api.create_drive('vm', 'drive', 'Reading circle', 'Community library, CP', now() + interval '5 days', now() + interval '5 days 13 hours', '', null, null, %L)$q$, :'site'), 'DRIVE_TIMES_INVALID');
 select test.expect_error($q$select api.create_drive('vm', 'party', 'Reading circle', 'Community library, CP', now() + interval '5 days', now() + interval '5 days 2 hours')$q$, 'DRIVE_KIND_INVALID');
-select test.expect_error($q$select api.create_drive('vm', 'drive', 'Reading circle', 'Community library, CP', now() + interval '5 days', now() + interval '5 days 2 hours', '', null, 'PK-NOBODY')$q$, 'DRIVE_POC_INVALID');
-select test.expect_error($q$select api.create_drive('vm', 'drive', 'Reading circle', 'CP', now() + interval '5 days', now() + interval '5 days 2 hours')$q$, 'DRIVE_LOCATION_REQUIRED');
+select test.expect_error(format($q$select api.create_drive('vm', 'drive', 'Reading circle', 'Community library, CP', now() + interval '5 days', now() + interval '5 days 2 hours', '', null, 'PK-NOBODY', %L)$q$, :'site'), 'DRIVE_POC_INVALID');
+select test.expect_error($q$select api.create_drive('vm', 'drive', 'Reading circle', 'CP', now() + interval '5 days', now() + interval '5 days 2 hours')$q$, 'DRIVE_SITE_REQUIRED');
 select (api.create_drive('vm', 'drive', 'Reading circle', 'Community library, CP', now() + interval '5 days', now() + interval '5 days 2 hours',
-        'Bring the picture-book kit.', 3, 'PK-POC') ->> 'driveId') as d1 \gset
+        'Bring the picture-book kit.', 3, 'PK-POC', :'site') ->> 'driveId') as d1 \gset
 reset role;
 select test.ok((select poc_member_id = 'PK-POC' and status = 'open' and capacity = 3 from public.drives where drive_id = :'d1'), 'the manager plans a drive with a POC and 3 places');
 select test.ok(exists (select 1 from public.notifications where recipient_member_id = 'PK-POC' and event_type = 'drive.poc_assigned'), 'the POC is told');

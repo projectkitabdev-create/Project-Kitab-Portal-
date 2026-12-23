@@ -32,10 +32,11 @@ values (now() - interval '60 days', 'PK-VOLUNTEERING-2025-v1', 'PK-FR-MGR');
 \set out '{"sub":"63006300-0000-0000-0000-000000000006"}'
 
 -- A drive two days away, with V1, V2 and V3 going.
+select test.ready_site('Community library', 'CP', 'PK-FR-POC') as site \gset
 select set_config('request.jwt.claims', :'mgr', false);
 set role authenticated;
 select (api.create_drive('volunteer_management', 'drive', 'Story hour', 'Community library', date_trunc('hour', now()) + interval '2 days',
-        date_trunc('hour', now()) + interval '2 days 2 hours', 'Reading with the children.', null, 'PK-FR-POC') ->> 'driveId') as d1 \gset
+        date_trunc('hour', now()) + interval '2 days 2 hours', 'Reading with the children.', null, 'PK-FR-POC', :'site') ->> 'driveId') as d1 \gset
 reset role;
 insert into public.drive_rsvps (drive_id, member_id) select :'d1', m from unnest(array['PK-FR-V1', 'PK-FR-V2', 'PK-FR-V3']) m;
 
