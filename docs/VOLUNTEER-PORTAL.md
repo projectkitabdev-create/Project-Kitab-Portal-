@@ -30,7 +30,6 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 - Pausing or declining someone, or a parent's no, gives up their coming places at once.
 - Attendance, lateness and hours follow the members' rules when the drive lead closes the drive.
 - The drive lead sees who is under 18 and whether consent is in, and can open one phone number at a time, which is recorded.
-- **Not built yet (step 4):** volunteers get no notifications or reminders; conduct notes, shifts and the dashboards' "going" numbers cover members only; hours corrections.
 
 ## Step 3 as built (migration 20270105000300)
 - `volunteer.projectkitab.org` opens the volunteer app; every other address opens the member portal. Each side downloads only its own files (`twoSides()` in `web/vite.config.ts`). Someone on the wrong side is told so and given a link to the right one.
@@ -40,7 +39,18 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 - No signal: the app opens from its own offline copy (`web/scripts/volunteer-sw.js`) and shows the saved ticket and briefing. "I'm coming", "I've read it" and "Running late" wait on the phone and go out once. Taking or giving up a place needs a connection, because places are shared.
 - The app refreshes when it is opened again and every two minutes, so a check-in by the drive lead tears the stub without a tap.
 - Checked by `web/scripts/ui-check-volunteer.mjs` on both looks.
-- **Left for step 4:** the notifications step in sign-up, in-app banners and switches. Learn, Ask and the certificate come later.
+- Learn, Ask and the certificate come later.
+
+## Step 4 as built (migration 20270105000500)
+- **Parent's email.** The hourly mailer (`integrations/invite-emails/mailer.mjs`) sends one email when the address is given and one reminder 3 days later. It needs the repository secrets `GMAIL_USER` and `GMAIL_APP_PASSWORD`. Without them nothing is sent, and sign-up should stay off for that reason.
+- **Parent's page.** `volunteer.projectkitab.org/parent#<code>` (`web/src/volunteer/ParentPage.tsx`), no account needed. It learns only the volunteer's first name. Only a hash of the code is kept. The link asks for 30 days; a parent who agreed can withdraw with it at any time after that. A changed address stops the older link.
+- **The clock.** `app.volunteer_tick()` runs every 15 minutes: one reminder before each drive, the lock after day 7, and deletion 7 days after the lock or the day after a parent's "No". It deletes under-18s only. A parent always gets 7 days from our email, so if our email never went out, the account is kept and only the drives lock. The audit log keeps the volunteer's ID and nothing else.
+- **Volunteer notifications.** `public.volunteer_notices` feeds Updates in the app and the phone notifications (`send-push`). They cover approval, consent, a place opening, a changed or cancelled drive, the briefing, reminders and hours. They never carry the address. Reminders have their own switch; changes and cancellations are always sent.
+- **Sign-up's fifth step** asks for notifications, on phones that can show them. An iPhone must first add the app to the Home Screen; the Notifications page says how.
+- **Team alerts.** HR and the Volunteer Management heads get one Inbox alert when someone asks to join, or reports their hours, until it is read.
+- **Volunteers page.** Overview (volunteers going on drives, drives and people by region, feedback without names), the people, hours reports, and the sign-up switch. Heads in Programs and Education see the overview only.
+- **Hours corrections.** A volunteer reports a drive once, within 30 days. HR or a Volunteer Management head corrects or keeps the hours and replies.
+- **Left for later:** conduct notes and shifts cover members only. Pausing a volunteer, with a reason, covers a conduct problem until then.
 
 ## Its own address
 Volunteers will use `volunteer.projectkitab.org`, the same site and database as the member portal. A phone keeps sign-ins separately for each address. The address decides which side opens; the database still decides what an account may see.
@@ -106,9 +116,9 @@ Migrations use the range 20270105000100 to 20270105009900.
 | 1 | Volunteer record, sign-up, approval list, access tests | No, sign-up is off |
 | 2 | Drives for volunteers: join, waitlist, clash check, confirm, attendance, hours | No |
 | 3 | The phone screens in the chosen design | No |
-| 4 | Volunteers area for the teams, notifications, hours corrections | No |
+| 4 | Parent's consent, Volunteers area for the teams, notifications, hours corrections | No |
+| | **Sign-up opens** (owner, 23 Dec 2026: right after step 4, no separate pilot). Invite volunteers in small groups first | Yes |
 | 5 | Drive preview link | Yes, date and area only |
-| 6 | Pilot at one site for four drives, then switch sign-up on | Yes |
 
 Every function gets an allowed test and a refused test. Screens are checked at 360 px and 390 px.
 Sign-up is one setting, so it can be switched off again without a deploy.

@@ -2,13 +2,13 @@ import { Art, GOOGLE, type ArtName } from './art';
 import type { VolunteerApp } from './app';
 import { h, raw, type Html, type Part } from './html';
 import {
-  artOf, bareTime, booked, canLeave, canSayLate, confirmFrom, dayNo, daysTo, ended, history, holds, holes, longDate, mapLink, month, monthKey,
+  artOf, bareTime, booked, canLeave, canReport, canSayLate, confirmFrom, dayNo, daysTo, ended, history, holds, holes, longDate, mapLink, month, monthKey,
   onOffer, owesFeedback, phaseOf, phoneIn, plural, shortDate, shortDay, span, ticketDrive, time, waits, weekday, type Drive, type Phase
 } from './model';
 import { HEARD, daysUntil } from '../lib/volunteer';
 import { lastAccount } from '../lib/lastAccount';
 
-export type ViewName = 'welcome' | 'setup' | 'today' | 'drives' | 'me' | 'drive' | 'brief' | 'lesson' | 'rules' | 'feedback' | 'parent' | 'past' | 'details' | 'approved' | 'booked' | 'thanks';
+export type ViewName = 'welcome' | 'setup' | 'today' | 'drives' | 'me' | 'drive' | 'brief' | 'lesson' | 'rules' | 'feedback' | 'parent' | 'past' | 'details' | 'approved' | 'booked' | 'thanks' | 'news' | 'prefs' | 'report' | 'phone';
 type A = VolunteerApp;
 
 export const RULES = [
@@ -22,10 +22,10 @@ const LESSON = [
   ['Show', '5 min', 'Read a page aloud and point at the words.'], ['Try', '10 min', 'Read the same page together.'],
   ['Apply', '10 min', 'Each child reads one line.'], ['Share', '5 min', 'Ask what they liked, and why.']
 ];
-export const SETUP_STEPS = 4;
 const SETUP = [
   ['What should we call you?', 'Your drive lead uses this to find you on the day.'], ['Where can you volunteer?', 'Your neighbourhood is enough. We don’t need your address.'],
-  ['How did you hear about us?', 'This helps us find more volunteers.'], ['Our promise to every child', 'Every volunteer agrees to these four things.']
+  ['How did you hear about us?', 'This helps us find more volunteers.'], ['Our promise to every child', 'Every volunteer agrees to these four things.'],
+  ['Hear from us', 'Your request is with the team. Turn on notifications and we’ll tell you:']
 ];
 export const TAGS: Record<string, { text: string; good: boolean }> = {
   fun: { text: 'The children enjoyed it', good: true }, lead: { text: 'Great drive lead', good: true },
@@ -42,7 +42,7 @@ export function btn(a: A, text: Part, action: string, kind = 'go', o: { icon?: s
 const linkBtn = (text: Part, href: string, kind = 'go') => h`<a class="btn ${kind}" href="${href}" target="_blank" rel="noopener noreferrer"><span>${text}</span></a>`;
 const bar = (a: A, title: string, back = false) => h`<header class="bar">${back ? h`<button type="button" class="rnd glass" data-a="back" aria-label="Back">${ic(a, 'back')}</button>` : ''}<span class="inl" aria-hidden="true">${title}</span></header>`;
 
-export type Row = { i?: string; t: Part; s?: Part; v?: Part; a?: string; href?: string; red?: boolean };
+export type Row = { i?: string; t: Part; s?: Part; v?: Part; a?: string; href?: string; red?: boolean; sw?: boolean };
 export function list(a: A, rows: (Row | false | null | undefined)[], title?: Part, foot?: Part): Html {
   const items = rows.filter((r): r is Row => !!r);
   if (!items.length) return raw('');
@@ -50,6 +50,7 @@ export function list(a: A, rows: (Row | false | null | undefined)[], title?: Par
     const inner = h`${r.i ? h`<i class="li-i">${ic(a, r.i)}</i>` : ''}<span class="li-t">${r.t}${r.s ? h`<small>${r.s}</small>` : ''}</span>${r.v ? h`<em>${r.v}</em>` : ''}`;
     const next = r.red ? '' : h`<i class="nx">${ic(a, 'next')}</i>`;
     if (r.href) return h`<li><a class="row" href="${r.href}" target="_blank" rel="noopener noreferrer">${inner}${next}</a></li>`;
+    if (r.sw !== undefined) return h`<li><button type="button" class="row" role="switch" aria-checked="${r.sw ? 'true' : 'false'}" data-a="${r.a}">${inner}<i class="sw"><i>${a.ios ? '' : ic(a, r.sw ? 'check' : 'x')}</i></i></button></li>`;
     return h`<li>${r.a ? h`<button type="button" class="row ${r.red ? 'red' : ''}" data-a="${r.a}">${inner}${next}</button>` : h`<div class="row">${inner}</div>`}</li>`;
   })}</ul>${foot ? h`<p class="lf">${foot}</p>` : ''}`;
 }
@@ -183,11 +184,12 @@ export const views: Record<ViewName, (a: A, id: string) => Html> = {
         <p class="lf">If Project Kitab invited you as a member, use portal.projectkitab.org instead.</p>`,
       () => h`<div class="fg">${field(a, 'city', 'City', 'autocomplete="address-level2" maxlength="60" enterkeyhint="next"')}${field(a, 'area', 'Area', 'maxlength="80" autocomplete="off" enterkeyhint="next"')}</div>`,
       () => h`<div class="chips" role="radiogroup" aria-label="How did you hear about us?">${Object.entries(HEARD).map(([k, l]) => chip(a, s.heard === k, `heard:${k}`, l, 'radio'))}</div>${s.err.heard ? h`<p class="err" role="alert">${s.err.heard}</p>` : ''}`,
-      () => h`${rules(a)}${s.err.send ? h`<p class="err" role="alert">${s.err.send}</p>` : ''}`
+      () => h`${rules(a)}${s.err.send ? h`<p class="err" role="alert">${s.err.send}</p>` : ''}`,
+      () => list(a, [{ i: 'check', t: 'When you’re approved' }, { i: 'cal', t: 'The day before each drive' }, { i: 'clock', t: 'If a drive changes or is cancelled' }, { i: 'ticket', t: 'When a place opens for you' }], '', 'You can turn them off at any time.')
     ][s.step]();
-    return h`<header class="bar">${s.step ? h`<button type="button" class="rnd glass" data-a="stepback" aria-label="Back">${ic(a, 'back')}</button>` : raw('<i class="rnd0"></i>')}${progress(a, s.step + 1, SETUP_STEPS)}<i class="rnd0"></i></header>
+    return h`<header class="bar">${s.step && s.step < 4 ? h`<button type="button" class="rnd glass" data-a="stepback" aria-label="Back">${ic(a, 'back')}</button>` : raw('<i class="rnd0"></i>')}${progress(a, s.step + 1, a.setupSteps)}<i class="rnd0"></i></header>
       <div class="scroll"><h1 class="big">${title}</h1><p class="sub">${sub}</p>${body}${s.step === 0 ? btn(a, 'Use another Google account', 'signout', 'text') : ''}</div>
-      <footer class="foot">${s.step === 3 ? h`<button type="button" class="btn go hold" data-hold ${s.sending ? raw('disabled') : ''}><i></i><span>${s.sending ? 'Sending your request' : 'Hold to promise'}</span></button>` : btn(a, 'Continue', 'step')}</footer>`;
+      <footer class="foot">${s.step === 3 ? h`<button type="button" class="btn go hold" data-hold ${s.sending ? raw('disabled') : ''}><i></i><span>${s.sending ? 'Sending your request' : 'Hold to promise'}</span></button>` : s.step === 4 ? h`${btn(a, 'Turn on notifications', 'notifyon')}${btn(a, 'Not now', 'notifyskip', 'text')}` : btn(a, 'Continue', 'step')}</footer>`;
   },
 
   today: (a) => {
@@ -208,7 +210,7 @@ export const views: Record<ViewName, (a: A, id: string) => Html> = {
     if (v.status === 'waiting') {
       title = 'Request sent';
       sub = 'The Volunteer Management team reads every request. We aim to answer within 3 days.';
-      body = [h`<ol class="tl"><li class="y"><i>${ic(a, 'check')}</i><b>You asked to join</b><span>${shortDate(v.askedAt)}, ${time(v.askedAt)}</span></li><li class="n"><i></i><b>The team reads your request</b><span>Open this page again to see the answer</span></li><li><i></i><b>Pick your first drive</b><span>${offers.length ? `${plural(offers.length, 'drive is', 'drives are')} open now` : 'You’ll see open drives here'}</span></li></ol>`,
+      body = [h`<ol class="tl"><li class="y"><i>${ic(a, 'check')}</i><b>You asked to join</b><span>${shortDate(v.askedAt)}, ${time(v.askedAt)}</span></li><li class="n"><i></i><b>The team reads your request</b><span>${a.pushOn ? 'We’ll send a notification' : 'Open this page again to see the answer'}</span></li><li><i></i><b>Pick your first drive</b><span>${offers.length ? `${plural(offers.length, 'drive is', 'drives are')} open now` : 'You’ll see open drives here'}</span></li></ol>`,
         toKnow, list(a, [{ i: 'cal', t: 'Look at drives', s: 'You can join once you’re approved', a: 'tab:drives' }])];
     } else if (v.status === 'declined') {
       title = 'We can’t take your request forward';
@@ -228,7 +230,9 @@ export const views: Record<ViewName, (a: A, id: string) => Html> = {
         v.status !== 'approved' ? '' : offers.length && !d ? [h`<h2 class="lh">Coming up</h2>`, rail(offers.slice(0, 8)), toKnow]
           : !d && !a.loadError ? [empty(a, 'cal', 'No drives are open right now', 'New drives appear here as soon as a drive lead opens one.'), toKnow] : ''];
     }
-    return h`${bar(a, title)}<div class="scroll"><h1 class="big">${title}</h1>${sub ? h`<p class="sub">${sub}</p>` : ''}${offline(a, 'No signal. Your ticket and briefing are saved on this phone.')}${missing}${
+    const fresh = a.news.filter((n) => !n.read);
+    const unread = fresh.length ? list(a, [{ i: 'bell', t: fresh[0].title, s: fresh[0].body, a: 'open:news' }]) : '';
+    return h`${bar(a, title)}<div class="scroll"><h1 class="big">${title}</h1>${sub ? h`<p class="sub">${sub}</p>` : ''}${unread}${offline(a, 'No signal. Your ticket and briefing are saved on this phone.')}${missing}${
       off.map((x) => h`<div class="kid">${list(a, [{ i: 'cal', t: `Cancelled: ${x.title}`, s: `${shortDate(x.startsAt)}.${x.cancelReason ? ` ${x.cancelReason}` : ''}` }])}</div>`)}${consentRow(a)}${body}</div>`;
   },
 
@@ -251,7 +255,7 @@ export const views: Record<ViewName, (a: A, id: string) => Html> = {
     const state = { waiting: 'Waiting', approved: v.volunteerId, paused: 'Paused', declined: 'Closed' }[v.status];
     return h`${bar(a, 'Me')}<div class="scroll"><h1 class="big">Me</h1><section class="vcard"><span class="av" aria-hidden="true">${[...v.name.trim()][0] ?? 'K'}</span><span><b>${v.name}</b><small>${v.area}, ${v.city}</small></span><em>${state}</em></section>${v.status === 'declined' ? '' : punchCard(a)}
       ${v.status === 'declined' ? '' : list(a, [{ i: 'clock', t: 'Past drives', v: past.length || 'None', a: 'open:past' }], 'Your hours')}
-      ${list(a, [{ i: 'me', t: 'My details', a: 'open:details' }, { i: 'shield', t: 'Volunteer Guidelines', a: 'open:rules' }, { i: 'book', t: 'How a lesson runs', a: 'open:lesson' }], 'Account')}
+      ${list(a, [{ i: 'chat', t: 'Updates', v: a.news.filter((n) => !n.read).length ? `${a.news.filter((n) => !n.read).length} new` : undefined, a: 'open:news' }, { i: 'bell', t: 'Notifications', v: a.pushOn ? 'On' : 'Off', a: 'open:prefs' }, { i: 'me', t: 'My details', a: 'open:details' }, { i: 'shield', t: 'Volunteer Guidelines', a: 'open:rules' }, { i: 'book', t: 'How a lesson runs', a: 'open:lesson' }], 'Account')}
       ${list(a, [{ i: 'out', t: 'Sign out', a: 'alert:out', red: true }])}</div>`;
   },
 
@@ -302,17 +306,43 @@ export const views: Record<ViewName, (a: A, id: string) => Html> = {
       <footer class="foot">${a.savedAt ? btn(a, 'Connect to send', '', 'go', { off: true }) : btn(a, s.rate ? 'Send feedback' : 'Choose 1 to 5', `feedback:${id}`, 'go', { off: !s.rate })}</footer>`;
   },
 
-  parent: (a) => h`${bar(a, 'Parent or guardian', true)}<div class="scroll"><h1 class="big">Ask a parent or guardian</h1><p class="sub">We’ll email them to ask if you can volunteer. You can join drives for ${a.consentDays} days after you’re approved while you wait.</p><div class="fg">${field(a, 'parentEmail', 'Their email', 'type="email" inputmode="email" autocapitalize="none" autocorrect="off" autocomplete="off" maxlength="254" enterkeyhint="done"', 'We only use it to ask for their consent.')}</div></div>
+  parent: (a) => h`${bar(a, 'Parent or guardian', true)}<div class="scroll"><h1 class="big">Ask a parent or guardian</h1><p class="sub">We’ll email them a link to say yes or no, usually within two hours. Ask them to look in spam too. You can join drives for ${a.consentDays} days after you’re approved while you wait.</p><div class="fg">${field(a, 'parentEmail', 'Their email', 'type="email" inputmode="email" autocapitalize="none" autocorrect="off" autocomplete="off" maxlength="254" enterkeyhint="done"', 'We only use it to ask for their consent.')}</div></div>
     <footer class="foot">${btn(a, a.me.parentEmail ? 'Change the email' : 'Save the email', 'parent')}</footer>`,
 
   past: (a) => {
     const drives = history(a.drives);
-    return h`${bar(a, 'Past drives', true)}<div class="scroll"><h1 class="big">Past drives</h1>${drives.length ? h`<ul class="stubs">${drives.map((d) => h`<li><span class="dth">${art(artOf(d))}</span><span><b>${d.title}</b><small>${shortDate(d.startsAt)}${d.area ? `, ${d.area}` : ''}</small></span><em>${d.mine!.outcome === 'counted' ? plural(d.mine!.hours ?? 0, 'hour') : d.mine!.outcome === 'late_not_counted' ? 'Late, not counted' : 'Not counted yet'}</em></li>`)}</ul>`
+    return h`${bar(a, 'Past drives', true)}<div class="scroll"><h1 class="big">Past drives</h1>${drives.length ? h`<ul class="stubs">${drives.map((d) => h`<li><span class="dth">${art(artOf(d))}</span><span><b>${d.title}</b><small>${shortDate(d.startsAt)}${d.area ? `, ${d.area}` : ''}</small></span><em>${d.mine!.outcome === 'counted' ? plural(d.mine!.hours ?? 0, 'hour') : d.mine!.outcome === 'late_not_counted' ? 'Late, not counted' : d.mine!.outcome === 'no_show' ? 'Marked absent' : 'Not counted yet'}</em>${
+      d.mine!.hoursReport ? h`<p class="rep">${{ open: 'You reported a mistake. The team is checking it.', changed: 'The team corrected these hours.', kept: 'The team checked, and the hours stay the same.' }[d.mine!.hoursReport]}</p>`
+        : canReport(d) ? h`<button type="button" class="rep" data-a="open:report:${d.driveId}">Report a mistake<span class="vh"> in ${d.title}</span></button>` : ''}</li>`)}</ul>`
       : empty(a, 'ticket', 'No drives yet', 'Your ticket stubs are kept here after each drive.', a.me.status === 'approved' ? btn(a, 'Find a drive', 'tab:drives') : undefined)}</div>`;
   },
 
-  details: (a) => h`${bar(a, 'My details', true)}<div class="scroll"><h1 class="big">My details</h1>${list(a, [{ i: 'me', t: 'Name', s: a.me.name }, { i: 'pin', t: 'Area', s: `${a.me.area}, ${a.me.city}` }, { i: 'mail', t: 'Google account', s: a.email }, { i: 'ticket', t: 'Volunteer ID', s: a.me.volunteerId },
+  details: (a) => h`${bar(a, 'My details', true)}<div class="scroll"><h1 class="big">My details</h1>${list(a, [{ i: 'me', t: 'Name', s: a.me.name }, { i: 'pin', t: 'Area', s: `${a.me.area}, ${a.me.city}` }, { i: 'mail', t: 'Google account', s: a.email },
+    !a.me.under18 || a.me.consent === 'agreed' ? { i: 'tel', t: a.me.phone ? 'Mobile number' : 'Add your mobile number', s: a.me.phone ?? 'So your drive lead can reach you on the day', a: 'open:phone' } : null, { i: 'ticket', t: 'Volunteer ID', s: a.me.volunteerId },
     a.me.under18 && a.me.parentEmail ? { i: 'mail', t: 'Parent or guardian', s: a.me.parentEmail } : null], '', 'Something wrong? Tell your drive lead or the Volunteer Management team, and they’ll correct it.')}</div>`,
+
+  news: (a) => h`${bar(a, 'Updates', true)}<div class="scroll"><h1 class="big">Updates</h1>${a.news.length ? h`<ul class="news">${a.news.map((n) => {
+    const inner = h`<b>${n.title}</b><p>${n.body}</p><small>${shortDate(n.at)}, ${time(n.at)}${n.read ? '' : h`<span class="dotn">New</span>`}</small>`;
+    return h`<li>${n.driveId && a.drive(n.driveId) ? h`<button type="button" data-a="open:drive:${n.driveId}">${inner}</button>` : h`<div>${inner}</div>`}</li>`;
+  })}</ul>` : empty(a, 'bell', 'Nothing yet', a.savedAt ? 'Connect to see your updates.' : 'News about your account and your drives appears here.')}</div>`,
+
+  prefs: (a) => h`${bar(a, 'Notifications', true)}<div class="scroll"><h1 class="big">Notifications</h1>${
+    a.push === 'ready' ? list(a, [{ i: 'phone', t: 'On this phone', s: a.pushBlocked ? 'Blocked in your phone’s settings' : undefined, a: 'push', sw: a.pushOn },
+      { i: 'cal', t: 'Drive reminders', s: 'The day before, and when your briefing is ready', a: 'reminders', sw: a.me.notifyDrives }], '', a.pushBlocked ? 'Allow notifications for Kitab Volunteer in your phone’s settings, then turn this on.' : 'You’ll still hear if a drive changes or is cancelled, as long as notifications are on for this phone.')
+      : a.push === 'ios-install' ? h`<p class="sub">Notifications work once Kitab Volunteer is on your Home Screen.</p><ol class="steps inst"><li><b>Tap Share</b><span>The square with an arrow, in Safari’s toolbar</span></li><li><b>Choose Add to Home Screen</b><span>Scroll down if you can’t see it</span></li><li><b>Open it from the new icon</b><span>Sign in, then turn notifications on here</span></li></ol>`
+        : h`<p class="sub">This browser can’t show notifications. Everything we send is also under Updates.</p>`}</div>`,
+
+  report: (a, id) => {
+    const d = a.drive(id);
+    if (!d || !canReport(d)) return h`${bar(a, 'Report a mistake', true)}<div class="scroll">${empty(a, 'clock', 'Sent', 'The team will check these hours and tell you.')}</div>`;
+    const e = a.s.err.note;
+    return h`${bar(a, 'Report a mistake', true)}<div class="scroll"><h1 class="big">What’s wrong with these hours?</h1><p class="sub">${d.title}, ${shortDate(d.startsAt)}. ${d.mine!.outcome === 'counted' ? `We counted ${plural(d.mine!.hours ?? 0, 'hour')}.` : d.mine!.outcome === 'no_show' ? 'You were marked absent.' : 'You were marked late, so no hours were counted.'}</p>
+      <textarea data-f="note" rows="5" maxlength="500" aria-label="What’s wrong" placeholder="When you arrived and left, and who saw you" ${e ? raw('aria-invalid="true" aria-describedby="e-note"') : ''}>${a.s.note}</textarea>${e ? h`<p class="err" role="alert" id="e-note">${e}</p>` : h`<p class="lf">You can report each drive once.</p>`}</div>
+      <footer class="foot">${a.savedAt ? btn(a, 'Connect to send', '', 'go', { off: true }) : btn(a, 'Send report', `report:${id}`)}</footer>`;
+  },
+
+  phone: (a) => h`${bar(a, 'Mobile number', true)}<div class="scroll"><h1 class="big">Your mobile number</h1><p class="sub">Only the team and your drive lead can see it.</p><div class="fg">${field(a, 'phone', 'Mobile number', 'type="tel" inputmode="tel" autocomplete="tel" maxlength="20" enterkeyhint="done"')}</div></div>
+    <footer class="foot">${btn(a, 'Save', 'phone')}</footer>`,
 
   approved: (a) => h`<div class="cov"><div class="covart">${art('hands')}</div><div class="pass"><small>Project Kitab volunteer</small><b>${a.me.name}</b><span>${a.me.volunteerId}</span><i>${ic(a, 'check')}</i></div><h1 class="big" tabindex="-1">You’re in, ${a.me.name.trim().split(/\s+/)[0]}</h1><p class="sub">The Volunteer Management team welcomed you.</p>${btn(a, 'Pick my first drive', 'close:drives')}</div>`,
 

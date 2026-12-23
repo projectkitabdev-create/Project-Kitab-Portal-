@@ -1,5 +1,9 @@
 // Invite and reminder emails for the Project Kitab portal (migration 20261213007300).
 //
+// It also asks a parent or guardian for consent when an on-field volunteer is under 18 (migration
+// 20270105000500): app.consent_emails_due, app.consent_email_start (makes the private link) and
+// app.consent_email_done.
+//
 // Runs every hour on GitHub Actions (.github/workflows/invite-emails.yml). It asks the database which
 // emails are due (app.invite_emails_due), sends each one from the admin Gmail account, and records
 // the result (app.record_invite_email).
@@ -18,6 +22,7 @@ import pg from 'pg';
 import nodemailer from 'nodemailer';
 
 const PORTAL_URL = process.env.PORTAL_URL || 'https://portal.projectkitab.org';
+const VOLUNTEER_URL = process.env.VOLUNTEER_URL || 'https://volunteer.projectkitab.org';
 const DRY_RUN = process.env.DRY_RUN === '1';
 const LOCAL_TEST = process.env.LOCAL_TEST === '1';
 const { SUPABASE_DB_URL, GMAIL_USER, GMAIL_APP_PASSWORD } = process.env;
@@ -60,30 +65,76 @@ function message({ kind, email, display_name: name, expires_at: expires }) {
   return { subject, text, html };
 }
 
+function consentMessage({ kind, first_name: child }, code) {
+  const link = `${VOLUNTEER_URL}/parent#${code}`;
+  const subject = kind === 'ask' ? `Can ${child} volunteer with Project Kitab?` : `Reminder: can ${child} volunteer with Project Kitab?`;
+  const lines = [
+    `${child} asked to volunteer with Project Kitab and gave us this address as their parent’s or guardian’s.`,
+    'Our volunteers help children read at drives in schools and community places near them. A drive lead is there each time.',
+    `Because ${child} is under 18, we need you to agree. The link explains what they would do and what we keep about them. You can say yes or no there. It works for 30 days.`
+  ];
+  const wrong = 'If you don’t know this person, ignore this email. We won’t treat it as a yes. Please don’t forward it: anyone with the link can answer.';
+  const text = ['Hello,', '', ...lines.flatMap((l) => [l, '']), `Answer here: ${link}`, '', wrong, '', 'Project Kitab'].join('\n');
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#071721;max-width:520px">
+<p>Hello,</p>
+${lines.map((l) => `<p>${escape(l)}</p>`).join('\n')}
+<p><a href="${escape(link)}" style="display:inline-block;background:#f5b800;color:#071721;font-weight:bold;text-decoration:none;padding:12px 20px;border-radius:8px">Read and answer</a></p>
+<p style="color:#555">${escape(wrong)}</p>
+<p>Project Kitab</p>
+</div>`;
+  return { subject, text, html };
+}
+
 const url = new URL(SUPABASE_DB_URL);
 url.searchParams.delete('sslmode');
 const db = new pg.Client({ connectionString: url.toString(), ssl: LOCAL_TEST ? false : { rejectUnauthorized: false } });
 await db.connect();
 
-const counts = { invite: 0, reminder: 0, failed: 0 };
+const counts = { invite: 0, reminder: 0, consent: 0, failed: 0 };
+const refused = (code) => {
+  if (code !== 'EAUTH' && code !== '535') return false;
+  console.log('::error::Gmail refused the app password. Check GMAIL_USER and GMAIL_APP_PASSWORD.');
+  return true;
+};
+// Only a short code: an SMTP message can quote the address.
+const codeOf = (err) => String(err?.responseCode ?? err?.code ?? 'SEND_FAILED').slice(0, 60);
 try {
+  // A database without this migration yet has no parents to ask.
+  const ready = (await db.query("select to_regprocedure('app.consent_emails_due(int)') is not null as ok")).rows[0].ok;
+  const parents = ready ? (await db.query('select * from app.consent_emails_due(40)')).rows : [];
   const { rows } = await db.query('select * from app.invite_emails_due(40)');
-  console.log(`Due: ${rows.length} (${rows.filter((r) => r.kind === 'invite').length} first emails, ${rows.filter((r) => r.kind === 'reminder').length} reminders).`);
-  if (DRY_RUN || rows.length === 0) process.exitCode = 0;
+  console.log(`Due: ${rows.length} (${rows.filter((r) => r.kind === 'invite').length} first emails, ${rows.filter((r) => r.kind === 'reminder').length} reminders). Parents to ask: ${parents.length}.`);
+  if (DRY_RUN || rows.length + parents.length === 0) process.exitCode = 0;
   else {
     const mail = LOCAL_TEST ? nodemailer.createTransport({ jsonTransport: true })
       : nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD } });
-    for (const row of rows) {
+    const from = { name: 'Project Kitab', address: GMAIL_USER || 'portal@example.org' };
+    let stop = false;
+    // Parents first: a volunteer's days are counting.
+    for (const row of parents) {
+      const code = (await db.query('select app.consent_email_start($1, $2) as code', [row.volunteer_id, row.kind])).rows[0].code;
       try {
-        await mail.sendMail({ from: { name: 'Project Kitab', address: GMAIL_USER || 'portal@example.org' }, to: row.email, ...message(row) });
+        await mail.sendMail({ from, to: row.email, ...consentMessage(row, code) });
+      } catch (err) {
+        const why = codeOf(err);
+        await db.query('select app.consent_email_done($1, false, $2)', [code, why]);
+        counts.failed += 1;
+        if (refused(why)) { stop = true; break; }
+        continue;
+      }
+      await db.query('select app.consent_email_done($1, true)', [code]);
+      counts.consent += 1;
+    }
+    for (const row of stop ? [] : rows) {
+      try {
+        await mail.sendMail({ from, to: row.email, ...message(row) });
         await db.query('select app.record_invite_email($1, $2, true)', [row.invitation_id, row.kind]);
         counts[row.kind] += 1;
       } catch (err) {
-        // Only a short code: an SMTP message can quote the address.
-        const code = String(err?.responseCode ?? err?.code ?? 'SEND_FAILED').slice(0, 60);
+        const code = codeOf(err);
         await db.query('select app.record_invite_email($1, $2, false, $3)', [row.invitation_id, row.kind, code]);
         counts.failed += 1;
-        if (code === 'EAUTH' || code === '535') { console.log('::error::Gmail refused the app password. Check GMAIL_USER and GMAIL_APP_PASSWORD.'); break; }
+        if (refused(code)) break;
       }
     }
     mail.close();
@@ -91,5 +142,5 @@ try {
 } finally {
   await db.end();
 }
-console.log(`Sent ${counts.invite} first emails and ${counts.reminder} reminders; ${counts.failed} failed.`);
+console.log(`Sent ${counts.invite} first emails and ${counts.reminder} reminders, and asked ${counts.consent} parents; ${counts.failed} failed.`);
 if (counts.failed) process.exitCode = 1;

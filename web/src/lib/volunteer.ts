@@ -11,7 +11,7 @@ export type MyVolunteer = {
   consentDays: number;
   volunteer: {
     volunteerId: string; name: string; city: string; area: string; status: VolunteerStatus; under18: boolean;
-    consent: Consent; consentDueOn: string | null; askedAt: string; parentEmail: string | null;
+    consent: Consent; consentDueOn: string | null; askedAt: string; parentEmail: string | null; phone: string | null; notifyDrives: boolean; unread: number;
   } | null;
 };
 
@@ -24,3 +24,6 @@ export function daysUntil(date: string): number {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   return Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
 }
+
+/** One update in a volunteer's own list. */
+export type VolunteerNotice = { id: string; kind: string; title: string; body: string; driveId: string | null; at: string; read: boolean };

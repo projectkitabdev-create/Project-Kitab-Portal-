@@ -4,6 +4,11 @@ import { rpc } from './data';
 /* Push notifications for this device. The server side is migration 4000 (subscriptions),
    4001 (hand-off) and supabase/functions/send-push. */
 
+/** Which account this device's notifications belong to. Volunteers have their own list (migration 20270105000500). */
+let saveFn = 'save_push_subscription';
+let removeFn = 'remove_push_subscription';
+export function pushForVolunteers(): void { saveFn = 'volunteer_save_push'; removeFn = 'volunteer_remove_push'; }
+
 const PUBLIC_KEY = (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? '';
 
 export type PushSupport =
@@ -47,7 +52,7 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 }
 
 async function save(sub: PushSubscription): Promise<void> {
-  await rpc('save_push_subscription', {
+  await rpc(saveFn, {
     p_endpoint: sub.endpoint, p_p256dh: b64url(sub.getKey('p256dh')), p_auth: b64url(sub.getKey('auth'))
   });
 }
@@ -67,7 +72,7 @@ export async function turnOnPush(): Promise<void> {
 export async function turnOffPush(): Promise<void> {
   const sub = await currentSubscription();
   if (!sub) return;
-  await rpc('remove_push_subscription', { p_endpoint: sub.endpoint });
+  await rpc(removeFn, { p_endpoint: sub.endpoint });
   await sub.unsubscribe();
 }
 

@@ -6,6 +6,8 @@ import { PORTAL_URL, type MyVolunteer } from '../lib/volunteer';
 import { VolunteerApp } from './app';
 import type { Os } from './art';
 import { installVolunteerWorker } from './worker';
+import { ParentPage } from './ParentPage';
+import { pushForVolunteers, resyncPush } from '../lib/push';
 import './base.css';
 import './ios.css';
 import './android.css';
@@ -37,6 +39,8 @@ function Host({ email, mine, notice }: { email: string; mine: MyVolunteer | null
   }, []);
   // The session came back after no signal, or was checked again: fetch what is new.
   const first = useRef(true);
+  const isVolunteer = !!mine?.volunteer;
+  useEffect(() => { if (isVolunteer) void resyncPush(); }, [isVolunteer]);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     void app?.refresh();
@@ -80,6 +84,10 @@ function Gate() {
   }
 }
 
+/** A parent opens /parent from an email. No account, no sign-in: the code after # is the key. */
+const forParent = location.pathname === '/parent';
+
+pushForVolunteers();
 followTextSize();
 installChunkReload();
 installVolunteerWorker(() => app?.idle ?? true);
@@ -90,4 +98,4 @@ addEventListener('online', wake);
 addEventListener('offline', wake);
 setInterval(() => { if (navigator.onLine) wake(); }, 120_000);
 
-createRoot(document.getElementById('root')!).render(<SessionProvider><Gate /></SessionProvider>);
+createRoot(document.getElementById('root')!).render(forParent ? <ParentPage os={os} /> : <SessionProvider><Gate /></SessionProvider>);

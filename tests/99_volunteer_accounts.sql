@@ -101,7 +101,9 @@ select test.ok(not exists (select 1 from probe where result <> 'NOT_AN_ACTIVE_ME
     ('api.member_kpi_access()', 'ANSWERED false'), ('api.press_access()', 'ANSWERED false'), ('api.complaint_people()', 'ANSWERED null'))
     and sig not in ('api.my_volunteer()', 'api.volunteer_sign_up(text,boolean,text,text,text,text,boolean)', 'api.volunteer_set_parent_email(text)',
       'api.volunteer_drives()', 'api.volunteer_join_drive(text)', 'api.volunteer_leave_drive(text)', 'api.volunteer_confirm_drive(text)', 'api.volunteer_read_briefing(text)',
-      'api.volunteer_running_late(text,integer)', 'api.volunteer_send_feedback(text,integer,text,text)')),
+      'api.volunteer_running_late(text,integer)', 'api.volunteer_send_feedback(text,integer,text,text)',
+      'api.volunteer_report_hours(text,text)', 'api.volunteer_notices()', 'api.volunteer_notices_read()', 'api.volunteer_save_push(text,text,text)', 'api.volunteer_remove_push(text)',
+      'api.volunteer_set_reminders(boolean)', 'api.volunteer_set_phone(text)', 'api.consent_view(text)', 'api.consent_answer(text,boolean,text,boolean)')),
   'no other function answers a volunteer: ' || coalesce((select string_agg(sig, ', ') from probe where result like 'ANSWERED%'), ''));
 -- And reads no row of any table.
 truncate probe;

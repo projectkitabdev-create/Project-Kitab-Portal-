@@ -1,7 +1,7 @@
 import { rpc } from '../lib/data';
 import { messageFor } from '../lib/errors';
 import { isNetworkFailure, readSaved, saveRead } from '../lib/offline';
-import type { MyVolunteer } from '../lib/volunteer';
+import type { MyVolunteer, VolunteerNotice } from '../lib/volunteer';
 import type { Drives } from './model';
 
 /* The volunteer's drives, kept on the phone so the ticket and briefing open with no signal. Three
@@ -10,7 +10,7 @@ import type { Drives } from './model';
    someone else may take the place. Everything is cleared on sign-out (lib/offline.ts). */
 
 export type Answer = { fn: 'volunteer_confirm_drive' | 'volunteer_read_briefing' | 'volunteer_running_late'; driveId: string; minutes?: number; at: string };
-export type Loaded = { data: Drives; mine: MyVolunteer | null; savedAt: number | null; waiting: Answer[]; refused: string | null };
+export type Loaded = { data: Drives; mine: MyVolunteer | null; news: VolunteerNotice[] | null; savedAt: number | null; waiting: Answer[]; refused: string | null };
 
 const DRIVES = 'volunteer-drives';
 const WAITING = 'volunteer-waiting';
@@ -57,17 +57,18 @@ export async function saved(): Promise<Loaded | null> {
   const kept = await readSaved<Drives>(DRIVES);
   if (!kept) return null;
   const waiting = await readWaiting();
-  return { data: withAnswers(kept.data, waiting), mine: null, savedAt: kept.savedAt, waiting, refused: null };
+  return { data: withAnswers(kept.data, waiting), mine: null, news: null, savedAt: kept.savedAt, waiting, refused: null };
 }
 
 /** Fresh drives, or the ones saved on this phone when there is no signal. Null: nothing to show. */
 export async function load(): Promise<Loaded> {
   try {
     const refused = await flush();
-    const [data, mine] = await Promise.all([rpc<Drives>('volunteer_drives'), rpc<MyVolunteer>('my_volunteer')]);
+    const [data, mine, news] = await Promise.all([rpc<Drives>('volunteer_drives'), rpc<MyVolunteer>('my_volunteer'),
+      rpc<VolunteerNotice[]>('volunteer_notices').catch(() => null)]);   // the ticket never waits for the list of updates
     await saveRead(DRIVES, data);
     const waiting = await readWaiting();
-    return { data: withAnswers(data, waiting), mine, savedAt: null, waiting, refused };
+    return { data: withAnswers(data, waiting), mine, news, savedAt: null, waiting, refused };
   } catch (e) {
     const kept = isNetworkFailure(e) ? await saved() : null;
     if (!kept) throw e;

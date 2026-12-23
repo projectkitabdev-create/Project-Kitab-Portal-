@@ -1,4 +1,4 @@
-# Invite and reminder emails, free on GitHub Actions (migration 20261213007300).
+# Invite, reminder and parent consent emails, free on GitHub Actions (migration 20261213007300).
 #
 # Every hour: email each new invitee, and remind anyone who has not signed in yet (2 days and 7 days
 # after the invite, and 3 days before it expires). Sent from the admin Gmail account.

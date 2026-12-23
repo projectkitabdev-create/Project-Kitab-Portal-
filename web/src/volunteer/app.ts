@@ -7,7 +7,8 @@ import { answer, load, saved, type Answer, type Loaded } from './store';
 import { rpc } from '../lib/data';
 import { messageFor } from '../lib/errors';
 import { isNetworkFailure } from '../lib/offline';
-import type { MyVolunteer } from '../lib/volunteer';
+import type { MyVolunteer, VolunteerNotice } from '../lib/volunteer';
+import { currentSubscription, pushSupport, turnOffPush, turnOnPush, type PushSupport } from '../lib/push';
 
 /* The volunteer app's shell: pages, tabs, panels and the finger. It draws views.ts into the page
    itself instead of through React, because on iPhone every page, panel and tab must be catchable
@@ -31,7 +32,7 @@ export type Deps = {
 
 const TABS: [Tab, string, string][] = [['today', 'Today', 'ticket'], ['drives', 'Drives', 'cal'], ['me', 'Me', 'me']];
 /** Pages that may be redrawn when fresh drives arrive; the others hold something being typed. */
-const LIVE: ViewName[] = ['today', 'drives', 'me', 'drive', 'past', 'details', 'brief'];
+const LIVE: ViewName[] = ['today', 'drives', 'me', 'drive', 'past', 'details', 'brief', 'news', 'prefs'];
 const PRESSABLE = '.btn,.row,.chip,.seg button,.tg button,.rnd,.dc,.al button';
 const WELCOMED = 'pk-volunteer-welcomed';
 const INDIAN_MOBILE = /^(\+?91)?[6-9]\d{9}$/;
@@ -45,6 +46,10 @@ export class VolunteerApp {
   };
   savedAt: number | null = null;
   waiting: Answer[] = [];
+  news: VolunteerNotice[] = [];
+  /** What this phone can do about notifications, and whether they are on. */
+  readonly push: PushSupport = pushSupport();
+  pushOn = false;
   loadError = '';
   private mine: MyVolunteer | null;
   private data: Loaded['data'] = { totalHours: 0, drives: [] };
@@ -93,6 +98,7 @@ export class VolunteerApp {
       this.sheet.style.transform = 'translateY(700px)';
     }
     this.listen();
+    void this.checkPush();
     if (!deps.mine) this.home();
     else if (!deps.mine.volunteer) { this.s.stage = 'setup'; this.home(); }
     else void this.start();
@@ -110,6 +116,9 @@ export class VolunteerApp {
   get consentDays(): number { return this.mine?.consentDays ?? 7; }
   get drives(): Drive[] { return this.data.drives; }
   get hours(): number { return this.data.totalHours; }
+  /** The notifications step comes last, only on a phone that can show them now. */
+  get setupSteps(): number { return this.push === 'ready' && !this.pushBlocked ? 5 : 4; }
+  get pushBlocked(): boolean { return this.push === 'ready' && Notification.permission === 'denied'; }
   drive(id: string): Drive | null { return this.data.drives.find((d) => d.driveId === id) ?? null; }
   isWaiting(d: Drive, fn: Answer['fn']): boolean { return this.waiting.some((w) => w.driveId === d.driveId && w.fn === fn); }
   /** Nothing is open or being typed, so the page may reload for a new version. */
@@ -144,6 +153,7 @@ export class VolunteerApp {
   private take(l: Loaded): void {
     this.data = l.data;
     this.savedAt = l.savedAt;
+    if (l.news) this.news = l.news;
     this.waiting = l.waiting;
     if (l.mine?.volunteer) { this.mine = l.mine; this.deps.onMine(l.mine); }
     this.loadError = '';
@@ -153,6 +163,7 @@ export class VolunteerApp {
   async refresh(): Promise<void> {
     if (this.s.stage !== 'main') return;
     const before = new Map(this.drives.map((d) => [d.driveId, d]));
+    const known = this.loaded ? new Set(this.news.map((n) => n.id)) : null;
     try {
       const l = await load();
       if (this.off.signal.aborted) return;
@@ -172,6 +183,36 @@ export class VolunteerApp {
       if (this.base.v === 'today' && !this.stack.length && ticketDrive(this.drives) === arrived) this.tear();
       else this.toast('You’re checked in');
     } else if (placed) this.toast(`A place opened. You’re going to ${placed.title}`);
+    else if (known) { const n = this.news.find((x) => !x.read && !known.has(x.id)); if (n) this.toast(n.title); }
+  }
+
+  private async checkPush(): Promise<void> {
+    const on = this.push === 'ready' && Notification.permission === 'granted' && !!await currentSubscription().catch(() => null);
+    if (on === this.pushOn || this.off.signal.aborted) return;
+    this.pushOn = on;
+    if (this.base) this.repaintLive();
+  }
+
+  /** The phone asks its own question here, so this must follow a tap. */
+  private async setPush(on: boolean, el: HTMLElement | null): Promise<boolean> {
+    let ok = false;
+    await this.run(el, async () => {
+      if (on) await turnOnPush(); else await turnOffPush();
+      this.pushOn = on;
+      ok = true;
+    }, 'Notifications could not be changed. Try again.');
+    return ok;
+  }
+
+  private async readNews(): Promise<void> {
+    if (this.savedAt || !this.news.some((n) => !n.read)) return;
+    try { await rpc('volunteer_notices_read'); } catch { return; }   // still unread: said again next time
+    this.news = this.news.map((n) => ({ ...n, read: true }));
+    if (this.base) this.repaintUnder();
+  }
+  /** Pages behind the one in front, so "New" stays visible while the list is being read. */
+  private repaintUnder(): void {
+    for (const p of [this.base, ...this.stack]) if (p !== this.top && LIVE.includes(p.v)) this.paint(p, true);
   }
 
   private repaintLive(): void {
@@ -319,6 +360,8 @@ export class VolunteerApp {
     this.endPop();
     this.s.err = {};
     if (v === 'brief') this.s.card = 0;
+    if (v === 'report') this.s.note = '';
+    if (v === 'phone') this.s.phone = this.me.phone ?? '';
     if (v === 'feedback') { this.s.rate = 0; this.s.tags.clear(); this.s.note = ''; }
     const under = this.top;
     const p = this.make(v, id, 'over');
@@ -346,6 +389,8 @@ export class VolunteerApp {
     } else if (!calm.matches) p.el.animate([{ opacity: 0, transform: 'translateX(64px)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: E.md });
     this.focus(p.el);
     this.syncHistory();
+    if (v === 'news') void this.readNews();
+    if (v === 'prefs') void this.checkPush();
   }
 
   back(v?: number): void {
@@ -531,7 +576,7 @@ export class VolunteerApp {
      One spare history entry stands for "something is open", so the phone's Back closes that first.
      Not on iPhone: its own swipe would slide the whole page at the same time as ours. */
   private get closable(): boolean {
-    return this.layered || !!this.coverPage || this.stack.length > 0 || (this.s.stage === 'main' && this.s.tab !== 'today') || (this.s.stage === 'setup' && this.s.step > 0);
+    return this.layered || !!this.coverPage || this.stack.length > 0 || (this.s.stage === 'main' && this.s.tab !== 'today') || (this.s.stage === 'setup' && this.s.step > 0 && this.s.step < 4);
   }
   private syncHistory(): void {
     if (this.ios || this.leavingGuard || this.guard === this.closable) return;
@@ -565,7 +610,7 @@ export class VolunteerApp {
       nosheet: () => this.closeSheet(),
       reload: () => void this.run(el, () => this.refresh(), 'Your drives could not be loaded.'),
 
-      stepback: () => { if (s.step > 0 && !s.sending) { s.step--; s.err = {}; this.home('rev'); } },
+      stepback: () => { if (s.step > 0 && s.step < 4 && !s.sending) { s.step--; s.err = {}; this.home('rev'); } },
       step: () => this.nextStep(),
       age: () => { s.age = v as State['age']; s.err = {}; this.redraw(); },
       heard: () => { s.heard = v; s.err = {}; this.redraw(); },
@@ -600,7 +645,13 @@ export class VolunteerApp {
       rate: () => { s.rate = Number(v); this.redraw(); },
       tag: () => { if (!s.tags.delete(v)) s.tags.add(v); this.redraw(); },
       feedback: () => void this.feedback(v, el),
-      parent: () => void this.parent(el)
+      parent: () => void this.parent(el),
+      notifyon: () => void this.setPush(true, el).then((ok) => { if (ok || this.pushBlocked) this.finishSetup(); }),
+      notifyskip: () => this.finishSetup(),
+      push: () => void this.setPush(!this.pushOn, el).then(() => this.redraw()),
+      reminders: () => void this.run(el, async () => { this.setMine(await rpc<MyVolunteer>('volunteer_set_reminders', { p_on: !this.me.notifyDrives })); this.redraw(); }, 'That could not be saved.'),
+      report: () => void this.report(v, el),
+      phone: () => void this.savePhone(el)
     };
     on[name]?.();
   }
@@ -641,15 +692,48 @@ export class VolunteerApp {
       this.mine = mine;
       this.deps.onMine(mine);
       s.sending = false;
-      s.stage = 'main';
-      s.tab = 'today';
-      await this.refresh();
-      this.home('fwd');
+      if (this.setupSteps === 5) { s.step = 4; this.home('fwd'); return; }
+      this.finishSetup();
     } catch (e) {
       s.sending = false;
       s.err.send = messageFor(e, 'Your request could not be sent.');
       this.redraw();
     }
+  }
+
+  private finishSetup(): void {
+    const s = this.s;
+    if (s.stage !== 'setup') return;
+    s.stage = 'main';
+    s.tab = 'today';
+    this.home('fwd');
+    void this.refresh();
+  }
+
+  private setMine(mine: MyVolunteer): void { this.mine = mine; this.deps.onMine(mine); }
+
+  private async report(id: string, el: HTMLElement | null): Promise<void> {
+    if (this.s.note.trim().length < 5) { this.s.err = { note: 'Say what is wrong, in a few words' }; this.redraw(); return; }
+    await this.run(el, async () => {
+      await rpc('volunteer_report_hours', { p_drive_id: id, p_message: this.s.note.trim() });
+      await this.refresh();
+      this.back();
+      this.toast('Sent. The team will check it and tell you');
+    }, 'Your report could not be sent.');
+  }
+
+  private async savePhone(el: HTMLElement | null): Promise<void> {
+    if (!INDIAN_MOBILE.test(this.s.phone.replace(/[\s()-]/g, ''))) {
+      this.s.err = { phone: 'Enter a 10-digit Indian mobile number' };
+      this.redraw();
+      this.top.el.querySelector<HTMLElement>('[data-f=phone]')?.focus({ preventScroll: true });
+      return;
+    }
+    await this.run(el, async () => {
+      this.setMine(await rpc<MyVolunteer>('volunteer_set_phone', { p_phone: this.s.phone }));
+      this.back();
+      this.toast('Number saved');
+    }, 'Your number could not be saved.');
   }
 
   private async join(id: string, el: HTMLElement | null): Promise<void> {
@@ -700,7 +784,7 @@ export class VolunteerApp {
         return;
       }
       this.back();
-      this.toast('Email saved');
+      this.toast('Email saved. We’ll write to them soon');
     }, 'That email could not be saved.');
   }
 
@@ -757,7 +841,7 @@ export class VolunteerApp {
       const f = (e.target as HTMLElement).dataset?.f;
       if (e.key !== 'Enter' || !f || f === 'note') return;
       if (this.s.stage === 'setup') this.nextStep();
-      else if (f === 'parentEmail') this.act('parent');
+      else if (f === 'parentEmail' || f === 'phone') this.act(f === 'phone' ? 'phone' : 'parent');
     }, { signal });
     addEventListener('popstate', () => this.onPop(), { signal });
     this.listenHold(signal);

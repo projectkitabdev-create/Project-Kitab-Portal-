@@ -4,13 +4,16 @@ import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { HEARD, daysUntil, type Consent, type VolunteerStatus } from '../lib/volunteer';
 import { Field, Notice, PageHeader } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { useCanSeeVolunteers } from '../lib/access';
+import { HoursReports, VolunteerOverview } from './VolunteerOverview';
 import '../styles/submissions.css';
 
 type Row = {
   volunteerId: string; name: string; city: string; area: string; heard: string; status: VolunteerStatus; under18: boolean;
   consent: Consent; consentDueOn: string | null; askedAt: string; decidedBy: string | null; decidedAt: string | null; reason: string | null;
+  drives: number; hours: number; emailFailed: boolean;
 };
-type Directory = { access: 'manage' | 'read'; signupOpen: boolean; volunteers: Row[] };
+type Directory = { access: 'manage' | 'read'; signupOpen: boolean; canSwitch: boolean; openReports: number | null; volunteers: Row[] };
 type Contact = { email: string; phone: string | null; parentEmail?: string | null };
 type Decision = 'approve' | 'decline' | 'pause' | 'resume';
 
@@ -25,37 +28,63 @@ const DONE: Record<Decision, string> = { approve: 'Approved.', decline: 'Decline
 function consentWords(r: Row): string {
   if (r.consent === 'agreed') return 'Under 18. A parent has agreed.';
   if (r.consent === 'refused') return 'Under 18. A parent said no, so drives are locked.';
-  const email = r.consent === 'email_given' ? 'A parent’s email is in; no answer yet.' : 'No parent’s email yet.';
+  const email = r.emailFailed ? 'Our email to their parent could not be delivered. Ask them to check the address.' : r.consent === 'email_given' ? 'A parent’s email is in; no answer yet.' : 'No parent’s email yet.';
   if (!r.consentDueOn) return `Under 18. ${email}`;
   return `Under 18. ${email} ${daysUntil(r.consentDueOn) < 0 ? 'Drives are locked.' : `Drives lock after ${formatDate(r.consentDueOn)}.`}`;
 }
 
-/** On-field volunteers: who asked to join, and who may. */
+/** On-field volunteers: how it is going, who asked to join, and hours to correct. Programs and
+    Education heads see the overview only. */
 export function VolunteersPage() {
+  const list = useCanSeeVolunteers();
+  const [params] = useSearchParams();
+  if (!list) return <div className="page box"><PageHeader eyebrow="On-field volunteers" title="Volunteers" lead="Drives, regions and feedback from on-field volunteers." /><VolunteerOverview /></div>;
+  return <VolunteerDesk view={params.get('view')} />;
+}
+
+function VolunteerDesk({ view }: { view: string | null }) {
   const list = useLoad(() => rpc<Directory>('volunteer_directory'), [], { cacheKey: false });
   const action = useAction(() => list.reload());
-  const [params, setParams] = useSearchParams();
-  const tab = TABS.find((t) => t.key === params.get('view')) ?? TABS[0];
+  const [, setParams] = useSearchParams();
+  const [switching, setSwitching] = useState(false);
+  const tab = TABS.find((t) => t.key === view);
   const d = list.data;
-  const shown = (d?.volunteers ?? []).filter((r) => r.status === tab.key);
+  const shown = (d?.volunteers ?? []).filter((r) => r.status === tab?.key);
   const count = (k: VolunteerStatus) => (d?.volunteers ?? []).filter((r) => r.status === k).length;
   const decide = (r: Row, decision: Decision, reason?: string) =>
     action.run(() => rpc('volunteer_decide', { p_volunteer_id: r.volunteerId, p_decision: decision, p_reason: reason ?? null }), DONE[decision]);
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="On-field volunteers" title="Volunteers" lead="People who asked to join drives. Answer new requests within 3 days." />
-      {d && !d.signupOpen && <p className="notice notice-info">Volunteer sign-up is switched off, so no new requests will arrive yet.</p>}
-      <div className="chips" role="group" aria-label="Status">
+      <PageHeader eyebrow="On-field volunteers" title="Volunteers" lead="People who join drives without being members. Answer new requests within 3 days." />
+      {d && (
+        <div className="notice notice-info vol-switch">
+          <p>{d.signupOpen ? 'Sign-up is open. Anyone with the link can ask to volunteer.' : 'Sign-up is switched off, so no new requests will arrive.'}</p>
+          {d.canSwitch && (switching ? (
+            <div className="actions">
+              <button type="button" className="btn btn-primary" disabled={action.busy}
+                onClick={() => void action.run(() => rpc('set_volunteer_signup', { p_open: !d.signupOpen }), d.signupOpen ? 'Sign-up is off.' : 'Sign-up is open.').then(() => setSwitching(false))}>
+                {d.signupOpen ? 'Yes, switch it off' : 'Yes, open it to everyone'}
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => setSwitching(false)}>Cancel</button>
+            </div>
+          ) : <button type="button" className="btn btn-secondary" onClick={() => setSwitching(true)}>{d.signupOpen ? 'Switch sign-up off' : 'Open sign-up'}</button>)}
+        </div>
+      )}
+      <div className="chips" role="group" aria-label="Show">
+        <button type="button" className="chip" aria-pressed={!tab && view !== 'hours'} onClick={() => setParams({}, { replace: true })}>Overview</button>
         {TABS.map((t) => (
           <button key={t.key} type="button" className="chip" aria-pressed={t === tab} onClick={() => setParams({ view: t.key }, { replace: true })}>
             {t.label}{d ? ` (${count(t.key)})` : ''}
           </button>
         ))}
+        {d?.access === 'manage' && <button type="button" className="chip" aria-pressed={view === 'hours'} onClick={() => setParams({ view: 'hours' }, { replace: true })}>Hours reports{d.openReports ? ` (${d.openReports})` : ''}</button>}
       </div>
       <Notice notice={action.notice} />
-      {list.error ? <ErrorState message={list.error} onRetry={() => void list.reload()} />
+      {!tab && view !== 'hours' ? <VolunteerOverview />
+        : list.error ? <ErrorState message={list.error} onRetry={() => void list.reload()} />
         : !d ? <SkeletonList label="Loading volunteers" />
+        : !tab ? (d.access === 'manage' ? <HoursReports onAnswered={() => void list.reload()} /> : <VolunteerOverview />)
         : shown.length === 0 ? <EmptyState title="Nothing here">{tab.empty}</EmptyState>
         : (
           <ul className="sub-list">
@@ -80,6 +109,7 @@ function VolunteerRow({ r, manage, busy, decide }: { r: Row; manage: boolean; bu
           <h2>{r.name}</h2>
           <p className="subtle">{r.area}, {r.city}. Heard through: {(HEARD[r.heard] ?? 'Something else').toLowerCase()}.</p>
           {r.under18 && <p>{consentWords(r)}</p>}
+          {r.drives > 0 && <p className="subtle">{r.drives} {r.drives === 1 ? 'drive' : 'drives'}, {r.hours} {r.hours === 1 ? 'hour' : 'hours'}.</p>}
         </div>
         <span className={`sub-state${late ? ' is-late' : ''}`}>
           {r.status !== 'waiting' ? TABS.find((t) => t.key === r.status)!.label : waited < 1 ? 'Asked today' : `Waiting ${waited} ${waited === 1 ? 'day' : 'days'}`}

@@ -2,6 +2,8 @@
    build time and writes it to /volunteer-sw.js. It keeps the volunteer app's own files, so the app
    opens with no signal; the ticket and briefing come from lib/offline.ts. It never keeps answers
    from the server. */
+// Shows notifications (public/push-sw.js), the same code as the member portal's.
+importScripts('/push-sw.js');
 const VERSION = '__VERSION__';
 const FILES = __FILES__;
 const NAME = 'volunteer-' + VERSION;
