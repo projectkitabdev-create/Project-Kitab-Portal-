@@ -116,6 +116,9 @@ const ROLE_GROUPS = {
   places_head: ['integrated_operations_director'],
   places_reader: ['hr_admin', 'executive_council', 'managing_trustee'],
   banner_poster: ['integrated_operations', 'integrated_operations_director', 'department_director', 'division_director', 'executive_council', 'managing_trustee'],
+  // Fundraising (migration 20261231000100).
+  fundraising_lead: ['executive_council', 'managing_trustee'],
+  fundraising_desk: ['integrated_operations', 'integrated_operations_director', 'campaigns_leadership', 'hr_admin'],
   // Google links (migration 8700).
   meet_link_setter: ['department_director', 'division_director'],
   meet_link_setter_all: ['integrated_operations', 'integrated_operations_director', 'executive_council', 'managing_trustee']
@@ -914,6 +917,31 @@ async function boxLoader(page, problems, calm) {
 }
 
 // --- scenarios --------------------------------------------------------------
+// Fundraising: synthetic donors, as the api.* functions return them.
+const FR_MEMBER = { ...PROFILE, member: { ...PROFILE.member, memberType: 'regular_member', tier: 'tier_3' }, roles: [{ roleCode: 'regular_member', departmentId: null }], departments: ['pr_outreach'], capabilities: [] };
+const FUNDRAISING = (level) => {
+  const row = (o) => ({ kind: 'person', city: 'Pune', source: 'event', name_private: false, can_open: true, owner_member_id: 'PK-MBR-SYNTH01', owner_name: 'Synthetic Council Member',
+    is_mine: true, next_step: null, next_step_due: null, overdue: false, last_contact_on: null, created_at: ISO(200), ...o });
+  const asha = row({ donor_id: 'DNR-1', name: 'Synthetic Asha', next_step: 'Send the leaflet', next_step_due: DAY_(2), overdue: true, last_contact_on: DAY_(9) });
+  return {
+    fundraising_me: { level, canAdd: true, manages: level === 'lead' ? ['fundraising', 'pr_outreach'] : [], live: false },
+    donor_board: [asha, row({ donor_id: 'DNR-2', name: 'Private donor', can_open: false, name_private: true, city: null, source: null, is_mine: false, owner_name: 'Synthetic Manager', owner_member_id: 'PK-MBR-SYNTH07' }),
+      row({ donor_id: 'DNR-3', name: 'Synthetic Books Company With Quite A Long Registered Name Limited', kind: 'organisation', owner_member_id: null, owner_name: null, is_mine: false })],
+    donor_detail: { donor: { ...asha, partner_id: null, partner_name: null, can_edit: true, can_reveal: true, can_lead: level === 'lead' }, has: { email: true, phone: true, address: false },
+      updates: { agreed: true, how: 'in_person', at: ISO(300) }, merged: [{ donor_id: 'DNR-8', name: 'Synthetic A. Asha' }],
+      interactions: [{ interaction_id: 'DNI-1', kind: 'call', happened_on: DAY_(9), summary: 'Asked about the library corner', by: 'Synthetic Manager' }],
+      enquiries: [], events: [{ kind: 'added', note: null, by: 'Synthetic Council Member', at: ISO(400) }], opened: level === 'lead' ? [{ by: 'Synthetic Manager', at: ISO(50) }] : null },
+    donor_contact: { email: 'asha@example.org', phone: '+91 00000 00011', address: null, others: [] },
+    donor_duplicates: [{ donor_id: 'DNR-1', name: 'Synthetic Asha', city: 'Pune', owner_name: 'Synthetic Council Member', matched: 'name' }],
+    donor_owners: [{ member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member' }, { member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager' }],
+    donor_enquiry_board: [{ enquiry_id: 'ENQ-1', topic: 'books', name: 'Synthetic Visitor', message: 'I have a box of picture books in good condition. Where can I bring them?', has_email: true, has_phone: false,
+      owner_member_id: null, owner_name: null, is_mine: false, can_reveal: true, due_on: DAY_(1), overdue: true, status: 'open', outcome: null, donor_id: null, created_at: ISO(90) }],
+    fundraising_people: [{ member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', reason: 'lead', department_id: null, added_by: null, can_remove: false },
+      { member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager', reason: 'named', department_id: 'pr_outreach', added_by: 'Synthetic Council Member', can_remove: level === 'lead' }],
+    fundraising_candidates: [{ member_id: 'PK-MBR-SYNTH08', display_name: 'Synthetic Volunteer' }],
+    log_donor_interaction: { ok: true }, add_donor: { ok: true, donorId: 'DNR-1' }, assign_donor_enquiry: { ok: true }, add_fundraising_person: { ok: true }, partner_board: []
+  };
+};
 const scenarios = [
   // Signed out: the landing, in full motion and under reduced motion.
   { name: 'sign-in', path: '/', session: false, act: (page, problems) => signInLanding(page, problems, false) },
@@ -1779,6 +1807,64 @@ const scenarios = [
     await page.waitForTimeout(300);
     const add = (page.rpcCalls ?? []).find((c) => c.name === 'add_partner')?.body ?? {};
     if (add.p_name !== 'Synthetic Valley School' || add.p_city !== 'Pune' || add.p_confirm_new !== true || add.p_kind !== 'school') problems.push(`adding sent ${JSON.stringify(add)}`);
+  } },
+  // Fundraising: follow-ups, contact details hidden until asked for, a private donor, logging, adding past
+  // the duplicate check, answering an enquiry, and who has access. Practice mode shows its notice.
+  { name: 'fundraising', path: '/fundraising', session: true, wait: 1500, rpcs: FUNDRAISING('lead'), act: async (page, problems) => {
+    const sent = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).at(-1)?.body ?? {};
+    if (!(await page.getByText('Practice only.').count())) problems.push('the practice notice is missing');
+    if (!(await page.locator('.stat.is-alert').count())) problems.push('nothing overdue is flagged');
+    await page.getByRole('button', { name: /^Donors/ }).click();
+    if (await page.getByRole('button', { name: /Private donor/ }).count()) problems.push('a private donor can be opened');
+    await page.getByRole('button', { name: /Synthetic Asha/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByText('Asked about the library corner').waitFor({ timeout: 5000 }).catch(() => problems.push('the donor did not open'));
+    if ((await dialog.textContent()).includes('asha@example.org')) problems.push('contact details show before they are asked for');
+    if ((page.rpcCalls ?? []).some((c) => c.name === 'donor_contact')) problems.push('contact details were opened without a click');
+    await dialog.getByRole('button', { name: 'Show contact details' }).click();
+    await dialog.getByRole('link', { name: 'asha@example.org' }).waitFor({ timeout: 3000 }).catch(() => problems.push('contact details did not open'));
+    await dialog.getByLabel('What happened, in one line').fill('Called to say thank you');
+    await dialog.getByRole('button', { name: 'Log it' }).click();
+    await page.waitForTimeout(300);
+    const log = sent('log_donor_interaction');
+    if (log.p_donor_id !== 'DNR-1' || log.p_kind !== 'call' || log.p_next_step !== null) problems.push(`logging sent ${JSON.stringify(log)}`);
+    await page.screenshot({ path: join(OUT, `fundraising-record-${page.viewportSize().width}.png`) });
+    await dialog.getByRole('button', { name: /Close/ }).first().click();
+    await page.getByRole('button', { name: 'Add a donor' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('textbox', { name: 'Name', exact: true }).fill('Synthetic Asha');
+    await form.getByRole('textbox', { name: 'City', exact: true }).click();
+    await form.getByRole('region', { name: 'Possible duplicates' }).waitFor({ timeout: 3000 }).catch(() => problems.push('the duplicate check did not show'));
+    if (!(await form.getByRole('button', { name: 'Add donor' }).isDisabled())) problems.push('a possible duplicate can be added without confirming');
+    await form.getByLabel('This is a different donor').check();
+    await page.screenshot({ path: join(OUT, `fundraising-add-${page.viewportSize().width}.png`) });
+    await form.getByRole('button', { name: 'Add donor' }).click();
+    await page.waitForTimeout(400);
+    if (sent('add_donor').p_confirm_new !== true || sent('add_donor').p_kind !== 'person') problems.push(`adding sent ${JSON.stringify(sent('add_donor'))}`);
+    await page.getByRole('dialog').getByRole('button', { name: /Close/ }).first().click();
+    await page.getByRole('button', { name: /^Enquiries/ }).click();
+    await page.getByRole('button', { name: 'I’ll answer this' }).click();
+    await page.waitForTimeout(300);
+    if (sent('assign_donor_enquiry').p_enquiry_id !== 'ENQ-1') problems.push(`taking an enquiry sent ${JSON.stringify(sent('assign_donor_enquiry'))}`);
+    await page.screenshot({ path: join(OUT, `fundraising-enquiries-${page.viewportSize().width}.png`), fullPage: true });
+    await page.getByRole('button', { name: 'Who has access' }).click();
+    await page.getByText('Added by name: looks after donors').waitFor({ timeout: 3000 }).catch(() => problems.push('the people list did not open'));
+    await page.getByLabel('Add someone from PR and Outreach').selectOption('PK-MBR-SYNTH08');
+    await page.getByRole('button', { name: 'Give access in PR and Outreach' }).click();
+    await page.waitForTimeout(300);
+    if (sent('add_fundraising_person').p_member_id !== 'PK-MBR-SYNTH08') problems.push(`giving access sent ${JSON.stringify(sent('add_fundraising_person'))}`);
+  } },
+  // Someone added by name has no role: the menu learns it from the server.
+  { name: 'fundraising-named', path: '/fundraising', session: true, wait: 1500, profile: FR_MEMBER, rpcs: FUNDRAISING('team'), act: async (page, problems) => {
+    if (!(await page.getByRole('heading', { name: 'Fundraising', level: 1 }).count())) problems.push('a person added by name cannot open Fundraising');
+    await page.getByRole('button', { name: 'Who has access' }).click();
+    if (await page.getByRole('button', { name: /^Give access/ }).count()) problems.push('a person added by name can give access');
+  } },
+  // An ordinary PR member: no menu entry and no page.
+  { name: 'fundraising-closed', path: '/fundraising', session: true, wait: 1500, profile: FR_MEMBER, rpcs: { ...FUNDRAISING('team'), fundraising_me: { level: null } }, act: async (page, problems) => {
+    if (await page.getByRole('heading', { name: 'Fundraising', level: 1 }).count()) problems.push('an ordinary member can open Fundraising');
+    if (await page.locator('a[href="/fundraising"]').count()) problems.push('Fundraising shows in an ordinary member’s menu');
+    if ((page.rpcCalls ?? []).some((c) => c.name === 'donor_board')) problems.push('donors were asked for');
   } },
   // Feature H: the two-week plan, a post showing children waiting for the Lead's consent check, an
   // approved post blocked by consent, results due, planning a post and locking the fortnight.

@@ -8,6 +8,7 @@ import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanSeeVolunteers, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
+import { useCanSeeFundraising } from '../lib/fundraising';
 import { NavIcon } from './NavIcon';
 import { useMyPhoto } from '../lib/card';
 import { OfflineBanner } from './OfflineBanner';
@@ -49,6 +50,7 @@ export function useNavItems(): NavItem[] {
   const issues = useCanSeeIssues();
   const reports = useCanSeeReports();
   const partners = useCanSeePartners();
+  const fundraising = useCanSeeFundraising();
   const press = useCanSeePress();
   const memberKpis = useCanSeeMemberKpis();
   const calendar = useCanSeeCalendar();
@@ -83,6 +85,7 @@ export function useNavItems(): NavItem[] {
     { to: '/workflows', label: 'Workflows', hint: 'Design and approve workflows', icon: 'workflows', group: 'organisation', show: workflows },
     { to: '/reports', label: 'Reports', hint: 'Monthly KPIs and department reports', icon: 'reports', group: 'organisation', show: reports },
     { to: '/partners', label: 'Partners', hint: 'Schools, NGOs and colleges we work with', icon: 'partners', group: 'organisation', show: partners },
+    { to: '/fundraising', label: 'Fundraising', hint: 'Donors, follow-ups and enquiries', icon: 'fundraising', group: 'organisation', show: fundraising },
     { to: '/press', label: 'Press', hint: 'Press releases and the coverage log', icon: 'press', group: 'organisation', show: press },
     { to: '/places', label: 'Places', hint: 'Where we run drives, and the cities we are opening', icon: 'places', group: 'organisation', show: places },
     { to: '/issues', label: 'Issues', hint: 'The escalation ladder', icon: 'issues', group: 'organisation', show: issues },

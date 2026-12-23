@@ -39,9 +39,10 @@ select test.ok((select count(*) from public.departments) = 4, 'setup: two old de
 -- ======================================================== OFFICIAL STRUCTURE ==
 \i supabase/content/official_structure.sql
 
-select test.ok((select count(*) from public.divisions) = 8, 'structure: eight official divisions and groupings');
-select test.ok((select count(*) from public.departments) = 12, 'structure: twelve official departments');
-select test.ok(not exists (select 1 from public.departments where status <> 'active'), 'structure: every department active');
+select test.ok((select count(*) from public.divisions) = 9, 'structure: nine official divisions and groupings');
+select test.ok((select count(*) from public.departments) = 13, 'structure: thirteen official departments');
+select test.ok(not exists (select 1 from public.departments where status <> 'active' and department_id <> 'fundraising')
+               and (select status from public.departments where department_id = 'fundraising') = 'inactive', 'structure: every department active, except Fundraising until the owner opens it');
 select test.ok((select string_agg(department_id, ',' order by department_id) from public.departments where division_id = 'multimedia_visual_communications')
                = 'content_writing,graphic_design,social_media_marketing', 'structure: Multimedia and Visual Communications has its three departments');
 select test.ok((select string_agg(department_id, ',' order by department_id) from public.departments where division_id = 'programs_education')
@@ -78,7 +79,7 @@ select test.ok(exists (select 1 from public.audit_log where event_type = 'admin.
 
 -- Running it again changes nothing.
 \i supabase/content/official_structure.sql
-select test.ok((select count(*) from public.departments) = 12 and (select count(*) from public.divisions) = 8, 'structure: safe to re-run');
+select test.ok((select count(*) from public.departments) = 13 and (select count(*) from public.divisions) = 9, 'structure: safe to re-run');
 
 -- An invitation must never lose its last department.
 insert into public.departments (division_id, department_id, name) values ('expansions', 'temp_team', 'Temporary Team');
