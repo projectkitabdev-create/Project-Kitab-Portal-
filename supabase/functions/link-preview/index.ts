@@ -17,7 +17,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { decode, Image } from 'https://deno.land/x/imagescript@1.2.17/mod.ts';
 import { isPublicAddress, safeUrl } from './guard.ts';
 
-const PORTAL_URL = (Deno.env.get('PORTAL_URL') ?? 'https://kitab-portal.projectkitabdev.workers.dev').replace(/\/+$/, '');
+const PORTAL_URL = (Deno.env.get('PORTAL_URL') ?? 'https://portal.projectkitab.org').replace(/\/+$/, '');
 const HTML_MAX = 512 * 1024, IMAGE_MAX = 1536 * 1024, PIXELS_MAX = 16_000_000;
 
 const cors = {

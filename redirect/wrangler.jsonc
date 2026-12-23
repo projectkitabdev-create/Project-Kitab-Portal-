@@ -1,0 +1,7 @@
+// Deployed once, over the old Worker: npx wrangler deploy --config redirect/wrangler.jsonc
+{
+  "name": "kitab-portal",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": true
+}

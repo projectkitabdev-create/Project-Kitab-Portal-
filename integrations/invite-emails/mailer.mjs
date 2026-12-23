@@ -17,7 +17,7 @@
 import pg from 'pg';
 import nodemailer from 'nodemailer';
 
-const PORTAL_URL = process.env.PORTAL_URL || 'https://kitab-portal.projectkitabdev.workers.dev';
+const PORTAL_URL = process.env.PORTAL_URL || 'https://portal.projectkitab.org';
 const DRY_RUN = process.env.DRY_RUN === '1';
 const LOCAL_TEST = process.env.LOCAL_TEST === '1';
 const { SUPABASE_DB_URL, GMAIL_USER, GMAIL_APP_PASSWORD } = process.env;
