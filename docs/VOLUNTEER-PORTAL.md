@@ -70,6 +70,9 @@ The address also installs as its own app, "Kitab Volunteer", with its own iPhone
 - Android follows Material 3 Expressive: tonal surfaces, a navigation bar, segmented lists, shapes that change on press, snackbars, system Back.
 - iPhone follows Liquid Glass: a floating glass tab bar that shrinks on scroll, glass buttons, inset sheets, swipe from the edge to go back. Content stays solid; only controls are glass.
 - Chrome-type browsers can bend the picture behind the glass. Safari cannot do this for a web app, so iPhones get blur, tint and light edges instead. With Reduce Transparency on, the glass is solid.
+- iPhone motion runs on live springs (`Spring` in `plans/comps/volunteer-app/app.js`; carry it into the real screens). Pages, panels, banners and the tab droplet follow the finger exactly, can be caught mid-move, leave at the finger’s speed and land where a flick was heading. No bounce unless a flick came first.
+- Going back works by swiping right anywhere on a page, except on sideways lists. Panels drag from anywhere on them, banners flick up, switches can be dragged.
+- iPhone text uses the phone’s own font and its own letter spacing, and follows the phone’s text size setting. Bars stay a fixed size. Reduce Motion replaces slides with short fades.
 - Sign-up is five short steps: name, 18 or over and phone, area, how they heard, the four promises (press and hold), notifications.
 - Before approval a volunteer sees a drive's area, never its address.
 
