@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="shared.css"><title>Coming soon: a book in every hand</title><meta name="theme-color" content="#8ed5e3">
+<style>
+body{background:var(--sky)}
+.page{height:100svh;min-height:560px}
+.say{position:relative;z-index:3;text-align:center;padding:clamp(20px,5svh,56px) 24px 0;pointer-events:none}
+.say h1{font-size:clamp(50px,9.2vw,124px);line-height:.92;font-weight:850;font-stretch:88%;letter-spacing:-.03em}
+.say p{font-size:clamp(18px,1.7vw,23px);line-height:1.4;max-width:34ch;margin:clamp(12px,2.2svh,22px) auto 0;font-weight:500}
+#crowd{position:absolute;inset:0;z-index:1;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
+#crowd .up{animation:up .95s var(--out) backwards}@keyframes up{from{transform:translateY(420px)}}
+.go{position:absolute;z-index:4;left:50%;bottom:calc(var(--hb) + 22px);translate:-50% 0;font:700 18px/1 inherit;font-family:inherit;min-height:56px;padding:0 30px;border:0;border-radius:28px;background:var(--navy);color:#fff;cursor:pointer;white-space:nowrap;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .16s var(--out),border-radius .2s var(--out);font-variant-numeric:tabular-nums}
+.go:active{transform:scale(.97)}.android .go:active{border-radius:14px}
+.ios .go{background:#0b2234d9;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);box-shadow:inset 1px 1px 1px -.4px #ffffff80,inset -1px -1px 1px -.4px #ffffff4d,0 8px 24px #0b223440}
+</style></head><body><div class="page"><svg id="crowd" aria-hidden="true"></svg>
+<main class="say"><h1>Coming soon</h1><p>A book in every hand. The Project Kitab Volunteer Portal opens here.</p></main>
+<button class="go" type="button">Raise a book</button></div>
+<script src="art.js"></script><script src="shared.js"></script>
+<script>{
+const svg=document.getElementById('crowd'),go=document.querySelector('.go'),say=document.querySelector('.say');
+const skin=['#8c5636','#c98d62','#6f432b','#b87a50','#a86b43','#d19a70','#7a4a2e'],cloth=['#0b2234','#e4573d','#0a6b80','#f2f8fa','#f5b800','#143246'],cover=['#e4573d','#0a6b80','#f5b800','#0b2234','#fff4d0'];
+const mine=[];let turn=0,last='';
+const one=(x,y,s,i,rot,delay)=>'<g class="up" style="animation-delay:'+delay+'ms">'+hand(x,y,s,skin[i%7],cloth[(i*5+1)%6],cover[(i*3)%5],rot).replace('V460','V1100').replace('V470','V1100')+'</g>';
+function draw(fresh){const w=svg.clientWidth,h=svg.clientHeight;svg.setAttribute('viewBox','0 0 '+w+' '+h);
+ const top=say.getBoundingClientRect().bottom,room=h-top,k=Math.min(1.25,Math.max(.62,room/470)),R=Math.min(w*.62,room*.98);let o='<circle cx="'+w/2+'" cy="'+h+'" r="'+R+'" fill="#b9e6ee"/><circle cx="'+w/2+'" cy="'+h+'" r="'+R*.76+'" fill="#ffd865"/><circle cx="'+w/2+'" cy="'+h+'" r="'+R*.52+'" fill="#f5b800"/>',n=0;
+ for(const[dy,s,gap]of(w<600?[[.24,.6,112],[.46,.78,138],[.7,.95,172]]:[[.34,.62,140],[.58,.82,172],[.84,1.02,212]])){const g=gap*k,c=Math.ceil(w/g)+1;for(let i=0;i<c;i++,n++){const x=w/2+(i-(c-1)/2)*g+Math.sin(n*7)*g*.1,arc=Math.pow(Math.abs(x-w/2)/(w/2+1),2)*room*(dy<.5?.2:.08);
+  o+=one(x,top+room*dy+Math.sin(n*4.3)*room*.045+arc,s*k,n,Math.sin(n*2.7)*9,fresh?Math.abs(x-w/2)/w*420+(1-dy)*160:-2000)}}
+ o+='<g id="mine">'+mine.map(m=>one(m.x*w,m.y*h,m.s*k,m.i,m.r,-2000)).join('')+'</g>';svg.innerHTML=o}
+function raise(fx){const w=svg.clientWidth,h=svg.clientHeight,top=say.getBoundingClientRect().bottom,room=h-top,k=Math.min(1.25,Math.max(.62,room/470));turn++;
+ const m={x:fx??[.5,.22,.78,.36,.64,.1,.9][turn%7]+Math.sin(turn*3)*.04,y:(top+room*(.44+(turn%4)*.09))/h,s:.9,i:turn+3,r:Math.sin(turn*2.1)*10};if(mine.push(m)>24)mine.shift();
+ document.getElementById('mine').insertAdjacentHTML('beforeend',one(m.x*w,m.y*h,m.s*k,m.i,m.r,0));if(mine.length===24)document.getElementById('mine').firstChild.remove();
+ go.textContent=turn===1?'You raised 1 book':'You raised '+turn+' books'}
+go.onclick=()=>raise();svg.onclick=e=>raise(e.clientX/svg.clientWidth);
+document.fonts.ready.then(()=>{draw(true);new ResizeObserver(()=>{const s=svg.clientWidth+'x'+svg.clientHeight;if(last&&last!==s)draw(false);last=s}).observe(svg)});
+}</script></body></html>
