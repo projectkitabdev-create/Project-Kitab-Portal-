@@ -170,6 +170,25 @@ export function volunteerScenarios(OUT) {
   } });
   both('consent-gone', { path: '/parent#nonsense', session: false, make: () => ({ st: {}, rpcs: { consent_view: () => ({ state: 'gone' }) } }), act: ({ title }) => title('This link can’t be used') });
 
+  const soon = { volunteer_coming_soon: true, my_volunteer: account(null, { signupOpen: false }) };
+  both('soon', { wide: true, session: false, rpcs: soon, act: async ({ page, problems, tap, title, see, btn, shot }) => {
+    await title('Good for one reading drive'); await see('Coming soon');
+    if (!await page.getByRole('img', { name: 'Project Kitab' }).evaluate((i) => i.naturalWidth > 0)) problems.push('the Project Kitab logo did not load');
+    if (await page.locator('.soon-stub b').evaluate((b) => { const c = getComputedStyle(b); return parseFloat(c.fontSize) < 36 || !c.fontFamily.includes('Archivo'); })) problems.push('Coming soon is not in the large title lettering');
+    await tap('Choose'); await see('Pick a drive near you');
+    if (await page.locator('.soon-holes .done').count() !== 2 && await page.locator('.soon-holes .done').count() !== 1) problems.push('the hole was not punched');
+    if (!await btn('Member sign in').isVisible()) problems.push('no way in for members');
+    if (await page.getByText('Continue with Google').count()) problems.push('volunteer sign-up shows');
+    await shot('hole');
+  } });
+  both('soon-stranger', { wide: true, member: false, rpcs: soon, act: async ({ title, see, btn, problems }) => { await title('Good for one reading drive'); await see('isn’t a member account'); if (!await btn('Use another account').isVisible()) problems.push('no way to change account'); } });
+  both('soon-member', { member: true, rpcs: soon, act: async ({ page, problems, tap, see, shot }) => {
+    await see('Preview with made-up drives'); await see('Reading circle'); await shot('today');
+    await tap('Drives'); await see('Story afternoon'); await shot('drives');
+    await tap('Me'); await see('Sample Volunteer');
+    const sent = (page.rpcCalls ?? []).map((c) => c.name).filter((n) => /^volunteer_(?!coming_soon)/.test(n));
+    if (sent.length) problems.push(`the preview called the server: ${sent}`);
+  } });
   both('closed', { rpcs: { my_volunteer: account(null, { signupOpen: false }) }, act: ({ title }) => title('Sign-up isn’t open yet') });
   both('member', { member: true, act: async ({ page, title, problems }) => { await title('You’re a member'); if (await page.getByRole('link', { name: 'Open the member portal' }).getAttribute('href') !== 'https://portal.projectkitab.org') problems.push('no link to the member portal'); } });
   both('approved', { ...me({}, OTHERS), act: async ({ page, title, tap, shot }) => { await title('You’re in, Synthetic'); await shot('cover'); await tap('Pick my first drive'); await title('Drives'); await page.reload(); await page.waitForTimeout(900); await title('Hello, Synthetic'); } });

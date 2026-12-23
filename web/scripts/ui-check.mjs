@@ -305,6 +305,7 @@ const TEAM = (over = {}) => ({ version: 3, seenVersion: 3, toured: true, canMana
   past: [{ pastId: 'TP-1', memberId: 'PK-MBR-SYNTH19', name: 'Synthetic Former Lead', group: 'operations', title: 'Operations lead', since: ISO(24 * 400), until: ISO(24), photoPath: null }],
   changes: [], ...over });
 const RPCS = {
+  volunteer_coming_soon: false,
   // HR coverage (migration 6600): one department covered, one with a gap.
   hr_coverage: [
     { departmentId: 'content_writing', name: 'Content Writing', hr: [{ memberId: 'PK-MBR-SYNTH02', name: 'Sample Person', since: ISO(24 * 30) }], gapSince: null },
@@ -4045,7 +4046,7 @@ for (const vp of viewports) {
   // UI_ONLY=drives,drive-desk runs just those scenarios (handy while working on one screen).
   for (const s of scenarios.filter((x) => !process.env.UI_ONLY || process.env.UI_ONLY.split(',').includes(x.name))) {
     // The volunteer app is a phone app: on a wide window it is the same phone-wide column.
-    if (s.host && vp.w >= 600) continue;
+    if (s.host && vp.w >= 600 && !s.wide) continue;   // the Coming Soon page has a laptop layout
     // Phone widths get a real touch screen, so taps go through the same path as on a phone.
     const touch = vp.w < 600;
     // Service workers only where a scenario checks them: elsewhere the precache download would

@@ -1,4 +1,4 @@
-import { rpc } from '../lib/data';
+import { isPractice, rpc } from './server';
 import { messageFor } from '../lib/errors';
 import { isNetworkFailure, readSaved, saveRead } from '../lib/offline';
 import type { MyVolunteer, VolunteerNotice } from '../lib/volunteer';
@@ -54,6 +54,7 @@ function flush(): Promise<string | null> {
 
 /** The drives saved on this phone, with any answers still waiting to go. */
 export async function saved(): Promise<Loaded | null> {
+  if (isPractice()) return null;
   const kept = await readSaved<Drives>(DRIVES);
   if (!kept) return null;
   const waiting = await readWaiting();
@@ -62,6 +63,9 @@ export async function saved(): Promise<Loaded | null> {
 
 /** Fresh drives, or the ones saved on this phone when there is no signal. Null: nothing to show. */
 export async function load(): Promise<Loaded> {
+  if (isPractice()) {
+    return { data: await rpc<Drives>('volunteer_drives'), mine: await rpc<MyVolunteer>('my_volunteer'), news: await rpc<VolunteerNotice[]>('volunteer_notices'), savedAt: null, waiting: [], refused: null };
+  }
   try {
     const refused = await flush();
     const [data, mine, news] = await Promise.all([rpc<Drives>('volunteer_drives'), rpc<MyVolunteer>('my_volunteer'),
