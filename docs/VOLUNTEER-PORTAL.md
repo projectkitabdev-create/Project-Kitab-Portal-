@@ -36,6 +36,8 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 ## Its own address
 Volunteers will use `volunteer.projectkitab.org`, the same site and database as the member portal. A phone keeps sign-ins separately for each address. The address decides which side opens; the database still decides what an account may see.
 
+The address also installs as its own app, "Kitab Volunteer", with its own iPhone and Android icons (`web/public/address-boot.js`, `volunteer.webmanifest`). The member portal keeps its own icon. Artwork: `web/scripts/icons/`; sizes are made by `web/scripts/make-volunteer-icons.mjs`.
+
 ## Release 1 does
 1. Google sign-up, a short form (name, phone, city and area, how they heard, 18 or over) and acceptance of the Volunteer Guidelines.
 2. An approval list for Volunteer Management and HR, with the 3-day welcome target.
