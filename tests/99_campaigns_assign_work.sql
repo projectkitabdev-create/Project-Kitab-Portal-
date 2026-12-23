@@ -41,8 +41,8 @@ select api.submit_my_work((select assignment_id from public.work_assignments whe
 reset role;
 select set_config('request.jwt.claims', '{"sub":"61106110-0000-0000-0000-000000000002"}', false);
 set role authenticated;
-select test.expect_error($q$select api.review_work_submission((select submission_id from public.work_submissions limit 1), 'approve', '')$q$,
-                         'NOT_AUTHORISED');
+select test.ok((api.review_work_submission((select submission_id from public.work_submissions limit 1), 'approve', '') ->> 'ok')::boolean,
+               'and reviews it (migration 27200)');
 reset role;
 
 -- The HR Lead (migration 20261218000200) assigns in any department but still cannot review.

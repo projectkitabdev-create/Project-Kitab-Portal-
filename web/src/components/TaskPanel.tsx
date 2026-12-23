@@ -12,6 +12,7 @@ import { RecordHistory } from './RecordHistory';
 import { Drawer } from './Drawer';
 import { detailPairs, useWorkflows, type WorkflowStage, type Workflows } from '../lib/workflows';
 import { DriveLink } from './DriveLink';
+import { AskForTime } from './TaskTools';
 
 export type Assignment = {
   assignment_id: string; ref?: string; department_id: string; title: string; description: string; priority: string;
@@ -130,6 +131,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
             Focus on this task, with music
           </Link>
         )}
+        {a.due_date && ['assigned', 'in_progress', 'changes_requested'].includes(a.status) && <AskForTime assignmentId={a.assignment_id} due={a.due_date} />}
         {startable && (
           <div className="actions">
             <button type="button" className="btn btn-secondary" disabled={action.busy}

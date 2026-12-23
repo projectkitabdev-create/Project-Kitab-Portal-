@@ -6,6 +6,7 @@ import { formatDateTime } from '../lib/labels';
 import { DataTable, Field, Notice, Status } from './Ui';
 import { ErrorState, SkeletonList } from './States';
 import { ActivityFlags } from './ActivityFlags';
+import { ExtensionRequests, MoveTask } from './TaskTools';
 import type { RosterRow } from './TaskForm';
 import { DriveLink } from './DriveLink';
 import { departmentRoleLabel } from '../lib/departmentRoles';
@@ -109,12 +110,14 @@ export function DepartmentTeam({ dept, roster, canAssign }: { dept: string; rost
   return (
     <>
       <Notice notice={action.notice} />
+      {canAssign && <ExtensionRequests dept={dept} onDecided={() => void reload()} />}
       <section className="card" aria-labelledby="assignments-heading">
         <h2 id="assignments-heading">Assignments{data ? ' (' + data.length + ')' : ''}</h2>
         {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : loading && !data ? <SkeletonList label="Loading assignments" /> : (
           <DataTable caption="Department assignments" headers={['Title', 'Member', 'Status', 'Priority', 'Due', '']} empty="No assignments yet."
             rows={(data ?? []).map((a) => [a.title, nameOf(a.member_id), <Status value={a.status} />, humanize(a.priority), formatDate(a.due_date),
-              canAssign && !['approved', 'cancelled'].includes(a.status) ? <CancelButton a={a} action={action} /> : ''])} />
+              canAssign && !['approved', 'cancelled'].includes(a.status) ? <div className="actions"><MoveTask assignmentId={a.assignment_id} title={a.title} action={action}
+                people={roster.filter((r) => r.can_receive_work && r.member_id !== a.member_id)} /><CancelButton a={a} action={action} /></div> : ''])} />
         )}
       </section>
       <ActivityFlags department={dept} />

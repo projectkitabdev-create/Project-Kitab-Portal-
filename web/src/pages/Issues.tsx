@@ -39,7 +39,7 @@ function useIssueRights() {
   const roles = profile.roles;
   const has = (code: string) => roles.some((r) => r.roleCode === code);
   const heads = groupDepartments(profile, 'department_head');
-  const io = has('integrated_operations');
+  const io = has('integrated_operations') || has('campaigns_leadership');
   const ioDirector = has('integrated_operations_director');
   const board = inGroup(profile, 'board');
   const anyDept = io || board || has('hr_admin');

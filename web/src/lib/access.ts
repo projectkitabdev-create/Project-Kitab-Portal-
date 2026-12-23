@@ -60,7 +60,7 @@ export function useCanVotePolicy(): boolean {
   const profile = useProfile();
   const resolutionVoter = useCanVoteResolution();
   return resolutionVoter
-    || profile.roles.some((r) => r.roleCode === 'integrated_operations' || r.roleCode === 'integrated_operations_director');
+    || profile.roles.some((r) => ['integrated_operations', 'integrated_operations_director', 'campaigns_leadership'].includes(r.roleCode));
 }
 
 /** Same audience as the old Administration Centre: HR or administration readers. */
@@ -74,7 +74,7 @@ export function useCanSeeOperations(): boolean {
   const profile = useProfile();
   const { can } = useSession();
   return profile.member.memberType === 'appointed_role'
-    && profile.roles.some((r) => ['integrated_operations', 'executive_council', 'managing_trustee'].includes(r.roleCode))
+    && profile.roles.some((r) => ['integrated_operations', 'campaigns_leadership', 'executive_council', 'managing_trustee'].includes(r.roleCode))
     && can('operations.read.all') && can('operations.analytics.read');
 }
 

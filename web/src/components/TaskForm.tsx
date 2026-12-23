@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { humanize, rpc, useAction } from '../lib/data';
+import { humanize, rpc, useAction, formatDate, useLoad } from '../lib/data';
 import type { WorkflowTemplate } from '../lib/workflows';
 import { Field } from './Ui';
 
@@ -29,6 +29,7 @@ function indiaToday() {
 export function AssignTaskForm({ dept, roster, template, action, quiet = false, onDone }: {
   dept: string; roster: RosterRow[]; template: WorkflowTemplate | undefined; action: ReturnType<typeof useAction>; quiet?: boolean; onDone?: () => void;
 }) {
+  const away = useLoad(() => rpc<{ member_id: string; starts_on: string; ends_on: string }[]>('department_leave', { p_department_id: dept }), [dept], { cacheKey: false });
   const [assignees, setAssignees] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -86,7 +87,9 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
                 <input type="checkbox" checked={assignees.includes(r.member_id)}
                   disabled={!assignees.includes(r.member_id) && assignees.length >= 10}
                   onChange={(e) => setAssignees((s) => (e.target.checked ? [...s, r.member_id] : s.filter((x) => x !== r.member_id)))} />
-                <span>{r.display_name}</span>
+                <span>{r.display_name}{(Array.isArray(away.data) ? away.data : []).filter((l) => l.member_id === r.member_id).map((l) => (
+                  <small key={l.member_id} className="subtle"> · on leave {formatDate(l.starts_on)} to {formatDate(l.ends_on)}</small>
+                ))}</span>
               </label>
             ))}
           </fieldset>
