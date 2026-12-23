@@ -2010,7 +2010,7 @@ const scenarios = [
     const earlier = await page.locator('#earlier-heading ~ ul .drow h3').allTextContents();
     if (earlier.join('|') !== 'Story hour at the shelter|Maths games at the school') problems.push(`Earlier lists ${earlier.join(', ')}`);
     if (!(await card('Volfest helpers').textContent()).includes('20 of 20 places taken')) problems.push('the event does not show it is full');
-    if (!(await card('Volfest helpers').getByRole('button', { name: 'Full' }).isDisabled())) problems.push('a full event can still be joined');
+    if (!(await card('Volfest helpers').getByRole('button', { name: 'Join the waitlist' }).count())) problems.push('a full event offers no waitlist');
     if (!(await card('Story hour at the shelter').getByRole('link', { name: /Run this drive/ }).count())) problems.push('the POC has no link to run the drive');
     if (!(await card('Reading circle').textContent()).includes('Your shift: Welcome desk')) problems.push('the volunteer does not see their shift');
     await press(card('Reading circle').getByRole('button', { name: 'Still coming' }), 'still coming');

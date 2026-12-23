@@ -424,6 +424,8 @@ const MESSAGES: Record<string, string> = {
   WORK_EXTENSION_DATE_INVALID: 'Choose a date after the current due date, within six months.',
   WORK_EXTENSION_REASON_REQUIRED: 'Say why you need more time.',
   WORK_EXTENSION_PENDING: 'A request is already waiting.',
+  SKILLS_TOO_LONG: 'Keep it under 300 characters.',
+  SKILLS_DAYS_INVALID: 'Choose days from the list.',
   MEETING_NOT_ALLOWED: 'Only department heads, organisation leads and the Council schedule meetings.',
   MEETING_INVALID: 'Check the title, time and Meet link.',
   MEETING_INVITEES_INVALID: 'Invite at least one other person, up to 100.',

@@ -17,6 +17,7 @@ import {
 import { messageFor } from '../lib/errors';
 import { MemberCard, type CardFaceData } from '../components/MemberCard';
 import { CardShare } from '../components/CardShare';
+import { SkillsCard } from '../components/SkillsCard';
 import { Field, Notice, ViewSwitch } from '../components/Ui';
 import { PushSetting } from '../components/PushSetting';
 import { CalendarFeedSetting } from '../components/GoogleCalendar';
@@ -217,6 +218,8 @@ export function ProfilePage() {
         <p className="muted">People you share a conversation with see this on your card in Messages.</p>
         <StatusSetting />
       </section>
+
+      <SkillsCard />
 
       <section className="card" aria-labelledby="membership-heading">
         <h2 id="membership-heading">Membership</h2>

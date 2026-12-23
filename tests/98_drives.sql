@@ -102,10 +102,12 @@ select api.rsvp_drive(:'d1', true);
 reset role;
 select set_config('request.jwt.claims', '{"sub":"88888888-0000-0000-0000-000000000005"}', false);
 set role authenticated;
-select test.expect_error(format($q$select api.rsvp_drive(%L, true)$q$, :'d1'), 'DRIVE_FULL');
+-- A full drive takes a waitlist (migration 28100).
+select test.ok((api.rsvp_drive(:'d1', true) ->> 'standby')::boolean, 'a full drive puts the next person on the waitlist');
+select api.rsvp_drive(:'d1', false);
 select test.expect_error(format($q$select api.rsvp_drive(%L, false)$q$, :'d1'), 'DRIVE_RSVP_NOT_FOUND');
 select test.ok((select going = 3 from api.drive_going_counts() where drive_id = :'d1'), 'everyone sees how many are going');
-select test.ok((select count(*) from public.drive_rsvps) = 0, 'a volunteer cannot see who else is going');
+select test.ok((select count(*) from public.drive_rsvps where status = 'going') = 0, 'a volunteer cannot see who else is going');
 select test.expect_error(format($q$select * from api.drive_register(%L)$q$, :'d1'), 'DRIVE_ACTION_NOT_AUTHORISED');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"88888888-0000-0000-0000-000000000004"}', false);
