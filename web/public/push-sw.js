@@ -16,7 +16,7 @@ self.addEventListener('push', (event) => {
     if (data.kind === 'message' && await portalVisible() && !(await applePush())) return;
     await self.registration.showNotification(title, {
       body,
-      icon: '/brand/icon-192.png',
+      icon: self.location.hostname.startsWith('volunteer.') ? '/brand/volunteer-icon-192.png' : '/brand/icon-192.png',
       badge: '/brand/favicon.png',
       tag,
       renotify: !!tag && tag.startsWith('msg:'),

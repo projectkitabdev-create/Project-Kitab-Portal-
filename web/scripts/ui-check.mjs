@@ -3937,6 +3937,22 @@ const scenarios = [
     if (!sw) problems.push('the service worker did not become active');
     if (!(await page.locator('link[rel="preload"][as="font"]').count())) problems.push('the body font is not preloaded');
   } },
+  // The volunteer address installs as its own app; the member address keeps the member icon.
+  { name: 'app-icons', path: '/', session: false, act: async (page, problems) => {
+    const read = () => page.evaluate(async () => {
+      const href = (rel) => document.querySelector(`link[rel="${rel}"]`)?.getAttribute('href');
+      const m = await (await fetch(href('manifest'))).json();
+      const bad = [];
+      for (const src of [href('apple-touch-icon'), ...m.icons.map((i) => i.src)]) if (!(await fetch(src)).headers.get('content-type')?.startsWith('image/')) bad.push(src);
+      return { touch: href('apple-touch-icon'), name: m.name, icons: m.icons.map((i) => i.src).join(), bad };
+    });
+    const member = await read();
+    if (member.touch !== '/brand/apple-touch-icon.png' || member.icons.includes('volunteer') || member.name !== 'Project Kitab Member Portal') problems.push(`the member address has the wrong app: ${JSON.stringify(member)}`);
+    await page.goto(BASE.replace('127.0.0.1', 'volunteer.localhost') + '/'); await page.waitForTimeout(600);
+    const vol = await read();
+    if (vol.touch !== '/brand/volunteer-touch-icon.png' || !vol.icons.split(',').every((s) => s.includes('/volunteer-')) || vol.name !== 'Project Kitab Volunteers') problems.push(`the volunteer address has the wrong app: ${JSON.stringify(vol)}`);
+    if (member.bad.length + vol.bad.length) problems.push(`missing icons: ${[...member.bad, ...vol.bad].join()}`);
+  } },
   // A page that fails to load keeps the shell and offers Reload (after one quiet reload).
   { name: 'page-error', path: '/', session: true, act: async (page, problems) => {
     await page.route(/\/assets\/Focus-[\w-]+\.js$/, (route) => route.abort('failed'));
