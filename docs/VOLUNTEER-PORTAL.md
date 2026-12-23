@@ -52,6 +52,11 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 - **Hours corrections.** A volunteer reports a drive once, within 30 days. HR or a Volunteer Management head corrects or keeps the hours and replies.
 - **Left for later:** conduct notes and shifts cover members only. Pausing a volunteer, with a reason, covers a conduct problem until then.
 
+## Coming Soon (migration 20270105000600)
+- **Who sees it.** Until sign-up opens, everyone at volunteer.projectkitab.org sees the Ticket page (`web/src/volunteer/ComingSoon.tsx`; the owner chose it from three on 23 Dec 2026). It carries the Project Kitab logo; the volunteer app icon only tells the two installed apps apart. The parent's page (`/parent`) stays open.
+- **Members.** "Member sign in" lets a member past it, to the volunteer app with made-up drives (`practice.ts`). Nothing they do there is sent or saved. Anyone else who signs in stays on the page, and no volunteer account is made.
+- **When it goes.** `api.volunteer_coming_soon()` is public and answers only yes or no. Switching sign-up on ends it, with no release. If sign-up is later switched off while there are volunteers, it does not come back, because they need the page they sign in on.
+
 ## Its own address
 Volunteers will use `volunteer.projectkitab.org`, the same site and database as the member portal. A phone keeps sign-ins separately for each address. The address decides which side opens; the database still decides what an account may see.
 

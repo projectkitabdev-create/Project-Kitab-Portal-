@@ -4,7 +4,7 @@ import { E, POP, SOFT, Spring, calm, project, rubber } from './motion';
 import { TAGS, LATE_CHOICES, list, progress, views, type ViewName } from './views';
 import { calendarFile, holds, leavingLate, ticketDrive, waits, type Drive, type Volunteer } from './model';
 import { answer, load, saved, type Answer, type Loaded } from './store';
-import { rpc } from '../lib/data';
+import { isPractice, rpc } from './server';
 import { messageFor } from '../lib/errors';
 import { isNetworkFailure } from '../lib/offline';
 import type { MyVolunteer, VolunteerNotice } from '../lib/volunteer';
@@ -48,7 +48,7 @@ export class VolunteerApp {
   waiting: Answer[] = [];
   news: VolunteerNotice[] = [];
   /** What this phone can do about notifications, and whether they are on. */
-  readonly push: PushSupport = pushSupport();
+  readonly push: PushSupport = isPractice() ? 'unsupported' : pushSupport();
   pushOn = false;
   loadError = '';
   private mine: MyVolunteer | null;

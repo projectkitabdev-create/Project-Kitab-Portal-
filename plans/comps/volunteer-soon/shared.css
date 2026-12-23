@@ -1,0 +1,24 @@
+/* Shared by the three Coming Soon designs: fonts, header, member button, phone differences */
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
+@font-face{font-family:"Inter K";src:url(inter.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"Google Sans Flex";src:url(gsans.woff2) format("woff2");font-weight:400 800}
+:root{color-scheme:light;--navy:#0b2234;--teal:#0a6b80;--gold:#f5b800;--coral:#e4573d;--sky:#8ed5e3;--sun:#ffd865;--sun2:#b9e6ee;--out:cubic-bezier(.23,1,.32,1);--st:env(safe-area-inset-top,0px);--hb:env(safe-area-inset-bottom,0px);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;color:var(--navy);font:400 18px/1.5 "Inter K",system-ui,sans-serif;overflow-x:clip;overscroll-behavior:none}
+body.ios{font-family:-apple-system,"Inter K",system-ui,sans-serif}body.android{font-family:"Google Sans Flex",Roboto,system-ui,sans-serif}
+body.framed.ios{--st:50px;--hb:26px}body.framed.android{--st:36px;--hb:20px}
+::selection{background:var(--gold);color:var(--navy)}
+h1,h2,p{margin:0}h1,h2{font-family:Archivo,sans-serif;text-wrap:balance}p{text-wrap:pretty}
+.page{min-height:100svh;display:flex;flex-direction:column;position:relative;overflow:clip;isolation:isolate}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(var(--st) + 22px) clamp(20px,4vw,56px) 0;position:relative;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font:700 18px/1.15 Archivo,sans-serif}.brand img{width:40px;height:40px;border-radius:10px}
+.sign{font:600 16px/1 inherit;font-family:inherit;color:var(--navy);min-height:44px;padding:0 20px;border-radius:22px;border:0;background:#fff;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;white-space:nowrap;transition:transform .16s var(--out),background .16s}
+.sign:active{transform:scale(.97)}
+.ios .sign{background:#ffffff80;-webkit-backdrop-filter:blur(9px) saturate(1.7);backdrop-filter:blur(9px) saturate(1.7);box-shadow:inset 1.2px 1.2px 1px -.4px #fff,inset -1.2px -1.2px 1px -.4px #ffffffd9,inset 0 0 0 .5px #ffffff80,0 6px 22px #0b223426}
+.android .sign{border-radius:16px;min-height:48px;background:#d3eef4;color:#0a3f4b}.android .sign:active{border-radius:10px;transform:none}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.note{position:fixed;z-index:20;left:50%;bottom:calc(var(--hb) + 20px);translate:-50% 0;width:max-content;max-width:calc(100% - 32px);background:var(--navy);color:#fff;font-size:16px;line-height:1.4;padding:14px 20px;border-radius:16px;opacity:0;transform:translateY(12px);transition:opacity .2s,transform .3s var(--out);pointer-events:none}.note.on{opacity:1;transform:none}
+@media(hover:hover) and (pointer:fine){.sign:hover{background:#e8f6f9}}
+@media(prefers-reduced-transparency:reduce){.ios .sign{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
+@media(max-width:600px){.brand img{width:36px;height:36px}}

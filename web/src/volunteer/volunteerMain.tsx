@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { SessionProvider, useSession } from '../lib/session';
 import { installChunkReload } from '../lib/chunkReload';
@@ -7,6 +7,8 @@ import { VolunteerApp } from './app';
 import type { Os } from './art';
 import { installVolunteerWorker } from './worker';
 import { ParentPage } from './ParentPage';
+import { ComingSoon, SoonBlank, useComingSoon } from './ComingSoon';
+import { practise, stopPractice } from './server';
 import { pushForVolunteers, resyncPush } from '../lib/push';
 import './base.css';
 import './ios.css';
@@ -48,6 +50,25 @@ function Host({ email, mine, notice }: { email: string; mine: MyVolunteer | null
   return <div className="vol-host"><div ref={box} /></div>;
 }
 
+/** Members look around on made-up drives until volunteers arrive. Nothing here is sent or saved. */
+function Preview({ email }: { email: string }) {
+  const { signIn, signOut } = useSession();
+  const box = useRef<HTMLDivElement>(null);
+  const deps = useRef({ signIn, signOut });
+  useEffect(() => {
+    const mine = practise();
+    const running = new VolunteerApp(box.current!, os, { email, mine, ...deps.current, onMine: () => undefined });
+    app = running;
+    return () => { running.destroy(); app = null; stopPractice(); };
+  }, [email]);
+  return (
+    <div className="vol-host preview">
+      <div className="preview-strip"><span>Preview with made-up drives</span><a href={PORTAL_URL}>Member portal</a></div>
+      <div ref={box} />
+    </div>
+  );
+}
+
 function Message({ title, text, email, children }: { title: string; text: string; email?: string; children?: React.ReactNode }) {
   const { signOut } = useSession();
   return (
@@ -63,6 +84,16 @@ function Message({ title, text, email, children }: { title: string; text: string
 
 function Gate() {
   const { state } = useSession();
+  const soon = useComingSoon();
+  // Someone already looking around, or signing in, is not moved when the answer changes under them.
+  const [previewing, setPreviewing] = useState(false);
+  useEffect(() => { if (state.status === 'ready' && soon) setPreviewing(true); else if (state.status !== 'ready') setPreviewing(false); }, [state.status, soon]);
+  if (soon !== false) {
+    if (state.status === 'loading' || (soon === null && state.status !== 'volunteer')) return <SoonBlank />;
+    if (state.status === 'signed-out') return <ComingSoon os={os} notice={state.notice} />;
+    if (state.status === 'not-member') return <ComingSoon os={os} email={state.email} />;
+  }
+  if (state.status === 'ready' && (soon || previewing)) return <Preview email={state.profile.member.email} />;
   switch (state.status) {
     case 'config-missing': return <Message title="Not set up yet" text="This copy of the site has no connection settings." />;
     case 'loading': return <Message title="Opening your page" text="Checking your sign-in." />;

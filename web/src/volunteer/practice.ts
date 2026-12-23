@@ -1,0 +1,75 @@
+import type { MyVolunteer, VolunteerNotice } from '../lib/volunteer';
+import type { Drive, Drives } from './model';
+
+/* A member's look around before volunteers arrive: the real screens on made-up drives. Everything
+   stays in this page's memory. Nothing is sent, and nothing is saved on the phone. */
+
+type Args = Record<string, unknown>;
+const HOUR = 3_600_000;
+/** A time in India, so many days from today. */
+const day = (days: number, clock: string) => {
+  const date = new Date(Date.now() + days * 24 * HOUR).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  return new Date(`${date}T${clock}:00+05:30`).toISOString();
+};
+const place = (location: string): Drive['place'] => ({
+  location, lat: null, lng: null, details: 'We read in pairs, then share one story together.', leadName: 'Sample drive lead', briefedAt: null,
+  brief: { reportingPoint: 'The main gate', mapUrl: null, dressCode: 'Comfortable clothes and closed shoes', bring: 'A water bottle and a favourite story', contact: 'Sample drive lead', groupUrl: null, notes: 'About 20 children, 7 to 9 years old.' }
+});
+const seat = (over: Partial<NonNullable<Drive['mine']>> = {}): Drive['mine'] => ({
+  status: 'going', standby: false, confirmedAt: null, briefedAt: null, lateMinutes: null, arrivedAt: null, leftAt: null, hours: null, outcome: null, feedbackSent: false, hoursReport: null, ...over
+});
+const drive = (driveId: string, days: number, title: string, area: string, over: Partial<Drive> = {}): Drive => ({
+  driveId, kind: 'drive', title, area, startsAt: day(days, '10:00'), endsAt: day(days, '12:00'), status: 'open', cancelReason: null, placesLeft: 6, canJoin: true, clash: false, mine: null, ...over
+});
+
+let account: MyVolunteer;
+let data: Drives;
+let news: VolunteerNotice[];
+
+export function startPractice(): MyVolunteer {
+  account = { ok: true, signupOpen: true, consentDays: 7, volunteer: {
+    volunteerId: 'SAMPLE', name: 'Sample Volunteer', city: 'Sample city', area: 'Lake Road', status: 'approved', under18: false, consent: 'not_needed', consentDueOn: null,
+    askedAt: day(-20, '11:00'), parentEmail: null, phone: null, notifyDrives: true, unread: 1
+  } };
+  data = { totalHours: 2, drives: [
+    drive('SAMPLE-0', -9, 'Reading circle', 'Lake Road', { status: 'completed', placesLeft: 0, canJoin: false, place: place('Sample School, Lake Road'),
+      mine: seat({ confirmedAt: day(-10, '18:00'), briefedAt: day(-10, '18:05'), arrivedAt: day(-9, '09:55'), leftAt: day(-9, '12:00'), hours: 2, outcome: 'attended', feedbackSent: true }) }),
+    drive('SAMPLE-1', 1, 'Reading circle', 'Lake Road', { canJoin: false, mine: seat(), place: place('Sample School, Lake Road') }),
+    drive('SAMPLE-2', 5, 'Story afternoon', 'Hill View', { placesLeft: 3 }),
+    drive('SAMPLE-3', 9, 'Maths games', 'Old Town', { placesLeft: 0 }),
+    drive('SAMPLE-4', 16, 'Book sorting', 'Station Road', { kind: 'event', placesLeft: null })
+  ] };
+  news = [{ id: 'SAMPLE-N1', kind: 'place', title: 'Your briefing is ready', body: 'Open your ticket to read it before the drive.', driveId: 'SAMPLE-1', at: day(0, '08:00'), read: false }];
+  return account;
+}
+
+/** Answers what the app would ask the server. */
+export async function practiceRpc<T>(name: string, args: Args = {}): Promise<T> {
+  const d = data.drives.find((x) => x.driveId === args.p_drive_id);
+  const now = new Date().toISOString();
+  const change = (over: Partial<NonNullable<Drive['mine']>>) => { if (d?.mine) Object.assign(d.mine, over); };
+  const me = account.volunteer!;
+  let out: unknown = { ok: true };
+  switch (name) {
+    case 'volunteer_drives': out = data; break;
+    case 'my_volunteer': out = account; break;
+    case 'volunteer_notices': out = news; break;
+    case 'volunteer_notices_read': news = news.map((n) => ({ ...n, read: true })); me.unread = 0; break;
+    case 'volunteer_confirm_drive': change({ confirmedAt: now }); break;
+    case 'volunteer_read_briefing': change({ briefedAt: now }); break;
+    case 'volunteer_running_late': change({ lateMinutes: Number(args.p_minutes) }); break;
+    case 'volunteer_send_feedback': change({ feedbackSent: true }); break;
+    case 'volunteer_report_hours': change({ hoursReport: 'open' }); break;
+    case 'volunteer_join_drive': if (d) {
+      const standby = d.placesLeft === 0;
+      d.mine = seat({ standby }); d.canJoin = false;
+      if (!standby) { d.place = place(`Sample School, ${d.area}`); if (d.placesLeft !== null) d.placesLeft -= 1; }
+      out = { ok: true, standby };
+    } break;
+    case 'volunteer_leave_drive': if (d) { if (d.mine && !d.mine.standby && d.placesLeft !== null) d.placesLeft += 1; d.mine = null; d.canJoin = true; delete d.place; } break;
+    case 'volunteer_set_reminders': me.notifyDrives = !!args.p_on; out = account; break;
+    case 'volunteer_set_phone': me.phone = String(args.p_phone); out = account; break;
+    default: throw new Error(`${name} is not part of the preview.`);
+  }
+  return structuredClone(out) as T;
+}

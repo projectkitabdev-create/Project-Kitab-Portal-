@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="shared.css"><title>Coming soon: good for one reading drive</title><meta name="theme-color" content="#0a6b80">
+<style>
+body{background:var(--teal)}.brand{color:#fff}:focus-visible{outline-color:var(--gold)}
+.mid{flex:1;display:grid;place-items:center;padding:28px clamp(16px,4vw,56px) calc(var(--hb) + 32px)}
+.printer{width:min(1080px,100%);position:relative}
+.slot{height:22px;border-radius:11px;background:#06343f;box-shadow:inset 0 3px 6px #0006;margin:0 -10px;position:relative}
+.feed{overflow:hidden;margin:-11px -30px -40px;padding:0 30px 40px;position:relative}
+.tk{display:grid;grid-template-columns:minmax(0,1fr) 290px;filter:drop-shadow(0 14px 18px #02222b59);animation:print 1.5s steps(14) backwards}
+@keyframes print{from{transform:translateY(-104%)}}
+.main,.stub{background:#fff;--n:14px}
+.main{border-radius:0 0 0 24px;-webkit-mask:radial-gradient(circle var(--n) at 100% 100%,#0000 98%,#000) ;mask:radial-gradient(circle var(--n) at 100% 100%,#0000 98%,#000)}
+.stub{background:var(--gold);border-radius:0 0 24px 0;border-left:3px dashed #0b223466;-webkit-mask:radial-gradient(circle var(--n) at 0 100%,#0000 98%,#000);mask:radial-gradient(circle var(--n) at 0 100%,#0000 98%,#000);padding:36px 28px 30px;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.stub b{font:850 clamp(48px,5vw,66px)/.92 Archivo,sans-serif;font-stretch:88%;letter-spacing:-.03em}.stub p{font-weight:500}
+.pic{height:190px;overflow:hidden}.pic svg{width:100%;height:100%;display:block}
+.txt{padding:26px 34px 30px}.txt h1{font-size:clamp(32px,3.8vw,50px);line-height:1;font-weight:800;letter-spacing:-.025em}
+.holes{display:grid;grid-template-columns:repeat(4,1fr);margin:24px 0 18px;gap:8px}
+.holes button{font:600 16px/1.2 inherit;font-family:inherit;color:var(--navy);background:none;border:0;padding:6px 0;cursor:pointer;display:grid;justify-items:start;gap:10px;text-align:left;touch-action:manipulation;user-select:none;-webkit-user-select:none;border-radius:12px}
+.hole{width:48px;height:48px;border-radius:50%;border:2.5px dashed #6d8898;position:relative;transition:transform .16s var(--out)}
+button:active .hole{transform:scale(.9)}
+.done .hole{border:0;background:var(--teal);box-shadow:inset 0 3px 5px #02222b8c}
+.done .hole i{position:absolute;inset:0;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0b223440;animation:chad .7s cubic-bezier(.3,0,.7,1) forwards}
+@keyframes chad{0%{transform:none}100%{transform:translate(26px,260px) rotate(200deg);opacity:0}}
+[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-color:var(--gold)}
+.what{min-height:3em;font-size:18px;max-width:52ch}
+@media(max-width:820px){
+ .mid{padding:22px 20px calc(var(--hb) + 24px);place-items:start center}.tk{grid-template-columns:minmax(0,1fr)}
+ .main{border-radius:0;-webkit-mask:radial-gradient(circle var(--n) at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle var(--n) at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat}
+ .stub{border:0;border-top:3px dashed #0b223466;border-radius:0 0 24px 24px;padding:20px 22px 22px;gap:10px;-webkit-mask:radial-gradient(circle var(--n) at 0 0,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 0,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle var(--n) at 0 0,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 0,#0000 98%,#000) right/51% 100% no-repeat}
+ .stub b{font-size:clamp(36px,12.4vw,54px);white-space:nowrap}.pic{height:clamp(120px,19svh,170px)}
+ .txt{padding:20px 22px 20px}.txt h1{font-size:clamp(29px,8.4vw,36px)}.holes{margin:18px 0 12px;gap:4px}.holes button{font-size:15px;justify-items:center;text-align:center}.hole{width:44px;height:44px}.what{font-size:17px;line-height:1.42;min-height:4.3em}}
+</style></head><body><div class="page"><main class="mid"><div class="printer"><div class="slot"></div><div class="feed"><div class="tk">
+<div class="main"><div class="pic"></div><div class="txt"><h1>Good for one reading drive</h1><div class="holes"></div><p class="what" aria-live="polite"></p></div></div>
+<div class="stub"><b>Coming soon</b><p>The Project Kitab Volunteer Portal opens here.</p></div></div></div></div></main></div>
+<script src="art.js"></script><script src="shared.js"></script>
+<script>{
+document.querySelector('.pic').innerHTML=Art.reading();
+const steps=[['Join','Sign up with your Google account. Our team says hello and approves you.'],['Choose','Pick a drive near you, on a day that suits you. Your place is held on a ticket like this one.'],['Read','Get directions and a short briefing, then spend the day with children and books.'],['Finish','Your hours are counted for you, and you can tell us how the day went.']];
+const row=document.querySelector('.holes'),what=document.querySelector('.what');
+row.innerHTML=steps.map(s=>'<button type="button" aria-pressed="false"><span class="hole"><i></i></span>'+s[0]+'</button>').join('');
+const b=[...row.children],pick=i=>{b.forEach((e,j)=>e.setAttribute('aria-pressed',j===i));b[i].classList.add('done');what.textContent=steps[i][1]};
+b.forEach((e,i)=>e.onclick=()=>pick(i));what.textContent='Punch a hole to see how it will work.';setTimeout(()=>{if(!row.querySelector('.done'))pick(0)},still?0:1900);
+}</script></body></html>
