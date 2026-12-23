@@ -6,7 +6,7 @@ import { formatDateTime } from '../lib/labels';
 import { DataTable, Field, Notice, Status } from './Ui';
 import { ErrorState, SkeletonList } from './States';
 import { ActivityFlags } from './ActivityFlags';
-import { ExtensionRequests, MoveTask } from './TaskTools';
+import { ExtensionRequests, MoveTask, TaskHours } from './TaskTools';
 import type { RosterRow } from './TaskForm';
 import { DriveLink } from './DriveLink';
 import { departmentRoleLabel } from '../lib/departmentRoles';
@@ -14,7 +14,7 @@ import { departmentRoleLabel } from '../lib/departmentRoles';
 /* The review queue and the team view of a department's Board. They were the Department management
    page until the owner folded it into the Board (12 Dec 2026). */
 
-type Assignment = { assignment_id: string; member_id: string; title: string; priority: string; status: string; due_date: string | null };
+type Assignment = { assignment_id: string; member_id: string; title: string; priority: string; status: string; due_date: string | null; hours?: number | null };
 type Submission = { submission_id: string; assignment_id: string; member_id: string; revision_number: number; note: string | null; evidence_url: string | null; submitted_at: string };
 type Action = ReturnType<typeof useAction>;
 
@@ -102,7 +102,7 @@ export function DepartmentReview({ dept, titleOf, nameOf, onChange }: {
 /** Every assignment (with Cancel for those who assign), who needs a follow-up, and the roster. */
 export function DepartmentTeam({ dept, roster, canAssign }: { dept: string; roster: RosterRow[]; canAssign: boolean }) {
   const { data, error, loading, reload } = useLoad(() => rows<Assignment>(supabase.from('work_assignments')
-    .select('assignment_id, member_id, title, priority, status, due_date')
+    .select('assignment_id, member_id, title, priority, status, due_date, hours')
     .eq('department_id', dept).order('assigned_at', { ascending: false }).range(0, 199)), [dept]);
   const action = useAction(reload);
   const nameOf = (id: string) => roster.find((r) => r.member_id === id)?.display_name ?? 'A member';
@@ -119,9 +119,9 @@ export function DepartmentTeam({ dept, roster, canAssign }: { dept: string; rost
       <section className="card" aria-labelledby="assignments-heading">
         <h2 id="assignments-heading">Assignments{data ? ' (' + data.length + ')' : ''}</h2>
         {error && !data ? <ErrorState message={error} onRetry={() => void reload()} /> : loading && !data ? <SkeletonList label="Loading assignments" /> : (
-          <DataTable caption="Department assignments" headers={['Title', 'Member', 'Status', 'Priority', 'Due', '']} empty="No assignments yet."
-            rows={(data ?? []).map((a) => [a.title, nameOf(a.member_id), <Status value={a.status} />, humanize(a.priority), formatDate(a.due_date),
-              canAssign && !['approved', 'cancelled'].includes(a.status) ? <div className="actions"><MoveTask assignmentId={a.assignment_id} title={a.title} action={action}
+          <DataTable caption="Department assignments" headers={['Title', 'Member', 'Status', 'Priority', 'Due', 'Hours', '']} empty="No assignments yet."
+            rows={(data ?? []).map((a) => [a.title, nameOf(a.member_id), <Status value={a.status} />, humanize(a.priority), formatDate(a.due_date), a.hours ? Number(a.hours) : '—',
+              canAssign && !['approved', 'cancelled'].includes(a.status) ? <div className="actions"><TaskHours assignmentId={a.assignment_id} title={a.title} hours={a.hours ?? null} action={action} /><MoveTask assignmentId={a.assignment_id} title={a.title} action={action}
                 people={roster.filter((r) => r.can_receive_work && r.member_id !== a.member_id)} /><CancelButton a={a} action={action} /></div> : ''])} />
         )}
       </section>

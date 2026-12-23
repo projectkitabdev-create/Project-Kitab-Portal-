@@ -17,7 +17,7 @@ import { AskForTime } from './TaskTools';
 export type Assignment = {
   assignment_id: string; ref?: string; department_id: string; title: string; description: string; priority: string;
   status: string; due_date: string | null; assigned_at: string; cancel_reason: string | null;
-  workflow_template_id: string | null; stage_id: string | null; details: Record<string, string> | null;
+  workflow_template_id: string | null; stage_id: string | null; details: Record<string, string> | null; hours?: number | null;
   /** Set when the task is shared: the other members' copies carry the same value. */
   shared_ref?: string | null;
   /** Set when the task is an item on a to-do list (migration 8500). */
@@ -114,6 +114,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
       </header>
       <section className="card task-body" aria-label="Assignment details">
         {a.description && <p className="task-description">{a.description}</p>}
+        {a.hours ? <p className="muted">Worth {Number(a.hours)} volunteering hours, added when the reviewer signs this off.</p> : null}
         {details.length > 0 && (
           <dl className="task-details">
             {details.map((d) => <div key={d.label}><dt>{d.label}</dt><dd>{d.value}</dd></div>)}
@@ -242,7 +243,7 @@ export function OneTaskDrawer({ id, me, onClose, onSubmitted }: {
   const { data, error, loading, reload } = useLoad(async () => {
     const [assignments, submissions] = await Promise.all([
       rows<Assignment & { member_id: string }>(supabase.from('work_assignments')
-        .select('assignment_id, ref, member_id, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason, workflow_template_id, stage_id, details, shared_ref, list_title, list_position, series_id, task_series(frequency)')
+        .select('assignment_id, ref, member_id, department_id, title, description, priority, status, due_date, assigned_at, cancel_reason, hours, workflow_template_id, stage_id, details, shared_ref, list_title, list_position, series_id, task_series(frequency)')
         .eq('member_id', me).eq('assignment_id', id)),
       rows<Submission & { member_id: string }>(supabase.from('work_submissions')
         .select('submission_id, assignment_id, member_id, revision_number, note, evidence_url, submitted_at, review_status, review_note')

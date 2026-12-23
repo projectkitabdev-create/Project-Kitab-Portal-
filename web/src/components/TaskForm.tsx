@@ -35,6 +35,7 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
   const [description, setDescription] = useState('');
   const [due, setDue] = useState('');
   const [priority, setPriority] = useState('normal');
+  const [hours, setHours] = useState('');
   const [details, setDetails] = useState<Record<string, string>>({});
   const [type, setType] = useState<'task' | 'todo'>('task');
   const [items, setItems] = useState('');
@@ -62,11 +63,15 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
         p_due_date: due || null, p_priority: priority, p_description: description || null }), `To-do list of ${itemList.length} tasks assigned to ${people}.`);
     } else {
       // One person: a normal task. Several: a shared task, where each keeps their own progress.
-      ok = assignees.length > 1
-        ? await action.run(() => rpc('assign_shared_task', { ...common, p_assignees: assignees }), `Task shared with ${assignees.length} people.`)
-        : await action.run(() => rpc('assign_department_task', { ...common, p_assignee: assignees[0] }), 'Task assigned.');
+      ok = await action.run(async () => {
+        const made = assignees.length > 1
+          ? await rpc<{ assignmentIds?: string[] }>('assign_shared_task', { ...common, p_assignees: assignees })
+          : await rpc<{ assignmentId?: string }>('assign_department_task', { ...common, p_assignee: assignees[0] });
+        const ids = 'assignmentIds' in made ? made.assignmentIds ?? [] : [(made as { assignmentId?: string }).assignmentId];
+        if (hours) for (const id of ids) if (id) await rpc('set_task_hours', { p_assignment_id: id, p_hours: Number(hours) });
+      }, assignees.length > 1 ? `Task shared with ${assignees.length} people.` : 'Task assigned.');
     }
-    if (ok) { setAssignees([]); setTitle(''); setDescription(''); setDue(''); setDetails({}); setItems(''); setFrequency(''); setEndsOn(''); onDone?.(); }
+    if (ok) { setAssignees([]); setTitle(''); setDescription(''); setDue(''); setHours(''); setDetails({}); setItems(''); setFrequency(''); setEndsOn(''); onDone?.(); }
   }
 
   return (
@@ -139,6 +144,11 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
               </select>
             </Field>
           </div>
+          {!todo && !frequency && (
+            <Field label="Volunteering hours (optional)" hint="Added when the reviewer signs the work off.">
+              <input type="number" value={hours} onChange={(e) => setHours(e.target.value)} min={0.25} max={100} step={0.25} />
+            </Field>
+          )}
           <button type="submit" className={`btn ${quiet ? 'btn-secondary' : 'btn-primary'}`} disabled={action.busy || assignees.length === 0 || (todo && (itemList.length < 2 || itemList.length > 25))}>
             {(frequency ? 'Start repeating' : 'Assign') + (assignees.length > 1 ? ` to ${assignees.length} people` : '')}
           </button>

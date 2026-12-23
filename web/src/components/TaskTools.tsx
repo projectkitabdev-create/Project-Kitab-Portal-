@@ -155,3 +155,23 @@ function HeldDrive({ x, people, action }: { x: Held; people: Person[]; action: A
     </li>
   );
 }
+
+/** Volunteering hours for one task; credited when the reviewer signs the work off. */
+export function TaskHours({ assignmentId, title, hours, action }: { assignmentId: string; title: string; hours: number | null; action: ReturnType<typeof useAction> }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(hours ? String(Number(hours)) : '');
+  if (!open) return <button type="button" className="btn btn-text" onClick={() => setOpen(true)}>Hours<span className="visually-hidden"> for {title}</span></button>;
+  return (
+    <form className="form" onSubmit={(e) => {
+      e.preventDefault();
+      void action.run(() => rpc('set_task_hours', { p_assignment_id: assignmentId, p_hours: value ? Number(value) : null }),
+        value ? 'Hours set. They are added when the work is signed off.' : 'Hours removed.').then((ok) => ok && setOpen(false));
+    }}>
+      <Field label="Volunteering hours" hint="Leave empty for none."><input type="number" value={value} onChange={(e) => setValue(e.target.value)} min={0.25} max={100} step={0.25} /></Field>
+      <div className="actions">
+        <button type="submit" className="btn btn-secondary" disabled={action.busy}>Save hours</button>
+        <button type="button" className="btn btn-text" onClick={() => setOpen(false)}>Close</button>
+      </div>
+    </form>
+  );
+}
