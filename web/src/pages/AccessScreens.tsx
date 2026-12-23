@@ -3,6 +3,7 @@ import { CenterPanel, LoadingPanel } from '../components/States';
 import { SIGNED_OUT_FLAG } from '../components/AppShell';
 import { useSession } from '../lib/session';
 import { firstName } from '../lib/labels';
+import { lastAccount } from '../lib/lastAccount';
 
 /** Reads (once) the name left by Sign out, so the session ends on a kind note. */
 function useFarewell(): string | null {
@@ -20,13 +21,15 @@ export function SignInScreen({ notice }: { notice?: string }) {
   const { signIn } = useSession();
   const [busy, setBusy] = useState(false);
   const farewell = useFarewell();
+  const [last] = useState(lastAccount);
   return (
     <Suspense fallback={<LoadingPanel title="Project Kitab" detail="Opening the member portal." />}>
       <Landing
         busy={busy}
         notice={notice}
         farewell={farewell ? firstName(farewell) : null}
-        onSignIn={() => { setBusy(true); void signIn().finally(() => setBusy(false)); }}
+        continueAs={last ? firstName(last.name) : null}
+        onSignIn={(another) => { setBusy(true); void signIn(another).finally(() => setBusy(false)); }}
       />
     </Suspense>
   );

@@ -1,3 +1,4 @@
+import { supabase } from './supabase';
 import { rpc } from './data';
 
 /* Push notifications for this device. The server side is migration 4000 (subscriptions),
@@ -68,6 +69,14 @@ export async function turnOffPush(): Promise<void> {
   if (!sub) return;
   await rpc('remove_push_subscription', { p_endpoint: sub.endpoint });
   await sub.unsubscribe();
+}
+
+/** Stops notifications on every device of this member (signing out everywhere, e.g. a lost phone). */
+export async function removeAllPush(): Promise<void> {
+  const { data, error } = await supabase.from('push_subscriptions').select('endpoint');
+  if (error) throw error;
+  await Promise.all((Array.isArray(data) ? (data as { endpoint: string }[]) : []).map((s) => rpc('remove_push_subscription', { p_endpoint: s.endpoint })));
+  await (await currentSubscription())?.unsubscribe();
 }
 
 /** On each sign-in, re-save this device if push is on, so a renewed subscription or a

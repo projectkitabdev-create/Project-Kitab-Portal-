@@ -571,6 +571,12 @@ const SESSION = {
   user: { id: '00000000-0000-0000-0000-000000000001', email: 'founder@example.org', aud: 'authenticated', role: 'authenticated', app_metadata: { provider: 'google' }, user_metadata: {} }
 };
 
+// Runs in the page after SESSION is stored: its hourly pass has run out.
+const EXPIRE = () => {
+  const k = 'sb-uicheckmock-auth-token', s = JSON.parse(localStorage.getItem(k) ?? 'null');
+  if (s) localStorage.setItem(k, JSON.stringify({ ...s, expires_at: Math.floor(Date.now() / 1000) - 60 }));
+};
+
 // roles: extra role rows for one scenario (e.g. a department head), on top of the Council member's.
 // refuse: { rpcName: 'CODE' } makes those calls fail as the server would (e.g. RATE_LIMITED, migration 4101).
 // A fake Supabase Realtime socket (Phoenix protocol, serializer 2.0.0: [join_ref, ref, topic, event, payload]).
@@ -624,6 +630,12 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
     // page.mockOffline: the network is gone, as on a train (the offline scenarios set it).
     if (page.mockOffline) return route.abort('internetdisconnected');
     const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
+    if (url.pathname.endsWith('/auth/v1/token')) {
+      return page.refuseRefresh
+        ? route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'refresh_token_not_found', message: 'Invalid Refresh Token' }) })
+        : json({ ...SESSION, refresh_token: 'renewed' });
+    }
+    if (url.pathname.endsWith('/rpc/claim_invitation')) page.memberChecks = (page.memberChecks ?? 0) + 1;
     if (url.pathname.endsWith('/rpc/claim_invitation')) return json({ ok: true, linked: false });
     if (url.pathname.endsWith('/rpc/my_profile')) return json(member ? { ...profile, roles: [...profile.roles, ...roles], groups: groupsFor([...profile.roles, ...roles]), departments: [...profile.departments, ...departments] } : { ok: false, code: 'NOT_PROVISIONED' });
     if (url.pathname.endsWith('/rest/v1/role_groups')) {
@@ -3691,6 +3703,53 @@ const scenarios = [
     const retry = page.getByRole('button', { name: 'Retry' });
     if (await retry.count()) { await retry.click(); await page.waitForTimeout(800); }
     if (await page.locator('.offline-banner').count()) problems.push('the banner stayed after coming back online');
+  } },
+  // Reopening the phone app an hour later with no signal: the pass has run out and can't be renewed.
+  // The member is still signed in: saved pages show, and the portal reconnects by itself.
+  { name: 'stay-signed-in', path: '/', session: true, act: async (page, problems) => {
+    await page.waitForTimeout(300);
+    await page.addInitScript(EXPIRE);
+    page.mockOffline = true;
+    await page.reload(); await page.waitForTimeout(6000);
+    if (await page.locator('.lp').count()) problems.push('no signal at start showed the signed-out landing');
+    if (!(await page.locator('#main').count())) problems.push('no signal at start did not open the saved portal');
+    if (!(await page.evaluate(() => localStorage.getItem('sb-uicheckmock-auth-token')))) problems.push('the sign-in was dropped');
+    const before = page.memberChecks ?? 0;
+    page.mockOffline = false;
+    await page.evaluate(() => dispatchEvent(new Event('online')));
+    for (let i = 0; i < 80 && (page.memberChecks ?? 0) === before; i++) await page.waitForTimeout(500);
+    if ((page.memberChecks ?? 0) === before) problems.push('the portal did not reconnect by itself');
+    await page.waitForTimeout(500);
+    if (await page.locator('.lp').count()) problems.push('reconnecting showed the landing');
+  } },
+  // The server really ended the sign-in: say so, and offer the same account in one press.
+  { name: 'session-ended', path: '/', session: true, act: async (page, problems) => {
+    await page.addInitScript(EXPIRE);
+    page.refuseRefresh = true;
+    await page.reload(); await page.waitForTimeout(1500);
+    if (!(await page.locator('.lp').count())) { problems.push('an ended sign-in did not show the landing'); return; }
+    if (!((await page.locator('.lp-hero').textContent()) ?? '').includes('Your sign-in on this device has ended')) problems.push('no reason was given');
+    const go = page.locator('.lp-top .lp-gbtn');
+    if (!/^Continue as /.test((await go.textContent()) ?? '')) problems.push(`the button reads "${await go.textContent()}"`);
+    const asked = [];
+    page.on('request', (r) => { if (r.url().includes('/auth/v1/authorize')) asked.push(new URL(r.url())); });
+    await page.route('**/auth/v1/authorize**', (r) => r.fulfill({ status: 204 }));
+    await go.click(); await page.waitForTimeout(400);
+    if (asked[0]?.searchParams.get('login_hint') !== 'founder@example.org' || asked[0]?.searchParams.has('prompt')) problems.push('Continue as did not go straight to the account');
+    await page.locator('.lp-copy .lp-other').click(); await page.waitForTimeout(400);
+    if (asked[1]?.searchParams.get('prompt') !== 'select_account' || asked[1]?.searchParams.has('login_hint')) problems.push('another account did not open the chooser');
+  } },
+  // Sign out leaves this device only; Profile has the one that leaves them all.
+  { name: 'sign-out-scope', path: '/profile', session: true, act: async (page, problems) => {
+    const scopes = [];
+    page.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.endsWith('/auth/v1/logout') && r.method() === 'POST') scopes.push(u.searchParams.get('scope')); });
+    page.on('dialog', (d) => void d.accept());
+    await page.getByRole('button', { name: 'Sign out everywhere' }).click(); await page.waitForTimeout(1200);
+    if (scopes.join() !== 'global') problems.push(`Sign out everywhere asked for "${scopes.join()}"`);
+    await page.goto(BASE + '/'); await page.waitForTimeout(900);   // the init script signs the member in again
+    if ((page.viewportSize()?.width ?? 0) < 700) await page.locator('.tabbar button').click(); else await page.locator('.rail-foot button').first().click();
+    await page.getByRole('button', { name: 'Sign out', exact: true }).last().click(); await page.waitForTimeout(1200);
+    if (scopes[1] !== 'local') problems.push(`Sign out asked for "${scopes[1]}"`);
   } },
   { name: 'offline-write', path: '/profile', session: true, act: async (page, problems) => {
     const on = page.getByRole('button', { name: 'Turn on for this device' });

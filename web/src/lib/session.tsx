@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { api, isConfigured, supabase } from './supabase';
+import { api, currentSession, isConfigured, setRenewing, storedSession, supabase } from './supabase';
 import { markArrival } from './arrival';
 import { codeOf, messageFor } from './errors';
-import { clearOfflineCache, isNetworkFailure, readProfile, saveProfile, setCacheOwner } from './offline';
-import { resyncPush, turnOffPush } from './push';
+import { clearOfflineCache, isNetworkFailure, readProfile, retryOffline, saveProfile, setCacheOwner } from './offline';
+import { forgetAccount, lastAccount, rememberAccount } from './lastAccount';
+import { removeAllPush, resyncPush, turnOffPush } from './push';
 
 export type Profile = {
   member: {
@@ -34,8 +35,12 @@ export type SessionState =
 
 type SessionApi = {
   state: SessionState;
-  signIn: () => Promise<void>;
+  /** Goes to the account last used here; another = true opens Google's account chooser. */
+  signIn: (another?: boolean) => Promise<void>;
+  /** Leaves this device only. */
   signOut: () => Promise<void>;
+  /** Ends the sign-in on every device. Throws if the server could not be reached. */
+  signOutEverywhere: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   /** Organisation-wide capability (department-scoped grants do not count). */
   can: (capability: string) => boolean;
@@ -43,6 +48,20 @@ type SessionApi = {
   canInDepartment: (capability: string, departmentId: string) => boolean;
   setUnread: (count: number) => void;
 };
+
+// Set while a member signs out on purpose, so other tabs don't call it an unexpected end.
+const LEAVING = 'pk-signing-out';
+const markLeaving = () => { try { localStorage.setItem(LEAVING, String(Date.now())); } catch { /* private mode */ } };
+const isLeaving = () => { try { return Date.now() - Number(localStorage.getItem(LEAVING)) < 60_000; } catch { return false; } };
+
+/** Asks the browser not to clear this site's storage (the sign-in lives there) when space runs low.
+    Firefox would show a permission question, so it is not asked there. */
+function keepStorage(): void {
+  if (/firefox/i.test(navigator.userAgent)) return;
+  void navigator.storage?.persist?.().catch(() => undefined);
+}
+
+const SLOW_START_MS = 4000;
 
 const SessionContext = createContext<SessionApi | null>(null);
 
@@ -67,6 +86,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       setCacheOwner((data as Profile).member.memberId);
       void saveProfile(session.user.id, data);
+      const { displayName, email } = (data as Profile).member;
+      rememberAccount({ name: displayName, email: session.user.email ?? email });
+      keepStorage();
       setState({ status: 'ready', session, profile: data as Profile });
       void resyncPush();
     } catch (error) {
@@ -87,46 +109,119 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isConfigured) return;
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
+    let started = false;   // the first getSession() has answered
+    let held = false;      // signed in, but the sign-in could not be renewed yet
+
+    const arrived = (session: Session) => {
+      const wasHeld = held;
+      held = false;
+      setRenewing(false);
+      void loadMember(session).then(() => { if (wasHeld && active) retryOffline(); });
+    };
+    const signedOut = (notice?: string) => {
+      held = false;
+      setRenewing(false);
+      setCacheOwner(null);
+      void clearOfflineCache();
+      loadingFor.current = null;
+      setState({ status: 'signed-out', notice });
+    };
+    // Weak or no signal: the member is still signed in. Open with what this device saved, and keep
+    // trying (when the connection or the app comes back, and on supabase-js's own timer).
+    const hold = async (kept: Session, sayWhy: boolean) => {
+      held = true;
+      setRenewing(true);
+      const saved = await readProfile<Profile>(kept.user.id);
+      if (!active || !held) return;
+      if (saved) {
+        setCacheOwner(saved.member.memberId);
+        setState((s) => (s.status === 'ready' ? s : { status: 'ready', session: kept, profile: saved }));
+      } else if (sayWhy) {
+        setState((s) => (s.status === 'ready' ? s : { status: 'error', message: 'You’re still signed in, but the portal can’t be reached. Check your connection and try again.' }));
+      }
+    };
+    const noSession = () => {
+      const kept = storedSession();
+      if (kept) void hold(kept, true); else signedOut();
+    };
+    const retry = () => {
+      if (!held || document.visibilityState === 'hidden') return;
+      void currentSession().then(({ data }) => { if (active && held && data.session) arrived(data.session); });
+    };
+
+    currentSession().then(({ data }) => {
       if (!active) return;
-      if (data.session) void loadMember(data.session);
-      else setState({ status: 'signed-out' });
+      started = true;
+      if (data.session) arrived(data.session);
+      else if (storedSession()) noSession();
+      // Nothing kept: signed out. If the sign-in ended just now, SIGNED_OUT has already said why.
+      else setState((s) => (s.status === 'signed-out' ? s : { status: 'signed-out' }));
     });
+    // Renewing can take half a minute on a bad connection: show saved pages meanwhile.
+    const slow = setTimeout(() => {
+      const kept = started ? null : storedSession();
+      if (kept) void hold(kept, false);
+    }, navigator.onLine === false ? 0 : SLOW_START_MS);
+
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      if (event === 'SIGNED_OUT' || !session) {
-        setCacheOwner(null);
-        void clearOfflineCache();
-        loadingFor.current = null;
-        setState({ status: 'signed-out' });
+      if (event === 'SIGNED_OUT') {
+        signedOut(isLeaving() ? undefined : 'Your sign-in on this device has ended. Sign in again to carry on.');
+      } else if (!session) {
+        if (storedSession()) noSession();
+        else setState((s) => (s.status === 'signed-out' ? s : { status: 'signed-out' }));
       } else if (event === 'SIGNED_IN') {
-        void loadMember(session);
+        arrived(session);
       } else if (event === 'TOKEN_REFRESHED') {
-        setState((s) => (s.status === 'ready' ? { ...s, session } : s));
+        if (held) arrived(session);
+        else setState((s) => (s.status === 'ready' ? { ...s, session } : s));
       }
     });
-    return () => { active = false; sub.subscription.unsubscribe(); };
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      active = false;
+      setRenewing(false);
+      clearTimeout(slow);
+      sub.subscription.unsubscribe();
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
   }, [loadMember]);
 
-  const signIn = useCallback(async () => {
+  const signIn = useCallback(async (another = false) => {
     markArrival();
+    if (another) forgetAccount();
+    const last = lastAccount();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } }
+      options: { redirectTo: window.location.origin, queryParams: last ? { login_hint: last.email } : { prompt: 'select_account' } }
     });
     if (error) setState({ status: 'signed-out', notice: messageFor(error, 'Google sign-in could not start.') });
   }, []);
 
   const signOut = useCallback(async () => {
+    markLeaving();
+    setRenewing(false);
     try {
       // A shared phone must not keep showing this member's notifications after they leave.
       await Promise.race([turnOffPush().catch(() => undefined), new Promise((r) => setTimeout(r, 2500))]);
       await clearOfflineCache();
-      await supabase.auth.signOut();
+      // This device only: supabase-js signs out every device unless told otherwise.
+      await supabase.auth.signOut({ scope: 'local' });
     } finally {
       // Full reload clears every cached screen and dataset from memory (audit SEC-006).
       window.location.replace('/');
     }
+  }, []);
+
+  const signOutEverywhere = useCallback(async () => {
+    await removeAllPush();
+    markLeaving();
+    const { error } = await supabase.auth.signOut({ scope: 'global' });
+    if (error) throw error;
+    await clearOfflineCache();
+    window.location.replace('/');
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -146,12 +241,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SessionApi>(() => {
     const caps = state.status === 'ready' ? state.profile.capabilities : [];
     return {
-      state, signIn, signOut, refreshProfile,
+      state, signIn, signOut, signOutEverywhere, refreshProfile,
       can: (c) => caps.some((x) => x.code === c && !x.departmentId),
       canInDepartment: (c, d) => caps.some((x) => x.code === c && (!x.departmentId || x.departmentId === d)),
       setUnread
     };
-  }, [state, signIn, signOut, refreshProfile, setUnread]);
+  }, [state, signIn, signOut, signOutEverywhere, refreshProfile, setUnread]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

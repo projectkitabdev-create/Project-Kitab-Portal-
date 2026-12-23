@@ -17,8 +17,8 @@
 .page-error p { color: var(--ink-subtle); }
 
 /* Profile → Notifications */
-.push-card .push-status { margin: 0 0 var(--sp-3); }
-.push-card .push-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+:is(.push-card, .devices-card) .push-status { margin: 0 0 var(--sp-3); }
+:is(.push-card, .devices-card) .push-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .push-card ol { margin: var(--sp-2) 0 0; padding-left: 1.25rem; }
 .push-card ol li + li { margin-top: var(--sp-1); }
 
