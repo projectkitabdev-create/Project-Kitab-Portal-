@@ -111,6 +111,12 @@ select test.ok((select matched from api.donor_duplicates('Somebody Else', null, 
 select api.add_donor('सिंथेटिक दाता', 'person', null, 'event') ->> 'donorId' as d_hi \gset
 select test.ok((select count(*) from api.donor_duplicates('सिंथेटिक दाता')) = 1, 'names in Hindi are matched too');
 select test.ok((select count(*) from api.donor_board() where is_mine) = 2, 'the adder owns the donor');
+-- Names are compared word by word (migration 20261231000200).
+select test.ok((select count(*) from api.donor_duplicates(n)) = 1, 'found as a possible duplicate: ' || n)
+  from unnest(array['Synthetic K. Asha', 'Synthetic K Asha', 'Asha Synthetic', 'Dr. Synthetic Kumari Asha', 'सिंथेटिक क. दाता']) n;
+select test.ok((select count(*) from api.donor_duplicates(n)) = 0, 'not a duplicate: ' || n)
+  from unnest(array['Synthetic Verma', 'Ravi Asha', 'S. A.', 'K. Asha']) n;
+select test.expect_error($q$select api.add_donor('Synthetic K. Asha', 'person', null, 'event')$q$, 'DONOR_POSSIBLE_DUPLICATE');
 select test.ok(position('asha@example.org' in api.donor_detail(:'d1')::text) = 0 and position('00011' in api.donor_detail(:'d1')::text) = 0
                and api.donor_detail(:'d1') -> 'has' ->> 'email' = 'true', 'the record says there is an email but does not show it');
 select test.ok(api.donor_contact(:'d1') ->> 'email' = 'asha@example.org', 'the owner can open the contact details');
@@ -177,6 +183,7 @@ reset role;
 select test.as_member('PK-PR1');
 set role authenticated;
 select test.ok((select count(*) from api.donor_duplicates('Synthetic Asha')) = 0, 'guessing a private donor''s name confirms nothing');
+select test.ok((select count(*) from api.donor_duplicates('Synthetic K. Asha')) = 0, 'nor does guessing it with an initial');
 select test.ok((select name from api.donor_duplicates('Somebody', 'asha@example.org')) = 'Private donor', 'a clash on email shows no name');
 reset role;
 

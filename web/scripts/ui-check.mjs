@@ -1813,6 +1813,8 @@ const scenarios = [
   { name: 'fundraising-named', path: '/fundraising', session: true, wait: 1500, profile: FR_MEMBER, rpcs: FUNDRAISING('team'), act: async (page, problems) => {
     if (!(await page.getByRole('heading', { name: 'Fundraising', level: 1 }).count())) problems.push('a person added by name cannot open Fundraising');
     await page.getByRole('button', { name: 'Who has access' }).click();
+    // Contrast is measured next: let the tab highlight finish sliding first.
+    await page.waitForTimeout(600);
     if (await page.getByRole('button', { name: /^Give access/ }).count()) problems.push('a person added by name can give access');
   } },
   // An ordinary PR member: no menu entry and no page.

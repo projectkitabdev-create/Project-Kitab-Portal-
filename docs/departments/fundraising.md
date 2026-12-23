@@ -211,6 +211,8 @@ leaderboard.
 - **Contact details** stay hidden until someone presses "Show contact details". Each opening is logged, with a limit of 60 a
   day for each person.
 - **A private donor** shows as "Private donor" to everyone except the person who looks after them and the leads.
+- **The duplicate check** compares email, phone and the words of the name, so an initial, a middle name or a changed word order
+  is still caught. A private donor is never matched by name.
 - **Enquiries** are written down by a member for now, and are due in two working days. The public form comes in release 4.
 - **Removing a donor** needs their name typed in and can't be undone. An empty record and the access log stay.
 - **Not built yet:** the wording a donor agreed to (it comes with the page's own form) and deleting old enquiries after 24
