@@ -19,7 +19,7 @@ import { DriveLink } from '../components/DriveLink';
 import { AddToGoogleCalendar } from '../components/GoogleCalendar';
 
 export type Drive = {
-  drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; lat?: number | null; lng?: number | null; starts_at: string; ends_at: string;
+  drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; site_id?: string | null; lat?: number | null; lng?: number | null; starts_at: string; ends_at: string;
   details: string; capacity: number | null; poc_member_id: string; status: 'open' | 'completed' | 'cancelled'; briefed_at: string | null;
   reminders_sent_at: string | null; feedback_reminded_at?: string | null; volunteers_called_at?: string | null; list_locked_at?: string | null; created_at?: string; photo_url: string | null; closed_at: string | null; cancel_reason: string | null;
   volunteers_welcome?: boolean; volunteer_area?: string | null;
@@ -45,7 +45,7 @@ const HOUR = 3600e3;
 const SHIFT_COLUMNS = 'shift_id, drive_id, role, starts_at, ends_at, places, notes';
 const SHIFT_MEMBER_COLUMNS = 'shift_id, drive_id, member_id, backup';
 const BRIEF_COLUMNS = 'drive_id, reporting_point, map_url, dress_code, bring, contact, group_url, notes, updated_at';
-const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, lat, lng, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason, volunteers_welcome, volunteer_area';
+const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, site_id, lat, lng, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason, volunteers_welcome, volunteer_area';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric' }).format(new Date(iso));
 const wday = (iso: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'short' }).format(new Date(iso));
@@ -111,6 +111,10 @@ function DriveList() {
     return { drives, rsvps: mine(rsvps), attendance: mine(attendance), feedback: mine(feedback), counts: counts ?? [], myShifts, briefs };
   }, [me]);
   const action = useAction(reload);
+  // The POC of a location on the Places page can schedule drives there (api.create_drive).
+  const sites = useDriveSites();
+  const ownSites = sites.some((s) => s.poc_member_id === me);
+  const canPlan = planIn.length > 0 || ownSites;
 
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   const now = Date.now();
@@ -129,18 +133,18 @@ function DriveList() {
   return (
     <div className="page box">
       <PageHeader eyebrow="On the ground" title="Drives and events"
-        action={planIn.length > 0 ? <button type="button" className="btn btn-primary" onClick={() => setPlanning(true)}>Plan a drive</button> : undefined}
+        action={canPlan ? <button type="button" className="btn btn-primary" onClick={() => setPlanning(true)}>Plan a drive</button> : undefined}
         lead="Take a place, tell the POC if plans change, and your hours follow." />
       {!planning && <Notice notice={action.notice} />}
       {welcome.reader && <WelcomeNudge />}
       {(welcome.reader || partners) && (
         <p className="drive-links">{welcome.reader && <><Link to="/drives?view=pipeline">Volunteer pipeline</Link> · </>}<Link to="/drives?view=universities">University partners and their POCs</Link> · <Link to="/internships">Internships</Link> · <Link to="/conduct">Conduct notes</Link></p>
       )}
-      {planIn.length > 0 && planning && (
+      {canPlan && planning && (
         <Drawer label="Plan a drive" onClose={() => setPlanning(false)}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={() => setPlanning(false)}>Close<span className="visually-hidden"> the form</span></button>
           <Notice notice={action.notice} />
-          <PlanDriveForm depts={planIn} action={action} onDone={() => setPlanning(false)} />
+          <PlanDriveForm depts={planIn} sites={sites} action={action} onDone={() => setPlanning(false)} />
         </Drawer>
       )}
       {loading && !data ? <SkeletonList label="Loading drives" /> : (
@@ -339,24 +343,51 @@ function FeedbackForm({ d, action }: { d: Drive; action: Action }) {
   );
 }
 
-type DriveSite = { place_id: string; name: string; area: string | null; city: string; ready: boolean; in_launch: boolean };
+type DriveSite = { place_id: string; name: string; area: string | null; city: string; ready: boolean; in_launch: boolean; poc_member_id: string | null; poc_name: string | null };
 
-function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Action; onDone: () => void }) {
-  const { me } = useDriveRights();
-  const { byId } = useDepartments();
-  const sorted = [...depts].sort((a, b) => departmentName(byId, a).localeCompare(departmentName(byId, b)));
-  const [dept, setDept] = useState(sorted.find((d) => d === 'volunteer_management') ?? sorted[0]);
-  const [f, setF] = useState({ kind: 'drive', title: '', location: '', date: '', start: '10:00', end: '12:00', capacity: '', poc: me, details: '', site: '' });
-  const [roster, setRoster] = useState<RosterRow[]>([]);
-  // Sites from the places register (feature G). Picking one fills in the location; drives in a city
-  // at Set up or Pilot should name their site so they count towards the pilot.
+/** Active locations from the Places page. */
+function useDriveSites(): DriveSite[] {
   const [sites, setSites] = useState<DriveSite[]>([]);
   useEffect(() => {
     let live = true;
     rpc<DriveSite[]>('drive_sites').then((r) => { if (live) setSites(Array.isArray(r) ? r : []); }).catch(() => { if (live) setSites([]); });
     return () => { live = false; };
   }, []);
+  return sites;
+}
+
+function SiteSelect({ sites, value, onChange, required, none }: { sites: DriveSite[]; value: string; onChange: (id: string) => void; required?: boolean; none: string }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} required={required}>
+      <option value="">{none}</option>
+      {[...new Set(sites.map((s) => s.city))].map((city) => (
+        <optgroup key={city} label={city}>
+          {sites.filter((s) => s.city === city).map((s) => (
+            <option key={s.place_id} value={s.place_id} disabled={!s.ready}>
+              {s.name}{s.area ? `, ${s.area}` : ''}{s.in_launch ? ' (pilot city)' : ''}{s.ready ? '' : ' (needs a POC)'}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
+
+function PlanDriveForm({ depts, sites: all, action, onDone }: { depts: string[]; sites: DriveSite[]; action: Action; onDone: () => void }) {
+  const { me } = useDriveRights();
+  const { byId } = useDepartments();
+  // A location's POC who runs no department schedules drives at their own locations only, and owns them.
+  const pocOnly = depts.length === 0;
+  const sites = pocOnly ? all.filter((s) => s.poc_member_id === me) : all;
+  const ready = sites.filter((s) => s.ready);
+  const sorted = [...depts].sort((a, b) => departmentName(byId, a).localeCompare(departmentName(byId, b)));
+  const [dept, setDept] = useState(sorted.find((d) => d === 'volunteer_management') ?? sorted[0] ?? 'volunteer_management');
+  const [f, setF] = useState({ kind: 'drive', title: '', location: '', date: '', start: '10:00', end: '12:00', capacity: '', poc: me, details: '', site: pocOnly && ready.length === 1 ? ready[0].place_id : '' });
+  const [roster, setRoster] = useState<RosterRow[]>([]);
   const site = sites.find((s) => s.place_id === f.site);
+  const event = f.kind === 'event';
+  // Choosing a location offers its POC as the drive's owner.
+  const pickSite = (id: string) => setF({ ...f, site: id, poc: (!pocOnly && sites.find((s) => s.place_id === id)?.poc_member_id) || me });
   // A pin on the map for this drive. Places pinned on earlier drives are offered by name.
   const [pinning, setPinning] = useState(false);
   const [point, setPoint] = useState<LatLng | null>(null);
@@ -369,22 +400,24 @@ function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Act
   }, []);
   const saved = spots.find((s) => s.location === f.location);
   useEffect(() => {
+    if (pocOnly) return;
     let live = true;
     rpc<RosterRow[]>('department_roster', { p_department_id: dept }).then((r) => { if (live) setRoster(r ?? []); }).catch(() => { if (live) setRoster([]); });
     return () => { live = false; };
-  }, [dept]);
+  }, [dept, pocOnly]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const at = (t: string) => new Date(`${f.date}T${t}`).toISOString();
     const ok = await action.run(async () => {
       const made = await rpc<{ driveId: string }>('create_drive', {
-      p_department_id: dept, p_kind: f.kind, p_title: f.title, p_location: f.location, p_starts_at: at(f.start), p_ends_at: at(f.end),
+      p_department_id: dept, p_kind: f.kind, p_title: f.title, p_location: event ? f.location : '', p_starts_at: at(f.start), p_ends_at: at(f.end),
       p_details: f.details, p_capacity: f.capacity ? Number(f.capacity) : null, p_poc_member_id: f.poc, p_site_id: f.site || null
       });
-      const pin: LatLng | null = point ?? (saved ? [Number(saved.lat), Number(saved.lng)] : null);
+      // A drive's pin is its location's.
+      const pin: LatLng | null = !event ? null : point ?? (saved ? [Number(saved.lat), Number(saved.lng)] : null);
       if (pin) await rpc('set_drive_location', { p_drive_id: made.driveId, p_lat: pin[0], p_lng: pin[1] });
-    }, `${f.kind === 'event' ? 'Event' : 'Drive'} planned.`);
+    }, event ? 'Event planned.' : 'Drive planned. On-field volunteers can see it now.');
     if (ok) onDone();
   };
   return (
@@ -400,40 +433,35 @@ function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Act
               </select>
             </Field>
           )}
-          <Field label="Type">
-            <select value={f.kind} onChange={set('kind')}><option value="drive">Drive</option><option value="event">Event (MUN, Volfest, …)</option></select>
-          </Field>
+          {!pocOnly && (
+            <Field label="Type">
+              <select value={f.kind} onChange={set('kind')}><option value="drive">Drive</option><option value="event">Event (MUN, Volfest, …)</option></select>
+            </Field>
+          )}
         </div>
         <Field label="Title"><input type="text" value={f.title} onChange={set('title')} minLength={3} maxLength={120} required /></Field>
-        {sites.length > 0 && (
-          <Field label="Site" hint={site?.in_launch ? 'This city is in Set up or Pilot: this drive counts towards its pilot.'
-            : 'Optional. Required for drives in a city at Set up or Pilot, so they count towards the pilot.'}>
-            <select value={f.site} onChange={set('site')}>
-              <option value="">No site from the register</option>
-              {[...new Set(sites.map((s) => s.city))].map((city) => (
-                <optgroup key={city} label={city}>
-                  {sites.filter((s) => s.city === city).map((s) => (
-                    <option key={s.place_id} value={s.place_id} disabled={!s.ready}>
-                      {s.name}{s.area ? `, ${s.area}` : ''}{s.in_launch ? ' (pilot city)' : ''}{s.ready ? '' : ' (needs a coordinator and POC)'}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </Field>
+        {!event && (ready.length === 0
+          ? <p className="subtle">{sites.length === 0 ? 'No location can host a drive yet. Leadership adds locations on the Places page.' : 'No location can host a drive yet. Each one needs a POC, set on the Places page.'}</p>
+          : <Field label="Location" hint={site?.in_launch ? 'This city is in Set up or Pilot: this drive counts towards its pilot.' : 'From the Places page. Volunteers see only the area until they have a place.'}>
+              <SiteSelect sites={sites} value={f.site} onChange={pickSite} required none="Choose a location" />
+            </Field>)}
+        {event && (
+          <>
+            {sites.length > 0 && <Field label="Site" hint="Optional."><SiteSelect sites={sites} value={f.site} onChange={pickSite} none="No site from the register" /></Field>}
+            <Field label="Location" hint={f.site ? 'Optional: the site’s name and area are used when this is empty.' : 'The site, and the city or campus.'}>
+              <input type="text" list="drive-spots" value={f.location} onChange={set('location')} minLength={3} maxLength={200} required={!f.site}
+                placeholder={site ? [site.name, site.area].filter(Boolean).join(', ') : undefined} />
+            </Field>
+            <datalist id="drive-spots">{spots.map((s) => <option key={s.location} value={s.location} />)}</datalist>
+            {saved && !pinning && <p className="subtle">This location already has a pin on the map.</p>}
+            <div className="actions">
+              <button type="button" className="btn btn-secondary" aria-expanded={pinning} onClick={() => { setPinning(!pinning); setPoint(null); }}>
+                {pinning ? 'Leave it off the map' : saved ? 'Change the pin' : 'Add it on the map'}
+              </button>
+            </div>
+            {pinning && <PinPicker start={saved ? [Number(saved.lat), Number(saved.lng)] : null} onChange={setPoint} />}
+          </>
         )}
-        <Field label="Location" hint={f.site ? 'Optional: the site’s name and area are used when this is empty.' : 'The site, and the city or campus.'}>
-          <input type="text" list="drive-spots" value={f.location} onChange={set('location')} minLength={3} maxLength={200} required={!f.site}
-            placeholder={site ? [site.name, site.area].filter(Boolean).join(', ') : undefined} />
-        </Field>
-        <datalist id="drive-spots">{spots.map((s) => <option key={s.location} value={s.location} />)}</datalist>
-        {saved && !pinning && <p className="subtle">This location already has a pin on the map.</p>}
-        <div className="actions">
-          <button type="button" className="btn btn-secondary" aria-expanded={pinning} onClick={() => { setPinning(!pinning); setPoint(null); }}>
-            {pinning ? 'Leave it off the map' : saved ? 'Change the pin' : 'Add it on the map'}
-          </button>
-        </div>
-        {pinning && <PinPicker start={saved ? [Number(saved.lat), Number(saved.lng)] : null} onChange={setPoint} />}
         <div className="form-row">
           <Field label="Date"><input type="date" value={f.date} onChange={set('date')} required /></Field>
           <Field label="Starts"><input type="time" value={f.start} onChange={set('start')} required /></Field>
@@ -441,16 +469,17 @@ function PlanDriveForm({ depts, action, onDone }: { depts: string[]; action: Act
         </div>
         <div className="form-row">
           <Field label="Places" hint="Leave empty for no limit."><input type="number" min={1} max={500} value={f.capacity} onChange={set('capacity')} /></Field>
-          <Field label="POC" hint="Owns the drive from start to finish.">
+          {!pocOnly && <Field label="POC" hint="Owns the drive from start to finish.">
             <select value={f.poc} onChange={set('poc')}>
               <option value={me}>Me</option>
-              {roster.filter((r) => r.member_id !== me).map((r) => <option key={r.member_id} value={r.member_id}>{r.display_name}</option>)}
+              {site?.poc_member_id && site.poc_member_id !== me && <option value={site.poc_member_id}>{site.poc_name} (this location’s POC)</option>}
+              {roster.filter((r) => r.member_id !== me && r.member_id !== site?.poc_member_id).map((r) => <option key={r.member_id} value={r.member_id}>{r.display_name}</option>)}
             </select>
-          </Field>
+          </Field>}
         </div>
         <Field label="Details" hint="What to bring, the curriculum, the reporting point."><textarea rows={3} maxLength={2000} value={f.details} onChange={set('details')} /></Field>
         <div className="actions">
-          <button type="submit" className="btn btn-primary" disabled={action.busy}>Plan it</button>
+          <button type="submit" className="btn btn-primary" disabled={action.busy || (!event && ready.length === 0)}>Plan it</button>
           <button type="button" className="btn btn-text" onClick={onDone}>Cancel</button>
         </div>
       </form>
@@ -472,8 +501,9 @@ function DrivePin({ d, action }: { d: Drive; action: ReturnType<typeof useAction
     <section className="partner-section" aria-label="Location on the map">
       {!open && (
         <div className="actions">
+          {d.site_id && !pin && <p className="subtle">This location has no pin yet. Add it on the Places page.</p>}
           {pin && <a className="btn btn-secondary" href={directionsUrl(pin[0], pin[1])} target="_blank" rel="noopener noreferrer">Directions</a>}
-          <button type="button" className="btn btn-text" onClick={() => { setPoint(pin); setOpen(true); }}>{pin ? 'Move the pin' : 'Add the location on the map'}</button>
+          {!d.site_id && <button type="button" className="btn btn-text" onClick={() => { setPoint(pin); setOpen(true); }}>{pin ? 'Move the pin' : 'Add the location on the map'}</button>}
         </div>
       )}
       {open && (
@@ -515,6 +545,7 @@ function DriveDesk({ driveId }: { driveId: string }) {
     };
   }, [driveId]);
   const action = useAction(reload);
+  const sites = useDriveSites();
   const back = <Link className="btn btn-text" to="/drives">Back to all drives</Link>;
 
   if (error && !data) return <div className="page box">{back}<ErrorState message={error} onRetry={() => void reload()} /></div>;
@@ -582,7 +613,7 @@ function DriveDesk({ driveId }: { driveId: string }) {
           </Step>
         )}
         <Step done={!!d.volunteers_welcome} title="Open it to volunteers">
-          <VolunteersOpen key={`${d.volunteers_welcome}`} d={d} coming={data!.register.filter((r) => r.volunteer && r.rsvp_status === 'going').length} editable={open && now < end} action={action} />
+          <VolunteersOpen key={`${d.volunteers_welcome}`} d={d} coming={data!.register.filter((r) => r.volunteer && r.rsvp_status === 'going').length} editable={open && now < end} action={action} sites={sites} />
         </Step>
         <Step done={shiftsFilled} title="Roles and shifts">
           <ShiftPlanner d={d} shifts={shifts} members={data!.shiftMembers} going={going.filter((r) => !r.volunteer)} action={action} editable={open && now < end} />
@@ -1065,11 +1096,20 @@ function RegisterEntry({ d, r, now, action }: { d: Drive; r: RegisterRow; now: n
 }
 
 /** Volunteers see the area, date and places left. The address comes with a place (api.volunteer_drives). */
-function VolunteersOpen({ d, coming, editable, action }: { d: Drive; coming: number; editable: boolean; action: Action }) {
+function VolunteersOpen({ d, coming, editable, action, sites }: { d: Drive; coming: number; editable: boolean; action: Action; sites: DriveSite[] }) {
   const [area, setArea] = useState(d.volunteer_area ?? '');
+  const [site, setSite] = useState('');
   const save = (open: boolean, success: string) =>
     void action.run(() => rpc('set_drive_volunteers', { p_drive_id: d.drive_id, p_open: open, p_area: area }), success);
   if (!editable) return <p>{d.volunteers_welcome ? `${coming} on-field ${coming === 1 ? 'volunteer' : 'volunteers'} signed up.` : 'This was for members only.'}</p>;
+  // Planned before drives came from the Places page: give it its location first.
+  if (d.kind === 'drive' && !d.site_id) return (
+    <form className="form" onSubmit={(e) => { e.preventDefault(); void action.run(() => rpc('link_place', { p_kind: 'drive', p_ref_id: d.drive_id, p_place_id: site }), 'Location set.'); }}>
+      <p>{d.volunteers_welcome ? `Open to on-field volunteers. ${coming} signed up.` : 'Only members can see this drive now.'} Choose its location from the Places page {d.volunteers_welcome ? 'to keep its address up to date' : 'before opening it to volunteers'}. This replaces the address typed for it.</p>
+      <Field label="Location"><SiteSelect sites={sites} value={site} onChange={setSite} required none="Choose a location" /></Field>
+      <div className="actions"><button type="submit" className="btn btn-primary" disabled={action.busy || !site}>Use this location</button></div>
+    </form>
+  );
   return (
     <form className="form" onSubmit={(e) => { e.preventDefault(); save(true, d.volunteers_welcome ? 'Area saved.' : 'Open to volunteers.'); }}>
       <p>{d.volunteers_welcome ? `Open to on-field volunteers. ${coming} signed up. They share this drive’s places and waitlist with members.` : 'Only members can see this drive now. Opening it lets approved on-field volunteers join.'}</p>

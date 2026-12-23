@@ -33,15 +33,22 @@ create function test.seen(p text) returns jsonb language sql as $$
 grant execute on function test.seen(text) to authenticated;
 
 select date_trunc('hour', now()) + interval '5 days' as t \gset
+select test.ready_site('12 Secret Lane', 'Aundh', 'PK-VD-POC') as s1, test.ready_site('9 Other Road', null, 'PK-VD-POC') as s2, test.ready_site('3 Later Road', null, 'PK-VD-POC') as s3 \gset
 set role authenticated;
 select test.as_user(1);
-select api.create_drive('volunteer_management', 'drive', 'Reading drive', '12 Secret Lane, Aundh', :'t', :'t'::timestamptz + interval '3 hours', 'Ring the side bell.', 2, 'PK-VD-POC') ->> 'driveId' as d1 \gset
-select api.create_drive('volunteer_management', 'drive', 'Overlapping drive', '9 Other Road', :'t'::timestamptz + interval '2 hours', :'t'::timestamptz + interval '4 hours', '', null, 'PK-VD-POC') ->> 'driveId' as d2 \gset
-select api.create_drive('volunteer_management', 'drive', 'Later drive', '3 Later Road', :'t'::timestamptz + interval '5 days', :'t'::timestamptz + interval '5 days 2 hours', '', null, 'PK-VD-POC') ->> 'driveId' as d3 \gset
+select api.create_drive('volunteer_management', 'drive', 'Reading drive', '12 Secret Lane, Aundh', :'t', :'t'::timestamptz + interval '3 hours', 'Ring the side bell.', 2, 'PK-VD-POC', :'s1') ->> 'driveId' as d1 \gset
+select api.create_drive('volunteer_management', 'drive', 'Overlapping drive', '9 Other Road', :'t'::timestamptz + interval '2 hours', :'t'::timestamptz + interval '4 hours', '', null, 'PK-VD-POC', :'s2') ->> 'driveId' as d2 \gset
+select api.create_drive('volunteer_management', 'drive', 'Later drive', '3 Later Road', :'t'::timestamptz + interval '5 days', :'t'::timestamptz + interval '5 days 2 hours', '', null, 'PK-VD-POC', :'s3') ->> 'driveId' as d3 \gset
 
--- Closed to volunteers until someone who runs the drive opens it.
+-- A new drive is open from the start and shows the site's city (its sector too, when it has one).
 select test.as_user(20);
-select test.ok(api.volunteer_drives() -> 'drives' = '[]'::jsonb, 'a drive is not shown to volunteers until it is opened');
+select test.ok(jsonb_array_length(api.volunteer_drives() -> 'drives') = 3 and test.seen(:'d1') ->> 'area' = 'Synthetic Site Town', 'a new drive shows to volunteers with its city only');
+select test.as_user(2);
+select api.set_drive_volunteers(d, false, null) from unnest(array[:'d1', :'d2', :'d3']) d;
+
+-- Closed to volunteers until someone who runs the drive opens it again.
+select test.as_user(20);
+select test.ok(api.volunteer_drives() -> 'drives' = '[]'::jsonb, 'a closed drive is not shown to volunteers');
 select test.expect_error(format($q$select api.volunteer_join_drive(%L)$q$, :'d1'), 'DRIVE_NOT_FOUND');
 select test.expect_error(format($q$select api.set_drive_volunteers(%L, true, 'Aundh')$q$, :'d1'), 'NOT_AN_ACTIVE_MEMBER');
 select test.as_user(3);

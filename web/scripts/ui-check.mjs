@@ -434,6 +434,9 @@ const RPCS = {
     { memberId: 'PK-MBR-SYNTH21', name: 'Synthetic Overdue Volunteer', departmentId: 'pr', addedAt: ISO(24 * 6), signedIn: true, state: 'overdue', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
     { memberId: 'PK-MBR-SYNTH22', name: 'Synthetic New Volunteer', departmentId: 'content_writing', addedAt: ISO(20), signedIn: false, state: 'due', welcomedAt: null, welcomedBy: null, welcomedByName: null, how: null, note: null },
     { memberId: 'PK-MBR-SYNTH23', name: 'Synthetic Welcomed Volunteer', departmentId: 'pr', addedAt: ISO(24 * 2), signedIn: true, state: 'welcomed', welcomedAt: ISO(24), welcomedBy: 'PK-MBR-SYNTH02', welcomedByName: 'Synthetic Member', how: 'call', note: 'Coming on Saturday.' }],
+  drive_sites: [
+    { place_id: 'PLC-3', name: 'Synthetic Park Library', area: 'Near the synthetic market', city: 'Synthetic Old Town', ready: true, in_launch: false, poc_member_id: 'PK-MBR-SYNTH07', poc_name: 'Synthetic Manager' },
+    { place_id: 'PLC-7', name: 'Synthetic Unready Hall', area: null, city: 'Synthetic Old Town', ready: false, in_launch: false, poc_member_id: null, poc_name: null }],
   drive_going_counts: [{ drive_id: 'DRV-1', going: 7, confirmed: 2 }, { drive_id: 'DRV-2', going: 20, confirmed: 0 }, { drive_id: 'DRV-3', going: 3, confirmed: 3 }, { drive_id: 'DRV-4', going: 9, confirmed: 9 }],
   drive_register: [
     { member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', rsvp_status: 'going', confirmed_at: ISO(20), late_notice_at: null, cancelled_late: false, arrived_at: ISO(4.1), left_at: ISO(2), hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 0, on_no_show_list: true },
@@ -2019,6 +2022,7 @@ const scenarios = [
     await dialog.getByRole('button', { name: /Close/ }).first().click();
     await page.getByRole('button', { name: 'Add a place' }).click();
     const form = page.getByRole('dialog');
+    await form.getByRole('combobox', { name: 'What' }).selectOption('city');
     await form.getByRole('combobox', { name: 'State' }).selectOption('PLC-1');
     await form.getByRole('textbox', { name: 'Name', exact: true }).fill('Synthetic New Town');
     await form.getByRole('button', { name: 'Add city' }).click();
@@ -2157,12 +2161,18 @@ const scenarios = [
     await press(page.getByRole('button', { name: 'Plan a drive' }), 'plan');
     const form = page.getByRole('dialog', { name: 'Plan a drive' });
     await form.getByLabel('Title').fill('Book drive at the market');
-    await form.getByLabel('Location', { exact: false }).first().fill('Sunday market, Ghaziabad');
+    // A drive's location comes from the Places page: nothing is typed, and an unready site can't be chosen.
+    if (await form.locator('input[list="drive-spots"]').count()) problems.push('a drive still takes a typed location');
+    const at = form.getByRole('combobox', { name: 'Location' });
+    if (!(await at.locator('option[value="PLC-7"]').isDisabled())) problems.push('a location without a POC can be chosen');
+    await at.selectOption('PLC-3');
+    await page.screenshot({ path: join(OUT, `drives-plan-${page.viewportSize().width}.png`) });
     await form.getByLabel('Date').fill('2027-01-10');
-    await form.getByLabel('Places', { exact: false }).fill('10');
+    await form.getByRole('spinbutton', { name: 'Places' }).fill('10');
     await press(form.getByRole('button', { name: 'Plan it' }), 'plan it');
     const made = lastCall('create_drive');
-    if (!made || made.body.p_title !== 'Book drive at the market' || made.body.p_capacity !== 10 || made.body.p_kind !== 'drive' || !made.body.p_department_id)
+    if (!made || made.body.p_title !== 'Book drive at the market' || made.body.p_capacity !== 10 || made.body.p_kind !== 'drive' || !made.body.p_department_id
+      || made.body.p_site_id !== 'PLC-3' || made.body.p_location !== '' || made.body.p_poc_member_id !== 'PK-MBR-SYNTH07')
       problems.push(`plan sent ${JSON.stringify(made?.body)}`);
     await page.waitForTimeout(300);
     if (await page.getByRole('dialog', { name: 'Plan a drive' }).count()) problems.push('the plan drawer stayed open after planning');
@@ -2223,7 +2233,35 @@ const scenarios = [
     const c = lastCall('record_volunteer_attendance');
     if (c?.body.p_volunteer_id !== 'VOL-SYN1' || !c.body.p_arrived_at || lastCall('record_drive_attendance')) problems.push('Arrived sent ' + JSON.stringify(c?.body));
   } },
-  { name: 'drive-desk-open-volunteers', path: '/drives?drive=DRV-1', session: true, wait: 1500, rpcs: { drive_volunteers: [], set_drive_volunteers: { ok: true } }, act: async (page, problems) => {
+  { name: 'drive-desk-needs-location', path: '/drives?drive=DRV-1', session: true, wait: 1500, rpcs: { drive_volunteers: [], link_place: { ok: true } }, act: async (page, problems) => {
+    const step = page.locator('.drive-step', { hasText: 'Open it to volunteers' });
+    if (await step.getByRole('button', { name: 'Open to volunteers' }).count()) problems.push('a drive with a typed address can open to volunteers');
+    await step.getByRole('combobox', { name: 'Location' }).selectOption('PLC-3');
+    await step.screenshot({ path: join(OUT, 'drive-desk-needs-location-step-' + page.viewportSize().width + '.png') });
+    await step.getByRole('button', { name: 'Use this location' }).click(); await page.waitForTimeout(400);
+    const c = (page.rpcCalls ?? []).filter((x) => x.name === 'link_place').pop();
+    if (c?.body.p_kind !== 'drive' || c.body.p_ref_id !== 'DRV-1' || c.body.p_place_id !== 'PLC-3') problems.push('linking sent ' + JSON.stringify(c?.body));
+  } },
+  // A location's POC with no department to run: their own location only, already chosen.
+  { name: 'drives-site-poc', path: '/drives', session: true, wait: 1500,
+    profile: { ...PROFILE, roles: PROFILE.roles.filter((r) => r.roleCode === 'regular_member'), capabilities: PROFILE.capabilities.filter((c) => /self$/.test(c.code)) },
+    rpcs: { drive_sites: [
+      { place_id: 'PLC-3', name: 'Synthetic Park Library', area: 'Near the synthetic market', city: 'Synthetic Old Town', ready: true, in_launch: false, poc_member_id: 'PK-MBR-SYNTH01', poc_name: 'Synthetic Member' },
+      { place_id: 'PLC-8', name: 'Synthetic Other Hall', area: null, city: 'Synthetic Old Town', ready: true, in_launch: false, poc_member_id: 'PK-MBR-SYNTH07', poc_name: 'Synthetic Manager' }] }, act: async (page, problems) => {
+    await page.getByRole('button', { name: 'Plan a drive' }).click();
+    const form = page.getByRole('dialog', { name: 'Plan a drive' });
+    const at = form.getByRole('combobox', { name: 'Location' });
+    if ((await at.inputValue()) !== 'PLC-3') problems.push('their one location is not already chosen');
+    if (await at.locator('option[value="PLC-8"]').count()) problems.push('another POC’s location is offered');
+    if (await form.getByLabel('Type').count() || await form.getByLabel('Department').count()) problems.push('a POC is asked for a type or department');
+    await form.getByLabel('Title').fill('Saturday stories');
+    await form.getByLabel('Date').fill('2027-01-10');
+    await page.screenshot({ path: join(OUT, `drives-site-poc-form-${page.viewportSize().width}.png`) });
+    await form.getByRole('button', { name: 'Plan it' }).click(); await page.waitForTimeout(400);
+    const made = (page.rpcCalls ?? []).filter((c) => c.name === 'create_drive').pop();
+    if (made?.body.p_site_id !== 'PLC-3' || made.body.p_poc_member_id !== 'PK-MBR-SYNTH01') problems.push(`plan sent ${JSON.stringify(made?.body)}`);
+  } },
+  { name: 'drive-desk-open-volunteers', path: '/drives?drive=DRV-1', session: true, wait: 1500, tables: { drives: TABLES.drives.map((d) => ({ ...d, site_id: 'PLC-3' })) }, rpcs: { drive_volunteers: [], set_drive_volunteers: { ok: true } }, act: async (page, problems) => {
     const step = page.locator('.drive-step', { hasText: 'Open it to volunteers' });
     await step.getByLabel('Area volunteers see').fill('Aundh, Pune');
     await step.screenshot({ path: join(OUT, 'drive-desk-open-volunteers-step-' + page.viewportSize().width + '.png') });

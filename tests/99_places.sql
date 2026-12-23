@@ -49,14 +49,23 @@ values (1, 1, 2, 50, 51, true, 'EGP-SEED', 'PK-EC1');
 -- ================================================================ ADDING ==
 select set_config('request.jwt.claims', :'out', false);
 set role authenticated;
-select test.expect_error($q$select api.add_place('state', null, 'Synthetic State')$q$, 'PLACE_NOT_AUTHORISED');
+select test.expect_error($q$select api.add_place('state', null, 'Synthetic State')$q$, 'PLACE_ADD_NOT_AUTHORISED');
 reset role;
 select set_config('request.jwt.claims', :'vm1', false);
 set role authenticated;
-select test.expect_error($q$select api.add_place('state', null, 'Synthetic State')$q$, 'PLACE_NOT_AUTHORISED');
+select test.expect_error($q$select api.add_place('state', null, 'Synthetic State')$q$, 'PLACE_ADD_NOT_AUTHORISED');
 reset role;
 
+-- Expansions runs its board but no longer adds places (owner, 23 Dec 2026); Integrated Operations does.
 select set_config('request.jwt.claims', :'exp', false);
+set role authenticated;
+select test.expect_error($q$select api.add_place('state', null, 'Synthetic State')$q$, 'PLACE_ADD_NOT_AUTHORISED');
+reset role;
+select set_config('request.jwt.claims', :'exh', false);
+set role authenticated;
+select test.expect_error($q$select api.add_place('state', null, 'Synthetic State')$q$, 'PLACE_ADD_NOT_AUTHORISED');
+reset role;
+select set_config('request.jwt.claims', :'io', false);
 set role authenticated;
 select api.add_place('state', null, 'Synthetic State') ->> 'placeId' as st \gset
 select test.expect_error($q$select api.add_place('state', null, 'synthetic  STATE')$q$, 'PLACE_DUPLICATE');
@@ -66,7 +75,6 @@ select api.add_place('city', :'st', 'Synthetic Old Town', 4) ->> 'placeId' as ol
 select api.add_place('city', :'st', 'Synthetic New Town') ->> 'placeId' as new \gset
 select test.ok((select stage from public.places where place_id = :'new') = 0, 'a new city starts at Signal');
 select test.ok((select sustained_on from public.places where place_id = :'old') = app.ist_today(), 'an existing city can start at Sustain (decision 7)');
-select test.expect_error(format($q$select api.add_place('site', %L, 'Synthetic Old Site')$q$, :'old'), 'PLACE_NOT_AUTHORISED');
 select api.add_place('site', :'new', 'Synthetic Site A', null, 'Near the synthetic market') ->> 'placeId' as sa \gset
 select api.add_place('site', :'new', 'Synthetic Site B') ->> 'placeId' as sb \gset
 select test.expect_error(format($q$update public.places set stage = 3 where place_id = %L$q$, :'new'), 'permission denied');

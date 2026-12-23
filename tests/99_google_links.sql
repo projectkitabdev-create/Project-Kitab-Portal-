@@ -46,12 +46,13 @@ values (now() - interval '60 days', 'PK-VOLUNTEERING-2025-v1', 'PK-GL-MGR');
 \set out  '{"sub":"81008100-0000-0000-0000-000000000010"}'
 
 -- An event in 3 days run by the POC, and a drive the same day. Volunteer 1 is going to both.
+select test.ready_site('Community library', 'CP', 'PK-GL-POC') as site \gset
 select set_config('request.jwt.claims', :'mgr', false);
 set role authenticated;
 select (api.create_drive('gl_a', 'event', 'Book fair, Saturday', 'Community hall, Sector 4', date_trunc('hour', now()) + interval '3 days',
         date_trunc('hour', now()) + interval '3 days 3 hours', 'Stalls, reading corner; bring water.', null, 'PK-GL-POC') ->> 'driveId') as ev \gset
 select (api.create_drive('gl_a', 'drive', 'Story hour', 'Library, Sector 9', date_trunc('hour', now()) + interval '3 days',
-        date_trunc('hour', now()) + interval '3 days 2 hours', 'Reading with the children.', null, 'PK-GL-POC') ->> 'driveId') as dr \gset
+        date_trunc('hour', now()) + interval '3 days 2 hours', 'Reading with the children.', null, 'PK-GL-POC', :'site') ->> 'driveId') as dr \gset
 reset role;
 select set_config('request.jwt.claims', :'v1', false);
 set role authenticated; select api.rsvp_drive(:'ev', true); select api.rsvp_drive(:'dr', true); reset role;

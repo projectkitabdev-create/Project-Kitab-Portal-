@@ -66,3 +66,22 @@ $$;
 grant usage on schema storage to anon, authenticated;
 grant select, insert, delete on storage.objects to authenticated;
 grant execute on function storage.foldername(text) to anon, authenticated;
+
+-- A synthetic site that can host drives: state, a city at Sustain, partner, coordinator and POC.
+-- Run as the superuser, before "set role". SYNTHETIC data only.
+create function test.ready_site(p_name text, p_area text, p_poc text) returns text language plpgsql as $$
+declare v_st text; v_city text; v_partner text; v_contact text; v_site text;
+begin
+  select place_id into v_st from public.places where kind = 'state' and name = 'Synthetic Site State';
+  if v_st is null then
+    insert into public.places (kind, name, name_key, created_by_member_id) values ('state', 'Synthetic Site State', 'syntheticsitestate', p_poc) returning place_id into v_st;
+    insert into public.places (kind, parent_id, name, name_key, stage, created_by_member_id) values ('city', v_st, 'Synthetic Site Town', 'syntheticsitetown', 4, p_poc);
+  end if;
+  select place_id into v_city from public.places where kind = 'city' and parent_id = v_st;
+  insert into public.partners (name, name_key, kind, city, city_key, created_by_member_id)
+  values ('Partner of ' || p_name, 'partner' || md5(p_name), 'community', 'Synthetic Site Town', 'syntheticsitetown', p_poc) returning partner_id into v_partner;
+  insert into public.partner_contacts (partner_id, name, is_site_coordinator, added_by_member_id) values (v_partner, 'Synthetic Coordinator', true, p_poc) returning contact_id into v_contact;
+  insert into public.places (kind, parent_id, name, name_key, area, partner_id, coordinator_contact_id, poc_member_id, created_by_member_id)
+  values ('site', v_city, p_name, md5(p_name), p_area, v_partner, v_contact, p_poc, p_poc) returning place_id into v_site;
+  return v_site;
+end $$;

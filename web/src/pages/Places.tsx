@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { formatDate, humanize, rows as tableRows, rpc, useAction, useLoad } from '../lib/data';
-import { useCanAddCities, useIsPlacesBoard } from '../lib/access';
+import { useCanAddPlaces, useIsPlacesBoard } from '../lib/access';
 import { useProfile } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import { DAYS, STAGES, driveTimes as when, hhmm, stageName, type Pin, type PlaceRow as Row } from '../lib/places';
@@ -77,7 +78,7 @@ const daysSince = (iso: string | null) => (iso ? Math.max(0, Math.round((Date.no
 
 export function PlacesPage() {
   const board = useIsPlacesBoard();
-  const canAddCities = useCanAddCities();
+  const canAdd = useCanAddPlaces();
   const [view, setView] = useState<View>('map');
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -97,7 +98,6 @@ export function PlacesPage() {
   const paused = rows.filter((r) => r.paused || r.status !== 'active');
   const checkins = cities.filter((c) => c.checkin_due && c.checkin_due <= new Date().toISOString().slice(0, 10));
   // Anyone who may change some place may add (the form offers only the kinds and parents the server allows).
-  const canAdd = canAddCities || rows.some((r) => r.can_edit && (r.kind === 'city' || r.kind === 'sector'));
 
   const views: { value: View; label: string }[] = [
     { value: 'map', label: 'Map' },
@@ -117,7 +117,7 @@ export function PlacesPage() {
         <Drawer label="Add a place" onClose={() => setAdding(false)}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={() => setAdding(false)}>Close<span className="visually-hidden"> the form</span></button>
           <Notice notice={action.notice} />
-          <AddPlace rows={rows} canAddCities={canAddCities} action={action} onDone={(id) => { setAdding(false); setOpenId(id); }} />
+          <AddPlace rows={rows} action={action} onDone={(id) => { setAdding(false); setOpenId(id); }} />
         </Drawer>
       )}
       {openId && (
@@ -270,9 +270,10 @@ function StandupView({ cities, onOpen }: { cities: StandupRow[]; onOpen: (id: st
   );
 }
 
-function AddPlace({ rows, canAddCities, action, onDone }: { rows: Row[]; canAddCities: boolean; action: Action; onDone: (id: string) => void }) {
-  const kinds = canAddCities ? ['state', 'city', 'sector', 'site'] : ['sector', 'site'];
-  const [kind, setKind] = useState(kinds.includes('site') ? (canAddCities ? 'city' : 'site') : kinds[0]);
+function AddPlace({ rows, action, onDone }: { rows: Row[]; action: Action; onDone: (id: string) => void }) {
+  const kinds = ['state', 'city', 'sector', 'site'];
+  // Most places added are sites, once there is a city to put them in.
+  const [kind, setKind] = useState(rows.some((r) => r.kind === 'city') ? 'site' : rows.some((r) => r.kind === 'state') ? 'city' : 'state');
   const [parent, setParent] = useState('');
   const [name, setName] = useState('');
   const [stage, setStage] = useState('0');
@@ -362,6 +363,7 @@ function PlaceRecord({ id, rows, pins, onOpen, onChanged }: { id: string; rows: 
       <Notice notice={action.notice} />
 
       {p.kind === 'site' && <SiteFacts p={p} />}
+      {p.kind === 'site' && p.poc_member_id === me && p.status === 'active' && <p><Link to="/drives">Plan a drive here from the Drives page</Link></p>}
       {p.kind === 'site' && <SiteLocation siteId={p.place_id} name={p.name} pin={pins.get(p.place_id)}
         canPin={p.can_edit || p.poc_member_id === me} action={action} />}
       {p.kind === 'site' && p.can_edit && <EditSite p={p} action={action} />}
@@ -441,7 +443,7 @@ function SiteFacts({ p }: { p: Place }) {
         {p.coordinator && <><dt>Site coordinator</dt><dd>{p.coordinator.name}{[p.coordinator.phone, p.coordinator.email].filter(Boolean).length ? ` · ${[p.coordinator.phone, p.coordinator.email].filter(Boolean).join(' · ')}` : ''}</dd></>}
       </dl>
       {p.notes && <p className="muted">{p.notes}</p>}
-      {(!p.coordinator || !p.poc_member_id) && <p className="subtle">This site can host drives once it has a site coordinator and a POC.</p>}
+      {!p.poc_member_id && <p className="subtle">This site can host drives once it has a POC.</p>}
     </Section>
   );
 }
