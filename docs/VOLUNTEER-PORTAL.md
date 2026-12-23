@@ -1,7 +1,7 @@
 # Volunteer Portal: Release 1 build spec
 
-Status: **draft for the owner's sign-off** (23 December 2026). The full plan is the "Volunteer Portal plan" document; this file is what gets built first.
-Phone design: **Ticket**. The full prototype, waiting for the owner's approval, is `plans/comps/volunteer-app/`; the earlier single-look version is `plans/comps/ticket/`. The three first ideas stay in `plans/comps/volunteer/`.
+Status: **approved by the owner; step 1 built** (23 December 2026). The full plan is the "Volunteer Portal plan" document; this file is what gets built first.
+Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/comps/volunteer-app/`; the earlier single-look version is `plans/comps/ticket/`. The three first ideas stay in `plans/comps/volunteer/`.
 
 ## Decided (owner, 23 December 2026)
 - A volunteer signs up with Google. Volunteer Management or HR approves them before they can join a drive. No separate safeguarding check is recorded.
@@ -13,6 +13,15 @@ Phone design: **Ticket**. The full prototype, waiting for the owner's approval, 
 
 ## Still open
 - **Lawyer's check** of the consent wording, and of how we confirm that the person answering is the parent, and of letting under-18s join drives during the first 7 days without consent. India's data protection rules ask for verifiable consent before a child's data is used; the main duties start around 13 May 2027. Public sign-up stays off until this is done.
+
+## Step 1 as built (migration 20270105000100)
+- Tables `volunteers`, `volunteer_private` (contact details) and `volunteer_settings`. No account can read them directly; everything goes through `api.my_volunteer`, `volunteer_sign_up`, `volunteer_set_parent_email`, `volunteer_directory`, `volunteer_contact` and `volunteer_decide`.
+- Approving, and seeing a parent's email: HR, and the heads of the Volunteer Management department. Ordinary members of that department do not see the list. Reading the list and contact details: Integrated Operations, Campaigns leadership, the Executive Council and the Managing Trustee.
+- Every look at contact details is written to the audit log.
+- `app.volunteer_can_join(volunteer, date)` is the one rule for the 7 days and the lock. Step 2 must call it before every sign-up.
+- `tests/99_volunteer_accounts.sql` calls every `api.*` function and reads every table as a volunteer. A new function that answers a non-member fails that test until it is listed there.
+- The sign-up steps work but use the member portal's look. Step 3 gives them the approved phone design, press-and-hold and the notifications step.
+- **Must exist before `signup_open` is set to true:** the consent email and the page where a parent answers, the reminder, the automatic lock notice and deletion after 14 days, an alert to the team when someone asks to join, and the lawyer's check.
 
 ## Release 1 does
 1. Google sign-up, a short form (name, phone, city and area, how they heard, 18 or over) and acceptance of the Volunteer Guidelines.

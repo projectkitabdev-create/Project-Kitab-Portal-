@@ -70,6 +70,7 @@ const asPersona = (roleCode, extra = [], memberType = 'regular_member', departme
   capabilities: [...SELF.map((code) => ({ code, departmentId: null })), ...extra],
   unreadNotifications: 2
 });
+const VOLUNTEER = (over) => ({ volunteerId: 'VOL-SYN1', name: 'Synthetic Volunteer', city: 'Pune', area: 'Kothrud', status: 'waiting', under18: true, consent: 'needed', consentDueOn: null, askedAt: new Date().toISOString(), parentEmail: null, ...over });
 const PERSONAS = {
   volunteer: asPersona(null),
   head: asPersona('department_manager', [{ code: 'work.read.department', departmentId: 'content_writing' }, { code: 'work.assign.department', departmentId: 'content_writing' }], 'appointed_role', 'content_writing'),
@@ -921,6 +922,50 @@ const scenarios = [
   { name: 'loading', path: '/', session: true, stall: ['my_profile'], act: (page, problems) => boxLoader(page, problems, false) },
   { name: 'loading-calm', path: '/', session: true, stall: ['my_profile'], calm: true, act: (page, problems) => boxLoader(page, problems, true) },
   { name: 'not-member', path: '/', session: true, member: false },
+  { name: 'volunteer-signup', path: '/', session: true, member: false, rpcs: {
+    my_volunteer: { ok: true, signupOpen: true, consentDays: 7, volunteer: null },
+    volunteer_sign_up: { ok: true, signupOpen: true, consentDays: 7, volunteer: VOLUNTEER({ status: 'waiting' }) } }, act: async (page, problems) => {
+    const shot = (n) => page.screenshot({ path: join(OUT, 'volunteer-signup-' + n + '-' + page.viewportSize().width + '.png') });
+    const go = (name) => page.getByRole('button', { name, exact: true }).click();
+    await go('Continue');
+    if (!(await page.getByText('Enter your name.').count())) problems.push('an empty name was accepted');
+    await page.getByLabel('Name').fill('Synthetic Volunteer');
+    await go('Yes');
+    await page.getByLabel('Mobile number').fill('123'); await go('Continue');
+    if (!(await page.getByText('Enter a 10-digit Indian mobile number.').count())) problems.push('a short phone number was accepted');
+    await go('No');
+    if (await page.getByLabel('Mobile number').count()) problems.push('an under-18 is asked for a phone number');
+    await page.waitForTimeout(400); await shot('name'); await go('Continue');
+    await page.getByLabel('City').fill('Pune'); await page.getByLabel('Area').fill('Kothrud'); await go('Continue');
+    await page.getByLabel('A friend').check(); await go('Continue');
+    await shot('promise'); await go('I promise, send my request');
+    await page.getByRole('heading', { name: 'Request sent' }).waitFor({ timeout: 4000 });
+    const call = (page.rpcCalls ?? []).filter((c) => c.name === 'volunteer_sign_up').pop();
+    if (call?.body.p_adult !== false || call?.body.p_phone !== null || call?.body.p_heard !== 'friend') problems.push('sign-up sent ' + JSON.stringify(call?.body));
+  } },
+  { name: 'volunteer-parent', path: '/', session: true, member: false, rpcs: {
+    my_volunteer: { ok: true, signupOpen: true, consentDays: 7, volunteer: VOLUNTEER({ status: 'approved', consentDueOn: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10) }) },
+    volunteer_set_parent_email: { ok: true, signupOpen: true, consentDays: 7, volunteer: VOLUNTEER({ status: 'approved', consentDueOn: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), consent: 'email_given', parentEmail: 'parent.with.a.long.address@synthetic-example.org' }) } }, act: async (page, problems) => {
+    await page.getByLabel('Their email').fill('parent@example.org');
+    await page.getByRole('button', { name: 'Save the email' }).click();
+    await page.getByRole('button', { name: 'Change the email' }).waitFor({ timeout: 4000 }).catch(() => problems.push('the parent email was not kept'));
+  } },
+  { name: 'volunteers', path: '/volunteers', session: true, wait: 1200, rpcs: {
+    volunteer_directory: { access: 'manage', signupOpen: false, volunteers: [
+      { volunteerId: 'VOL-SYN1', name: 'Synthetic Volunteer With A Rather Long Name', city: 'Pune', area: 'Kothrud', heard: 'friend', status: 'waiting', under18: true, consent: 'needed', consentDueOn: null, askedAt: ISO(100), decidedBy: null, decidedAt: null, reason: null },
+      { volunteerId: 'VOL-SYN2', name: 'Synthetic Adult', city: 'Pune', area: 'Aundh', heard: 'social', status: 'waiting', under18: false, consent: 'not_needed', consentDueOn: null, askedAt: ISO(1), decidedBy: null, decidedAt: null, reason: null }] },
+    volunteer_contact: { email: 'synthetic.volunteer.long.address@example.org', phone: null, parentEmail: 'parent@example.org' }, volunteer_decide: { ok: true } }, act: async (page, problems) => {
+    if (!(await page.getByText('Waiting 4 days').count())) problems.push('the wait is not shown');
+    await page.getByRole('button', { name: 'Show contact details' }).first().click();
+    await page.getByText('parent@example.org', { exact: true }).waitFor({ timeout: 4000 });
+    await page.getByRole('button', { name: 'Decline', exact: true }).first().click();
+    await page.getByLabel('Why are you declining?').fill('Synthetic reason');
+    await page.screenshot({ path: join(OUT, 'volunteers-decline-' + page.viewportSize().width + '.png') });
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Approve', exact: true }).first().click(); await page.waitForTimeout(400);
+    const call = (page.rpcCalls ?? []).filter((c) => c.name === 'volunteer_decide').pop();
+    if (call?.body.p_volunteer_id !== 'VOL-SYN1' || call?.body.p_decision !== 'approve') problems.push('approve sent ' + JSON.stringify(call?.body));
+  } },
   { name: 'arrival', path: '/', session: true, wait: 200, init: arrivalInit(1000, -1), act: (page, problems) => arrivalCheck(page, problems, 'play') },
   { name: 'arrival-skip', path: '/', session: true, wait: 200, init: arrivalInit(1000, 300), act: (page, problems) => arrivalCheck(page, problems, 'skip') },
   { name: 'arrival-calm', path: '/', session: true, wait: 200, calm: true, init: arrivalInit(1000, -1), act: (page, problems) => arrivalCheck(page, problems, 'calm') },

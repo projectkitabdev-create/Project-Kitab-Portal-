@@ -5,6 +5,7 @@ import { markArrival } from './arrival';
 import { codeOf, messageFor } from './errors';
 import { clearOfflineCache, isNetworkFailure, readProfile, retryOffline, saveProfile, setCacheOwner } from './offline';
 import { forgetAccount, lastAccount, rememberAccount } from './lastAccount';
+import type { MyVolunteer } from './volunteer';
 import { removeAllPush, resyncPush, turnOffPush } from './push';
 
 export type Profile = {
@@ -30,6 +31,8 @@ export type SessionState =
   | { status: 'loading' }
   | { status: 'signed-out'; notice?: string }
   | { status: 'not-member'; email: string; message: string }
+  /** Not a member: a volunteer account, or someone volunteer sign-up is open to. */
+  | { status: 'volunteer'; email: string; mine: MyVolunteer }
   | { status: 'error'; message: string }
   | { status: 'ready'; session: Session; profile: Profile };
 
@@ -81,6 +84,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const { data, error } = await api().rpc('my_profile');
       if (error) throw error;
       if (!data || data.ok !== true) {
+        const own = await api().rpc('my_volunteer');
+        const mine = own.error ? null : own.data as MyVolunteer | null;
+        if (mine?.volunteer || mine?.signupOpen) {
+          setState({ status: 'volunteer', email: session.user.email ?? '', mine });
+          return;
+        }
         setState({ status: 'not-member', email: session.user.email ?? '', message: messageFor(data?.code ?? 'NOT_PROVISIONED') });
         return;
       }

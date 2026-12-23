@@ -180,6 +180,13 @@ export function useCanSeeDashboard(): boolean {
   return inGroup(useProfile(), 'dashboard');
 }
 
+/** On-field volunteers' list. Same rule as app.volunteer_access() (migration 20270105000100). */
+export function useCanSeeVolunteers(): boolean {
+  const profile = useProfile();
+  return inGroup(profile, 'board') || inGroup(profile, 'department_head', 'volunteer_management')
+    || profile.roles.some((r) => ['hr_admin', 'integrated_operations', 'integrated_operations_director', 'campaigns_leadership'].includes(r.roleCode));
+}
+
 /** Workflows page: department heads design; HR, Integrated Operations and the board approve. */
 export function useCanSeeWorkflows(): boolean {
   const lead = useIsOrgLead();
