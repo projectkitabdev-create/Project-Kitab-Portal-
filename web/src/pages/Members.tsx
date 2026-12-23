@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
+import { Handover } from '../components/TaskTools';
 import { loadTitles, rolesBesideTitles, titlesOf } from '../lib/titles';
 import { describeRoles, eventLabel, formatDateTime, joinNames, TIER_LABELS, tierLabel } from '../lib/labels';
 import { useCanHostJointOnboarding, useCanPostBanner, useCanSeeMembers, useHrDepartments } from '../lib/access';
@@ -162,7 +163,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
           <Notice notice={action.notice} />
           {editMember
             ? <EditMember key={editMember.member_id} m={editMember} depts={deptsOf(editMember.member_id)} activeDepts={activeDepts}
-                canManage={canManage} canTier={canTier} canRole={canRole}
+                canManage={canManage} canTier={canTier} canRole={canRole} people={d.members}
                 roles={Object.fromEntries(deptsOf(editMember.member_id).map((x) => [x, roleIn(editMember.member_id, x) ?? 'volunteer']))} action={action} />
             : bulk ? <BulkInvite activeDepts={activeDepts} known={known} myEmail={profile.member.email} action={action} />
             : <InviteForm activeDepts={activeDepts} action={action} onDone={closeDrawer} roleDefs={d.roleDefs} />}
@@ -305,9 +306,9 @@ function InviteForm({ activeDepts, action, onDone, roleDefs }: {
   );
 }
 
-function EditMember({ m, depts, activeDepts, canManage, canTier, canRole, roles, action }: {
+function EditMember({ m, depts, activeDepts, canManage, canTier, canRole, roles, people, action }: {
   m: Member; depts: string[]; activeDepts: Department[]; canManage: boolean; canTier: boolean;
-  canRole: boolean; roles: Record<string, string>;
+  canRole: boolean; roles: Record<string, string>; people: { member_id: string; display_name: string }[];
   action: ReturnType<typeof useAction>;
 }) {
   const [nextDepts, setNextDepts] = useState(depts);
@@ -369,6 +370,7 @@ function EditMember({ m, depts, activeDepts, canManage, canTier, canRole, roles,
           <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => save('hr_set_member_status', { p_status: status }, 'Status updated.')}>Save status</button>
         </div>
       )}
+      {canManage && regular && <Handover memberId={m.member_id} people={people} />}
       {canTier && regular && (
         <div className="form">
           <h3>Tier</h3>
