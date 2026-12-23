@@ -1,7 +1,7 @@
 # Volunteer Portal: Release 1 build spec
 
 Status: **draft for the owner's sign-off** (23 December 2026). The full plan is the "Volunteer Portal plan" document; this file is what gets built first.
-Phone design: **Ticket**, `plans/comps/ticket/index.html`. The three first ideas stay in `plans/comps/volunteer/`.
+Phone design: **Ticket**. The full prototype, waiting for the owner's approval, is `plans/comps/volunteer-app/`; the earlier single-look version is `plans/comps/ticket/`. The three first ideas stay in `plans/comps/volunteer/`.
 
 ## Decided (owner, 23 December 2026)
 - A volunteer signs up with Google. Volunteer Management or HR approves them before they can join a drive. No separate safeguarding check is recorded.
@@ -29,6 +29,14 @@ Phone design: **Ticket**, `plans/comps/ticket/index.html`. The three first ideas
 - One hole on the punch card is one counted hour. After 10 hours the card stays full and the total is written above it.
 - The ticket and the briefing stay readable with no signal. Answers given offline are saved and sent later, and the screen says so.
 - Motion is used only when a hole is punched, the stub tears or a new ticket arrives. With reduced motion set, nothing moves.
+
+## One workflow, two native looks
+- The order of screens, the words and the ticket are the same on every phone. The bars, lists, controls, sheets, alerts, transitions and Back belong to the platform.
+- Android follows Material 3 Expressive: tonal surfaces, a navigation bar, segmented lists, shapes that change on press, snackbars, system Back.
+- iPhone follows Liquid Glass: a floating glass tab bar that shrinks on scroll, glass buttons, inset sheets, swipe from the edge to go back. Content stays solid; only controls are glass.
+- Chrome-type browsers can bend the picture behind the glass. Safari cannot do this for a web app, so iPhones get blur, tint and light edges instead. With Reduce Transparency on, the glass is solid.
+- Sign-up is five short steps: name and phone, area, 18 or over and how they heard, the four promises (press and hold), notifications.
+- Before approval a volunteer sees a drive's area, never its address.
 
 ## How it is kept separate
 - **New record, not a member.** `public.volunteers` has its own ID (`VOL-`), linked to the Google account, with a status: waiting, approved, declined, paused. `app.current_member_id()` stays empty for a volunteer, so rules based on it keep departments, messages, tasks and Council pages closed.
