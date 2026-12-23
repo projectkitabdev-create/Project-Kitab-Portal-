@@ -59,10 +59,10 @@ select test.ok(pg_temp.visible_as('47474747-0000-0000-0000-000000000003') = 'gd'
 select test.ok(position('gd' in pg_temp.visible_as('47474747-0000-0000-0000-000000000001')) = 0,
                'a manager does not see work in a department where they are only a member');
 select test.ok(not exists (select 1 from public.role_capabilities
-                            where role_code in ('hr_admin', 'campaigns_leadership')
+                            where role_code = 'hr_admin'
                               and (capability_code = 'work.review.all'
-                                   or (capability_code = 'work.assign.all' and role_code not in ('campaigns_leadership', 'hr_admin')))),
-               'HR and Campaigns leadership cannot review work; only they and HR may assign (migrations 6110, 20261218000200)');
+                                   or (capability_code = 'work.assign.all' and role_code <> 'hr_admin'))),
+               'the HR Lead assigns but cannot review work (migration 20261218000200)');
 -- The Managing Trustee has the Council's work powers since migration 6900.
 select test.ok(exists (select 1 from public.role_capabilities where role_code = 'managing_trustee' and capability_code = 'work.review.all')
                and exists (select 1 from public.role_capabilities where role_code = 'managing_trustee' and capability_code = 'work.assign.all'),

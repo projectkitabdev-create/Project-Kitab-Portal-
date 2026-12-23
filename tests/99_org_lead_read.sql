@@ -56,12 +56,12 @@ select test.ok(exists (select 1 from public.role_capabilities where role_code = 
 select test.ok(app.content_reader('PK-OL-4') and app.places_board_member('PK-OL-4'), 'Campaigns leadership reads the content calendar and places');
 select test.ok(not app.content_reader('PK-OL-6'), 'an ordinary member outside content departments still does not');
 
--- Campaigns leadership in department A reads department B's issue and workflow proposal, but not its people issue.
+-- Campaigns leadership in department A reads department B's issue and workflow proposal, and its people issue (migration 27200).
 select pg_temp.as_member(4); set role authenticated;
 select test.ok(exists (select 1 from public.issues where issue_id = 'ISS-OLWORK'), 'an org lead reads another department''s issue');
-select test.ok(not exists (select 1 from public.issues where issue_id = 'ISS-OLPEOPLE'), 'people issues stay with HR and the Council');
+select test.ok(exists (select 1 from public.issues where issue_id = 'ISS-OLPEOPLE'), 'Campaigns leadership reads people issues, as Integrated Operations does (migration 27200)');
 select test.ok(exists (select 1 from public.workflow_proposals where proposal_id = 'WFP-OL1'), 'an org lead reads another department''s workflow proposal');
-select test.expect_error($$select api.approve_workflow('WFP-OL1', 'io', 'Approving as an outsider')$$, 'WORKFLOW_APPROVAL_NOT_AUTHORISED');
+select test.ok((api.approve_workflow('WFP-OL1', 'io', 'Approving for operations') ->> 'ok')::boolean, 'and gives the operations approval (migration 27200)');
 select test.expect_error($$select api.settle_issue('ISS-OLWORK', 'Settled by an outsider here.')$$, 'ISSUE_NOT_YOUR_LEVEL');
 select test.ok(app.has_capability('work.read.all'), 'Campaigns leadership reads every board');
 select test.ok((select count(*) = 2 from api.department_roster('ol_b')), 'and sees department B''s roster');

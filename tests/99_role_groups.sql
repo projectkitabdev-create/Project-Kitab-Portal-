@@ -11,25 +11,26 @@ create table test.old_lists (group_code text primary key, roles text[] not null)
 insert into test.old_lists values
   ('department_head', array['department_director', 'division_director', 'department_manager', 'acting_manager']),
   ('board', array['executive_council', 'managing_trustee']),
-  ('issue_handler', array['department_director', 'division_director', 'department_manager', 'acting_manager', 'integrated_operations',
+  ('issue_handler', array['campaigns_leadership', 'department_director', 'division_director', 'department_manager', 'acting_manager', 'integrated_operations',
                           'integrated_operations_director', 'executive_council', 'managing_trustee', 'hr_admin',
                           'department_hr']),  -- department_hr added by migration 6600
-  ('leave_viewer', array['department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations',
+  ('leave_viewer', array['campaigns_leadership', 'department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations',
                          'integrated_operations_director', 'hr_admin', 'executive_council', 'managing_trustee']),
   ('dashboard', array['department_manager', 'acting_manager', 'department_director', 'division_director', 'integrated_operations',
                       'integrated_operations_director', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee']),
   ('practice_leader', array['department_director', 'division_director', 'department_manager', 'acting_manager', 'hr_admin',
                             'integrated_operations', 'integrated_operations_director', 'campaigns_leadership', 'executive_council', 'managing_trustee']),
   ('joint_host', array['integrated_operations', 'integrated_operations_director', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee']),
-  ('workflow_designer', array['department_director', 'division_director', 'department_manager', 'acting_manager', 'integrated_operations',
+  ('workflow_designer', array['campaigns_leadership', 'department_director', 'division_director', 'department_manager', 'acting_manager', 'integrated_operations',
                               'executive_council', 'managing_trustee', 'hr_admin']),
   ('onboarding_template_role', array['department_manager', 'department_director', 'division_director', 'acting_manager', 'integrated_operations',
                                      'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee',
                                      'department_hr']),  -- department_hr added by migration 6600
   ('council_reviewed_volunteering', array['integrated_operations', 'executive_council', 'managing_trustee']),  -- managing_trustee added by migration 6900
   ('no_show_protected', array['integrated_operations', 'campaigns_leadership', 'executive_council', 'managing_trustee']),  -- managing_trustee added by migration 6900
-  ('digest_recipient', array['executive_council', 'managing_trustee', 'integrated_operations', 'integrated_operations_director']);
+  ('digest_recipient', array['campaigns_leadership', 'executive_council', 'managing_trustee', 'integrated_operations', 'integrated_operations_director']);
 
+-- campaigns_leadership joined the Integrated Operations groups in migration 27200.
 -- 1. The table holds exactly the old lists, no more and no fewer. Groups added later for new
 --    features (the kpi_* groups of migration 4300) had no old list and are tested with their feature.
 select test.ok((select count(*) from public.role_groups where group_code in (select group_code from test.old_lists))
@@ -92,7 +93,7 @@ begin
     if app.is_department_head('rg_one') is distinct from (r.role_code in ('department_director', 'division_director', 'department_manager', 'acting_manager')) then
       raise exception 'FAIL: is_department_head for %', r.role_code; end if;
     if app.can_see_leaves() is distinct from (r.role_code in ('department_manager', 'department_director', 'division_director', 'acting_manager',
-         'integrated_operations', 'integrated_operations_director', 'hr_admin', 'executive_council', 'managing_trustee')) then
+         'integrated_operations', 'integrated_operations_director', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee')) then
       raise exception 'FAIL: can_see_leaves for %', r.role_code; end if;
     if app.can_see_dashboard() is distinct from (r.role_code in ('department_manager', 'acting_manager', 'department_director', 'division_director',
          'integrated_operations', 'integrated_operations_director', 'campaigns_leadership', 'hr_admin', 'executive_council', 'managing_trustee')) then
