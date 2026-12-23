@@ -32,6 +32,7 @@ const PATHS: Record<string, string> = {
   administration: 'M6 4v16 M12 4v16 M18 4v16 M4 9h4 M10 14h4 M16 7h4',
   reports: 'M4 20V11 M10 20V5 M16 20v-6 M3 20h18 M19 4l-4 4-3-2-4 4',
   calendar: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M13 14h3 M8 17h3',
+  fundraising: 'M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z M12 3v2 M6.5 4.5l1 1.7 M17.5 4.5l-1 1.7',
   partners: 'M3 12l4-4 4 2 3-3 7 6 M3 12l5 5c.8.8 2 .8 2.8 0L13 15 M21 13l-6 6c-.8.8-2 .8-2.8 0 M10 10l4 4',
   press: 'M3 10v4h3l6 4V6L6 10H3z M15 9a4 4 0 0 1 0 6 M18 6.5a7.5 7.5 0 0 1 0 11',
   places: 'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z M12 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z',
