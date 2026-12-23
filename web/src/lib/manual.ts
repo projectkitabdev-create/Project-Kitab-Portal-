@@ -590,6 +590,24 @@ export const MANUAL: ManualSection[] = [
           'Never a child’s name, school or exact location in a post.',
           'Graphic Design asks for at least 5 working days before the post date.'
         ]
+      },
+      {
+        id: 'fundraising', title: 'Fundraising',
+        page: { to: '/fundraising', label: 'Fundraising' },
+        what: 'Donors, who looks after each one, what happens next, and questions waiting for a reply. For practice with made-up donors until real ones are allowed.',
+        who: 'The Council, Managing Trustees, Integrated Operations, Campaigns leadership, HR leads, the heads of PR and Outreach and Fundraising, and people added by name.',
+        steps: [
+          'Press **Add a donor**. If the page says you may already have them, check before you add.',
+          'Open a donor and use **Log a contact** after every call or meeting. Add the next step and its date.',
+          'Press **Show contact details** only when you need them. The portal records who opened them.',
+          'On **Enquiries**, press **I’ll answer this**, reply, then **Finish this enquiry**.',
+          'On **Who has access**, a department’s head adds or removes people from that department.'
+        ],
+        rules: [
+          'Reply to every enquiry within two working days.',
+          'Never write down card numbers, bank details, Aadhaar or PAN.',
+          'Send no updates to a donor who has not said yes.'
+        ]
       }
     ]
   },

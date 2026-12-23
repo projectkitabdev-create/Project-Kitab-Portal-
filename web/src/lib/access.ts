@@ -100,7 +100,8 @@ export type RoleGroup = 'department_head' | 'board' | 'issue_handler' | 'leave_v
   | 'joint_host' | 'workflow_designer' | 'onboarding_template_role' | 'council_reviewed_volunteering' | 'no_show_protected'
   | 'digest_recipient' | 'kpi_holder' | 'kpi_reviewed_by_head' | 'kpi_reviewed_by_director' | 'kpi_director'
   | 'kpi_reviewed_by_io_director' | 'kpi_io_director' | 'kpi_report_reader' | 'partner_register' | 'partner_head' | 'partner_reader'
-  | 'places_member' | 'places_head' | 'places_reader' | 'banner_poster' | 'meet_link_setter' | 'meet_link_setter_all';
+  | 'places_member' | 'places_head' | 'places_reader' | 'banner_poster' | 'meet_link_setter' | 'meet_link_setter_all'
+  | 'fundraising_lead' | 'fundraising_desk';
 
 /** Plain names for the groups, for anywhere the site has to name one. */
 export const GROUP_LABELS: Record<RoleGroup, string> = {
@@ -131,7 +132,9 @@ export const GROUP_LABELS: Record<RoleGroup, string> = {
   places_reader: 'Reads the whole places register',
   banner_poster: 'Puts up the portal banner',
   meet_link_setter: 'Sets the department meeting link',
-  meet_link_setter_all: 'Sets any department’s meeting link'
+  meet_link_setter_all: 'Sets any department’s meeting link',
+  fundraising_lead: 'Leads fundraising',
+  fundraising_desk: 'Sees donors and logs contact'
 };
 
 /** Who may set a department's weekly meeting link (migration 8700): its Director or Division

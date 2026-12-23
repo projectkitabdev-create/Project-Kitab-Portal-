@@ -11,6 +11,7 @@
 --   Programs and Education:               Volunteer Management, Curriculum Development
 --   Human Resources              (independent department)
 --   PR and Outreach              (independent department)
+--   Fundraising                  (independent department; inactive until the owner opens it)
 --   Expansions:                           Mumbai Team, Bangalore Team (Volunteer Management's field
 --                                         drives in other cities; same volunteering rules)
 --
@@ -45,6 +46,7 @@ insert into official_divisions values
   ('programs_education',              'Programs and Education',               'division',                50),
   ('human_resources',                 'Human Resources',                      'separate_division',       60),
   ('pr_outreach',                     'PR and Outreach',                      'separate_division',       70),
+  ('fundraising',                     'Fundraising',                          'separate_division',       75),
   ('expansions',                      'Expansions',                           'division',                80);
 
 create temporary table official_departments (department_id text primary key, division_id text, name text, description text,
@@ -63,6 +65,7 @@ insert into official_departments values
   ('curriculum_development', 'programs_education', 'Curriculum Development', '', 'curriculum_development', 52),
   ('human_resources', 'human_resources', 'Human Resources', 'An independent department.', 'hr', 60),
   ('pr_outreach', 'pr_outreach', 'PR and Outreach', 'An independent department.', 'pr', 70),
+  ('fundraising', 'fundraising', 'Fundraising', 'An independent department. Not open yet.', null, 75),
   ('mumbai_team', 'expansions', 'Mumbai Team', 'Volunteer Management''s field drives in Mumbai. Same volunteering rules as Volunteer Management.', 'field_teaching', 81),
   ('bangalore_team', 'expansions', 'Bangalore Team', 'Volunteer Management''s field drives in Bangalore. Same volunteering rules as Volunteer Management.', 'field_teaching', 82);
 
@@ -73,9 +76,11 @@ on conflict (division_id) do update
        sort_order = excluded.sort_order, updated_at = now();
 
 insert into public.departments (department_id, division_id, name, description, status, sort_order, volunteer_rule_group)
-select department_id, division_id, name, description, 'active', sort_order, rule_group from official_departments
+-- Fundraising starts inactive, and a re-run keeps whatever the owner has set since.
+select department_id, division_id, name, description, case department_id when 'fundraising' then 'inactive' else 'active' end, sort_order, rule_group from official_departments
 on conflict (department_id) do update
-   set division_id = excluded.division_id, name = excluded.name, description = excluded.description, status = 'active',
+   set division_id = excluded.division_id, name = excluded.name, description = excluded.description,
+       status = case departments.department_id when 'fundraising' then departments.status else 'active' end,
        sort_order = excluded.sort_order, volunteer_rule_group = excluded.volunteer_rule_group, updated_at = now();
 
 -- Everything else leaves the structure: into the official department of the same name, or out.
