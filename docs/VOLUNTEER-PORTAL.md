@@ -12,7 +12,7 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 - A shared link shows a drive's date, area and places left before sign-in, never its address or any name.
 
 ## Still open
-- **Lawyer's check** of the consent wording, and of how we confirm that the person answering is the parent, and of letting under-18s join drives during the first 7 days without consent. India's data protection rules ask for verifiable consent before a child's data is used; the main duties start around 13 May 2027. Public sign-up stays off until this is done.
+- **No lawyer's check** (owner, 23 December 2026): sign-up does not wait for one. Known risk the owner accepted: India's data protection rules ask for verifiable consent before a child's data is used (main duties from around 13 May 2027), and under-18s can join drives during the first 7 days without consent.
 
 ## Step 1 as built (migration 20270105000100)
 - Tables `volunteers`, `volunteer_private` (contact details) and `volunteer_settings`. No account can read them directly; everything goes through `api.my_volunteer`, `volunteer_sign_up`, `volunteer_set_parent_email`, `volunteer_directory`, `volunteer_contact` and `volunteer_decide`.
@@ -20,7 +20,7 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 - Every look at contact details is written to the audit log.
 - `app.volunteer_can_join(volunteer, date)` is the one rule for the 7 days and the lock. Step 2 must call it before every sign-up.
 - `tests/99_volunteer_accounts.sql` calls every `api.*` function and reads every table as a volunteer. A new function that answers a non-member fails that test until it is listed there.
-- **Must exist before `signup_open` is set to true:** the consent email and the page where a parent answers, the reminder, the automatic lock notice and deletion after 14 days, an alert to the team when someone asks to join, and the lawyer's check.
+- **Must exist before `signup_open` is set to true:** the consent email and the page where a parent answers, the reminder, the automatic lock notice and deletion after 14 days, and an alert to the team when someone asks to join.
 
 ## Step 2 as built (migration 20270105000200)
 - A drive is open to volunteers from the start since migration 20270105000400, and shows its site's sector and city. The drive lead can close it, or change the area, on the drive desk. Events start members-only.
