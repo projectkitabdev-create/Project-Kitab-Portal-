@@ -562,6 +562,10 @@ RPCS.volunteer_journey = [
   journeyRow({ memberId: 'PK-MBR-SYNTH33', name: 'Synthetic Regular', addedAt: ISO(24 * 90), welcomedAt: ISO(24 * 88), drives: 5, firstDriveAt: ISO(24 * 80), lastDriveAt: ISO(24 * 6), stage: 'regular', heardFrom: 'university' }),
   journeyRow({ memberId: 'PK-MBR-SYNTH34', name: 'Synthetic Brand New', addedAt: ISO(20), signedIn: false, stage: 'added' })];
 TABLES.push_subscriptions = [];
+const VOL_OVERVIEW = { access: 'manage', approved: 214, asking: 6, consentOpen: 3, active: 88, hours: 412.25, held: 19, coming: 2,
+  regions: [{ region: 'Pune', held: 12, coming: 1, volunteers: 60 }, { region: 'Synthetic Thiruvananthapuram Rural', held: 7, coming: 1, volunteers: 28 }],
+  next: [{ driveId: 'DRV-1', title: 'Reading circle with a rather long synthetic title', region: 'Pune', startsAt: ISO(-30), volunteers: 30, taken: 37, capacity: 40, waitlist: 0 }, { driveId: 'DRV-2', title: 'Maths games', region: 'Pune', startsAt: ISO(-60), volunteers: 12, taken: 12, capacity: null, waitlist: 0 }],
+  rating: 4.4, ratings: 31, feedback: [{ title: 'Reading circle', on: ISO(80), rating: 4, wentWell: 'Great drive lead.', improve: 'We needed more books.' }] };
 // No portal banner unless a scenario puts one up (portal-banner).
 TABLES.portal_banners = [];
 // The synthetic member has opened the portal from the Home Screen, so phone scenarios open
@@ -957,8 +961,33 @@ const scenarios = [
   { name: 'volunteer-elsewhere', path: '/', session: true, member: false, rpcs: { my_volunteer: { ok: true, signupOpen: true, consentDays: 7, volunteer: null } }, act: async (page, problems) => {
     if (await page.getByRole('link', { name: 'Open the volunteer page' }).getAttribute('href') !== 'https://volunteer.projectkitab.org') problems.push('no link to the volunteer page');
   } },
-  { name: 'volunteers', path: '/volunteers', session: true, wait: 1200, rpcs: {
-    volunteer_directory: { access: 'manage', signupOpen: false, volunteers: [
+  // Programs and Education heads get the numbers, never the list of people.
+  { name: 'volunteers-totals', path: '/volunteers?view=waiting', session: true, wait: 1200, profile: PERSONAS.head,
+    tables: { departments: [{ department_id: 'content_writing', name: 'Content Writing', division_id: 'programs_education', status: 'active' }] },
+    rpcs: { volunteer_overview: { ...VOL_OVERVIEW, access: 'totals' } }, act: async (page, problems) => {
+      await page.getByText('Who is going on drives').waitFor({ timeout: 4000 }).catch(() => problems.push('no overview'));
+      if ((page.rpcCalls ?? []).some((c) => c.name === 'volunteer_directory')) problems.push('the list of people was asked for');
+  } },
+  { name: 'volunteers-overview', path: '/volunteers', session: true, wait: 1200, rpcs: { volunteer_directory: { access: 'manage', signupOpen: false, canSwitch: true, openReports: 1, volunteers: [] }, volunteer_overview: VOL_OVERVIEW, set_volunteer_signup: { ok: true } }, act: async (page, problems) => {
+    for (const t of ['214', '37 of 40', '12, no limit', '4.4 out of 5', 'Pune']) if (!(await page.getByText(t).count())) problems.push(`"${t}" is not shown`);
+    await page.getByRole('button', { name: 'Open sign-up' }).click();
+    if ((page.rpcCalls ?? []).some((c) => c.name === 'set_volunteer_signup')) problems.push('sign-up opened without asking');
+    await page.getByRole('button', { name: 'Yes, open it to everyone' }).click(); await page.waitForTimeout(400);
+    if ((page.rpcCalls ?? []).filter((c) => c.name === 'set_volunteer_signup').pop()?.body.p_open !== true) problems.push('sign-up was not opened');
+  } },
+  { name: 'volunteers-hours', path: '/volunteers?view=hours', session: true, wait: 1200, rpcs: { volunteer_directory: { access: 'manage', signupOpen: true, canSwitch: true, openReports: 1, volunteers: [] }, answer_hours_report: { ok: true }, volunteer_hours_reports: [
+    { reportId: 'VHR-SYN1', name: 'Synthetic Volunteer With A Rather Long Name', title: 'Reading circle', startsAt: ISO(50), endsAt: ISO(48), arrivedAt: null, leftAt: null, message: 'I was there from the start and helped the second group.', hoursBefore: 0, status: 'open', hoursAfter: null, reply: null, askedAt: ISO(20), decidedBy: null },
+    { reportId: 'VHR-SYN2', name: 'Synthetic Adult', title: 'Maths games', startsAt: ISO(150), endsAt: ISO(148), arrivedAt: ISO(150), leftAt: ISO(149), message: 'I stayed until the end.', hoursBefore: 1, status: 'changed', hoursAfter: 2, reply: 'Your lead confirmed it.', askedAt: ISO(100), decidedBy: 'Synthetic Head' }] }, act: async (page, problems) => {
+    await page.getByRole('button', { name: 'Correct the hours' }).click();
+    if (await page.getByLabel('Correct hours').inputValue() !== '2') problems.push('the drive length is not offered');
+    await page.getByLabel('Correct hours').fill('1.75');
+    await page.screenshot({ path: join(OUT, 'volunteers-hours-form-' + page.viewportSize().width + '.png') });
+    await page.getByRole('button', { name: 'Save the hours' }).click(); await page.waitForTimeout(400);
+    const b = (page.rpcCalls ?? []).filter((c) => c.name === 'answer_hours_report').pop()?.body;
+    if (b?.p_hours !== 1.75 || b?.p_report_id !== 'VHR-SYN1') problems.push('the answer sent ' + JSON.stringify(b));
+  } },
+  { name: 'volunteers', path: '/volunteers?view=waiting', session: true, wait: 1200, rpcs: {
+    volunteer_directory: { access: 'manage', signupOpen: false, canSwitch: true, openReports: 0, volunteers: [
       { volunteerId: 'VOL-SYN1', name: 'Synthetic Volunteer With A Rather Long Name', city: 'Pune', area: 'Kothrud', heard: 'friend', status: 'waiting', under18: true, consent: 'needed', consentDueOn: null, askedAt: ISO(100), decidedBy: null, decidedAt: null, reason: null },
       { volunteerId: 'VOL-SYN2', name: 'Synthetic Adult', city: 'Pune', area: 'Aundh', heard: 'social', status: 'waiting', under18: false, consent: 'not_needed', consentDueOn: null, askedAt: ISO(1), decidedBy: null, decidedAt: null, reason: null }] },
     volunteer_contact: { email: 'synthetic.volunteer.long.address@example.org', phone: null, parentEmail: 'parent@example.org' }, volunteer_decide: { ok: true } }, act: async (page, problems) => {

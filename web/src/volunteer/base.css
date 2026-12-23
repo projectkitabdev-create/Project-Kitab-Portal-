@@ -96,3 +96,8 @@ html{font-size:106.25%;overscroll-behavior:none}body{margin:0;overflow:hidden;ba
 .plain{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:calc(var(--st) + 24px) var(--gut) calc(var(--hb) + 24px)}.plain>*{flex:none}.plain .sub{margin-bottom:20px!important;overflow-wrap:anywhere}
 .quote{background:var(--card);border-radius:var(--r);padding:16px 18px!important;margin-bottom:22px!important;white-space:pre-line;overflow-wrap:anywhere}
 @media(min-width:700px){.vol-host{box-shadow:0 0 60px #0003}}
+/* Updates, notification settings, hours reports, and the parent's page */
+.news{display:grid;gap:10px}.news li>*{display:block;width:100%;background:var(--card);border-radius:20px;padding:14px 16px!important;overflow-wrap:anywhere}.news p{margin:4px 0 8px}.news small{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;color:var(--ink2)}.dotn{background:var(--gold);color:#0b2234;font-weight:700;border-radius:99px;padding:1px 10px}
+.stubs li{flex-wrap:wrap}.stubs .rep{flex-basis:100%;font-size:calc(15/17*1rem)}.app .stubs button.rep{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.app textarea[aria-invalid]{box-shadow:0 0 0 2px var(--bad)}.inst{counter-reset:none}
+.parentp{justify-content:flex-start;max-width:560px;margin-inline:auto}.parentp .sub{margin-bottom:0!important}.parentp form{display:grid;gap:12px;margin-top:18px}.parentp .fg{margin:0}.app .say{display:grid;gap:10px;padding-left:20px;list-style:disc}.app .tickb{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}.tickb input{appearance:auto;width:24px;height:24px;flex:none;accent-color:var(--tint)}.ask{display:grid;gap:10px}

@@ -12,22 +12,26 @@ const HOUR = 3600e3;
 const NOW = Date.parse(`${new Date().toISOString().slice(0, 10)}T04:00:00Z`);
 const at = (h) => new Date(NOW + h * HOUR).toISOString();
 
-const volunteer = (over) => ({ volunteerId: 'VOL-SYN1', name: 'Synthetic Volunteer', city: 'Pune', area: 'Kothrud', status: 'approved', under18: false, consent: 'not_needed', consentDueOn: null, askedAt: at(-30), parentEmail: null, ...over });
+const volunteer = (over) => ({ volunteerId: 'VOL-SYN1', name: 'Synthetic Volunteer', city: 'Pune', area: 'Kothrud', status: 'approved', under18: false, consent: 'not_needed', consentDueOn: null, askedAt: at(-30), parentEmail: null, phone: '+919000000000', notifyDrives: true, unread: 0, ...over });
 const account = (v, over) => ({ ok: true, signupOpen: true, consentDays: 7, volunteer: v, ...over });
 const place = (over) => ({ location: '12 Synthetic Lane, Aundh, Pune', lat: null, lng: null, details: 'Bring a pencil.', leadName: 'Synthetic Lead', briefedAt: null,
   brief: { reportingPoint: 'Gate 2', mapUrl: null, dressCode: 'Closed shoes', bring: 'Water bottle', contact: 'Synthetic Lead, 90000 00000', groupUrl: null, notes: 'Class 3, about 30 children.' }, ...over });
-const seat = (over) => ({ status: 'going', standby: false, confirmedAt: null, briefedAt: null, lateMinutes: null, arrivedAt: null, leftAt: null, hours: null, outcome: null, feedbackSent: false, ...over });
+const seat = (over) => ({ status: 'going', standby: false, confirmedAt: null, briefedAt: null, lateMinutes: null, arrivedAt: null, leftAt: null, hours: null, outcome: null, feedbackSent: false, hoursReport: null, ...over });
 const drive = (id, hours, over = {}) => ({ driveId: id, kind: 'drive', title: 'Reading circle', area: 'Aundh', startsAt: at(hours), endsAt: at(hours + 2), status: 'open', cancelReason: null, placesLeft: 6, canJoin: true, clash: false, mine: null, ...over });
 const held = (hours, mine = {}, over = {}) => drive('DRV-1', hours, { mine: seat(mine), place: place(), ...over });
 const OTHERS = [drive('DRV-7', 100, { title: 'Story afternoon', area: 'Baner', placesLeft: 2 }), drive('DRV-8', 200, { title: 'Maths games', placesLeft: 0 }), drive('DRV-9', 900, { title: 'Book sorting', placesLeft: null })];
 
 /** A small stand-in for the database functions, holding one volunteer and some drives. */
-function server(v, drives, totalHours = 0) {
-  const st = { v, drives: structuredClone(drives), totalHours };
+function server(v, drives, totalHours = 0, news = []) {
+  const st = { v, drives: structuredClone(drives), totalHours, news };
   const find = (b) => st.drives.find((d) => d.driveId === b.p_drive_id);
   const ok = (f) => (b) => { f(find(b), b); return { ok: true }; };
   return { st, rpcs: {
     my_volunteer: () => account(st.v), volunteer_drives: () => ({ ok: true, totalHours: st.totalHours, drives: st.drives }),
+    volunteer_notices: () => st.news, volunteer_notices_read: () => { st.news = st.news.map((n) => ({ ...n, read: true })); return { ok: true }; },
+    volunteer_save_push: { ok: true }, volunteer_remove_push: { ok: true },
+    volunteer_set_reminders: (b) => { st.v = { ...st.v, notifyDrives: b.p_on }; return account(st.v); }, volunteer_set_phone: (b) => { st.v = { ...st.v, phone: `+91${b.p_phone.slice(-10)}` }; return account(st.v); },
+    volunteer_report_hours: ok((d) => { d.mine.hoursReport = 'open'; }),
     volunteer_join_drive: (b) => { const d = find(b); const standby = d.placesLeft === 0; d.mine = seat({ standby }); d.canJoin = false; if (!standby) d.place = place(); return { ok: true, standby }; },
     volunteer_leave_drive: ok((d) => { d.mine = null; d.canJoin = true; delete d.place; }),
     volunteer_confirm_drive: ok((d) => { d.mine.confirmedAt = at(0); }), volunteer_read_briefing: ok((d) => { d.mine.briefedAt = at(0); }),
@@ -55,7 +59,7 @@ export function volunteerScenarios(OUT) {
     };
     return k;
   };
-  const me = (v, drives, hours) => ({ make: () => server(volunteer(v), drives, hours) });
+  const me = (v, drives, hours, news) => ({ make: () => server(volunteer(v), drives, hours, news) });
   const wakeUp = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
   both('welcome', { session: false, act: async ({ page, problems, btn }) => {
@@ -95,6 +99,76 @@ export function volunteerScenarios(OUT) {
     await tap('Me');
     await see('Synthetic <b>Volunteer</b>', 'a name with markup is not shown as plain text');
   } });
+
+  // A phone that can show notifications gets a fifth step; the phone's own question comes after the tap.
+  const PUSH = () => {
+    let on = false; let permission = 'default';
+    const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/synthetic', options: {}, getKey: () => new Uint8Array(65).buffer, unsubscribe: async () => { on = false; return true; } };
+    const reg = { pushManager: { getSubscription: async () => (on ? sub : null), subscribe: async () => { on = true; return sub; } }, update: async () => undefined };
+    class FakeNotification { static get permission() { return permission; } static async requestPermission() { permission = 'granted'; return permission; } }
+    Object.defineProperty(window, 'Notification', { value: FakeNotification, configurable: true });
+    Object.defineProperty(window, 'PushManager', { value: class {}, configurable: true });
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve(reg), getRegistration: async () => reg, register: async () => reg, addEventListener: () => undefined, controller: null } });
+  };
+  list.push({ name: 'vol-android-notify', path: '/', session: true, member: false, host: 'volunteer', clock: at(0), ua: UA.android, os: 'android', init: PUSH, make: () => server(null, OTHERS), act: async (page, problems, live) => {
+    const k = kit(page, problems, live, 'android', 'notify');
+    await page.getByLabel('Name').fill('Synthetic Volunteer'); await page.getByRole('radio', { name: 'Yes' }).click(); await page.getByLabel('Mobile number').fill('9000000000'); await k.tap('Continue');
+    await page.getByLabel('City').fill('Pune'); await page.getByLabel('Area').fill('Kothrud'); await k.tap('Continue');
+    await page.getByRole('radio', { name: 'A friend' }).click(); await k.tap('Continue');
+    const hold = await k.btn('Hold to promise').boundingBox();
+    await page.mouse.move(hold.x + 60, hold.y + 20); await page.mouse.down(); await page.waitForTimeout(1500); await page.mouse.up(); await page.waitForTimeout(500);
+    await k.title('Hear from us'); await k.shot('ask');
+    if (k.sent('volunteer_save_push').length) problems.push('notifications were turned on without asking');
+    await k.tap('Turn on notifications'); await k.title('Request sent'); await k.see('We’ll send a notification');
+    if (k.sent('volunteer_save_push').length < 1) problems.push('the phone was not saved');
+    await k.tap('Me'); await page.getByRole('button', { name: /Notifications/ }).click(); await page.waitForTimeout(600); await k.shot('settings');
+    await page.getByRole('switch', { name: /Drive reminders/ }).click(); await page.waitForTimeout(400);
+    if (k.sent('volunteer_set_reminders').pop()?.body.p_on !== false) problems.push('reminders were not switched off');
+    await page.getByRole('switch', { name: /On this phone/ }).click(); await page.waitForTimeout(500);
+    if (k.sent('volunteer_remove_push').length !== 1) problems.push('the phone was not removed');
+  } });
+
+  // Updates: the newest unread one is on Today; reading the list clears it.
+  const NEWS = [{ id: 'VNT-2', kind: 'changed', title: 'Your drive has changed', body: '"Reading circle": Sat 26 Dec, 10:00 am, Aundh. Check your ticket for the time and place.', driveId: 'DRV-1', at: at(-1), read: false },
+    { id: 'VNT-1', kind: 'account', title: 'You’re in', body: 'The team approved your request. Choose your first drive.', driveId: null, at: at(-40), read: true }];
+  both('updates', { ...me({ unread: 1 }, [held(26)], 0, NEWS), act: async ({ page, live, problems, tap, title, see, sent, shot }) => {
+    await page.getByRole('button', { name: /Your drive has changed/ }).click(); await page.waitForTimeout(700); await title('Updates'); await see('Choose your first drive'); await shot('list');
+    if (sent('volunteer_notices_read').length !== 1) problems.push('the updates were not marked as read');
+    await page.getByRole('button', { name: /Your drive has changed/ }).last().click(); await page.waitForTimeout(700); await title('Reading circle');
+    await page.locator('.over .rnd').last().click(); await page.waitForTimeout(600); await page.locator('.over .rnd').last().click(); await page.waitForTimeout(600);
+    if (await page.locator('.page:not(.over)').getByText('Your drive has changed').count()) problems.push('a read update is still on Today');
+    live.st.news = [{ ...NEWS[1], id: 'VNT-3', title: 'A synthetic new update', read: false }, ...live.st.news]; await wakeUp(page); await page.waitForTimeout(500);
+    if (!(await page.locator('.toast.on').getByText('A synthetic new update').count())) problems.push('no banner for a new update');
+    await tap('Me'); await see('1 new'); await page.getByRole('button', { name: /Notifications/ }).click(); await page.waitForTimeout(600); await title('Notifications'); await shot('settings');
+  } });
+
+  both('report', { ...me({}, [held(-50, { confirmedAt: at(-70), outcome: 'no_show' }, { status: 'completed', place: undefined })]), act: async ({ page, problems, tap, see, sent, shot }) => {
+    await tap('Me'); await page.getByRole('button', { name: /Past drives/ }).click(); await page.waitForTimeout(600); await see('Marked absent'); await shot('past');
+    await page.getByRole('button', { name: /Report a mistake/ }).click(); await page.waitForTimeout(600);
+    await tap('Send report'); await see('Say what is wrong');
+    await page.getByLabel('What’s wrong').fill('I was there from the start.'); await shot('form'); await tap('Send report'); await see('You reported a mistake');
+    if (sent('volunteer_report_hours').pop()?.body.p_message !== 'I was there from the start.') problems.push('the report was not sent');
+  } });
+
+  both('phone', { ...me({ under18: true, consent: 'agreed', phone: null }, []), act: async ({ page, tap, see, sent, problems }) => {
+    await tap('Pick my first drive'); await tap('Me'); await page.getByRole('button', { name: /My details/ }).click(); await page.waitForTimeout(600); await page.getByRole('button', { name: /Add your mobile number/ }).click(); await page.waitForTimeout(600);
+    await page.getByLabel('Mobile number').fill('123'); await tap('Save'); await see('Enter a 10-digit Indian mobile number');
+    await page.getByLabel('Mobile number').fill('9000000001'); await tap('Save'); await see('+919000000001');
+    if (sent('volunteer_set_phone').length !== 1) problems.push('the number was not sent once');
+  } });
+
+  // The parent's page: no account, and the code never leaves the part after #.
+  const consent = (state) => { let s = state; return () => ({ st: {}, rpcs: { consent_view: () => ({ state: s, name: 'Kiran' }), consent_answer: (b) => { s = b.p_agree ? 'agreed' : 'refused'; return { state: s, name: 'Kiran' }; } } }); };
+  both('consent', { path: '/parent#' + 'a'.repeat(64), session: false, make: consent('ask'), act: async ({ page, problems, tap, title, see, sent, shot }) => {
+    await title('Can Kiran volunteer with Project Kitab?'); await shot('ask');
+    await tap('I agree'); await see('Enter your name'); await page.getByLabel('Your name').fill('Synthetic Parent');
+    await tap('I agree'); await see('Tick the box'); await page.getByRole('checkbox').check(); await page.waitForTimeout(100); await shot('form'); await tap('I agree');
+    await title('Thank you. Kiran can volunteer');
+    const b = sent('consent_answer')[0]?.body;
+    if (sent('consent_answer').length !== 1 || b.p_agree !== true || b.p_guardian !== true || b.p_code.length !== 64) problems.push('the answer sent ' + JSON.stringify(b));
+    await tap('I’ve changed my mind'); await see('delete their account within a day'); await tap('Go back'); await tap('I’ve changed my mind'); await tap('Yes, delete the account'); await title('We’ve stopped it');
+  } });
+  both('consent-gone', { path: '/parent#nonsense', session: false, make: () => ({ st: {}, rpcs: { consent_view: () => ({ state: 'gone' }) } }), act: ({ title }) => title('This link can’t be used') });
 
   both('closed', { rpcs: { my_volunteer: account(null, { signupOpen: false }) }, act: ({ title }) => title('Sign-up isn’t open yet') });
   both('member', { member: true, act: async ({ page, title, problems }) => { await title('You’re a member'); if (await page.getByRole('link', { name: 'Open the member portal' }).getAttribute('href') !== 'https://portal.projectkitab.org') problems.push('no link to the member portal'); } });
@@ -167,7 +241,7 @@ export function volunteerScenarios(OUT) {
   both('parent', { ...me({ under18: true, consent: 'needed', consentDueOn: at(120).slice(0, 10) }, [held(26)]), act: async ({ page, tap, see, sent, problems, shot }) => {
     await see('5 days left'); await shot('today'); await page.getByRole('button', { name: /Add a parent/ }).click(); await page.waitForTimeout(600);
     await page.getByLabel('Their email').fill('founder@example.org'); await tap('Save the email'); await see('This is your own email');
-    await page.getByLabel('Their email').fill('parent.with.a.long.address@synthetic-example.org'); await tap('Save the email'); await see('Waiting for your parent or guardian');
+    await page.getByLabel('Their email').fill('parent.with.a.long.address@synthetic-example.org'); await tap('Save the email'); await see('Waiting for your parent or guardian'); await see('We’ll write to them soon');
     if (sent('volunteer_set_parent_email').length !== 1) problems.push('the parent email was not sent once');
   } });
 

@@ -15,3 +15,9 @@
 .vol-contact dt { color: var(--ink-muted); }
 .vol-contact dd { margin: 0; overflow-wrap: anywhere; }
 .vol-contact a { display: inline-flex; align-items: center; min-height: 44px; }
+.vol-overview { display: grid; gap: var(--sp-5); min-width: 0; }
+.vol-overview section { min-width: 0; display: grid; gap: var(--sp-3); }
+.vol-overview h2 { margin: 0; }
+.sub-head h3 { margin: 0; font-size: var(--fs-16); overflow-wrap: anywhere; }
+.vol-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.vol-switch p { margin: 0; }

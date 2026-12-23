@@ -10,6 +10,8 @@ export type Drive = {
   mine: {
     status: 'going' | 'cancelled'; standby: boolean; confirmedAt: string | null; briefedAt: string | null; lateMinutes: number | null;
     arrivedAt: string | null; leftAt: string | null; hours: number | null; outcome: string | null; feedbackSent: boolean;
+    /** Their report of a mistake in the hours: waiting, corrected or left as it was. */
+    hoursReport: 'open' | 'changed' | 'kept' | null;
   } | null;
   place?: {
     location: string; lat: number | null; lng: number | null; details: string | null; leadName: string; briefedAt: string | null;
@@ -93,8 +95,10 @@ export const holes = (d: Drive): boolean[] => [true, !!d.mine?.confirmedAt, !!d.
 
 /** Drives to choose from: open, not over, and not already the volunteer's. */
 export const onOffer = (drives: Drive[], now = Date.now()) => drives.filter((d) => d.status === 'open' && !ended(d, now) && !holds(d));
-/** Past drives they came to. */
-export const history = (drives: Drive[], now = Date.now()) => drives.filter((d) => d.mine?.arrivedAt && ended(d, now)).reverse();
+/** Past drives they came to, or were marked absent from. */
+export const history = (drives: Drive[], now = Date.now()) => drives.filter((d) => (d.mine?.arrivedAt || d.mine?.outcome === 'no_show') && ended(d, now)).reverse();
+/** A mistake in the hours can be reported once, for 30 days after the drive. */
+export const canReport = (d: Drive, now = Date.now()) => d.status === 'completed' && !!d.mine?.outcome && !d.mine.hoursReport && now - ms(d.endsAt) < 30 * 24 * HOUR;
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 

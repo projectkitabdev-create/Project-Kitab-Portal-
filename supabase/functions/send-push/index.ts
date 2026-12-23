@@ -1,7 +1,8 @@
 // Supabase Edge Function "send-push" (Deno).
 //
-// Called only by the database trigger app.push_on_notification() (migration 4001) through
-// pg_net, with the body {"notificationId": "NTF-…"} and the header X-Push-Secret.
+// Called only by the database triggers app.push_on_notification() (migration 4001) and, for on-field
+// volunteers, app.push_on_volunteer_notice() (migration 20270105000500), through pg_net, with the body
+// {"notificationId": "NTF-…"} or {"volunteerNoticeId": "VNT-…"} and the header X-Push-Secret.
 //  1. Checks the shared secret (env PUSH_SHARED_SECRET; the same value sits in Vault).
 //  2. Reads the notification and the recipient's devices with the service role.
 //  3. Sends each device a push with the title, a short body and the page to open. Owner decision
@@ -29,7 +30,7 @@ const VIEW_ROUTES: Record<string, string> = {
   operations: '/dashboard?view=operations', campaigns: '/campaigns', drives: '/drives', issues: '/issues', requests: '/requests',
   workflows: '/workflows', leaves: '/leaves', complaints: '/complaints', reports: '/reports', partners: '/partners',
   places: '/places', calendar: '/calendar', welcome: '/drives?view=pipeline', internships: '/internships', conduct: '/conduct',
-  messages: '/messages'
+  messages: '/messages', volunteers: '/volunteers?view=waiting'
 };
 
 // Same rule as migration 4000: only real browser push services.
@@ -65,12 +66,27 @@ Deno.serve(async (req) => {
   if (!expected || !sameSecret(req.headers.get('X-Push-Secret') ?? '', expected)) return json(401, { error: 'secret' });
 
   let notificationId = '';
-  try { notificationId = String((await req.json())?.notificationId ?? ''); } catch { /* handled below */ }
-  if (!/^NTF-[A-Za-z0-9_-]{1,64}$/.test(notificationId)) return json(400, { error: 'notification' });
+  let noticeId = '';
+  try {
+    const sent = await req.json();
+    notificationId = String(sent?.notificationId ?? '');
+    noticeId = String(sent?.volunteerNoticeId ?? '');
+  } catch { /* handled below */ }
+  const forVolunteer = /^VNT-[A-Za-z0-9_-]{1,64}$/.test(noticeId);
+  if (!forVolunteer && !/^NTF-[A-Za-z0-9_-]{1,64}$/.test(notificationId)) return json(400, { error: 'notification' });
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
+  if (forVolunteer) {
+    const { data: notice, error } = await db.from('volunteer_notices').select('notice_id, volunteer_id, kind, title, body').eq('notice_id', noticeId).maybeSingle();
+    if (error) return json(500, { error: 'read' });
+    if (!notice) return json(404, { error: 'notification' });
+    const { data: phones, error: phoneError } = await db.from('volunteer_push').select('endpoint, p256dh, auth').eq('volunteer_id', notice.volunteer_id);
+    if (phoneError) return json(500, { error: 'read' });
+    const urgent = notice.kind === 'cancelled' || notice.kind === 'changed';
+    return json(200, await deliver(db, 'volunteer_push', phones ?? [], { title: notice.title, body: oneLine(notice.body, 160), url: '/', tag: notice.notice_id }, urgent));
+  }
   const { data: note, error: noteError } = await db.from('notifications')
     .select('notification_id, recipient_member_id, title, body, action_view, priority, module, related_record_id, created_at')
     .eq('notification_id', notificationId).maybeSingle();
@@ -87,16 +103,25 @@ Deno.serve(async (req) => {
   const channel = note.module === 'messages' && typeof note.related_record_id === 'string'
     && /^[A-Za-z0-9:_-]{1,80}$/.test(note.related_record_id) ? note.related_record_id : null;
   const body = channel ? await messageLine(db, channel, note.recipient_member_id, note.created_at) : oneLine(note.body, 120);
-  const payload = JSON.stringify(channel
+  const payload = channel
     ? { title: note.title, body, url: '/messages?c=' + encodeURIComponent(channel), tag: 'msg:' + channel, kind: 'message' }
-    : { title: note.title, body, url: VIEW_ROUTES[note.action_view ?? ''] ?? '/inbox', tag: note.notification_id });
+    : { title: note.title, body, url: VIEW_ROUTES[note.action_view ?? ''] ?? '/inbox', tag: note.notification_id };
+  return json(200, await deliver(db, 'push_subscriptions', devices ?? [], payload, note.priority === 'high'));
+});
+
+type Device = { endpoint: string; p256dh: string; auth: string };
+
+/** Sends one push to each device, then forgets the devices the push service says are gone. */
+// deno-lint-ignore no-explicit-any
+async function deliver(db: any, table: 'push_subscriptions' | 'volunteer_push', devices: Device[], content: Record<string, unknown>, high: boolean) {
+  const payload = JSON.stringify(content);
   const as = await appServer();
-  const urgency = note.priority === 'high' ? webpush.Urgency.High : webpush.Urgency.Normal;
+  const urgency = high ? webpush.Urgency.High : webpush.Urgency.Normal;
 
   let sent = 0;
   const gone: string[] = [];
   const delivered: string[] = [];
-  await Promise.all((devices ?? []).map(async (d) => {
+  await Promise.all(devices.map(async (d) => {
     if (!PUSH_HOST.test(d.endpoint)) { gone.push(d.endpoint); return; }
     try {
       await as.subscribe({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } })
@@ -110,10 +135,10 @@ Deno.serve(async (req) => {
     }
   }));
 
-  if (gone.length) await db.from('push_subscriptions').delete().in('endpoint', gone);
-  if (delivered.length) await db.from('push_subscriptions').update({ last_success_at: new Date().toISOString() }).in('endpoint', delivered);
-  return json(200, { sent, removed: gone.length });
-});
+  if (gone.length) await db.from(table).delete().in('endpoint', gone);
+  if (delivered.length) await db.from(table).update({ last_success_at: new Date().toISOString() }).in('endpoint', delivered);
+  return { sent, removed: gone.length };
+}
 
 // The message that raised a message notification: the latest visible message in that conversation
 // by someone else, up to the moment the notification was made. Notifications store the conversation,

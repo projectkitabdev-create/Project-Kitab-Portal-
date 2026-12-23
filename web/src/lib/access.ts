@@ -190,6 +190,15 @@ export function useCanSeeVolunteers(): boolean {
     || profile.roles.some((r) => ['hr_admin', 'integrated_operations', 'integrated_operations_director', 'campaigns_leadership'].includes(r.roleCode));
 }
 
+/** The volunteers' numbers: also the director and department heads of Programs and Education.
+    Same rule as app.volunteer_overview_access() (migration 20270105000500). */
+export function useCanSeeVolunteerOverview(): boolean {
+  const profile = useProfile();
+  const { byId } = useDepartments();
+  const list = useCanSeeVolunteers();
+  return list || groupDepartments(profile, 'department_head').some((d) => byId[d]?.division_id === 'programs_education');
+}
+
 /** Workflows page: department heads design; HR, Integrated Operations and the board approve. */
 export function useCanSeeWorkflows(): boolean {
   const lead = useIsOrgLead();

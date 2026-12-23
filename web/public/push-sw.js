@@ -6,7 +6,8 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
   const title = typeof data.title === 'string' && data.title ? data.title.slice(0, 120) : 'Project Kitab';
-  const url = typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/inbox';
+  const home = self.location.hostname.startsWith('volunteer.') ? '/' : '/inbox';
+  const url = typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : home;
   const tag = typeof data.tag === 'string' ? data.tag.slice(0, 100) : undefined;
   const body = typeof data.body === 'string' && data.body.trim() ? data.body.slice(0, 160) : 'Open the portal';
   event.waitUntil((async () => {
