@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { QuietSetting } from '../components/QuietSetting';
 import { setSoundEnabled, soundEnabled } from '../lib/sound';
 import { useProfile } from '../lib/session';
 import { describeRoles, plainWords, roleLabel, tierLabel } from '../lib/labels';
@@ -17,6 +18,7 @@ import {
 import { messageFor } from '../lib/errors';
 import { MemberCard, type CardFaceData } from '../components/MemberCard';
 import { CardShare } from '../components/CardShare';
+import { SkillsCard } from '../components/SkillsCard';
 import { Field, Notice, ViewSwitch } from '../components/Ui';
 import { PushSetting } from '../components/PushSetting';
 import { DevicesSetting } from '../components/DevicesSetting';
@@ -219,6 +221,8 @@ export function ProfilePage() {
         <StatusSetting />
       </section>
 
+      <SkillsCard />
+
       <section className="card" aria-labelledby="membership-heading">
         <h2 id="membership-heading">Membership</h2>
         <ul className="mem-rows">
@@ -262,6 +266,7 @@ export function ProfilePage() {
         <p id="settings-heading" className="settings-title">Settings</p>
         <CalendarFeedSetting />
         <PushSetting />
+        <QuietSetting />
         <VibrationSetting />
         <SoundSetting />
         <DevicesSetting />

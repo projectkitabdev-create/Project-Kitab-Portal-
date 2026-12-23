@@ -81,7 +81,8 @@ select test.ok(exists (select 1 from public.audit_log where event_type = 'event.
 update public.drives set capacity = 1 where drive_id = :'e1';
 select set_config('request.jwt.claims', :'v2', false);
 set role authenticated;
-select test.expect_error(format('select api.rsvp_drive(%L, true)', :'e1'), 'DRIVE_FULL');
+select test.ok((api.rsvp_drive(:'e1', true) ->> 'standby')::boolean, 'a full event takes a waitlist before the lock');
+select api.rsvp_drive(:'e1', false);
 reset role;
 select set_config('request.jwt.claims', :'poc', false);
 set role authenticated;

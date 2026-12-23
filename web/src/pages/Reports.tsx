@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDraft } from '../lib/draft';
 import { supabase } from '../lib/supabase';
 import { formatDate, rows, rpc, useAction, useLoad } from '../lib/data';
 import { useProfile } from '../lib/session';
@@ -410,8 +411,9 @@ function RemoveMonthKpi({ item, action }: { item: Item; action: ReturnType<typeo
 
 function SendReport({ department, name, period, action }: { department: string; name: string; period: string; action: ReturnType<typeof useAction> }) {
   const numbers = useLoad(() => rpc<Record<string, number | null>>('department_numbers', { p_department_id: department, p_period: period }), [department, period]);
-  const [issues, setIssues] = useState('');
-  const [focus, setFocus] = useState('');
+  const me = useProfile().member.memberId;
+  const [issues, setIssues, clearIssues] = useDraft(`${me}.report.${department}.${period}.issues`, '');
+  const [focus, setFocus, clearFocus] = useDraft(`${me}.report.${department}.${period}.focus`, '');
   return (
     <section className="card highlight" aria-labelledby={`send-${department}`}>
       <div className="card-header">
@@ -423,7 +425,7 @@ function SendReport({ department, name, period, action }: { department: string; 
       <form className="form" onSubmit={(e) => {
         e.preventDefault();
         void action.run(() => rpc('send_monthly_report', { p_department_id: department, p_period: period, p_issues_line: issues, p_focus: focus }),
-          'Report sent.');
+          'Report sent.').then((ok) => { if (ok) { clearIssues(); clearFocus(); } });
       }}>
         <Field label="One line on open issues"><input type="text" value={issues} onChange={(e) => setIssues(e.target.value)} minLength={4} maxLength={300} required /></Field>
         <Field label="Next month's focus"><textarea value={focus} onChange={(e) => setFocus(e.target.value)} rows={3} minLength={4} maxLength={600} required /></Field>

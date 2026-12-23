@@ -180,7 +180,7 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
   else if (att?.outcome === 'late_not_counted') state = 'You arrived more than 15 minutes late without telling anyone, so this drive doesn’t count.';
   else if (rsvp?.outcome === 'no_show') state = 'You said you were going but weren’t marked as arriving.';
   else if (att) state = att.left_at ? 'Your attendance is recorded. Hours are added when the POC closes the drive.' : 'You’re marked as arrived. Check out with the POC when you leave.';
-  else if (going && rsvp?.standby) state = 'You’re on standby. The list was full or locked; the POC will tell you if a place opens.';
+  else if (going && rsvp?.standby) state = locked ? 'You’re on standby. The list is locked; the POC will tell you if a place opens.' : 'You’re on the waitlist. If a place opens, it goes to whoever has waited longest.';
   else if (going && rsvp?.late_notice_at) state = 'You’re going. The POC knows you’re running late.';
   else if (going && rsvp?.confirmed_at) state = 'You’re going, and you’ve confirmed.';
   else if (going) state = 'You’re going.';
@@ -289,8 +289,8 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
           </div>
         ) : (canJoin || canConfirm || canLate || canPullOut) ? (
           <div className="actions">
-            {canJoin && <button type="button" className="btn btn-primary" disabled={action.busy || full}
-              onClick={() => call('rsvp_drive', locked ? 'You’re on standby. The POC will tell you if a place opens.' : 'You’re going. Watch for the briefing.', { p_going: true })}>{full ? 'Full' : locked ? 'Join on standby' : 'Take a place'}</button>}
+            {canJoin && <button type="button" className="btn btn-primary" disabled={action.busy}
+              onClick={() => call('rsvp_drive', locked ? 'You’re on standby. The POC will tell you if a place opens.' : full ? 'You’re on the waitlist. A place that opens is yours.' : 'You’re going. Watch for the briefing.', { p_going: true })}>{full ? 'Join the waitlist' : locked ? 'Join on standby' : 'Take a place'}</button>}
             {canConfirm && <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => call('confirm_drive', 'Thanks for confirming.')}>Still coming</button>}
             {canLate && <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => call('tell_drive_running_late', 'The POC knows you’re running late.')}>Running late</button>}
             {canPullOut && <button type="button" className="btn btn-text" onClick={() => setPullingOut(true)}>Can’t come</button>}

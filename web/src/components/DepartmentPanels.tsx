@@ -106,6 +106,11 @@ export function DepartmentTeam({ dept, roster, canAssign }: { dept: string; rost
     .eq('department_id', dept).order('assigned_at', { ascending: false }).range(0, 199)), [dept]);
   const action = useAction(reload);
   const nameOf = (id: string) => roster.find((r) => r.member_id === id)?.display_name ?? 'A member';
+  const skills = useLoad(() => (canAssign ? rpc<{ member_id: string; skills: string; days: string[] }[]>('department_skills', { p_department_id: dept }) : Promise.resolve([])), [dept, canAssign], { cacheKey: false });
+  const skillOf = (id: string) => {
+    const s = Array.isArray(skills.data) ? skills.data.find((x) => x.member_id === id) : undefined;
+    return s ? [s.skills, s.days.map((d) => humanize(d)).join(', ')].filter(Boolean).join(' · ') : '—';
+  };
 
   return (
     <>
@@ -123,8 +128,8 @@ export function DepartmentTeam({ dept, roster, canAssign }: { dept: string; rost
       <ActivityFlags department={dept} />
       <section className="card" aria-labelledby="roster-heading">
         <h2 id="roster-heading">Roster ({roster.length})</h2>
-        <DataTable caption="Department roster" headers={['Name', 'Role', 'Type', 'Tier', 'Can receive work']} empty="No active members in this department."
-          rows={roster.map((r) => [r.display_name, departmentRoleLabel(r.department_role), humanize(r.member_type), humanize(r.tier), r.can_receive_work ? 'Yes' : 'No'])} />
+        <DataTable caption="Department roster" headers={['Name', 'Role', 'Type', 'Tier', 'Can receive work', ...(canAssign ? ['Skills and days'] : [])]} empty="No active members in this department."
+          rows={roster.map((r) => [r.display_name, departmentRoleLabel(r.department_role), humanize(r.member_type), humanize(r.tier), r.can_receive_work ? 'Yes' : 'No', ...(canAssign ? [skillOf(r.member_id)] : [])])} />
       </section>
     </>
   );
