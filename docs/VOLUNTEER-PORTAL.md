@@ -1,17 +1,17 @@
 # Volunteer Portal: Release 1 build spec
 
 Status: **draft for the owner's sign-off** (23 December 2026). The full plan is the "Volunteer Portal plan" document; this file is what gets built first.
-Phone designs to choose from: `plans/comps/volunteer/index.html` (Ticket, Route, Box).
+Phone design: **Ticket**, `plans/comps/ticket/index.html`. The three first ideas stay in `plans/comps/volunteer/`.
 
 ## Decided (owner, 23 December 2026)
 - A volunteer signs up with Google. Volunteer Management or HR approves them before they can join a drive. No separate safeguarding check is recorded.
 - Volunteer Management, HR, Integrated Operations, the Executive Council and Campaigns leadership see everything about volunteers and drives, including contact details.
 - The Programs and Education director and that division's department heads see totals, drives and module feedback, without private details.
+- The phone design is Ticket.
 - A shared link shows a drive's date, area and places left before sign-in, never its address or any name.
 
 ## Still open
 - **Under-18s.** The board decides. Sign-up stays switched off for the public until then.
-- **Phone design.** The owner chooses one of the three.
 
 ## Release 1 does
 1. Google sign-up, a short form (name, phone, city and area, how they heard, 18 or over) and acceptance of the Volunteer Guidelines.
@@ -20,6 +20,15 @@ Phone designs to choose from: `plans/comps/volunteer/index.html` (Ticket, Route,
 4. The briefing pack, directions and one-tap call to the drive lead, for people going on that drive only.
 5. Check-in and check-out by the drive lead on the existing drive desk, with members and volunteers on one list. Hours are counted from those times.
 6. Phone notifications, the drive preview link, a check that stops one person joining two drives at the same time, and "Report a mistake in my hours".
+
+## How the ticket works
+- Four holes show progress: booked, confirmed, briefed, arrived. Each is punched by a real event, never by the clock.
+- The stub always holds the one thing to do. It tears off when the drive lead checks the volunteer in.
+- The big figure is the date until the drive day, then the time.
+- "I'm running late" asks how late (about 10, about 20, 30 minutes or more) and the drive lead sees the answer.
+- One hole on the punch card is one counted hour. After 10 hours the card stays full and the total is written above it.
+- The ticket and the briefing stay readable with no signal. Answers given offline are saved and sent later, and the screen says so.
+- Motion is used only when a hole is punched, the stub tears or a new ticket arrives. With reduced motion set, nothing moves.
 
 ## How it is kept separate
 - **New record, not a member.** `public.volunteers` has its own ID (`VOL-`), linked to the Google account, with a status: waiting, approved, declined, paused. `app.current_member_id()` stays empty for a volunteer, so rules based on it keep departments, messages, tasks and Council pages closed.
