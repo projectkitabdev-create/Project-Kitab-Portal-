@@ -363,7 +363,7 @@ function PlaceRecord({ id, rows, pins, onOpen, onChanged }: { id: string; rows: 
       <Notice notice={action.notice} />
 
       {p.kind === 'site' && <SiteFacts p={p} />}
-      {p.kind === 'site' && p.poc_member_id === me && p.coordinator && p.status === 'active' && <p><Link to="/drives">Plan a drive here from the Drives page</Link></p>}
+      {p.kind === 'site' && p.poc_member_id === me && p.status === 'active' && <p><Link to="/drives">Plan a drive here from the Drives page</Link></p>}
       {p.kind === 'site' && <SiteLocation siteId={p.place_id} name={p.name} pin={pins.get(p.place_id)}
         canPin={p.can_edit || p.poc_member_id === me} action={action} />}
       {p.kind === 'site' && p.can_edit && <EditSite p={p} action={action} />}
@@ -443,7 +443,7 @@ function SiteFacts({ p }: { p: Place }) {
         {p.coordinator && <><dt>Site coordinator</dt><dd>{p.coordinator.name}{[p.coordinator.phone, p.coordinator.email].filter(Boolean).length ? ` · ${[p.coordinator.phone, p.coordinator.email].filter(Boolean).join(' · ')}` : ''}</dd></>}
       </dl>
       {p.notes && <p className="muted">{p.notes}</p>}
-      {(!p.coordinator || !p.poc_member_id) && <p className="subtle">This site can host drives once it has a site coordinator and a POC.</p>}
+      {!p.poc_member_id && <p className="subtle">This site can host drives once it has a POC.</p>}
     </Section>
   );
 }

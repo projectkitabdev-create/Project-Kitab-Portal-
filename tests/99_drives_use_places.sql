@@ -51,12 +51,14 @@ select test.ok((select poc_member_id = 'PK-DP-POC' from public.places where plac
 select test.ready_site('Second Hall', null, 'PK-DP-POC2') as s2 \gset
 select date_trunc('hour', now()) + interval '6 days' as t \gset
 
--- A site with no coordinator cannot host yet, whoever asks.
+-- A site with no POC cannot host yet. One with a POC and no coordinator can.
 set role authenticated;
-select test.dp(8);
-select test.expect_error(format($q$select api.create_drive('volunteer_management', 'drive', 'POC drive', '', %L, %L, '', 5, null, %L)$q$, :'t', :'t'::timestamptz + interval '2 hours', :'s1'), 'PLACE_SITE_NOT_READY');
+select test.dp(1);
+select api.add_place('site', :'sector', 'No POC Hall') ->> 'placeId' as s3 \gset
+select test.expect_error(format($q$select api.create_drive('volunteer_management', 'drive', 'Head drive', '', %L, %L, '', 5, null, %L)$q$, :'t', :'t'::timestamptz + interval '2 hours', :'s3'), 'PLACE_SITE_NOT_READY');
+select test.ok((select not ready from api.drive_sites() where place_id = :'s3'), 'the picker shows a site without a POC as not ready');
 reset role;
-update public.places set (partner_id, coordinator_contact_id) = (select partner_id, coordinator_contact_id from public.places where place_id = :'s2') where place_id = :'s1';
+select test.ok((select coordinator_contact_id is null from public.places where place_id = :'s1'), 'the POC''s site has no coordinator');
 
 -- The POC schedules at their own site, and only there.
 set role authenticated;

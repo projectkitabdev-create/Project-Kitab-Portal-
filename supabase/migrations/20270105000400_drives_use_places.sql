@@ -5,7 +5,7 @@
 --     Managing Trustee). Expansions keeps its board, its checklists and the sites it already kept.
 --  2. A new drive names its site. The address and map pin come from the site and follow it. Events keep
 --     a typed location. Drives planned before this keep the text they have.
---  3. A site's POC can schedule a drive at that site and owns it.
+--  3. A site's POC can schedule a drive at that site and owns it. A site needs a POC to host, no coordinator.
 --  4. A new drive is open to on-field volunteers from the start. They see the sector and city, never the
 --     address, until they have a place. The drive lead can still close it to them.
 -- =============================================================================
@@ -92,7 +92,8 @@ returns text language sql stable security definer set search_path = '' as $$
    where s.place_id = p_site and s.kind = 'site'
 $$;
 
--- An active site in a city that is not paused, with its coordinator and POC set.
+-- An active site in a city that is not paused, with its POC set. A site coordinator is no longer needed
+-- to host a drive (owner, 23 Dec 2026).
 create or replace function app.ready_site(p_site text)
 returns public.places language plpgsql stable security definer set search_path = '' as $$
 declare v public.places;
@@ -100,7 +101,7 @@ begin
   select s.* into v from public.places s join public.places c on c.place_id = app.place_city(s.place_id)
    where s.place_id = p_site and s.kind = 'site' and s.status = 'active' and c.paused_at is null;
   perform app.require(found, 'PLACE_NOT_FOUND');
-  perform app.require(v.coordinator_contact_id is not null and v.poc_member_id is not null, 'PLACE_SITE_NOT_READY');
+  perform app.require(v.poc_member_id is not null, 'PLACE_SITE_NOT_READY');
   return v;
 end $$;
 
@@ -244,7 +245,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare v_actor text := app.require_member();
 begin
   return query
-    select s.place_id, s.name, s.area, c.name, s.coordinator_contact_id is not null and s.poc_member_id is not null,
+    select s.place_id, s.name, s.area, c.name, s.poc_member_id is not null,
            c.stage in (2, 3), s.poc_member_id, m.display_name
       from public.places s join public.places c on c.place_id = app.place_city(s.place_id)
       left join public.members m on m.member_id = s.poc_member_id

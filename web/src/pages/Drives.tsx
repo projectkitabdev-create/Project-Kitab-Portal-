@@ -364,7 +364,7 @@ function SiteSelect({ sites, value, onChange, required, none }: { sites: DriveSi
         <optgroup key={city} label={city}>
           {sites.filter((s) => s.city === city).map((s) => (
             <option key={s.place_id} value={s.place_id} disabled={!s.ready}>
-              {s.name}{s.area ? `, ${s.area}` : ''}{s.in_launch ? ' (pilot city)' : ''}{s.ready ? '' : ' (needs a coordinator and POC)'}
+              {s.name}{s.area ? `, ${s.area}` : ''}{s.in_launch ? ' (pilot city)' : ''}{s.ready ? '' : ' (needs a POC)'}
             </option>
           ))}
         </optgroup>
@@ -441,7 +441,7 @@ function PlanDriveForm({ depts, sites: all, action, onDone }: { depts: string[];
         </div>
         <Field label="Title"><input type="text" value={f.title} onChange={set('title')} minLength={3} maxLength={120} required /></Field>
         {!event && (ready.length === 0
-          ? <p className="subtle">{sites.length === 0 ? 'No location can host a drive yet. Leadership adds locations on the Places page.' : pocOnly ? 'Your location needs a site coordinator before it can host a drive. Partnerships adds one on the Places page.' : 'No location can host a drive yet. Each one needs a site coordinator and a POC, set on the Places page.'}</p>
+          ? <p className="subtle">{sites.length === 0 ? 'No location can host a drive yet. Leadership adds locations on the Places page.' : 'No location can host a drive yet. Each one needs a POC, set on the Places page.'}</p>
           : <Field label="Location" hint={site?.in_launch ? 'This city is in Set up or Pilot: this drive counts towards its pilot.' : 'From the Places page. Volunteers see only the area until they have a place.'}>
               <SiteSelect sites={sites} value={f.site} onChange={pickSite} required none="Choose a location" />
             </Field>)}

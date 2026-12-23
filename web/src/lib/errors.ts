@@ -633,7 +633,7 @@ const MESSAGES: Record<string, string> = {
   PLACE_PAUSED: 'This city is paused. Restart it first.',
   PLACE_NOT_PAUSED: 'This city is not paused.',
   PLACE_CHECKIN_NOT_DUE: 'No check-in is due for this city in the next 14 days.',
-  PLACE_SITE_NOT_READY: 'That site needs a coordinator and a POC before it can host a drive.',
+  PLACE_SITE_NOT_READY: 'That location needs a POC before it can host a drive. Set one on the Places page.',
   PLACE_LINK_KIND_INVALID: 'Only drives, issues and partners link to a place.',
   PLACE_LINK_NOT_AUTHORISED: 'Only someone on that drive, issue or partner can link it to a place.',
   PARTNER_MOU_END_INVALID: 'The end date must be in the future.',

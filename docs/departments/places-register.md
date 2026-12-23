@@ -48,8 +48,9 @@ rest with a link or note:
    when that decision is approved; a rejected Gate A returns it to Signal, a rejected Gate B pauses it.
 2. **At most two cities in Set up or Pilot at once** (proposed): a third can't move into Set up until one
    moves on or pauses.
-3. **A site can't host a drive without a coordinator and a POC.** Every new drive names its site (owner,
-   23 Dec 2026; see "Drives at locations" below). An event may still type its place.
+3. **A site can't host a drive without a POC.** A site coordinator is no longer needed to host (owner,
+   23 Dec 2026), but the Scout checklist and the weekly standup still ask for one. Every new drive names
+   its site (see "Drives at locations" below). An event may still type its place.
 4. **Moving back** one stage is always allowed with a note. Every change is in the audit log.
 
 ## Who sees what
