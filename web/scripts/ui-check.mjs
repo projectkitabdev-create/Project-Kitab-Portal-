@@ -6,6 +6,7 @@
 // horizontal overflow, missing skip link, JavaScript errors, or a serious or critical axe-core
 // (WCAG 2.2 A/AA) violation. UI_AXE=all also lists moderate and minor ones without failing.
 import { createServer } from 'node:http';
+import { volunteerScenarios } from './ui-check-volunteer.mjs';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
@@ -70,7 +71,6 @@ const asPersona = (roleCode, extra = [], memberType = 'regular_member', departme
   capabilities: [...SELF.map((code) => ({ code, departmentId: null })), ...extra],
   unreadNotifications: 2
 });
-const VOLUNTEER = (over) => ({ volunteerId: 'VOL-SYN1', name: 'Synthetic Volunteer', city: 'Pune', area: 'Kothrud', status: 'waiting', under18: true, consent: 'needed', consentDueOn: null, askedAt: new Date().toISOString(), parentEmail: null, ...over });
 const PERSONAS = {
   volunteer: asPersona(null),
   head: asPersona('department_manager', [{ code: 'work.read.department', departmentId: 'content_writing' }, { code: 'work.assign.department', departmentId: 'content_writing' }], 'appointed_role', 'content_writing'),
@@ -950,33 +950,9 @@ const scenarios = [
   { name: 'loading', path: '/', session: true, stall: ['my_profile'], act: (page, problems) => boxLoader(page, problems, false) },
   { name: 'loading-calm', path: '/', session: true, stall: ['my_profile'], calm: true, act: (page, problems) => boxLoader(page, problems, true) },
   { name: 'not-member', path: '/', session: true, member: false },
-  { name: 'volunteer-signup', path: '/', session: true, member: false, rpcs: {
-    my_volunteer: { ok: true, signupOpen: true, consentDays: 7, volunteer: null },
-    volunteer_sign_up: { ok: true, signupOpen: true, consentDays: 7, volunteer: VOLUNTEER({ status: 'waiting' }) } }, act: async (page, problems) => {
-    const shot = (n) => page.screenshot({ path: join(OUT, 'volunteer-signup-' + n + '-' + page.viewportSize().width + '.png') });
-    const go = (name) => page.getByRole('button', { name, exact: true }).click();
-    await go('Continue');
-    if (!(await page.getByText('Enter your name.').count())) problems.push('an empty name was accepted');
-    await page.getByLabel('Name').fill('Synthetic Volunteer');
-    await go('Yes');
-    await page.getByLabel('Mobile number').fill('123'); await go('Continue');
-    if (!(await page.getByText('Enter a 10-digit Indian mobile number.').count())) problems.push('a short phone number was accepted');
-    await go('No');
-    if (await page.getByLabel('Mobile number').count()) problems.push('an under-18 is asked for a phone number');
-    await page.waitForTimeout(400); await shot('name'); await go('Continue');
-    await page.getByLabel('City').fill('Pune'); await page.getByLabel('Area').fill('Kothrud'); await go('Continue');
-    await page.getByLabel('A friend').check(); await go('Continue');
-    await shot('promise'); await go('I promise, send my request');
-    await page.getByRole('heading', { name: 'Request sent' }).waitFor({ timeout: 4000 });
-    const call = (page.rpcCalls ?? []).filter((c) => c.name === 'volunteer_sign_up').pop();
-    if (call?.body.p_adult !== false || call?.body.p_phone !== null || call?.body.p_heard !== 'friend') problems.push('sign-up sent ' + JSON.stringify(call?.body));
-  } },
-  { name: 'volunteer-parent', path: '/', session: true, member: false, rpcs: {
-    my_volunteer: { ok: true, signupOpen: true, consentDays: 7, volunteer: VOLUNTEER({ status: 'approved', consentDueOn: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10) }) },
-    volunteer_set_parent_email: { ok: true, signupOpen: true, consentDays: 7, volunteer: VOLUNTEER({ status: 'approved', consentDueOn: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), consent: 'email_given', parentEmail: 'parent.with.a.long.address@synthetic-example.org' }) } }, act: async (page, problems) => {
-    await page.getByLabel('Their email').fill('parent@example.org');
-    await page.getByRole('button', { name: 'Save the email' }).click();
-    await page.getByRole('button', { name: 'Change the email' }).waitFor({ timeout: 4000 }).catch(() => problems.push('the parent email was not kept'));
+  // A volunteer who opens the members' address is sent to their own.
+  { name: 'volunteer-elsewhere', path: '/', session: true, member: false, rpcs: { my_volunteer: { ok: true, signupOpen: true, consentDays: 7, volunteer: null } }, act: async (page, problems) => {
+    if (await page.getByRole('link', { name: 'Open the volunteer page' }).getAttribute('href') !== 'https://volunteer.projectkitab.org') problems.push('no link to the volunteer page');
   } },
   { name: 'volunteers', path: '/volunteers', session: true, wait: 1200, rpcs: {
     volunteer_directory: { access: 'manage', signupOpen: false, volunteers: [
@@ -3993,6 +3969,7 @@ const PLATFORM_UA = {
 const SHOT_SUFFIX = (PLATFORM ? '-' + PLATFORM : '');
 // UI_VIDEO=<dir>: scenarios marked guide:true are recorded (see scripts/guide-kit.mjs).
 const VIDEO = process.env.UI_VIDEO ? resolve(process.env.UI_VIDEO) : null;
+scenarios.push(...volunteerScenarios(OUT));   // the volunteer address, scripts/ui-check-volunteer.mjs
 if (VIDEO) scenarios.push(...defineClips(scenarios, {}));
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
@@ -4000,18 +3977,21 @@ let failures = 0;
 for (const vp of viewports) {
   // UI_ONLY=drives,drive-desk runs just those scenarios (handy while working on one screen).
   for (const s of scenarios.filter((x) => !process.env.UI_ONLY || process.env.UI_ONLY.split(',').includes(x.name))) {
+    // The volunteer app is a phone app: on a wide window it is the same phone-wide column.
+    if (s.host && vp.w >= 600) continue;
     // Phone widths get a real touch screen, so taps go through the same path as on a phone.
     const touch = vp.w < 600;
     // Service workers only where a scenario checks them: elsewhere the precache download would
     // compete with the screen being measured.
-    const context = await browser.newContext({ serviceWorkers: s.sw ? 'allow' : 'block', viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(VIDEO && s.guide ? { recordVideo: { dir: VIDEO, size: { width: vp.w, height: vp.h } } } : {}), ...(PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
+    const context = await browser.newContext({ serviceWorkers: s.sw ? 'allow' : 'block', viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(VIDEO && s.guide ? { recordVideo: { dir: VIDEO, size: { width: vp.w, height: vp.h } } } : {}), ...(s.ua ? { userAgent: s.ua } : PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
+    const live = s.make?.();
     const videoStart = Date.now();
     const page = await context.newPage();
     const errors = [];
     if (VIDEO && s.guide) await page.addInitScript(GUIDE_INIT);
     page.on('pageerror', (e) => errors.push(e.message));
     if (s.realtime) await fakeRealtime(page);
-    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {}, rpcs: s.rpcs ?? {}, stall: s.stall ?? [], refuse: s.refuse ?? {}, profile: s.profile ?? PROFILE });
+    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {}, rpcs: live?.rpcs ?? s.rpcs ?? {}, stall: s.stall ?? [], refuse: s.refuse ?? {}, profile: s.profile ?? PROFILE });
     if (s.session) {
       await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
       if (s.init) await page.addInitScript(s.init);
@@ -4027,7 +4007,7 @@ for (const vp of viewports) {
     if (s.clock) await page.clock.setFixedTime(new Date(s.clock));
     if (s.calm) await page.emulateMedia({ reducedMotion: 'reduce' });
     const t0 = Date.now();
-    await page.goto(BASE + s.path);
+    await page.goto((s.host ? BASE.replace('127.0.0.1', `${s.host}.localhost`) : BASE) + s.path);
     if (PHONE) {
       // Ready when the page's title shows: any visible h1, since some screens put it outside main
       // (the intro overlay, the joint lobby). On 5 Dec 2026 the narrower main h1 selector waited 15 s on those.
@@ -4049,14 +4029,15 @@ for (const vp of viewports) {
       console.log(`RECORDED ${s.name} (${kit.cues.length} sounds)`);
       continue;
     }
-    if (s.act) { try { await s.act(page, acted); } catch (e) { acted.push(`interaction failed: ${e.message.split('\n')[0]}`); } }
+    if (s.act) { try { await s.act(page, acted, live); } catch (e) { acted.push(`interaction failed: ${e.message.split('\n')[0]}`); } }
     // Forms opened by an interaction animate in too; measure them at rest.
     if (s.act) await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
     const result = await page.evaluate(measure);
     result.problems.push(...acted);
     // Nobody in the portal should ever see a code: no snake_case keys, dotted permission names or SHOUTING_CODES.
     const codeOnScreen = await page.evaluate(() => {
-      const text = document.body.innerText;
+      // Material's icons are ligatures: the font draws "chevron_right" as an arrow.
+      const text = [...document.querySelectorAll('.ms')].reduce((all, e) => all.replaceAll(e.textContent, ''), document.body.innerText);
       const m = text.match(/[a-z]+(?:_[a-z0-9]+)+|[a-z]+.[a-z_]+.[a-z_]+|[A-Z]{2,}(?:_[A-Z0-9]+)+/);
       return m ? m[0] : null;
     });

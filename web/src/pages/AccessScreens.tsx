@@ -4,6 +4,7 @@ import { SIGNED_OUT_FLAG } from '../components/AppShell';
 import { useSession } from '../lib/session';
 import { firstName } from '../lib/labels';
 import { lastAccount } from '../lib/lastAccount';
+import { VOLUNTEER_URL } from '../lib/volunteer';
 
 /** Reads (once) the name left by Sign out, so the session ends on a kind note. */
 function useFarewell(): string | null {
@@ -50,6 +51,23 @@ export function NotMemberScreen({ email, message }: { email: string; message: st
       <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 'var(--sp-5)' }} onClick={() => void signOut()}>
         Sign out and use another account
       </button>
+    </CenterPanel>
+  );
+}
+
+/** Someone with a volunteer account, or who may make one, opened the member portal's address. */
+export function VolunteerElsewhereScreen({ email }: { email: string }) {
+  const { signOut } = useSession();
+  return (
+    <CenterPanel label="Volunteers have their own page">
+      <h1>Volunteers have their own page</h1>
+      <p className="lead">This address is for Project Kitab members. On-field volunteers sign in at volunteer.projectkitab.org.</p>
+      <div className="stack">
+        <a className="btn btn-primary btn-block" href={VOLUNTEER_URL}>Open the volunteer page</a>
+        <button type="button" className="btn btn-secondary btn-block" onClick={() => void signOut()}>Sign out and use another account</button>
+      </div>
+      <p className="notice notice-info">If Project Kitab invited you as a member, use the exact Google account the invitation was sent to.</p>
+      {email && <p className="identity">Signed in as {email}</p>}
     </CenterPanel>
   );
 }

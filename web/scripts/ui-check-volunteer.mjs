@@ -1,0 +1,217 @@
+/* The volunteer app's browser checks: volunteer.projectkitab.org, on both phone looks. ui-check.mjs
+   runs these with its own fake server. Every name, place and number here is made up.
+   make() gives each run its own state, so an answer the page sends shows up in what it reads next. */
+import { join } from 'node:path';
+
+const UA = {
+  ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1',
+  android: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36'
+};
+const HOUR = 3600e3;
+// 9:30 in the morning in India, today: "in two hours" is then always still today.
+const NOW = Date.parse(`${new Date().toISOString().slice(0, 10)}T04:00:00Z`);
+const at = (h) => new Date(NOW + h * HOUR).toISOString();
+
+const volunteer = (over) => ({ volunteerId: 'VOL-SYN1', name: 'Synthetic Volunteer', city: 'Pune', area: 'Kothrud', status: 'approved', under18: false, consent: 'not_needed', consentDueOn: null, askedAt: at(-30), parentEmail: null, ...over });
+const account = (v, over) => ({ ok: true, signupOpen: true, consentDays: 7, volunteer: v, ...over });
+const place = (over) => ({ location: '12 Synthetic Lane, Aundh, Pune', lat: null, lng: null, details: 'Bring a pencil.', leadName: 'Synthetic Lead', briefedAt: null,
+  brief: { reportingPoint: 'Gate 2', mapUrl: null, dressCode: 'Closed shoes', bring: 'Water bottle', contact: 'Synthetic Lead, 90000 00000', groupUrl: null, notes: 'Class 3, about 30 children.' }, ...over });
+const seat = (over) => ({ status: 'going', standby: false, confirmedAt: null, briefedAt: null, lateMinutes: null, arrivedAt: null, leftAt: null, hours: null, outcome: null, feedbackSent: false, ...over });
+const drive = (id, hours, over = {}) => ({ driveId: id, kind: 'drive', title: 'Reading circle', area: 'Aundh', startsAt: at(hours), endsAt: at(hours + 2), status: 'open', cancelReason: null, placesLeft: 6, canJoin: true, clash: false, mine: null, ...over });
+const held = (hours, mine = {}, over = {}) => drive('DRV-1', hours, { mine: seat(mine), place: place(), ...over });
+const OTHERS = [drive('DRV-7', 100, { title: 'Story afternoon', area: 'Baner', placesLeft: 2 }), drive('DRV-8', 200, { title: 'Maths games', placesLeft: 0 }), drive('DRV-9', 900, { title: 'Book sorting', placesLeft: null })];
+
+/** A small stand-in for the database functions, holding one volunteer and some drives. */
+function server(v, drives, totalHours = 0) {
+  const st = { v, drives: structuredClone(drives), totalHours };
+  const find = (b) => st.drives.find((d) => d.driveId === b.p_drive_id);
+  const ok = (f) => (b) => { f(find(b), b); return { ok: true }; };
+  return { st, rpcs: {
+    my_volunteer: () => account(st.v), volunteer_drives: () => ({ ok: true, totalHours: st.totalHours, drives: st.drives }),
+    volunteer_join_drive: (b) => { const d = find(b); const standby = d.placesLeft === 0; d.mine = seat({ standby }); d.canJoin = false; if (!standby) d.place = place(); return { ok: true, standby }; },
+    volunteer_leave_drive: ok((d) => { d.mine = null; d.canJoin = true; delete d.place; }),
+    volunteer_confirm_drive: ok((d) => { d.mine.confirmedAt = at(0); }), volunteer_read_briefing: ok((d) => { d.mine.briefedAt = at(0); }),
+    volunteer_running_late: ok((d, b) => { d.mine.lateMinutes = b.p_minutes; }), volunteer_send_feedback: ok((d) => { d.mine.feedbackSent = true; }),
+    volunteer_set_parent_email: (b) => { st.v = { ...st.v, consent: 'email_given', parentEmail: b.p_email }; return account(st.v); },
+    volunteer_sign_up: (b) => { st.v = volunteer({ name: b.p_name, city: b.p_city, area: b.p_area, status: 'waiting', under18: !b.p_adult, consent: b.p_adult ? 'not_needed' : 'needed' }); return account(st.v); }
+  } };
+}
+
+export function volunteerScenarios(OUT) {
+  const list = [];
+  const both = (name, o) => { for (const os of ['ios', 'android']) list.push({ path: '/', session: true, member: false, host: 'volunteer', clock: at(0), ...o, name: `vol-${os}-${name}`, ua: UA[os], os, act: o.act && ((page, problems, live) => o.act(kit(page, problems, live, os, name))) }); };
+  const kit = (page, problems, live, os, name) => {
+    const front = page.locator('.covers.on .page, .page:not([inert]):not(.gone)').last();
+    const k = {
+      page, problems, live, os, front,
+      btn: (n) => page.getByRole('button', { name: n, exact: true }),
+      tap: async (n) => { await k.btn(n).last().click({ timeout: 4000 }); await page.waitForTimeout(650); },
+      see: async (t, why) => { await page.getByText(t, { exact: false }).last().waitFor({ timeout: 4000 }).catch(() => problems.push(why ?? `"${t}" is not shown`)); },
+      gone: async (t, why) => { if (await page.getByText(t).filter({ visible: true }).count()) problems.push(why ?? `"${t}" is still shown`); },
+      title: async (t) => { await page.getByRole('heading', { level: 1, name: t, exact: true }).first().waitFor({ timeout: 4000 }).catch(() => problems.push(`no "${t}" title`)); },
+      sent: (fn) => (page.rpcCalls ?? []).filter((c) => c.name === fn),
+      holes: async (n) => { const y = await page.locator('.pages .pun .y').count(); if (y !== n) problems.push(`${y} holes punched, expected ${n}`); },
+      shot: (s) => page.screenshot({ path: join(OUT, `vol-${os}-${name}-${s}-${page.viewportSize().width}.png`) })
+    };
+    return k;
+  };
+  const me = (v, drives, hours) => ({ make: () => server(volunteer(v), drives, hours) });
+  const wakeUp = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+  both('welcome', { session: false, act: async ({ page, problems, btn }) => {
+    if (await btn('Continue with Google').count() !== 1) problems.push('no Google button');
+    await page.locator('.slides').evaluate((e) => e.scrollTo({ left: e.clientWidth * 2, behavior: 'instant' }));
+    await page.waitForTimeout(400);
+    if (!(await page.getByText('Your ticket guides you').isVisible())) problems.push('the third slide has no text');
+    const asked = page.waitForRequest(/auth\/v1\/authorize/, { timeout: 4000 }).catch(() => null);
+    await page.route('**/auth/v1/authorize**', (r) => r.fulfill({ status: 204 }));
+    await btn('Continue with Google').click();
+    const url = (await asked)?.url();
+    if (!url?.includes('provider=google') || !decodeURIComponent(url).includes('volunteer.localhost')) problems.push(`Google sign-in would come back to ${url}`);
+  } });
+
+  both('signup', { make: () => server(null, OTHERS), act: async ({ page, problems, tap, btn, title, see, sent, shot }) => {
+    await tap('Continue');
+    await see('Enter your name'); await see('Choose Yes or No');
+    await page.getByLabel('Name').fill('Synthetic <b>Volunteer</b>');
+    await page.getByRole('radio', { name: 'Yes' }).click();
+    await page.getByLabel('Mobile number').fill('123'); await tap('Continue');
+    await see('Enter a 10-digit Indian mobile number');
+    await page.getByRole('radio', { name: 'No', exact: true }).click();
+    if (await page.getByLabel('Mobile number').count()) problems.push('an under-18 is asked for a phone number');
+    await see('7 days to get a parent’s'); await shot('name'); await tap('Continue');
+    await tap('Continue'); await see('Enter your city');
+    await page.getByLabel('City').fill('Pune'); await page.getByLabel('Area').fill('Kothrud'); await tap('Continue');
+    await page.getByRole('radio', { name: 'A friend' }).click(); await tap('Continue');
+    await shot('promise');
+    // Letting go early must not send it.
+    const hold = await btn('Hold to promise').boundingBox();
+    await page.mouse.move(hold.x + 60, hold.y + 20); await page.mouse.down(); await page.waitForTimeout(400); await page.mouse.up(); await page.waitForTimeout(300);
+    if (sent('volunteer_sign_up').length) problems.push('a short press sent the request');
+    await page.mouse.down(); await page.waitForTimeout(1400); await page.mouse.up();
+    await title('Request sent');
+    const b = sent('volunteer_sign_up').pop()?.body;
+    if (b?.p_adult !== false || b?.p_phone !== null || b?.p_heard !== 'friend') problems.push('sign-up sent ' + JSON.stringify(b));
+    await tap('Me');
+    await see('Synthetic <b>Volunteer</b>', 'a name with markup is not shown as plain text');
+  } });
+
+  both('closed', { rpcs: { my_volunteer: account(null, { signupOpen: false }) }, act: ({ title }) => title('Sign-up isn’t open yet') });
+  both('member', { member: true, act: async ({ page, title, problems }) => { await title('You’re a member'); if (await page.getByRole('link', { name: 'Open the member portal' }).getAttribute('href') !== 'https://portal.projectkitab.org') problems.push('no link to the member portal'); } });
+  both('approved', { ...me({}, OTHERS), act: async ({ page, title, tap, shot }) => { await title('You’re in, Synthetic'); await shot('cover'); await tap('Pick my first drive'); await title('Drives'); await page.reload(); await page.waitForTimeout(900); await title('Hello, Synthetic'); } });
+  both('waiting', { ...me({ status: 'waiting' }, OTHERS), act: async ({ page, title, tap, problems }) => {
+    await title('Request sent'); await tap('Drives'); await page.getByRole('button', { name: /Story afternoon/ }).click(); await page.waitForTimeout(700);
+    if (!(await page.getByRole('button', { name: 'Waiting for approval' }).isDisabled())) problems.push('a waiting volunteer can press join');
+  } });
+  both('declined', { ...me({ status: 'declined' }, []), act: ({ title }) => title('We can’t take your request forward') });
+  both('paused', { ...me({ status: 'paused' }, OTHERS), act: ({ see }) => see('Your account is paused') });
+
+  // Taking a place, then giving it up; a full drive gives the waitlist.
+  both('join', { ...me({}, OTHERS), act: async ({ page, live, problems, tap, title, see, shot, holes, front }) => {
+    await tap('Pick my first drive');
+    await page.getByRole('button', { name: /Story afternoon/ }).click(); await page.waitForTimeout(700);
+    await see('You’ll see the address once you have a place'); await shot('drive');
+    await tap('Take a place'); await title('You have a place'); await page.waitForTimeout(1100); await shot('booked');
+    await tap('See your ticket'); await title('Your next drive'); await holes(1); await shot('ticket');
+    await tap('I can’t come'); await see('Give up your place?'); await shot('alert'); await tap('Keep my place');
+    if (!live.st.drives[0].mine) problems.push('keeping the place gave it up');
+    await tap('I can’t come'); await tap('Give it up'); await see('Your place is free for someone else');
+    await tap('Drives'); await page.getByRole('button', { name: /Maths games/ }).click(); await page.waitForTimeout(700);
+    await tap('Join the waitlist'); await see('You’re on the waitlist');
+    await front.getByRole('button', { name: 'Back' }).click(); await page.waitForTimeout(700);
+    await page.getByRole('button', { name: /Book sorting/ }).getByText('Places open').waitFor({ timeout: 2000 }).catch(() => problems.push('a drive with no limit does not say places are open'));
+  } });
+
+  // The ticket from "are you coming" to ready, one hole at a time.
+  both('confirm', { ...me({}, [held(26), ...OTHERS]), act: async ({ page, problems, os, tap, title, see, shot, holes, sent }) => {
+    await title('Tomorrow'); await holes(1); await shot('ask'); await tap('I’m coming'); await holes(2); await see('Read your briefing');
+    await tap('Open the briefing'); await see('Gate 2');
+    const href = await page.getByRole('link', { name: 'Get directions' }).last().getAttribute('href');
+    if (!href?.startsWith('https://www.google.com/maps/')) problems.push(`directions go to ${href}`);
+    await shot('brief');
+    for (let i = 0; i < 4; i++) await tap('Next');
+    if (await page.getByRole('link', { name: 'Call now' }).getAttribute('href') !== 'tel:9000000000') problems.push('the phone number is not callable');
+    await tap('I’ve read it'); await see('You’re all set'); await holes(3);
+    if (sent('volunteer_read_briefing').length !== 1) problems.push('the briefing answer was not sent once');
+    if (os === 'android') {
+      // The phone's own Back closes what is open, one at a time, before leaving.
+      await tap('Briefing'); await page.goBack(); await page.waitForTimeout(500); await title('Tomorrow');
+      await tap('Me'); await page.goBack(); await page.waitForTimeout(500); await title('Tomorrow');
+    }
+  } });
+
+  // The day itself: late, then checked in by the drive lead while the ticket is open.
+  both('day', { ...me({}, [held(2, { confirmedAt: at(-20), briefedAt: at(-19) })]), act: async ({ page, live, problems, tap, title, see, shot, holes, sent }) => {
+    await title('Today'); await see('Find Synthetic Lead'); await shot('day');
+    await tap('Running late'); await see('How late will you be?'); await shot('late');
+    await page.getByRole('button', { name: 'About 20 minutes' }).click(); await page.waitForTimeout(700);
+    await see('knows you’ll be about 20 minutes late');
+    if (sent('volunteer_running_late').pop()?.body.p_minutes !== 20) problems.push('the wrong lateness was sent');
+    live.st.drives[0].mine.arrivedAt = at(1.9); await wakeUp(page); await page.waitForTimeout(1000);
+    await title('You’re here'); await holes(4); await shot('in');
+    if (!(await page.locator('.tk.torn').count())) problems.push('the stub did not tear off');
+    await tap('How a lesson runs'); await see('Each child reads one line');
+  } });
+
+  both('after', { ...me({}, [held(-3, { confirmedAt: at(-30), briefedAt: at(-30), arrivedAt: at(-3), leftAt: at(-1), hours: 2, outcome: 'counted' }, { status: 'completed' }), ...OTHERS], 2), act: async ({ page, problems, tap, title, see, sent, shot }) => {
+    await title('Well done'); await tap('Give feedback');
+    if (!(await page.getByRole('button', { name: 'Choose 1 to 5' }).isDisabled())) problems.push('feedback can be sent with no rating');
+    await page.getByRole('radio', { name: '4 out of 5' }).click(); await page.getByRole('button', { name: 'Great drive lead' }).click(); await page.getByRole('button', { name: 'We needed more books' }).click();
+    await page.getByLabel('What could be better?').fill('Synthetic note'); await shot('form'); await tap('Send feedback');
+    await title('Thank you for coming'); await shot('thanks'); await tap('Back to Today');
+    const b = sent('volunteer_send_feedback').pop()?.body;
+    if (b?.p_rating !== 4 || b.p_went_well !== 'Great drive lead.' || b.p_improve !== 'We needed more books. Synthetic note') problems.push('feedback sent ' + JSON.stringify(b));
+    await tap('Me'); await page.getByRole('button', { name: /Past drives/ }).click(); await page.waitForTimeout(600); await see('2 hours');
+  } });
+
+  both('parent', { ...me({ under18: true, consent: 'needed', consentDueOn: at(120).slice(0, 10) }, [held(26)]), act: async ({ page, tap, see, sent, problems, shot }) => {
+    await see('5 days left'); await shot('today'); await page.getByRole('button', { name: /Add a parent/ }).click(); await page.waitForTimeout(600);
+    await page.getByLabel('Their email').fill('founder@example.org'); await tap('Save the email'); await see('This is your own email');
+    await page.getByLabel('Their email').fill('parent.with.a.long.address@synthetic-example.org'); await tap('Save the email'); await see('Waiting for your parent or guardian');
+    if (sent('volunteer_set_parent_email').length !== 1) problems.push('the parent email was not sent once');
+  } });
+
+  // No signal: the page still opens, the answer waits on the phone, and goes out once.
+  both('offline', { sw: true, ...me({}, [held(26, {}, { place: place() }), ...OTHERS]), act: async ({ page, problems, tap, btn, title, see, sent, shot, holes }) => {
+    const ready = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then((r) => r.active?.scriptURL), new Promise((r) => setTimeout(() => r('none'), 8000))]));
+    if (!ready?.endsWith('/volunteer-sw.js')) problems.push(`the volunteer worker is ${ready}`);
+    page.mockOffline = true; page.siteOffline = true;
+    await page.context().setOffline(true);
+    await page.reload(); await title('Tomorrow'); await see('No signal. Your ticket and briefing are saved'); await holes(1);
+    await tap('I’m coming'); await holes(2); await see('Your answer is saved'); await shot('saved');
+    await tap('Open the briefing'); await see('Gate 2'); await page.locator('.over .rnd').click(); await page.waitForTimeout(600);
+    // Scrolling shrinks the iPhone's tab bar to one icon; a tap opens it again.
+    if (!(await btn('Drives').isVisible())) await tap('Today');
+    await tap('Drives'); await page.getByRole('button', { name: /Story afternoon/ }).click(); await page.waitForTimeout(600);
+    if (!(await page.getByRole('button', { name: 'Connect to take a place' }).isDisabled())) problems.push('a place can be taken with no signal');
+    if (sent('volunteer_confirm_drive').length) problems.push('the answer went out with no signal');
+    page.mockOffline = false; await page.context().setOffline(false); await page.waitForTimeout(1500);
+    if (sent('volunteer_confirm_drive').length !== 1) problems.push(`the saved answer was sent ${sent('volunteer_confirm_drive').length} times`);
+    if (await page.locator('.offl').filter({ visible: true }).count()) problems.push('it still says there is no signal');
+  } });
+
+  // The worst realistic content, and motion turned off.
+  const LONG = { title: 'Reading circle with the Class 3 and Class 4 children of the Synthetic Municipal School', area: 'Chandrashekharendra Nagar Extension' };
+  both('long', { calm: true, ...me({ name: 'Venkatanarasimharajuvaripeta Synthetic-Krishnamoorthy', area: LONG.area, city: 'Thiruvananthapuram' }, [held(26, { confirmedAt: at(-1), briefedAt: at(-1) }, { ...LONG, place: place({ location: 'Synthetic Municipal Corporation Primary School Number 143, Behind the Old Water Tank, Chandrashekharendra Nagar Extension', leadName: 'Venkatanarasimharajuvaripeta Synthetic-Krishnamoorthy' }) }), drive('DRV-2', 60, { ...LONG, status: 'cancelled', cancelReason: 'The school has closed for a week because of heavy rain.', mine: seat() }), drive('DRV-3', 70, { ...LONG, mine: seat({ standby: true }) }), ...OTHERS]), act: async ({ page, problems, tap, title, see, shot }) => {
+    await see('Cancelled:'); await shot('today');
+    const spill = () => page.evaluate(() => { const W = innerWidth; return [...document.querySelectorAll('.page:not([inert]) *')].filter((e) => !e.closest('.rail,.chips,.cards,svg,.vh,.ms') && e.getBoundingClientRect().width && (e.getBoundingClientRect().right > W + 1 || e.getBoundingClientRect().left < -1)).slice(0, 3).map((e) => `${e.className || e.tagName}: ${e.textContent.slice(0, 30)}`); });
+    for (const t of ['Today', 'Drives', 'Me']) { await tap(t); const s = await spill(); if (s.length) problems.push(`${t} runs past the edge: ${s.join(' | ')}`); await shot(t.toLowerCase()); }
+    await title('Me');
+  } });
+
+  // iPhone: swipe back follows the finger, and a panel can be flicked away.
+  list.push({ name: 'vol-ios-swipe', path: '/', session: true, member: false, host: 'volunteer', clock: at(0), ua: UA.ios, os: 'ios', make: () => server(volunteer(), [held(2, { confirmedAt: at(-20), briefedAt: at(-19) })]), act: async (page, problems) => {
+    await page.waitForTimeout(300);
+    await page.getByRole('button', { name: 'Briefing' }).click(); await page.waitForTimeout(800);
+    await page.mouse.move(6, 400); await page.mouse.down(); await page.mouse.move(120, 400, { steps: 5 });
+    const x = await page.locator('.page.over').evaluate((e) => e.getBoundingClientRect().left);
+    if (Math.abs(x - 104) > 4) problems.push(`the page is at ${Math.round(x)}px with the finger at 114px`);
+    await page.mouse.move(300, 400, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(800);
+    if (await page.locator('.page.over').count()) problems.push('swiping did not go back');
+    await page.getByRole('button', { name: 'Running late' }).click(); await page.waitForTimeout(700);
+    const s = await page.locator('.sheet').boundingBox();
+    await page.mouse.move(180, s.y + 40); await page.mouse.down(); await page.mouse.move(180, s.y + 220, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(800);
+    if (await page.locator('.sheeton').count()) problems.push('flicking the panel down did not close it');
+  } });
+  return list;
+}

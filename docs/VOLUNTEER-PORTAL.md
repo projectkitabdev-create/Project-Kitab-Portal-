@@ -20,7 +20,6 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 - Every look at contact details is written to the audit log.
 - `app.volunteer_can_join(volunteer, date)` is the one rule for the 7 days and the lock. Step 2 must call it before every sign-up.
 - `tests/99_volunteer_accounts.sql` calls every `api.*` function and reads every table as a volunteer. A new function that answers a non-member fails that test until it is listed there.
-- The sign-up steps work but use the member portal's look. Step 3 gives them the approved phone design, press-and-hold and the notifications step.
 - **Must exist before `signup_open` is set to true:** the consent email and the page where a parent answers, the reminder, the automatic lock notice and deletion after 14 days, an alert to the team when someone asks to join, and the lawyer's check.
 
 ## Step 2 as built (migration 20270105000200)
@@ -32,6 +31,16 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 - Attendance, lateness and hours follow the members' rules when the drive lead closes the drive.
 - The drive lead sees who is under 18 and whether consent is in, and can open one phone number at a time, which is recorded.
 - **Not built yet (step 4):** volunteers get no notifications or reminders; conduct notes, shifts and the dashboards' "going" numbers cover members only; hours corrections.
+
+## Step 3 as built (migration 20270105000300)
+- `volunteer.projectkitab.org` opens the volunteer app; every other address opens the member portal. Each side downloads only its own files (`twoSides()` in `web/vite.config.ts`). Someone on the wrong side is told so and given a link to the right one.
+- The app is in `web/src/volunteer/`: `views.ts` holds the screens, `app.ts` the movement and Back, `store.ts` the data and saved answers, `model.ts` the rules for what a ticket shows. `ios.css` and `android.css` hold the two looks. Text typed by people is always escaped by `html.ts`.
+- Screens: welcome, four sign-up steps, approval, Today, Drives, a drive, the ticket, briefing cards, lesson steps, guidelines, feedback, parent's email, past drives and details.
+- `api.volunteer_read_briefing` punches the "Briefed" hole. A drive with no limit now says places are open; before, it read as full.
+- No signal: the app opens from its own offline copy (`web/scripts/volunteer-sw.js`) and shows the saved ticket and briefing. "I'm coming", "I've read it" and "Running late" wait on the phone and go out once. Taking or giving up a place needs a connection, because places are shared.
+- The app refreshes when it is opened again and every two minutes, so a check-in by the drive lead tears the stub without a tap.
+- Checked by `web/scripts/ui-check-volunteer.mjs` on both looks.
+- **Left for step 4:** the notifications step in sign-up, in-app banners and switches. Learn, Ask and the certificate come later.
 
 ## Its own address
 Volunteers will use `volunteer.projectkitab.org`, the same site and database as the member portal. A phone keeps sign-ins separately for each address. The address decides which side opens; the database still decides what an account may see.
@@ -70,10 +79,10 @@ The address also installs as its own app, "Kitab Volunteer", with its own iPhone
 - Android follows Material 3 Expressive: tonal surfaces, a navigation bar, segmented lists, shapes that change on press, snackbars, system Back.
 - iPhone follows Liquid Glass: a floating glass tab bar that shrinks on scroll, glass buttons, inset sheets, swipe from the edge to go back. Content stays solid; only controls are glass.
 - Chrome-type browsers can bend the picture behind the glass. Safari cannot do this for a web app, so iPhones get blur, tint and light edges instead. With Reduce Transparency on, the glass is solid.
-- iPhone motion runs on live springs (`Spring` in `plans/comps/volunteer-app/app.js`; carry it into the real screens). Pages, panels, banners and the tab droplet follow the finger exactly, can be caught mid-move, leave at the finger’s speed and land where a flick was heading. No bounce unless a flick came first.
+- iPhone motion runs on live springs (`Spring` in `web/src/volunteer/motion.ts`). Pages, panels, banners and the tab droplet follow the finger exactly, can be caught mid-move, leave at the finger’s speed and land where a flick was heading. No bounce unless a flick came first.
 - Going back works by swiping right anywhere on a page, except on sideways lists. Panels drag from anywhere on them, banners flick up, switches can be dragged.
 - iPhone text uses the phone’s own font and its own letter spacing, and follows the phone’s text size setting. Bars stay a fixed size. Reduce Motion replaces slides with short fades.
-- Sign-up is five short steps: name, 18 or over and phone, area, how they heard, the four promises (press and hold), notifications.
+- Sign-up is four short steps: name, 18 or over and phone; area; how they heard; the four promises (press and hold). Notifications become the fifth in step 4.
 - Before approval a volunteer sees a drive's area, never its address.
 
 ## How it is kept separate

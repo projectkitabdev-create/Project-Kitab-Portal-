@@ -133,8 +133,24 @@ select test.as_user(20);
 select test.expect_error(format($q$select api.volunteer_confirm_drive(%L)$q$, :'d1'), 'DRIVE_CONFIRM_NOT_OPEN');
 select test.expect_error(format($q$select api.volunteer_running_late(%L, 10)$q$, :'d1'), 'DRIVE_LATE_NOTICE_TOO_EARLY');
 
--- The drive is an hour away.
+-- The briefing: only once it is written, and only with a place.
+select test.expect_error(format($q$select api.volunteer_read_briefing(%L)$q$, :'d1'), 'DRIVE_BRIEF_NOT_READY');
 reset role;
+insert into public.drive_briefs (drive_id, reporting_point, contact, updated_by_member_id) values (:'d1', 'Gate 2', 'Synthetic POC 9000000000', 'PK-VD-POC') on conflict do nothing;
+set role authenticated;
+select test.ok((api.volunteer_read_briefing(:'d1') ->> 'ok')::boolean and test.seen(:'d1') #>> '{mine,briefedAt}' is not null, 'a volunteer says they have read the briefing');
+select test.as_user(23);
+select test.expect_error(format($q$select api.volunteer_read_briefing(%L)$q$, :'d1'), 'DRIVE_RSVP_NOT_FOUND');
+-- No limit on places is null, never 0.
+reset role;
+update public.drives set capacity = null, list_locked_at = null where drive_id = :'d1';
+set role authenticated;
+select test.ok(test.seen(:'d1') ? 'placesLeft' and test.seen(:'d1') ->> 'placesLeft' is null, 'a drive with no limit is not shown as full');
+select test.as_user(20);
+reset role;
+update public.drives set capacity = 3, list_locked_at = now() where drive_id = :'d1';
+
+-- The drive is an hour away.
 update public.drives set starts_at = now() + interval '1 hour', ends_at = now() + interval '4 hours' where drive_id = :'d1';
 set role authenticated;
 select test.ok((api.volunteer_confirm_drive(:'d1') ->> 'ok')::boolean and test.seen(:'d1') #>> '{mine,confirmedAt}' is not null, 'a volunteer confirms');
