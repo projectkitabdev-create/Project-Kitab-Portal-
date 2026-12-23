@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { QuietSetting } from '../components/QuietSetting';
 import { setSoundEnabled, soundEnabled } from '../lib/sound';
 import { useProfile } from '../lib/session';
 import { describeRoles, plainWords, roleLabel, tierLabel } from '../lib/labels';
@@ -264,6 +265,7 @@ export function ProfilePage() {
         <p id="settings-heading" className="settings-title">Settings</p>
         <CalendarFeedSetting />
         <PushSetting />
+        <QuietSetting />
         <VibrationSetting />
         <SoundSetting />
       </div>

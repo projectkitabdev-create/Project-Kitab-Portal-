@@ -57,6 +57,7 @@ export function useNavItems(): NavItem[] {
   const followsUp = useIsOrgLead() || profile.roles.some((r) => r.roleCode === 'department_hr') || inGroup(profile, 'department_head');
   return [
     { to: '/', label: 'Today', hint: 'Your next step', icon: 'home', group: 'today', show: true },
+    { to: '/search', label: 'Search', hint: 'Members, tasks, drives, meetings', icon: 'records', group: 'today', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', icon: 'inbox', group: 'today', badge: profile.unreadNotifications, show: true },
     { to: '/messages', label: 'Messages', hint: 'Your teams, campaigns and drive days', icon: 'messages', group: 'today', show: true },
     { to: '/work', label: 'My work', hint: 'Assignments and submissions', icon: 'work', group: 'today', show: can('work.read.self') },

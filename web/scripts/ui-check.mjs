@@ -2990,6 +2990,11 @@ const scenarios = [
       await page.getByRole('button', { name: 'Monthly reports' }).click(); await page.waitForTimeout(300);
       if (!(await page.getByText('Not sent').count())) problems.push('the missing report is not listed');
     } },
+  { name: 'search', path: '/search', session: true, wait: 800, act: async (page, problems) => {
+    await page.getByLabel(/Search for/).fill('re');
+    await page.waitForTimeout(900);
+    if (!/result/.test(await page.locator('p.subtle[role=status]').textContent())) problems.push('no result count');
+  } },
   { name: 'meetings', path: '/meetings', session: true, wait: 1200,
     rpcs: {
       my_meetings: { orgWide: true, departments: [{ id: 'pr', name: 'PR and Outreach' }], meetings: [

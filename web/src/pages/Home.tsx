@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { WhatsNew } from '../components/WhatsNew';
 import { useNeeds, type Need } from '../lib/needs';
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -302,6 +303,8 @@ export function HomePage() {
         </div>
         <p className="visually-hidden">Today is {longToday(today)}.</p>
       </header>
+
+      <WhatsNew />
 
       <div className="bento">
         {/* The gold lid: the one thing to do now. */}

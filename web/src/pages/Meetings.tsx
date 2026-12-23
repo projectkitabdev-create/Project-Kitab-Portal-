@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useDraft } from '../lib/draft';
 import { useSearchParams } from 'react-router-dom';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { useProfile } from '../lib/session';
@@ -182,8 +183,10 @@ function MeetingSheet({ id, departments, onClose, onChanged }: { id: string; dep
 }
 
 function MinutesForm({ meeting, busy, onSave, onCancel }: { meeting: Meeting; busy: boolean; onSave: (args: Record<string, unknown>) => void; onCancel: () => void }) {
-  const [text, setText] = useState(meeting.minutes);
-  const [decisions, setDecisions] = useState(meeting.decisions.join('\n'));
+  const me = useProfile().member.memberId;
+  const draft = `${me}.minutes.${meeting.meetingId}`;
+  const [text, setText] = useDraft(`${draft}.text`, meeting.minutes);
+  const [decisions, setDecisions] = useDraft(`${draft}.decisions`, meeting.decisions.join('\n'));
   const [present, setPresent] = useState(() => new Set(meeting.invitees.filter((p) => p.attended !== false).map((p) => p.memberId)));
   return (
     <form className="mtg-form" onSubmit={(e) => { e.preventDefault(); onSave({ p_meeting: meeting.meetingId, p_text: text, p_decisions: decisions.split('\n'), p_attended: [...present] }); }}>

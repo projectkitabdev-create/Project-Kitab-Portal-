@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useProfile } from '../lib/session';
+import { useDraft } from '../lib/draft';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { initials } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
@@ -175,8 +177,9 @@ function ReportForm({ i, action, onDone }: { i: Internship; action: Action; onDo
     reliability: prior?.reliability_note ?? '', quality: prior?.quality_note ?? '',
     communication: prior?.communication_note ?? '', teamwork: prior?.teamwork_note ?? ''
   });
-  const [wentWell, setWentWell] = useState(prior?.went_well ?? '');
-  const [workOn, setWorkOn] = useState(prior?.work_on ?? '');
+  const me = useProfile().member.memberId;
+  const [wentWell, setWentWell, clearWell] = useDraft(`${me}.intern.${i.internshipId}.well`, prior?.went_well ?? '');
+  const [workOn, setWorkOn, clearWork] = useDraft(`${me}.intern.${i.internshipId}.work`, prior?.work_on ?? '');
   const [outcome, setOutcome] = useState<Outcome | ''>(prior?.outcome ?? '');
 
   return (
@@ -187,7 +190,7 @@ function ReportForm({ i, action, onDone }: { i: Internship; action: Action; onDo
         p_reliability: levels.reliability, p_reliability_note: notes.reliability, p_quality: levels.quality, p_quality_note: notes.quality,
         p_communication: levels.communication, p_communication_note: notes.communication, p_teamwork: levels.teamwork, p_teamwork_note: notes.teamwork,
         p_went_well: wentWell, p_work_on: workOn, p_outcome: outcome
-      }), `Report sent to ${i.name}.`).then((ok) => ok && onDone());
+      }), `Report sent to ${i.name}.`).then((ok) => { if (ok) { clearWell(); clearWork(); onDone(); } });
     }}>
       {i.numbers && <p className="internship-report-meta">The portal adds their counted hours and drives since {date(i.startedOn)}: {fmtHours(i.numbers.hours)}, {i.numbers.drives} {i.numbers.drives === 1 ? 'drive' : 'drives'} so far.</p>}
       {prior?.reopen_reason && <p className="internship-report-meta">HR reopened it: {prior.reopen_reason}</p>}

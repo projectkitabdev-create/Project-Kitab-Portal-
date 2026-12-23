@@ -426,6 +426,7 @@ const MESSAGES: Record<string, string> = {
   WORK_EXTENSION_PENDING: 'A request is already waiting.',
   SKILLS_TOO_LONG: 'Keep it under 300 characters.',
   SKILLS_DAYS_INVALID: 'Choose days from the list.',
+  ALERT_PREFS_INVALID: 'Give both quiet times, or neither.',
   MEETING_NOT_ALLOWED: 'Only department heads, organisation leads and the Council schedule meetings.',
   MEETING_INVALID: 'Check the title, time and Meet link.',
   MEETING_INVITEES_INVALID: 'Invite at least one other person, up to 100.',
