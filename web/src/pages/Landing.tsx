@@ -12,7 +12,11 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-type Props = { busy: boolean; onSignIn: () => void; notice?: string; farewell?: string | null };
+type Props = {
+  busy: boolean; onSignIn: (another?: boolean) => void; notice?: string; farewell?: string | null;
+  /** First name of the account last used on this device. */
+  continueAs?: string | null;
+};
 
 function GoogleG() {
   return (
@@ -36,17 +40,21 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
 }
 
-function SignInButton({ busy, onSignIn, big }: { busy: boolean; onSignIn: () => void; big?: boolean }) {
+function SignInButton({ busy, onSignIn, big, name }: { busy: boolean; onSignIn: () => void; big?: boolean; name?: string | null }) {
   return (
     <button type="button" className={big ? 'lp-gbtn lp-gbtn--big' : 'lp-gbtn'} disabled={busy} onClick={onSignIn}>
-      <span className="lp-g"><GoogleG /></span>{busy ? 'Opening Google…' : 'Sign in with Google'}
+      <span className="lp-g"><GoogleG /></span><span className="lp-gname">{busy ? 'Opening Google…' : name ? `Continue as ${name}` : 'Sign in with Google'}</span>
     </button>
   );
 }
 
 const tint = (c: string) => ({ '--c': c }) as CSSProperties;
 
-export function Landing({ busy, onSignIn, notice, farewell }: Props) {
+export function Landing({ busy, onSignIn, notice, farewell, continueAs }: Props) {
+  const signIn = () => onSignIn();
+  const other = continueAs && (
+    <button type="button" className="lp-other" disabled={busy} onClick={() => onSignIn(true)}>Not {continueAs}? Use another account</button>
+  );
   const field = useRef<HTMLCanvasElement>(null);
   const topBar = useRef<HTMLElement>(null);
   const hero = useRef<HTMLElement>(null);
@@ -155,7 +163,7 @@ export function Landing({ busy, onSignIn, notice, farewell }: Props) {
       <header className="lp-top" ref={topBar}>
         <span className="lp-brand"><img src="/brand/emblem.png" alt="" width={34} height={34} /><span><b>Project Kitab</b><small>Member portal</small></span></span>
         <span className="lp-hint">Here to get on with it?</span>
-        <SignInButton busy={busy} onSignIn={onSignIn} />
+        <SignInButton busy={busy} onSignIn={signIn} name={continueAs} />
       </header>
 
       <canvas className="lp-field" ref={field} aria-hidden="true" />
@@ -173,6 +181,7 @@ export function Landing({ busy, onSignIn, notice, farewell }: Props) {
               <h1 className="lp-display" id="lp-h">Everything you do for Kitab, <em>in one box.</em></h1>
               <p>Your work and its dates, the drives you’re going to, your team’s messages and your hours. Open it and have a look.</p>
               <a className="lp-cue" href="#lp-f1" onClick={openBox}><Icon name="down" />Open the box</a>
+              {other}
             </div>
             <div className="lp-stage">
               <div className="lp-box" ref={box}>
@@ -222,7 +231,8 @@ export function Landing({ busy, onSignIn, notice, farewell }: Props) {
             <img src="/brand/emblem.png" alt="" width={64} height={64} />
             <h2 className="lp-display" id="lp-fin">Your box is ready.</h2>
             <p>Sign in with the Google account your invitation was sent to.</p>
-            <SignInButton busy={busy} onSignIn={onSignIn} big />
+            <SignInButton busy={busy} onSignIn={signIn} name={continueAs} big />
+            {other}
             {notice && <p className="lp-note is-error">{notice}</p>}
             <p className="lp-fine">Only members invited by Project Kitab can sign in.</p>
           </div>
