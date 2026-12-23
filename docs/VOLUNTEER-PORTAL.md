@@ -1,6 +1,6 @@
 # Volunteer Portal: Release 1 build spec
 
-Status: **approved by the owner; step 1 built** (23 December 2026). The full plan is the "Volunteer Portal plan" document; this file is what gets built first.
+Status: **approved by the owner; steps 1 and 2 built** (23 December 2026). The full plan is the "Volunteer Portal plan" document; this file is what gets built first.
 Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/comps/volunteer-app/`; the earlier single-look version is `plans/comps/ticket/`. The three first ideas stay in `plans/comps/volunteer/`.
 
 ## Decided (owner, 23 December 2026)
@@ -22,6 +22,19 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 - `tests/99_volunteer_accounts.sql` calls every `api.*` function and reads every table as a volunteer. A new function that answers a non-member fails that test until it is listed there.
 - The sign-up steps work but use the member portal's look. Step 3 gives them the approved phone design, press-and-hold and the notifications step.
 - **Must exist before `signup_open` is set to true:** the consent email and the page where a parent answers, the reminder, the automatic lock notice and deletion after 14 days, an alert to the team when someone asks to join, and the lawyer's check.
+
+## Step 2 as built (migration 20270105000200)
+- A drive is closed to volunteers until someone who runs it opens it on the drive desk and names the area volunteers see.
+- `api.volunteer_drives` gives the date, area and places left. The address, pin, drive lead and briefing pack come only with a place, and go once the drive is closed. People on the waitlist do not see them.
+- Members and volunteers share places and one waitlist, oldest first (`app.drive_places_taken`, `app.drive_next_from_waitlist`). Every change locks the volunteer, then the drive.
+- A volunteer cannot hold two drives, or waitlist places, that overlap. Members can still do so.
+- Pausing or declining someone, or a parent's no, gives up their coming places at once.
+- Attendance, lateness and hours follow the members' rules when the drive lead closes the drive.
+- The drive lead sees who is under 18 and whether consent is in, and can open one phone number at a time, which is recorded.
+- **Not built yet (step 4):** volunteers get no notifications or reminders; conduct notes, shifts and the dashboards' "going" numbers cover members only; hours corrections.
+
+## Its own address
+Volunteers will use `volunteer.projectkitab.org`, the same site and database as the member portal. A phone keeps sign-ins separately for each address. The address decides which side opens; the database still decides what an account may see.
 
 ## Release 1 does
 1. Google sign-up, a short form (name, phone, city and area, how they heard, 18 or over) and acceptance of the Volunteer Guidelines.

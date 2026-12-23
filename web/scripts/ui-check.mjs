@@ -1859,6 +1859,7 @@ const scenarios = [
     if (!(await page.getByRole('heading', { name: 'Fundraising', level: 1 }).count())) problems.push('a person added by name cannot open Fundraising');
     await page.getByRole('button', { name: 'Who has access' }).click();
     if (await page.getByRole('button', { name: /^Give access/ }).count()) problems.push('a person added by name can give access');
+    await page.waitForTimeout(500);  // the tab colours are still changing right after the click
   } },
   // An ordinary PR member: no menu entry and no page.
   { name: 'fundraising-closed', path: '/fundraising', session: true, wait: 1500, profile: FR_MEMBER, rpcs: { ...FUNDRAISING('team'), fundraising_me: { level: null } }, act: async (page, problems) => {
@@ -2199,7 +2200,7 @@ const scenarios = [
       await page.waitForTimeout(400);
     };
     const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
-    if ((await page.locator('.drive-step').count()) !== 7) problems.push('the desk does not show the seven steps');
+    if ((await page.locator('.drive-step').count()) !== 8) problems.push('the desk does not show the eight steps');
     const shiftStep = await page.locator('.drive-step', { hasText: 'Roles and shifts' }).textContent();
     if (!shiftStep.includes('Story reader') || !shiftStep.includes('1 of 2 places filled') || !shiftStep.includes('Synthetic Volunteer · backup')) problems.push('the shifts are not shown on the desk');
     if (await page.getByRole('button', { name: 'Add a shift' }).count()) problems.push('shifts can be added after the drive has ended');
@@ -2227,6 +2228,30 @@ const scenarios = [
     await press(page.getByRole('button', { name: 'Save link' }), 'save link');
     if (lastCall('set_drive_photo_link')?.body.p_url !== 'https://drive.example.org/folder/story-hour') problems.push('the photo link was not saved');
     await page.screenshot({ path: join(OUT, `drive-desk-${page.viewportSize().width}.png`), fullPage: true });
+  } },
+  { name: 'drive-desk-volunteers', path: '/drives?drive=DRV-3', session: true, wait: 1500, rpcs: {
+    drive_volunteers: [
+      { member_id: 'VOL-SYN1', display_name: 'Synthetic Volunteer With A Rather Long Name', rsvp_status: 'going', standby: false, confirmed_at: ISO(20), late_notice_at: ISO(4.2), late_minutes: 20, cancelled_late: false, arrived_at: null, left_at: null, hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 0, on_no_show_list: false, volunteer: true, under18: true, consent_in: false, feedback: null },
+      { member_id: 'VOL-SYN2', display_name: 'Synthetic Adult', rsvp_status: 'going', standby: false, confirmed_at: null, late_notice_at: null, late_minutes: null, cancelled_late: false, arrived_at: ISO(4), left_at: null, hours: null, attendance_outcome: null, rsvp_outcome: null, past_no_shows: 0, on_no_show_list: false, volunteer: true, under18: false, consent_in: true, feedback: { rating: 5, went_well: 'Synthetic', improve: '', submitted_at: ISO(1) } }],
+    drive_volunteer_phone: { phone: null }, record_volunteer_attendance: { ok: true } }, act: async (page, problems) => {
+    const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
+    const run = page.locator('.drive-step', { hasText: 'Run it' });
+    const text = await run.textContent();
+    if (!text.includes('Under 18, consent not in yet') || !text.includes('about 20 minutes')) problems.push('the register does not show consent or how late');
+    await page.getByRole('button', { name: /^Show phone number ?: Synthetic Volunteer With/ }).click();
+    await run.getByText('No phone number.', { exact: false }).waitFor({ timeout: 4000 }).catch(() => problems.push('a missing phone number is not explained'));
+    await run.screenshot({ path: join(OUT, 'drive-desk-volunteers-register-' + page.viewportSize().width + '.png') });
+    await page.getByRole('button', { name: 'Arrived: Synthetic Volunteer With' }).click(); await page.waitForTimeout(400);
+    const c = lastCall('record_volunteer_attendance');
+    if (c?.body.p_volunteer_id !== 'VOL-SYN1' || !c.body.p_arrived_at || lastCall('record_drive_attendance')) problems.push('Arrived sent ' + JSON.stringify(c?.body));
+  } },
+  { name: 'drive-desk-open-volunteers', path: '/drives?drive=DRV-1', session: true, wait: 1500, rpcs: { drive_volunteers: [], set_drive_volunteers: { ok: true } }, act: async (page, problems) => {
+    const step = page.locator('.drive-step', { hasText: 'Open it to volunteers' });
+    await step.getByLabel('Area volunteers see').fill('Aundh, Pune');
+    await step.screenshot({ path: join(OUT, 'drive-desk-open-volunteers-step-' + page.viewportSize().width + '.png') });
+    await step.getByRole('button', { name: 'Open to volunteers' }).click(); await page.waitForTimeout(400);
+    const c = (page.rpcCalls ?? []).filter((x) => x.name === 'set_drive_volunteers').pop();
+    if (c?.body.p_open !== true || c.body.p_area !== 'Aundh, Pune') problems.push('opening sent ' + JSON.stringify(c?.body));
   } },
   { name: 'event-desk', path: '/drives?drive=DRV-5', session: true, wait: 1500, act: async (page, problems) => {
     const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();

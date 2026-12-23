@@ -22,6 +22,7 @@ export type Drive = {
   drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; lat?: number | null; lng?: number | null; starts_at: string; ends_at: string;
   details: string; capacity: number | null; poc_member_id: string; status: 'open' | 'completed' | 'cancelled'; briefed_at: string | null;
   reminders_sent_at: string | null; feedback_reminded_at?: string | null; volunteers_called_at?: string | null; list_locked_at?: string | null; created_at?: string; photo_url: string | null; closed_at: string | null; cancel_reason: string | null;
+  volunteers_welcome?: boolean; volunteer_area?: string | null;
 };
 type Rsvp = { drive_id: string; member_id: string; status: 'going' | 'cancelled'; confirmed_at: string | null; late_notice_at: string | null; cancelled_late: boolean; outcome: string | null; standby?: boolean };
 type Attendance = { drive_id: string; member_id: string; arrived_at: string; left_at: string | null; hours: number | null; outcome: string | null };
@@ -35,6 +36,8 @@ type RegisterRow = {
   member_id: string; display_name: string; rsvp_status: string; confirmed_at: string | null; late_notice_at: string | null; cancelled_late: boolean;
   arrived_at: string | null; left_at: string | null; hours: number | null; attendance_outcome: string | null; rsvp_outcome: string | null; past_no_shows: number; on_no_show_list: boolean;
   standby?: boolean;
+  /** Set for on-field volunteers, who are not members: member_id then holds their VOL- id (api.drive_volunteers). */
+  volunteer?: boolean; under18?: boolean; consent_in?: boolean; late_minutes?: number | null; feedback?: Omit<Feedback, 'drive_id' | 'member_id'> | null;
 };
 type Action = ReturnType<typeof useAction>;
 
@@ -42,7 +45,7 @@ const HOUR = 3600e3;
 const SHIFT_COLUMNS = 'shift_id, drive_id, role, starts_at, ends_at, places, notes';
 const SHIFT_MEMBER_COLUMNS = 'shift_id, drive_id, member_id, backup';
 const BRIEF_COLUMNS = 'drive_id, reporting_point, map_url, dress_code, bring, contact, group_url, notes, updated_at';
-const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, lat, lng, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason';
+const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, lat, lng, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason, volunteers_welcome, volunteer_area';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric' }).format(new Date(iso));
 const wday = (iso: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'short' }).format(new Date(iso));
@@ -494,15 +497,18 @@ function DriveDesk({ driveId }: { driveId: string }) {
   const { data, error, loading, reload } = useLoad(async () => {
     const found = (await rows<Drive>(supabase.from('drives').select(DRIVE_COLUMNS).eq('drive_id', driveId))).find((d) => d.drive_id === driveId);
     if (!found) return { drive: null, register: [] as RegisterRow[], feedback: [] as Feedback[], shifts: [] as Shift[], shiftMembers: [] as ShiftMember[], brief: null };
-    const [register, feedback, shifts, shiftMembers, briefs] = await Promise.all([
+    const [members, feedback, shifts, shiftMembers, briefs, volunteers] = await Promise.all([
       rpc<RegisterRow[]>('drive_register', { p_drive_id: driveId }),
       rows<Feedback>(supabase.from('drive_feedback').select('drive_id, member_id, rating, went_well, improve, submitted_at').eq('drive_id', driveId)),
       rows<Shift>(supabase.from('drive_shifts').select(SHIFT_COLUMNS).eq('drive_id', driveId).order('starts_at')),
       rows<ShiftMember>(supabase.from('drive_shift_members').select(SHIFT_MEMBER_COLUMNS).eq('drive_id', driveId)),
-      rows<Brief>(supabase.from('drive_briefs').select(BRIEF_COLUMNS).eq('drive_id', driveId))
+      rows<Brief>(supabase.from('drive_briefs').select(BRIEF_COLUMNS).eq('drive_id', driveId)),
+      rpc<RegisterRow[]>('drive_volunteers', { p_drive_id: driveId })
     ]);
+    const vols = Array.isArray(volunteers) ? volunteers : [];
     return {
-      drive: found, register: register ?? [], feedback: feedback.filter((x) => x.drive_id === driveId),
+      drive: found, register: [...(members ?? []), ...vols],
+      feedback: [...feedback.filter((x) => x.drive_id === driveId), ...vols.flatMap((v) => (v.feedback ? [{ ...v.feedback, drive_id: driveId, member_id: v.member_id }] : []))],
       shifts: shifts.filter((s) => s.drive_id === driveId).sort((x, y) => x.starts_at.localeCompare(y.starts_at)),
       shiftMembers: shiftMembers.filter((m) => m.drive_id === driveId),
       brief: briefs.find((b) => b.drive_id === driveId) ?? null
@@ -575,8 +581,11 @@ function DriveDesk({ driveId }: { driveId: string }) {
             <p>{going.length} going{d.capacity != null ? ` of ${d.capacity} places` : ''}. Post the drive on the on-field group 7 days before.</p>
           </Step>
         )}
+        <Step done={!!d.volunteers_welcome} title="Open it to volunteers">
+          <VolunteersOpen key={`${d.volunteers_welcome}`} d={d} coming={data!.register.filter((r) => r.volunteer && r.rsvp_status === 'going').length} editable={open && now < end} action={action} />
+        </Step>
         <Step done={shiftsFilled} title="Roles and shifts">
-          <ShiftPlanner d={d} shifts={shifts} members={data!.shiftMembers} going={going} action={action} editable={open && now < end} />
+          <ShiftPlanner d={d} shifts={shifts} members={data!.shiftMembers} going={going.filter((r) => !r.volunteer)} action={action} editable={open && now < end} />
         </Step>
         <Step done={!!d.briefed_at} title="Brief everyone">
           <p>Guidelines, do’s and don’ts, the curriculum, every doubt answered, 1–2 days before. No briefing, no drive.</p>
@@ -595,6 +604,7 @@ function DriveDesk({ driveId }: { driveId: string }) {
             <>
               <button type="button" className="btn btn-secondary" disabled={action.busy || !remindOpen} onClick={() => call('send_drive_reminders', 'Reminders sent.')}>Remind those not confirmed</button>
               {!remindOpen && <p className="field-hint">Reminders open 48 hours before the start.</p>}
+              {going.some((r) => r.volunteer) && <p className="field-hint">Reminders reach members only. On-field volunteers don’t get notifications yet, so call them.</p>}
             </>
           )}
         </Step>
@@ -852,7 +862,7 @@ function EventCallStep({ d, going, standby, now, action }: { d: Drive; going: nu
               <li key={r.member_id}>
                 <span>{r.display_name}</span>
                 {d.status === 'open' && <button type="button" className="btn btn-text" disabled={action.busy}
-                  onClick={() => run('promote_event_standby', { p_member_id: r.member_id }, `${r.display_name} is on the list.`)}>
+                  onClick={() => (r.volunteer ? run('promote_volunteer_standby', { p_volunteer_id: r.member_id }, `${r.display_name} is on the list.`) : run('promote_event_standby', { p_member_id: r.member_id }, `${r.display_name} is on the list.`))}>
                   Move onto the list<span className="visually-hidden">: {r.display_name}</span></button>}
               </li>
             ))}
@@ -991,7 +1001,11 @@ function RegisterEntry({ d, r, now, action }: { d: Drive; r: RegisterRow; now: n
   const open = d.status === 'open';
   const started = now >= new Date(d.starts_at).getTime() - 2 * HOUR;
   const record = (arrivedAt: string, leftAt: string | null, success: string) =>
-    action.run(() => rpc('record_drive_attendance', { p_drive_id: d.drive_id, p_member_id: r.member_id, p_arrived_at: arrivedAt, p_left_at: leftAt }), success);
+    action.run(() => (r.volunteer
+      ? rpc('record_volunteer_attendance', { p_drive_id: d.drive_id, p_volunteer_id: r.member_id, p_arrived_at: arrivedAt, p_left_at: leftAt })
+      : rpc('record_drive_attendance', { p_drive_id: d.drive_id, p_member_id: r.member_id, p_arrived_at: arrivedAt, p_left_at: leftAt })), success);
+  const [phone, setPhone] = useState<string | null>(null);
+  const phoneAction = useAction();
   const nowIso = new Date().toISOString();
 
   let outcome = '';
@@ -1004,8 +1018,10 @@ function RegisterEntry({ d, r, now, action }: { d: Drive; r: RegisterRow; now: n
       <div className="register-who">
         <span className="register-name">{r.display_name}</span>
         <span className="register-flags">
+          {r.volunteer && <span>On-field volunteer</span>}
+          {r.under18 && <span className="register-flag">{r.consent_in ? 'Under 18' : 'Under 18, consent not in yet'}</span>}
           {r.confirmed_at && <span>Confirmed</span>}
-          {r.late_notice_at && <span className="register-flag">Said running late</span>}
+          {r.late_notice_at && <span className="register-flag">Said running late{r.late_minutes ? (r.late_minutes === 30 ? ' (30 minutes or more)' : ` (about ${r.late_minutes} minutes)`) : ''}</span>}
           {r.on_no_show_list
             ? <span className="register-flag">On the no-show list{r.past_no_shows > 0 ? ` (missed ${r.past_no_shows})` : ''}</span>
             : r.past_no_shows > 0 && <span className="register-flag">Missed {r.past_no_shows} before</span>}
@@ -1015,6 +1031,14 @@ function RegisterEntry({ d, r, now, action }: { d: Drive; r: RegisterRow; now: n
         {r.arrived_at ? `Arrived ${clock(r.arrived_at)}` : 'Not arrived'}{r.left_at ? ` · left ${clock(r.left_at)}` : ''}
         {outcome && <> · <strong>{outcome}</strong></>}
       </p>
+      {r.volunteer && open && (phone === '' ? <p className="muted">No phone number. We don’t ask under-18s for one until a parent agrees.</p>
+        : phone ? <p><a className="btn btn-text" href={`tel:${phone}`}>Call {phone}</a></p>
+        : <div className="actions"><button type="button" className="btn btn-text" disabled={phoneAction.busy}
+            onClick={() => void phoneAction.run(async () => {
+              const got = await rpc<{ phone: string | null }>('drive_volunteer_phone', { p_drive_id: d.drive_id, p_volunteer_id: r.member_id });
+              setPhone(got.phone ?? '');
+            }, 'Contact checked.')}>Show phone number<span className="visually-hidden">: {r.display_name}</span></button></div>)}
+      <Notice notice={phoneAction.notice} celebratesItself />
       {open && d.briefed_at && started && !editing && (
         <div className="actions">
           {!r.arrived_at && <button type="button" className="btn btn-primary" disabled={action.busy} aria-label={`Arrived: ${r.display_name}`} onClick={() => void record(nowIso, null, `${r.display_name} arrived.`)}>Arrived</button>}
@@ -1029,12 +1053,34 @@ function RegisterEntry({ d, r, now, action }: { d: Drive; r: RegisterRow; now: n
           <div className="actions">
             <button type="submit" className="btn btn-primary" disabled={action.busy}>Save times</button>
             {r.arrived_at && <button type="button" className="btn btn-danger" disabled={action.busy}
-              onClick={() => void action.run(() => rpc('remove_drive_attendance', { p_drive_id: d.drive_id, p_member_id: r.member_id }), 'Attendance removed.').then((ok) => ok && setEditing(false))}>Remove</button>}
+              onClick={() => void action.run(() => (r.volunteer
+                ? rpc('record_volunteer_attendance', { p_drive_id: d.drive_id, p_volunteer_id: r.member_id, p_arrived_at: null })
+                : rpc('remove_drive_attendance', { p_drive_id: d.drive_id, p_member_id: r.member_id })), 'Attendance removed.').then((ok) => ok && setEditing(false))}>Remove</button>}
             <button type="button" className="btn btn-text" onClick={() => setEditing(false)}>Cancel</button>
           </div>
         </form>
       )}
     </li>
+  );
+}
+
+/** Volunteers see the area, date and places left. The address comes with a place (api.volunteer_drives). */
+function VolunteersOpen({ d, coming, editable, action }: { d: Drive; coming: number; editable: boolean; action: Action }) {
+  const [area, setArea] = useState(d.volunteer_area ?? '');
+  const save = (open: boolean, success: string) =>
+    void action.run(() => rpc('set_drive_volunteers', { p_drive_id: d.drive_id, p_open: open, p_area: area }), success);
+  if (!editable) return <p>{d.volunteers_welcome ? `${coming} on-field ${coming === 1 ? 'volunteer' : 'volunteers'} signed up.` : 'This was for members only.'}</p>;
+  return (
+    <form className="form" onSubmit={(e) => { e.preventDefault(); save(true, d.volunteers_welcome ? 'Area saved.' : 'Open to volunteers.'); }}>
+      <p>{d.volunteers_welcome ? `Open to on-field volunteers. ${coming} signed up. They share this drive’s places and waitlist with members.` : 'Only members can see this drive now. Opening it lets approved on-field volunteers join.'}</p>
+      <Field label="Area volunteers see" hint="The neighbourhood, not the address. The address shows once they have a place. Keep it out of the title too.">
+        <input type="text" value={area} onChange={(e) => setArea(e.target.value)} minLength={2} maxLength={80} required />
+      </Field>
+      <div className="actions">
+        <button type="submit" className={`btn ${d.volunteers_welcome ? 'btn-secondary' : 'btn-primary'}`} disabled={action.busy || (!!d.volunteers_welcome && area.trim() === d.volunteer_area)}>{d.volunteers_welcome ? 'Save the area' : 'Open to volunteers'}</button>
+        {d.volunteers_welcome && coming === 0 && <button type="button" className="btn btn-text" disabled={action.busy} onClick={() => save(false, 'Members only again.')}>Close to volunteers</button>}
+      </div>
+    </form>
   );
 }
 
@@ -1061,7 +1107,8 @@ function FeedbackSummary({ d, feedback, register, action }: { d: Drive; feedback
   const came = register.filter((r) => r.arrived_at);
   const sent = new Set(feedback.map((f) => f.member_id));
   // You are never reminded by yourself (the server skips you too).
-  const missing = came.filter((r) => !sent.has(r.member_id) && r.member_id !== me);
+  // On-field volunteers can't be reminded yet.
+  const missing = came.filter((r) => !sent.has(r.member_id) && r.member_id !== me && !r.volunteer);
   const now = Date.now();
   const ended = now >= Date.parse(d.ends_at);
   const inWindow = ended && now < Date.parse(d.ends_at) + 14 * 864e5 && d.status !== 'cancelled';
