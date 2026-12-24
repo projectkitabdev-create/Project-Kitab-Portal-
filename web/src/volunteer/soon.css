@@ -1,48 +1,63 @@
 /* The Coming Soon page: a paper ticket coming out of its printer. ComingSoon.tsx */
-.soon{position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;color-scheme:light;background:#0a6b80;color:#0b2234;--gold:#f5b800;--out:cubic-bezier(.23,1,.32,1);font:400 1.0625rem/1.5 "Google Sans Flex",Roboto,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.soon{position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;color-scheme:light;background:radial-gradient(120% 90% at 30% 0,#11809a,#0a6b80 45%,#075466);color:#0b2234;--gold:#f5b800;--out:cubic-bezier(.23,1,.32,1);font:400 1.0625rem/1.5 "Google Sans Flex",Roboto,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 .soon.ios{font-family:-apple-system,system-ui,sans-serif}
 .soon,.soon *{box-sizing:border-box;min-width:0}.soon :is(h1,p){margin:0}.soon ::selection{background:var(--gold);color:#0b2234}
-.soon-in{min-height:100%;display:flex;flex-direction:column}
-.soon header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 22px) clamp(20px,4vw,56px) 0}
-.soon header img{display:block;height:44px;width:auto}
+.soon-in{position:relative;overflow:hidden;overflow:clip;min-height:100%;display:flex;flex-direction:column}
+.soon header{position:relative;z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 22px) clamp(20px,4vw,56px) 0}
+.soon header>*{pointer-events:auto}.soon header img{pointer-events:none;display:block;height:44px;width:auto}
 .soon button{font-family:inherit;font-size:1rem;font-weight:600;line-height:1.2;color:#0b2234;border:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .soon :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .soon-sign{min-height:48px;padding:0 20px;border-radius:24px;background:#fff;white-space:nowrap;flex:none;transition:transform .16s var(--out),border-radius .2s var(--out)}
 .soon-sign:active{transform:scale(.97)}.soon-sign:disabled{opacity:.7}
 .soon.android .soon-sign{border-radius:16px;background:#d3eef4;color:#0a3f4b}.soon.android .soon-sign:active{border-radius:10px;transform:none}
-.soon.ios .soon-sign{min-height:44px;background:#ffffffd9;-webkit-backdrop-filter:blur(9px) saturate(1.7);backdrop-filter:blur(9px) saturate(1.7);box-shadow:inset 1.2px 1.2px 1px -.4px #fff,inset -1.2px -1.2px 1px -.4px #ffffffd9,0 6px 22px #02222b40}
+.soon.ios .soon-sign{position:relative;isolation:isolate;overflow:hidden;min-height:44px;background:linear-gradient(#ffffffb8,#ffffff8f);-webkit-backdrop-filter:blur(7px) saturate(1.8) brightness(1.06);backdrop-filter:blur(7px) saturate(1.8) brightness(1.06);transition:none;touch-action:none;box-shadow:inset 1.4px 1.4px 1px -.5px #fff,inset -1.4px -1.4px 1px -.5px #ffffffe6,inset 0 -8px 12px -8px #ffffffb3,0 6px 22px #02222b40}.soon.ios .soon-sign:active{transform:none}
+.soon-sign span{position:relative}.shine{position:absolute;z-index:-1;left:-70px;top:-70px;width:140px;height:140px;border-radius:50%;background:radial-gradient(closest-side,#fff,#ffffff80 35%,#fff0);opacity:0;pointer-events:none}.soon-sign .shine{transition:opacity .35s}.soon-sign.lit .shine{opacity:1;transition-duration:.08s}
 .soon main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:28px clamp(16px,4vw,56px) calc(env(safe-area-inset-bottom,0px) + 32px)}
 .soon-print{width:min(1080px,100%)}
-.soon-slot{height:22px;border-radius:11px;background:#06343f;box-shadow:inset 0 3px 6px #0006;margin:0 -10px}
-.soon-feed{overflow:hidden;margin:-11px -30px 0;padding:0 30px 40px;position:relative}
-.soon-tk{display:grid;grid-template-columns:minmax(0,1fr) 290px;filter:drop-shadow(0 14px 18px #02222b59);animation:soon-print 1.5s steps(14) backwards}
-@keyframes soon-print{from{transform:translateY(-104%)}}
-.soon-main{background:#fff;border-radius:0 0 0 24px;-webkit-mask:radial-gradient(circle 14px at 100% 100%,#0000 98%,#000);mask:radial-gradient(circle 14px at 100% 100%,#0000 98%,#000)}
-.soon-stub{background:var(--gold);border-radius:0 0 24px 0;border-left:3px dashed #0b223466;-webkit-mask:radial-gradient(circle 14px at 0 100%,#0000 98%,#000);mask:radial-gradient(circle 14px at 0 100%,#0000 98%,#000);padding:36px 28px 30px;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
-.soon-stub b{font-family:Archivo,sans-serif;font-size:clamp(48px,5vw,66px);font-weight:850;line-height:.92;font-stretch:88%;letter-spacing:-.03em}.soon-stub p{font-weight:500}
+.soon-slot{height:22px;border-radius:11px;background:#06343f;box-shadow:inset 0 3px 6px #0006,0 1px 0 #ffffff26;margin:0 -10px}
+/* clipped only while it prints; after that the ticket can be carried over the whole page */
+.soon-feed{overflow:hidden;margin:-11px -30px 0;padding:0 30px 40px;position:relative}.soon-feed.out{overflow:visible}
+.soon-out{animation:soon-print 1.35s cubic-bezier(.3,.55,.2,1) backwards}
+@keyframes soon-print{from{transform:translate3d(0,-104%,0)}}
+.soon-obj{position:relative;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.soon-obj.held{cursor:grabbing}
+.soon-tk{display:grid;grid-template-columns:minmax(0,1fr) 290px;transform-origin:50% 30%}
+.soon-main,.soon-stub{position:relative}.soon-stub{transform-origin:0 0}
+.soon-face{position:relative;height:100%;overflow:hidden}
+/* the shadow is its own layer, so moving the paper never redraws a blur */
+.soon-shade{position:absolute;inset:30px 16px 6px;border-radius:24px;box-shadow:0 20px 28px 4px #02222b73;pointer-events:none}
+.soon-main .soon-face{background:#fdfcf7;border-radius:0 0 0 24px;-webkit-mask:radial-gradient(circle 14px at 100% 100%,#0000 98%,#000),radial-gradient(circle 3.4px at 100% 50%,#0000 94%,#000) 0 0/100% 13px;-webkit-mask-composite:source-in;mask:radial-gradient(circle 14px at 100% 100%,#0000 98%,#000),radial-gradient(circle 3.4px at 100% 50%,#0000 94%,#000) 0 0/100% 13px;mask-composite:intersect}
+.soon-stub .soon-face{background:var(--gold);border-radius:0 0 24px 0;-webkit-mask:radial-gradient(circle 14px at 0 100%,#0000 98%,#000),radial-gradient(circle 3.4px at 0 50%,#0000 94%,#000) 0 0/100% 13px;-webkit-mask-composite:source-in;mask:radial-gradient(circle 14px at 0 100%,#0000 98%,#000),radial-gradient(circle 3.4px at 0 50%,#0000 94%,#000) 0 0/100% 13px;mask-composite:intersect;padding:36px 28px 30px 32px;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+/* paper: fibres over everything printed, a soft bend, cut edges, and a light that moves as it tilts */
+.soon-grain,.soon-light{position:absolute;pointer-events:none}
+/* fibres and light lie on the paper and the picture, under the lettering and the punched holes */
+.soon-tk,.soon-stub,.soon-light,.soon-shade{will-change:transform}
+.soon-txt,.soon-stub :is(b,p){position:relative;z-index:1}.soon-grain{inset:0;background:linear-gradient(100deg,#0b223414,#0b223400 9% 62%,#0b22340f),var(--paper);background-size:auto,256px;border-radius:inherit;box-shadow:inset 0 -1.5px 0 #0b223426,inset 0 1px 0 #ffffffb3,inset 1px 0 0 #ffffff80}
+.soon-light{inset:-45%;background:radial-gradient(closest-side at 38% 34%,#ffffff70,#ffffff00 62%),radial-gradient(closest-side at 70% 76%,#0b22341f,#0b223400 70%)}
+.soon-stub .soon-light{background:linear-gradient(112deg,#fff0 38%,#fff6c99e 47%,#fff0 55%,#fff0 60%,#fff6c952 64%,#fff0 69%),radial-gradient(closest-side at 72% 78%,#7a4a0033,#7a4a0000 70%)}
+.soon-stub b{font-family:Archivo,sans-serif;font-size:clamp(48px,5vw,66px);font-weight:850;line-height:.92;font-stretch:88%;letter-spacing:-.03em;text-shadow:0 1px 0 #ffe08a}.soon-stub p{font-weight:500;text-wrap:balance}
+/* scraps from the punch and the tear */
+.soon-bits{position:absolute;inset:0;pointer-events:none;perspective:900px;z-index:5}.soon-bits i{position:absolute;background:#fdfcf7;box-shadow:inset 0 0 0 1px #0b22341f}
 .soon-pic{height:190px;overflow:hidden}.soon-pic svg{width:100%;height:100%;display:block}
 .soon-txt{padding:26px 34px 30px}.soon-txt h1{font:800 clamp(32px,3.8vw,50px)/1 Archivo,sans-serif;letter-spacing:-.025em;text-wrap:balance}
 .soon-holes{display:grid;grid-template-columns:repeat(4,1fr);margin:24px 0 18px;gap:8px}
 .soon-holes button{background:none;padding:6px 0;display:grid;justify-items:start;gap:10px;text-align:left;border-radius:12px}.soon-holes button:focus-visible{outline-color:#0a6b80}
-.soon-hole{width:48px;height:48px;border-radius:50%;border:2.5px dashed #6d8898;position:relative;transition:transform .16s var(--out)}
+.soon-hole{width:48px;height:48px;border-radius:50%;border:2.5px dashed #6d8898;position:relative;z-index:2;transition:transform .16s var(--out)}
 .soon-holes button:active .soon-hole{transform:scale(.9)}
-.soon-holes .done .soon-hole{border:0;background:#0a6b80;box-shadow:inset 0 3px 5px #02222b8c}
-.soon-holes .done i{position:absolute;inset:0;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0b223440;pointer-events:none;animation:soon-chad .7s cubic-bezier(.3,0,.7,1) forwards}
-@keyframes soon-chad{to{transform:translate(26px,260px) rotate(200deg);opacity:0}}
+.soon-holes .done .soon-hole{border:0;background:#0a6073;box-shadow:inset 0 4px 6px #02222bb3,inset 0 0 0 1px #02222b40,0 1.5px 0 #fff}
 .soon-holes [aria-pressed=true]{text-decoration:underline 3px var(--gold);text-underline-offset:6px}
 .soon-what{min-height:3em;max-width:52ch;text-wrap:pretty}
 .soon-note{color:#fff;text-align:center;max-width:60ch;overflow-wrap:anywhere}
 @media(max-width:820px){
  .soon main{padding:22px 20px calc(env(safe-area-inset-bottom,0px) + 20px);justify-content:flex-start}.soon header img{height:38px}
  .soon-feed{padding-bottom:30px}.soon-tk{grid-template-columns:minmax(0,1fr)}
- .soon-main{border-radius:0;--m:radial-gradient(circle 14px at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat;-webkit-mask:var(--m);mask:var(--m)}
- .soon-stub{border:0;border-top:3px dashed #0b223466;border-radius:0 0 24px 24px;padding:20px 22px 22px;gap:10px;--m:radial-gradient(circle 14px at 0 0,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 0,#0000 98%,#000) right/51% 100% no-repeat;-webkit-mask:var(--m);mask:var(--m)}
+ .soon-main .soon-face{border-radius:0;-webkit-mask:radial-gradient(circle 14px at 0 100%,#0000 98%,#000),radial-gradient(circle 14px at 100% 100%,#0000 98%,#000),radial-gradient(circle 3.4px at 50% 100%,#0000 94%,#000) 0 0/13px 100%;-webkit-mask-composite:source-in;mask:radial-gradient(circle 14px at 0 100%,#0000 98%,#000),radial-gradient(circle 14px at 100% 100%,#0000 98%,#000),radial-gradient(circle 3.4px at 50% 100%,#0000 94%,#000) 0 0/13px 100%;mask-composite:intersect}.soon-main .soon-shade{opacity:0!important}.torn .soon-main .soon-shade{opacity:.6!important}
+ .soon-stub .soon-face{border-radius:0 0 24px 24px;padding:22px 22px 22px;gap:10px;-webkit-mask:radial-gradient(circle 14px at 0 0,#0000 98%,#000),radial-gradient(circle 14px at 100% 0,#0000 98%,#000),radial-gradient(circle 3.4px at 50% 0,#0000 94%,#000) 0 0/13px 100%;-webkit-mask-composite:source-in;mask:radial-gradient(circle 14px at 0 0,#0000 98%,#000),radial-gradient(circle 14px at 100% 0,#0000 98%,#000),radial-gradient(circle 3.4px at 50% 0,#0000 94%,#000) 0 0/13px 100%;mask-composite:intersect}
  .soon-stub b{font-size:clamp(36px,12.4vw,54px);white-space:nowrap}.soon-pic{height:clamp(120px,19svh,170px)}
  .soon-txt{padding:20px 22px}.soon-txt h1{font-size:clamp(29px,8.4vw,36px)}.soon-holes{margin:18px 0 12px;gap:4px}.soon-holes button{font-size:.9375rem;justify-items:center;text-align:center}.soon-hole{width:44px;height:44px}.soon-what{line-height:1.42;min-height:4.3em}
 }
 @media(max-width:360px){.soon header img{height:32px}.soon-sign{padding:0 14px}}
 @media(prefers-reduced-transparency:reduce){.soon.ios .soon-sign{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
-@media(prefers-reduced-motion:reduce){.soon-tk{animation:none}.soon-holes .done i{display:none}.soon *{transition-duration:.01s!important}}
+@media(prefers-reduced-motion:reduce){.soon-out{animation:none}.soon *{transition-duration:.01s!important}}
 /* A member's look around: made-up drives, and a strip that says so */
 .vol-host.preview{display:grid;grid-template-rows:auto minmax(0,1fr)}
 .preview-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0b2234;color:#fff;font:600 .875rem/1.3 system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 6px}

@@ -54,6 +54,7 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 
 ## Coming Soon (migration 20270105000600)
 - **Who sees it.** Until sign-up opens, everyone at volunteer.projectkitab.org sees the Ticket page (`web/src/volunteer/ComingSoon.tsx`; the owner chose it from three on 23 Dec 2026). It carries the Project Kitab logo; the volunteer app icon only tells the two installed apps apart. The parent's page (`/parent`) stays open.
+- **The ticket is an object** (`soonTicket.ts`). It leans towards the pointer, follows a drag, swings back, drops a scrap when a hole is punched, and its stub tears off (a tap or dropping it back joins it again). One loop moves only transforms and opacity; the paper texture is drawn once. On iPhone the glass button swells and stretches under the finger. With reduced motion it follows a drag and nothing else moves.
 - **Members.** "Member sign in" lets a member past it, to the volunteer app with made-up drives (`practice.ts`). Nothing they do there is sent or saved. Anyone else who signs in stays on the page, and no volunteer account is made.
 - **When it goes.** `api.volunteer_coming_soon()` is public and answers only yes or no. Switching sign-up on ends it, with no release. If sign-up is later switched off while there are volunteers, it does not come back, because they need the page they sign in on.
 
