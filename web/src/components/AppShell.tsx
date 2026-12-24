@@ -67,6 +67,7 @@ export function useNavItems(): NavItem[] {
     { to: '/workspace', label: 'Board', hint: 'Your department’s board', icon: 'workspace', group: 'department', show: can('work.read.self') },
     { to: '/onboarding', label: 'Onboarding', hint: 'Your induction checklist', icon: 'onboarding', group: 'you', show: can('onboarding.read.self') },
     { to: '/requests', label: 'Requests', hint: 'Ask another department', icon: 'requests', group: 'department', show: profile.departments.length > 0 },
+    { to: '/library', label: 'Work library', hint: 'Signed-off work to reuse', icon: 'records', group: 'department', show: true },
     { to: '/submissions', label: 'Submissions', hint: 'What is in, what is waiting', icon: 'records', group: 'department', show: followsUp },
     { to: '/meetings', label: 'Meetings', hint: 'Agendas, minutes and actions', icon: 'calendar', group: 'department', show: true },
     { to: '/calendar', label: 'Content calendar', hint: 'The next two weeks of posts', icon: 'calendar', group: 'department', show: calendar },

@@ -1,0 +1,10 @@
+.lib-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-4); margin: var(--sp-3) 0; }
+.lib-filters > :first-child { flex: 1 1 240px; }
+.lib-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+.lib-row { display: grid; gap: var(--sp-2); align-content: start; margin: 0; padding: var(--sp-4); min-width: 0; }
+.lib-row h2 { margin: 0; font-size: var(--fs-16); overflow-wrap: anywhere; }
+.lib-row p { margin: 0; }
+.lib-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.lib-tags span { padding: 0 var(--sp-2); border: 1px solid var(--line); border-radius: 999px; font-size: var(--fs-13); overflow-wrap: anywhere; }
+.lib-row summary { cursor: pointer; min-height: 32px; }
+.lib-row .lib-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: var(--sp-2); }
