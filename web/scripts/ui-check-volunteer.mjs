@@ -26,6 +26,18 @@ const OTHERS = [drive('DRV-7', 100, { title: 'Story afternoon', area: 'Baner', p
 const TEAM = [['Synthia Sample-Longsurname', 'Managing Trustee'], ['Testa', 'Executive Council, Partnerships and Fundraising lead'], ['Mockesh Placeholder', 'Operations Director'], ['Fixtura', 'Campaigns lead'], ['Dummia Example', 'Volunteer Management lead'], ['Stubbs', 'Design lead'], ['Samplea', 'Content lead'], ['Proxima', 'Human Resources lead'], ['Nulla', 'Outreach lead']];
 const team = (full, n = TEAM.length) => ({ full, people: TEAM.slice(0, n).map(([name, title], i) => ({ id: `TS-${i}`, name: full ? name : name.split(' ')[0], title, photoPath: full && i === 2 ? null : `PK-SYN-${i}/a.jpg`, face: i ? null : { x: 0.75, y: 0.5, size: 0.18 }, ask: full && i !== 3 ? 'Joining, and what to bring on your first drive' : null })) });
 
+const knows = (id, question, also, answer, over = {}) => ({ id, question, also, answer, answerHi: null, source: 'Synthetic guide', sourceUrl: null, starter: true, ...over });
+const KIPO = {
+  entries: [
+    knows('K1', 'What should I bring to a drive?', 'what to wear\nkya lana hai\nक्या लाना है', 'Bring a synthetic bottle.', { answerHi: 'एक बोतल लाएँ।' }),
+    knows('K2', 'What if I can’t come?', 'cancel my place\nnahi aa sakta', 'Tap I can’t come on your ticket. <b>Not bold</b>', { sourceUrl: 'https://example.org/guide' }),
+    knows('K3', 'How do I get a certificate?', 'certificate kab milega', 'After 10 counted hours.'),
+    knows('K4', 'Can I take photos of the children?', 'post photos', 'Ask first.', { starter: false })
+  ],
+  contacts: [{ name: 'Synthetic Pune Contact With A Long Name', detail: 'Call first', phone: '9000000001', backup: false, local: true }, { name: 'Synthetic Backup', detail: '', phone: '9000000002', backup: true, local: true },
+    { name: 'Childline', detail: 'For a child in danger, day or night', phone: '1098', backup: false, local: false }, { name: 'Emergency services', detail: 'Police, fire or ambulance, day or night', phone: '112', backup: false, local: false }]
+};
+
 /** A small stand-in for the database functions, holding one volunteer and some drives. */
 function server(v, drives, totalHours = 0, news = []) {
   const st = { v, drives: structuredClone(drives), totalHours, news };
@@ -34,7 +46,7 @@ function server(v, drives, totalHours = 0, news = []) {
   return { st, rpcs: {
     my_volunteer: () => account(st.v), volunteer_drives: () => ({ ok: true, totalHours: st.totalHours, drives: st.drives }),
     volunteer_notices: () => st.news, volunteer_notices_read: () => { st.news = st.news.map((n) => ({ ...n, read: true })); return { ok: true }; },
-    team_for_volunteers: () => team(true), volunteer_save_push: { ok: true }, volunteer_remove_push: { ok: true },
+    team_for_volunteers: () => team(true), kipo: () => KIPO, kipo_vote: { ok: true }, kipo_send_question: { ok: true }, volunteer_save_push: { ok: true }, volunteer_remove_push: { ok: true },
     volunteer_set_reminders: (b) => { st.v = { ...st.v, notifyDrives: b.p_on }; return account(st.v); }, volunteer_set_phone: (b) => { st.v = { ...st.v, phone: `+91${b.p_phone.slice(-10)}` }; return account(st.v); },
     volunteer_report_hours: ok((d) => { d.mine.hoursReport = 'open'; }),
     volunteer_join_drive: (b) => { const d = find(b); const standby = d.placesLeft === 0; d.mine = seat({ standby }); d.canJoin = false; if (!standby) d.place = place(); return { ok: true, standby }; },
@@ -105,6 +117,38 @@ export function volunteerScenarios(OUT) {
     await tap('Me');
     await see('Synthetic <b>Volunteer</b>', 'a name with markup is not shown as plain text');
   } });
+
+  const askKipo = async (page, q) => { await page.getByLabel('Ask Kipo a question').fill(q); await page.keyboard.press('Enter'); await page.waitForTimeout(900); };
+  both('kipo', { ...me({}, [held(30)]), act: async ({ page, problems, tap, btn, title, see, gone, sent, shot }) => {
+    await tap('Ask'); await title('Ask Kipo'); await see('Automated helper'); await page.waitForTimeout(700); await shot('first');
+    if (await page.locator('.kintro .chip').count() !== 4) problems.push('the ready questions are wrong');
+    if (!(await page.locator('.kspr').evaluate((e) => getComputedStyle(e).backgroundImage)).includes('/kipo/hello.webp')) problems.push('Kipo does not say hello');
+    await tap('What should I bring to a drive?'); await see('Bring a synthetic bottle.'); await see('From Synthetic guide');
+    await tap('Yes'); await see('Glad it helped.');
+    if (JSON.stringify(sent('kipo_vote').map((c) => c.body)) !== '[{"p_entry_id":"K1","p_helpful":true}]') problems.push('the vote sent ' + JSON.stringify(sent('kipo_vote')));
+    await askKipo(page, 'क्या लाना है'); await see('एक बोतल लाएँ।');
+    await askKipo(page, 'nahi aa sakta'); await see('<b>Not bold</b>', 'markup in an answer is not shown as text'); await shot('chat');
+    await askKipo(page, 'kya khana milega'); await see('I don’t know that one');
+    await tap('Send to the team'); await see('Sent to the team, without your name');
+    if (JSON.stringify(sent('kipo_send_question').map((c) => c.body)) !== '[{"p_question":"kya khana milega"}]') problems.push('sent ' + JSON.stringify(sent('kipo_send_question')));
+    await askKipo(page, 'what is Priya\'s phone number'); await see('I can’t share anyone’s details');
+    await askKipo(page, 'a child is bleeding <img src=x onerror=alert(1)>');
+    const calls = await page.locator('.urgent').last().locator('a').evaluateAll((l) => l.map((a) => a.getAttribute('href')));
+    if (calls.length !== 5 || calls[0] !== 'tel:112' || !calls.includes('tel:9000000000')) problems.push('for danger he shows ' + calls);
+    await shot('danger');
+    await askKipo(page, 'when is my next drive'); await tap('Open this drive'); await see('Gate 2'); await btn('Back').click(); await page.waitForTimeout(600);
+    await see('when is my next drive', 'the chat was lost'); await tap('Today'); await tap('Ask'); await see('when is my next drive', 'the chat was lost after changing tabs');
+    await btn('Who to call').click(); await page.waitForTimeout(900); await see('call the emergency number first');
+    const box = await page.getByLabel('Ask Kipo a question').boundingBox(); const tabs = await page.locator('.tg').boundingBox();
+    if (page.viewportSize().width < 900 && box.y + box.height > tabs.y) problems.push('the question box is under the tabs');
+    if ((page.rpcCalls ?? []).some((c) => JSON.stringify(c.body ?? {}).includes('bleeding'))) problems.push('a private question left the phone');
+  } });
+  both('kipo-empty', { make: () => { const s = server(volunteer(), [held(30)]); s.rpcs.kipo = () => ({ entries: [], contacts: [] }); return s; }, act: async ({ page, problems, tap, see, shot }) => {
+    await tap('Ask'); await see('still preparing my answers'); await shot('first');
+    await askKipo(page, 'someone fainted');
+    if (!(await page.locator('.urgent a[href="tel:112"]').count())) problems.push('no emergency number without saved answers');
+  } });
+  both('kipo-waiting', { ...me({ status: 'waiting' }, OTHERS), act: async ({ problems, btn }) => { if (await btn('Ask').count()) problems.push('Kipo is offered before approval'); } });
 
   // A phone that can show notifications gets a fifth step; the phone's own question comes after the tap.
   const PUSH = () => {
@@ -319,6 +363,12 @@ export function volunteerScenarios(OUT) {
     await tap('Drives'); await page.getByRole('button', { name: /Story afternoon/ }).click(); await page.waitForTimeout(600);
     if (!(await page.getByRole('button', { name: 'Connect to take a place' }).isDisabled())) problems.push('a place can be taken with no signal');
     if (sent('volunteer_confirm_drive').length) problems.push('the answer went out with no signal');
+    // Kipo answers from what the phone kept, and his picture is there.
+    await btn('Back').last().click(); await page.waitForTimeout(600); if (!(await btn('Ask').isVisible())) await tap('Drives');
+    await tap('Ask'); await askKipo(page, 'kya lana hai'); await see('Bring a synthetic bottle.', 'Kipo has no answers with no signal');
+    await askKipo(page, 'someone fainted'); if (!(await page.locator('.urgent a[href="tel:112"]').count())) problems.push('no emergency number with no signal');
+    if (!(await page.evaluate(() => new Promise((r) => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = '/kipo/still-serious.webp'; })))) problems.push('Kipo’s picture is missing with no signal');
+    await shot('kipo');
     page.mockOffline = false; await page.context().setOffline(false); await page.waitForTimeout(1500);
     if (sent('volunteer_confirm_drive').length !== 1) problems.push(`the saved answer was sent ${sent('volunteer_confirm_drive').length} times`);
     if (await page.locator('.offl').filter({ visible: true }).count()) problems.push('it still says there is no signal');

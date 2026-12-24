@@ -5,6 +5,7 @@ import { TAGS, LATE_CHOICES, list, progress, views, type ViewName } from './view
 import { calendarFile, holds, leavingLate, ticketDrive, waits, type Drive, type Volunteer } from './model';
 import { answer, load, saved, type Answer, type Loaded } from './store';
 import { isPractice, rpc } from './server';
+import { Kipo } from './kipo';
 import { messageFor } from '../lib/errors';
 import { isNetworkFailure } from '../lib/offline';
 import type { MyVolunteer, VolunteerNotice } from '../lib/volunteer';
@@ -15,8 +16,8 @@ import { currentSubscription, pushSupport, turnOffPush, turnOnPush, type PushSup
    mid-move (motion.ts). What differs per phone: iPhone moves on springs, Android on Material curves. */
 
 type Page = { v: ViewName; id: string; el: HTMLElement; html: string; x: number; u: number; shade?: HTMLElement; spring?: Spring };
-type Tab = 'today' | 'drives' | 'me';
-type Field = 'name' | 'phone' | 'city' | 'area' | 'parentEmail' | 'note';
+type Tab = 'today' | 'drives' | 'ask' | 'me';
+type Field = 'name' | 'phone' | 'city' | 'area' | 'parentEmail' | 'note' | 'ask';
 type State = Record<Field, string> & {
   stage: 'welcome' | 'setup' | 'main'; tab: Tab; step: number; age: '' | 'yes' | 'no'; heard: string; sending: boolean;
   err: Partial<Record<Field | 'age' | 'heard' | 'send', string>>; filter: string; card: number; rate: number; tags: Set<string>; notice: string;
@@ -30,7 +31,7 @@ export type Deps = {
   signIn: (another: boolean) => Promise<void>; signOut: () => Promise<void>; onMine: (mine: MyVolunteer) => void;
 };
 
-const TABS: [Tab, string, string][] = [['today', 'Today', 'ticket'], ['drives', 'Drives', 'cal'], ['me', 'Me', 'me']];
+const TABS: [Tab, string, string][] = [['today', 'Today', 'ticket'], ['drives', 'Drives', 'cal'], ['ask', 'Ask', 'chat'], ['me', 'Me', 'me']];
 /** Pages that may be redrawn when fresh drives arrive; the others hold something being typed. */
 const LIVE: ViewName[] = ['today', 'drives', 'me', 'drive', 'past', 'details', 'brief', 'news', 'prefs'];
 const PRESSABLE = '.btn,.row,.chip,.seg button,.tg button,.rnd,.dc,.al button';
@@ -43,7 +44,7 @@ export class VolunteerApp {
   private readonly apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
   readonly email: string;
   s: State = {
-    stage: 'welcome', tab: 'today', step: 0, name: '', phone: '', city: '', area: '', parentEmail: '', note: '', age: '', heard: '', sending: false,
+    stage: 'welcome', tab: 'today', step: 0, name: '', phone: '', city: '', area: '', parentEmail: '', note: '', ask: '', age: '', heard: '', sending: false,
     err: {}, filter: '', card: 0, rate: 0, tags: new Set(), notice: ''
   };
   savedAt: number | null = null;
@@ -53,6 +54,7 @@ export class VolunteerApp {
   readonly push: PushSupport = isPractice() ? 'unsupported' : pushSupport();
   pushOn = false;
   loadError = '';
+  readonly kipo = new Kipo(this);
   private mine: MyVolunteer | null;
   private data: Loaded['data'] = { totalHours: 0, drives: [] };
   private loaded = false;
@@ -108,6 +110,7 @@ export class VolunteerApp {
 
   destroy(): void {
     this.off.abort();
+    this.kipo.stop();
     Object.values(this.timers).forEach(clearTimeout);
     this.root.innerHTML = '';
   }
@@ -126,6 +129,8 @@ export class VolunteerApp {
   /** Nothing is open or being typed, so the page may reload for a new version. */
   get idle(): boolean { return this.s.stage !== 'setup' && !this.stack.length && !this.coverPage && !this.layered; }
   private get layered(): boolean { return this.alertBox.classList.contains('on') || this.root.classList.contains('sheeton'); }
+  /** Kipo is for approved volunteers only, as on the server. */
+  private get tabList(): typeof TABS { return this.mine?.volunteer?.status === 'approved' ? TABS : TABS.filter(([k]) => k !== 'ask'); }
   private get top(): Page { return this.stack.at(-1) ?? this.base; }
 
   /* ---------- data ---------- */
@@ -138,6 +143,7 @@ export class VolunteerApp {
     }, 2500);
     await this.refresh();
     this.arrive();
+    if (this.me.status === 'approved') void this.kipo.load();   // so his answers are on the phone before the signal goes
   }
 
   private arrive(): void {
@@ -219,6 +225,8 @@ export class VolunteerApp {
 
   private repaintLive(): void {
     if (this.s.stage !== 'main') return;
+    if (this.s.tab === 'ask' && this.me.status !== 'approved') { this.s.tab = 'today'; this.home('tab'); return; }
+    this.drawTabs();   // Ask appears with the approval
     for (const p of [this.base, ...this.stack]) if (LIVE.includes(p.v)) this.paint(p, true);
   }
 
@@ -268,6 +276,7 @@ export class VolunteerApp {
   }
 
   private wire(p: Page): void {
+    if (p.v === 'ask') { this.kipo.attach(p.el); return; }
     const sc = p.el.querySelector<HTMLElement>('.scroll');
     const bar = p.el.querySelector<HTMLElement>('.bar');
     if (sc && bar) {
@@ -496,9 +505,12 @@ export class VolunteerApp {
     this.tabs.hidden = !show;
     this.root.classList.toggle('hastabs', show);
     if (!show) return;
-    const n = TABS.findIndex(([k]) => k === this.s.tab);
-    if (!this.tabs.firstChild) {
-      this.tabs.innerHTML = h`<div class="tg glass"><i class="ind"></i>${TABS.map(([k, label, i]) => h`<button type="button" data-a="tab:${k}" aria-label="${label}"><span class="ti">${raw(this.icon(i))}</span><span class="tl_">${label}</span></button>`)}</div>`.text;
+    const list = this.tabList;
+    const n = list.findIndex(([k]) => k === this.s.tab);
+    if (this.tabs.querySelectorAll('.tg button').length !== list.length) {
+      this.tabX = null;
+      this.tabs.style.setProperty('--n', String(list.length));
+      this.tabs.innerHTML = h`<div class="tg glass"><i class="ind"></i>${list.map(([k, label, i]) => h`<button type="button" data-a="tab:${k}" aria-label="${label}"><span class="ti">${raw(this.icon(i))}</span><span class="tl_">${label}</span></button>`)}</div>`.text;
     }
     this.tabs.querySelectorAll('.tg button').forEach((b, i) => { if (i === n) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (!this.ios) this.tabs.style.setProperty('--at', String(n));
@@ -657,7 +669,8 @@ export class VolunteerApp {
       push: () => void this.setPush(!this.pushOn, el).then(() => this.redraw()),
       reminders: () => void this.run(el, async () => { this.setMine(await rpc<MyVolunteer>('volunteer_set_reminders', { p_on: !this.me.notifyDrives })); this.redraw(); }, 'That could not be saved.'),
       report: () => void this.report(v, el),
-      phone: () => void this.savePhone(el)
+      phone: () => void this.savePhone(el),
+      kipo: () => this.kipo.act(v, el)
     };
     on[name]?.();
   }
@@ -837,6 +850,7 @@ export class VolunteerApp {
     R.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement;
       if (t.dataset.f) this.s[t.dataset.f as Field] = t.value;
+      if (t.dataset.f === 'ask') this.kipo.typing();
     }, { signal });
     R.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
@@ -846,6 +860,7 @@ export class VolunteerApp {
       }
       const f = (e.target as HTMLElement).dataset?.f;
       if (e.key !== 'Enter' || !f || f === 'note') return;
+      if (f === 'ask') { if (!e.isComposing) this.kipo.ask(this.s.ask); return; }
       if (this.s.stage === 'setup') this.nextStep();
       else if (f === 'parentEmail' || f === 'phone') this.act(f === 'phone' ? 'phone' : 'parent');
     }, { signal });
@@ -954,8 +969,8 @@ export class VolunteerApp {
       if (g.t === 'tab') {
         if (!g.moved && Math.abs(dx) <= 6) return;
         const q = g.cap.getBoundingClientRect();
-        const w = (q.width - 8 * g.k) / TABS.length;
-        const last = TABS.length - 1;
+        const w = (q.width - 8 * g.k) / this.tabList.length;
+        const last = this.tabList.length - 1;
         g.moved = true;
         g.cap.classList.add('drag');
         // The droplet eases to the finger over the first 70px instead of jumping under it.
@@ -1009,12 +1024,12 @@ export class VolunteerApp {
         if (!o.moved) return;
         o.cap.classList.remove('drag');
         swallowClick();
-        const slots = v / ((o.cap.getBoundingClientRect().width / o.k - 8) / TABS.length);
-        const n = Math.max(0, Math.min(TABS.length - 1, Math.round(o.at + project(slots, 0.99))));
+        const slots = v / ((o.cap.getBoundingClientRect().width / o.k - 8) / this.tabList.length);
+        const n = Math.max(0, Math.min(this.tabList.length - 1, Math.round(o.at + project(slots, 0.99))));
         this.tabV = slots * 100;
-        if (ok && TABS[n][0] !== this.s.tab) { this.act(`tab:${TABS[n][0]}`); return; }
+        if (ok && this.tabList[n][0] !== this.s.tab) { this.act(`tab:${this.tabList[n][0]}`); return; }
         this.tabV = undefined;
-        this.tabX!.to(TABS.findIndex(([k]) => k === this.s.tab) * 100, { d: 0.8, r: 0.36, v: slots * 100 });
+        this.tabX!.to(this.tabList.findIndex(([k]) => k === this.s.tab) * 100, { d: 0.8, r: 0.36, v: slots * 100 });
         return;
       }
       if (this.ios) {

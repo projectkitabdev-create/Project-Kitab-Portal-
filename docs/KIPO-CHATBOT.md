@@ -39,3 +39,12 @@ Answers approved volunteers' questions from approved entries only, names the sou
 
 ## Still needed from the team
 60 to 100 questions with correct answers, and an emergency contact and backup for each city.
+
+## Step 1, as built (24 December 2026)
+- **Database:** `20270108000100_kipo_answers.sql` (answers, contacts, sent questions, daily limits and the `api.kipo*` functions) and `20270108000200_kipo_first_drafts.sql` (24 drafts from the Volunteer Guidelines). Tests: `tests/99_kipo.sql`.
+- **Two people:** the table refuses an approved answer whose writer is also its approver. The first drafts have no writer, so one person checks and saves each in their own name and another approves it. Changing an answer in use makes a draft; the old answer stays until the change is approved.
+- **On the phone:** an approved volunteer's phone keeps the approved answers and contacts, and `web/src/volunteer/kipoBrain.ts` searches them there. A question reaches the server only when the volunteer taps "Send to the team". The chat is in memory and goes when the app closes.
+- **Sent questions** carry a date but no account. Phone numbers and emails are removed. A typed name is not caught, so the page asks people not to type one. The team cannot reply to one person, and the volunteer is told so.
+- **Safety words** live in `kipoBrain.ts`. `npm run check:kipo` tries real-sounding questions in English, Hindi and Hinglish, and CI runs it. Every danger question must show who to call, 112 first.
+- **The team's page:** Volunteers, then Kipo. Volunteer Management heads and HR write, approve and set contacts. Programs and Education heads write drafts and see no sent questions or contacts. Integrated Operations, Campaigns leadership and the board can look.
+- **Limits a day, per volunteer:** 10 sent questions and 40 votes.

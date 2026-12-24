@@ -3,6 +3,7 @@ import { rpc } from '../lib/data';
 import { supabase } from '../lib/supabase';
 import { faceFrame, type Face as FaceAt } from '../lib/faceFrame';
 import './team.css';
+import './kipo.css';
 
 /* Meet the team, from the member portal's own list (docs/departments/meet-the-team.md). The database
    decides who is in the answer: on the public page people with a team photo, by first name; for approved

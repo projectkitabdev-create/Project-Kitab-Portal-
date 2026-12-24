@@ -26,7 +26,7 @@ const AXE = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 const DIST = resolve('dist-uicheck');
 const OUT = resolve('ui-check-output');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
 // --- static server with SPA fallback --------------------------------------
 const server = createServer(async (req, res) => {
@@ -563,6 +563,10 @@ RPCS.volunteer_journey = [
   journeyRow({ memberId: 'PK-MBR-SYNTH33', name: 'Synthetic Regular', addedAt: ISO(24 * 90), welcomedAt: ISO(24 * 88), drives: 5, firstDriveAt: ISO(24 * 80), lastDriveAt: ISO(24 * 6), stage: 'regular', heardFrom: 'university' }),
   journeyRow({ memberId: 'PK-MBR-SYNTH34', name: 'Synthetic Brand New', addedAt: ISO(20), signedIn: false, stage: 'added' })];
 TABLES.push_subscriptions = [];
+const KIPO_ENTRY = (over) => ({ id: 'K1', replacesId: null, status: 'draft', question: 'What should I bring to a drive?', also: 'kya lana hai', answer: 'Bring a synthetic bottle.', answerHi: 'एक बोतल लाएँ।', source: 'Synthetic guide', sourceUrl: null, starter: true, reviewOn: '2027-06-01', writtenBy: null, mine: false, approvedBy: null, helpful: 0, unhelpful: 0, state: null, ...over });
+const KIPO_DESK = (access) => ({ access, entries: [KIPO_ENTRY({}), KIPO_ENTRY({ id: 'K2', question: 'What if I can’t come?', writtenBy: 'Synthetic Writer' }), KIPO_ENTRY({ id: 'K3', question: 'How long is a drive?', writtenBy: 'Synthetic Me', mine: true }),
+  KIPO_ENTRY({ id: 'K4', status: 'approved', question: 'How do I get a certificate?', also: 'certificate kab milega', answer: 'After 10 synthetic hours.', writtenBy: 'Synthetic Writer', approvedBy: 'Synthetic Head', helpful: 4, unhelpful: 1, state: 'due' })],
+  questions: [{ id: 'Q1', question: 'Is there parking at the synthetic school?', askedOn: '2026-12-20' }], contacts: [{ id: 'C1', city: null, name: 'Emergency services', detail: 'Day or night', phone: '112', backup: false }, { id: 'C2', city: 'Pune', name: 'Synthetic Contact', detail: '', phone: '9000000001', backup: true }] });
 const VOL_OVERVIEW = { access: 'manage', approved: 214, asking: 6, consentOpen: 3, active: 88, hours: 412.25, held: 19, coming: 2,
   regions: [{ region: 'Pune', held: 12, coming: 1, volunteers: 60 }, { region: 'Synthetic Thiruvananthapuram Rural', held: 7, coming: 1, volunteers: 28 }],
   next: [{ driveId: 'DRV-1', title: 'Reading circle with a rather long synthetic title', region: 'Pune', startsAt: ISO(-30), volunteers: 30, taken: 37, capacity: 40, waitlist: 0 }, { driveId: 'DRV-2', title: 'Maths games', region: 'Pune', startsAt: ISO(-60), volunteers: 12, taken: 12, capacity: null, waitlist: 0 }],
@@ -969,6 +973,24 @@ const scenarios = [
       await page.getByText('Who is going on drives').waitFor({ timeout: 4000 }).catch(() => problems.push('no overview'));
       if ((page.rpcCalls ?? []).some((c) => c.name === 'volunteer_directory')) problems.push('the list of people was asked for');
   } },
+  { name: 'volunteers-kipo', path: '/volunteers?view=kipo', session: true, wait: 1200, rpcs: { volunteer_directory: { access: 'manage', signupOpen: false, canSwitch: true, openReports: 0, volunteers: [] }, kipo_desk: KIPO_DESK('manage'), kipo_save_entry: { ok: true, id: 'K1' }, kipo_decide_entry: { ok: true }, kipo_save_contact: { ok: true }, kipo_close_question: { ok: true } },
+    act: async (page, problems) => {
+      const b = (n) => page.getByRole('button', { name: n, exact: true });
+      const calls = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).map((c) => c.body);
+      if (await b('Approve').count() !== 1) problems.push('only the draft somebody else checked can be approved');
+      await b('Approve').click(); await page.waitForTimeout(500);
+      if (JSON.stringify(calls('kipo_decide_entry')) !== '[{"p_entry_id":"K2","p_decision":"approve"}]') problems.push('approve sent ' + JSON.stringify(calls('kipo_decide_entry')));
+      await page.getByLabel('Try a question').fill('certificate kab milega'); await b('Ask Kipo').click();
+      await page.getByRole('status').getByText('After 10 synthetic hours.').waitFor({ timeout: 3000 }).catch(() => problems.push('trying a question shows no answer'));
+      await b('Check and save').click(); await page.getByLabel('Answer', { exact: false }).first().waitFor(); await b('Save for approval').click(); await page.waitForTimeout(500);
+      if (calls('kipo_save_entry')[0]?.p_entry_id !== 'K1') problems.push('save sent ' + JSON.stringify(calls('kipo_save_entry')));
+      await b('Questions sent in (1)').click(); await page.getByText('Is there parking', { exact: false }).waitFor({ timeout: 3000 });
+      await b('Who to call (2)').click(); await b('Add a contact').click();
+      await page.getByLabel('Name').fill('Synthetic Person'); await page.getByLabel('Phone number').fill('90000 00003'); await b('Save contact').click(); await page.waitForTimeout(500);
+      if (calls('kipo_save_contact')[0]?.p_name !== 'Synthetic Person') problems.push('contact sent ' + JSON.stringify(calls('kipo_save_contact')));
+    } },
+  { name: 'volunteers-kipo-totals', path: '/volunteers?view=kipo', session: true, wait: 1200, profile: PERSONAS.head, tables: { departments: [{ department_id: 'content_writing', name: 'Content Writing', division_id: 'programs_education', status: 'active' }] }, rpcs: { kipo_desk: { ...KIPO_DESK('totals'), questions: null, contacts: null } },
+    act: async (page, problems) => { if (await page.getByRole('button', { name: /^(Approve|Delete|Who to call|Questions sent)/ }).count()) problems.push('Programs and Education heads get more than writing drafts'); if (!(await page.getByRole('button', { name: 'Write an answer' }).count())) problems.push('they cannot write a draft'); } },
   { name: 'volunteers-overview', path: '/volunteers', session: true, wait: 1200, rpcs: { volunteer_directory: { access: 'manage', signupOpen: false, canSwitch: true, openReports: 1, volunteers: [] }, volunteer_overview: VOL_OVERVIEW, set_volunteer_signup: { ok: true } }, act: async (page, problems) => {
     for (const t of ['214', '37 of 40', '12, no limit', '4.4 out of 5', 'Pune']) if (!(await page.getByText(t).count())) problems.push(`"${t}" is not shown`);
     await page.getByRole('button', { name: 'Open sign-up' }).click();
@@ -1002,6 +1024,7 @@ const scenarios = [
     await page.getByRole('button', { name: 'Approve', exact: true }).first().click(); await page.waitForTimeout(400);
     const call = (page.rpcCalls ?? []).filter((c) => c.name === 'volunteer_decide').pop();
     if (call?.body.p_volunteer_id !== 'VOL-SYN1' || call?.body.p_decision !== 'approve') problems.push('approve sent ' + JSON.stringify(call?.body));
+    await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200);   // the sticky header may otherwise stop half over a chip
   } },
   { name: 'arrival', path: '/', session: true, wait: 200, init: arrivalInit(1000, -1), act: (page, problems) => arrivalCheck(page, problems, 'play') },
   { name: 'arrival-skip', path: '/', session: true, wait: 200, init: arrivalInit(1000, 300), act: (page, problems) => arrivalCheck(page, problems, 'skip') },

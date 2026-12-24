@@ -1,5 +1,6 @@
 import type { MyVolunteer, VolunteerNotice } from '../lib/volunteer';
 import type { Drive, Drives } from './model';
+import { ALWAYS, type Knowledge } from './kipoBrain';
 
 /* A member's look around before volunteers arrive: the real screens on made-up drives. Everything
    stays in this page's memory. Nothing is sent, and nothing is saved on the phone. */
@@ -21,6 +22,16 @@ const seat = (over: Partial<NonNullable<Drive['mine']>> = {}): Drive['mine'] => 
 const drive = (driveId: string, days: number, title: string, area: string, over: Partial<Drive> = {}): Drive => ({
   driveId, kind: 'drive', title, area, startsAt: day(days, '10:00'), endsAt: day(days, '12:00'), status: 'open', cancelReason: null, placesLeft: 6, canJoin: true, clash: false, mine: null, ...over
 });
+
+const say = (id: string, question: string, answer: string, also = ''): Knowledge['entries'][number] => ({ id, question, also, answer, answerHi: null, source: 'Sample answer', sourceUrl: null, starter: true });
+const KIPO: Knowledge = {
+  entries: [
+    say('SAMPLE-K1', 'What should I bring to a drive?', 'Your briefing says what to wear and bring for that drive. Open your ticket on Today and tap Briefing.', 'what to wear\nkya lana hai'),
+    say('SAMPLE-K2', 'What if I can’t come?', 'Open your ticket on Today and tap I can’t come, so your place goes to the next person waiting.', 'cancel my place\nnahi aa sakta'),
+    say('SAMPLE-K3', 'How do I get a certificate?', 'You can get a certificate after 10 counted hours.', 'certificate kab milega')
+  ],
+  contacts: ALWAYS
+};
 
 let account: MyVolunteer;
 let data: Drives;
@@ -69,6 +80,8 @@ export async function practiceRpc<T>(name: string, args: Args = {}): Promise<T> 
     case 'volunteer_leave_drive': if (d) { if (d.mine && !d.mine.standby && d.placesLeft !== null) d.placesLeft += 1; d.mine = null; d.canJoin = true; delete d.place; } break;
     case 'volunteer_set_reminders': me.notifyDrives = !!args.p_on; out = account; break;
     case 'volunteer_set_phone': me.phone = String(args.p_phone); out = account; break;
+    case 'kipo': out = KIPO; break;
+    case 'kipo_vote': case 'kipo_send_question': break;
     default: throw new Error(`${name} is not part of the preview.`);
   }
   return structuredClone(out) as T;
