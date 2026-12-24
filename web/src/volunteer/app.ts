@@ -122,7 +122,7 @@ export class VolunteerApp {
   drive(id: string): Drive | null { return this.data.drives.find((d) => d.driveId === id) ?? null; }
   isWaiting(d: Drive, fn: Answer['fn']): boolean { return this.waiting.some((w) => w.driveId === d.driveId && w.fn === fn); }
   /** Nothing is open or being typed, so the page may reload for a new version. */
-  get idle(): boolean { return this.s.stage === 'main' && !this.stack.length && !this.coverPage && !this.layered; }
+  get idle(): boolean { return this.s.stage !== 'setup' && !this.stack.length && !this.coverPage && !this.layered; }
   private get layered(): boolean { return this.alertBox.classList.contains('on') || this.root.classList.contains('sheeton'); }
   private get top(): Page { return this.stack.at(-1) ?? this.base; }
 
@@ -290,10 +290,14 @@ export class VolunteerApp {
       const n = Math.round(slides.scrollLeft / slides.clientWidth);
       for (const s of ['.wt', '.dots i']) p.el.querySelectorAll(s).forEach((e, i) => e.classList.toggle('on', i === n));
     }, { passive: true });
+    p.el.querySelectorAll<HTMLElement>('.dots i').forEach((e, i) => e.addEventListener('click', () => slides?.scrollTo({ left: i * slides.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })));
     const cards = p.el.querySelector<HTMLElement>('.cards');
     cards?.addEventListener('scroll', () => {
       const count = cards.children.length;
-      const n = Math.max(0, Math.min(count - 1, Math.round(cards.scrollLeft / (cards.scrollWidth / count))));
+      // The card nearest the middle: on a laptop the space beside the cards is wide.
+      const mid = cards.getBoundingClientRect().left + cards.clientWidth / 2;
+      const off = [...cards.children].map((c) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid); });
+      const n = off.indexOf(Math.min(...off));
       if (n === this.s.card) return;
       this.s.card = n;
       p.el.querySelector('.bwrap')!.firstElementChild!.outerHTML = progress(this, n + 1, count).text;

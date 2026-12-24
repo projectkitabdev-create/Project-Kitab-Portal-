@@ -13,6 +13,7 @@ import { pushForVolunteers, resyncPush } from '../lib/push';
 import './base.css';
 import './ios.css';
 import './android.css';
+import './wide.css';
 
 /** Apple devices get the iPhone look; everything else gets Material. */
 const os: Os = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? 'ios' : 'android';

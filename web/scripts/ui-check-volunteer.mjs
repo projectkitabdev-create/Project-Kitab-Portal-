@@ -62,7 +62,8 @@ export function volunteerScenarios(OUT) {
   const me = (v, drives, hours, news) => ({ make: () => server(volunteer(v), drives, hours, news) });
   const wakeUp = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
-  both('welcome', { session: false, act: async ({ page, problems, btn }) => {
+  both('welcome', { session: false, act: async ({ page, problems, btn, shot }) => {
+    await page.waitForTimeout(1000); await shot('first');
     if (await btn('Continue with Google').count() !== 1) problems.push('no Google button');
     await page.locator('.slides').evaluate((e) => e.scrollTo({ left: e.clientWidth * 2, behavior: 'instant' }));
     await page.waitForTimeout(400);
@@ -171,7 +172,7 @@ export function volunteerScenarios(OUT) {
   both('consent-gone', { path: '/parent#nonsense', session: false, make: () => ({ st: {}, rpcs: { consent_view: () => ({ state: 'gone' }) } }), act: ({ title }) => title('This link can’t be used') });
 
   const soon = { volunteer_coming_soon: true, my_volunteer: account(null, { signupOpen: false }) };
-  both('soon', { wide: true, session: false, rpcs: soon, act: async ({ page, problems, tap, title, see, btn, shot }) => {
+  both('soon', { session: false, rpcs: soon, act: async ({ page, problems, tap, title, see, btn, shot }) => {
     await title('Good for one reading drive'); await see('Coming soon');
     if (!await page.getByRole('img', { name: 'Project Kitab' }).evaluate((i) => i.naturalWidth > 0)) problems.push('the Project Kitab logo did not load');
     if (await page.locator('.soon-stub b').evaluate((b) => { const c = getComputedStyle(b); return parseFloat(c.fontSize) < 36 || !c.fontFamily.includes('Archivo'); })) problems.push('Coming soon is not in the large title lettering');
@@ -181,7 +182,7 @@ export function volunteerScenarios(OUT) {
     if (await page.getByText('Continue with Google').count()) problems.push('volunteer sign-up shows');
     await shot('hole');
   } });
-  both('soon-stranger', { wide: true, member: false, rpcs: soon, act: async ({ title, see, btn, problems }) => { await title('Good for one reading drive'); await see('isn’t a member account'); if (!await btn('Use another account').isVisible()) problems.push('no way to change account'); } });
+  both('soon-stranger', { member: false, rpcs: soon, act: async ({ title, see, btn, problems }) => { await title('Good for one reading drive'); await see('isn’t a member account'); if (!await btn('Use another account').isVisible()) problems.push('no way to change account'); } });
   both('soon-member', { member: true, rpcs: soon, act: async ({ page, problems, tap, see, shot }) => {
     await see('Preview with made-up drives'); await see('Reading circle'); await shot('today');
     await tap('Drives'); await see('Story afternoon'); await shot('drives');

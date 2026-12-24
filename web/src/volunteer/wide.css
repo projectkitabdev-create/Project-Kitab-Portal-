@@ -1,0 +1,32 @@
+/* Laptops and landscape tablets: the app fills the window. Text stays in a readable column, sideways
+   lists become grids, and the welcome puts the picture beside the sign-in. Phones never see this. */
+@media(min-width:900px) and (min-height:520px){
+.vol-host{max-width:none}
+.vol-host .app{--col:680px;--side:0px;--gut:max(32px,calc((100vw - var(--side) - var(--col))/2))}
+.scroll{scrollbar-width:thin}.scroll::-webkit-scrollbar{display:block}
+.app .chips{flex-wrap:wrap;margin-inline:0;padding-inline:0}
+.app .rail{flex-wrap:wrap;margin-inline:0;padding-inline:0}.app .dc{flex:1 1 258px}
+.app .hart{border-radius:0 0 var(--r) var(--r);margin-inline:0;height:320px}
+.app .foot .btn,.app .cov .btn,.app .plain .btn{max-width:420px;margin-inline:auto}
+.app .cov .pass{width:min(100%,440px);margin-inline:auto}
+.app .push{left:auto;right:24px;width:400px}
+.app .toast{left:50%;right:auto;translate:-50% 0;width:max-content;max-width:480px}
+.app .sheet{left:50%;right:auto;width:520px;margin-left:-260px}
+.android .sheet{bottom:24px;border-radius:32px;padding-bottom:24px}
+/* Android's own pattern for wide screens is a rail down the side */
+.android.hastabs{--side:96px}
+.android .tabs{inset:0 auto 0 0;width:96px;padding:0;display:grid;align-content:center}.android.pushed .tabs{transform:none}
+.android .tg{grid-template-columns:1fr;grid-auto-rows:76px;height:auto}
+.android.hastabs .pages{left:96px}
+.app:has(.parentp){--col:560px;--gut:32px}
+.app .bar .prog{max-width:var(--col);margin-inline:auto}
+/* welcome */
+.app .wel{display:grid;grid-template:1fr auto auto auto 1fr/min(57%,84vh) minmax(400px,1fr);background:#0b2234;color:#fff}
+.wel .slides{grid-area:1/1/-1/2;min-width:0}
+.wel>:not(.slides){grid-column:2;width:min(100%,480px);margin-inline:auto;padding-inline:40px}
+.app .wel .wlogo{display:block;grid-row:1;align-self:end;width:280px;height:auto;margin-bottom:28px}
+.wel .wtxt{grid-row:2}.wel .wt :is(h1,h2){font-size:2.25rem;line-height:1.1;text-wrap:balance}.app .wel :is(.wt p,.wfoot p){color:#c5d6df}
+.wel .dots{grid-row:3;padding-block:26px}.wel .dots i{background:#fff;opacity:.4;position:relative;cursor:pointer}.app .wel .dots .on{opacity:1;background:#fff}.wel .dots i::before{content:"";position:absolute;inset:-14px -4px}
+.wel .wfoot{grid-row:4}
+.wel .fc{width:300px}.wel .pic.tick>div{width:min(78%,460px);left:50%;right:auto;translate:-50% -50%}
+}

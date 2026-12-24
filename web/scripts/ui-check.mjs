@@ -4046,7 +4046,6 @@ for (const vp of viewports) {
   // UI_ONLY=drives,drive-desk runs just those scenarios (handy while working on one screen).
   for (const s of scenarios.filter((x) => !process.env.UI_ONLY || process.env.UI_ONLY.split(',').includes(x.name))) {
     // The volunteer app is a phone app: on a wide window it is the same phone-wide column.
-    if (s.host && vp.w >= 600 && !s.wide) continue;   // the Coming Soon page has a laptop layout
     // Phone widths get a real touch screen, so taps go through the same path as on a phone.
     const touch = vp.w < 600;
     // Service workers only where a scenario checks them: elsewhere the precache download would
