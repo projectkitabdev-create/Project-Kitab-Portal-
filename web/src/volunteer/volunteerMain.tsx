@@ -8,6 +8,8 @@ import type { Os } from './art';
 import { installVolunteerWorker } from './worker';
 import { ParentPage } from './ParentPage';
 import { ComingSoon, SoonBlank, useComingSoon } from './ComingSoon';
+import { DrivePage } from './DrivePage';
+import { linkedDrive, wantDrive } from './driveLink';
 import { TeamPanel, useBesideTeam } from './team';
 import { practise, stopPractice } from './server';
 import { pushForVolunteers, resyncPush } from '../lib/push';
@@ -120,6 +122,21 @@ function Gate() {
   }
 }
 
+/** A shared drive link: volunteers go straight to the drive in the app, everyone else sees its public page. */
+function Door() {
+  const { state } = useSession();
+  const [drive, setDrive] = useState(linkedDrive);
+  const enter = !!drive && state.status === 'volunteer';
+  useEffect(() => {
+    if (!enter) return;
+    wantDrive(drive);
+    history.replaceState(null, '', '/');
+    setDrive(null);
+  }, [enter, drive]);
+  if (enter) return <SoonBlank />;
+  return drive ? <DrivePage os={os} id={drive} /> : <Gate />;
+}
+
 /** A parent opens /parent from an email. No account, no sign-in: the code after # is the key. */
 const forParent = location.pathname === '/parent';
 
@@ -134,4 +151,4 @@ addEventListener('online', wake);
 addEventListener('offline', wake);
 setInterval(() => { if (navigator.onLine) wake(); }, 120_000);
 
-createRoot(document.getElementById('root')!).render(forParent ? <ParentPage os={os} /> : <SessionProvider><Gate /></SessionProvider>);
+createRoot(document.getElementById('root')!).render(forParent ? <ParentPage os={os} /> : <SessionProvider><Door /></SessionProvider>);

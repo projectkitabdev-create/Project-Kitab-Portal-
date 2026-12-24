@@ -283,6 +283,38 @@ export function volunteerScenarios(OUT) {
     const sent = (page.rpcCalls ?? []).map((c) => c.name).filter((n) => /^volunteer_(?!coming_soon)/.test(n));
     if (sent.length) problems.push(`the preview called the server: ${sent}`);
   } });
+  // A shared drive link, before and after signing in.
+  const link = (over) => ({ drive_preview: { state: 'open', kind: 'drive', area: 'Aundh, Pune', on: at(100).slice(0, 10), placesLeft: 6, signupOpen: true, ...over } });
+  const LINK = { path: '/d/DRV-7', session: false };
+  both('link', { ...LINK, rpcs: link(), act: async ({ page, problems, title, see, btn, shot }) => {
+    await title('Reading drive in Aundh, Pune'); await see('6 places left'); await shot('open');
+    if (!await btn('Join with Google').isVisible()) problems.push('no way to join');
+    if (page.rpcCalls.find((c) => c.name === 'drive_preview')?.body.p_drive_id !== 'DRV-7') problems.push('asked for the wrong drive');
+    await page.route('**/auth/v1/authorize**', (r) => r.fulfill({ contentType: 'text/html', body: 'Google' }));
+    await btn('Join with Google').click(); await page.waitForURL('**/auth/v1/authorize**'); await page.goBack(); await title('Reading drive in Aundh, Pune');
+    if (!(await page.evaluate(() => localStorage.getItem('pk-volunteer-drive')))?.includes('DRV-7')) problems.push('the drive is forgotten while signing in');
+  } });
+  both('link-soon', { ...LINK, rpcs: { ...soon, ...link({ signupOpen: false, area: 'Sector 56 and the Synthetic Extension Beyond It, Gurugram Metropolitan Area', placesLeft: null }) }, act: async ({ page, problems, see, btn, shot }) => {
+    await see('Volunteer sign-up opens soon.'); await see('Places open'); await shot('soon');
+    if (await btn('Join with Google').count()) problems.push('offers to join while sign-up is off');
+  } });
+  both('link-full', { ...LINK, rpcs: link({ placesLeft: 0, kind: 'event' }), act: async ({ title, see }) => { await title('Event in Aundh, Pune'); await see('You can join the waitlist'); } });
+  both('link-over', { ...LINK, rpcs: link({ state: 'over' }), act: async ({ see, btn, problems }) => { await see('This one is over'); if (await btn('Join with Google').count()) problems.push('offers to join a past drive'); } });
+  both('link-gone', { ...LINK, rpcs: { drive_preview: { state: 'gone' } }, act: ({ title }) => title('This link doesn’t open a drive') });
+  both('link-member', { path: '/d/DRV-7', member: true, rpcs: link(), act: async ({ page, problems }) => {
+    if (await page.getByRole('link', { name: 'Open it in the member portal' }).getAttribute('href') !== 'https://portal.projectkitab.org/drives?drive=DRV-7') problems.push('a member is sent to the wrong place');
+  } });
+  both('link-volunteer', { path: '/d/DRV-7', ...me({}, OTHERS), init: () => localStorage.setItem('pk-volunteer-welcomed', 'VOL-SYN1'), act: async ({ page, problems, title, see }) => {
+    await title('Story afternoon'); await see('Baner');
+    if (new URL(page.url()).pathname !== '/') problems.push('the link stays in the address');
+    if (await page.evaluate(() => localStorage.getItem('pk-volunteer-drive'))) problems.push('the drive would open again next time');
+  } });
+  both('link-welcome', { path: '/d/DRV-7', ...me({}, OTHERS), act: async ({ title, tap, page }) => { await title('You’re in, Synthetic'); await page.locator('.covers .btn').first().click(); await page.waitForTimeout(900); await title('Story afternoon'); } });
+  both('link-waiting', { path: '/d/DRV-7', ...me({ status: 'waiting' }, OTHERS), act: async ({ page, problems, title }) => {
+    await title('Story afternoon');
+    if (!await page.evaluate(() => localStorage.getItem('pk-volunteer-drive'))) problems.push('the drive is forgotten before they are approved');
+  } });
+  both('link-closed-to-them', { path: '/d/DRV-GONE', ...me({}, OTHERS), init: () => localStorage.setItem('pk-volunteer-welcomed', 'VOL-SYN1'), act: ({ see }) => see('That drive is over or no longer open to volunteers.') });
   both('closed', { rpcs: { my_volunteer: account(null, { signupOpen: false }) }, act: ({ title }) => title('Sign-up isn’t open yet') });
   both('member', { member: true, act: async ({ page, title, problems }) => { await title('You’re a member'); if (await page.getByRole('link', { name: 'Open the member portal' }).getAttribute('href') !== 'https://portal.projectkitab.org') problems.push('no link to the member portal'); } });
   both('approved', { ...me({}, OTHERS), act: async ({ page, title, tap, shot }) => { await title('You’re in, Synthetic'); await shot('cover'); await tap('Pick my first drive'); await title('Drives'); await page.reload(); await page.waitForTimeout(900); await title('Hello, Synthetic'); } });

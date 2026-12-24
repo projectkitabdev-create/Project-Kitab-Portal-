@@ -64,6 +64,14 @@ The owner chose the Photo wall from three designs on 24 Dec 2026 (`plans/comps/v
 - **Laptop app.** A glass panel stays beside every screen from 1000px wide, for approved volunteers and for members in the preview: everyone in a seat, full name, role and "Ask me about". It opens on the Volunteer Management lead.
 - **Never shown here:** "Something about me", the joining date and the Past team.
 
+## The shareable drive link (step 5)
+`volunteer.projectkitab.org/d/<drive id>` opens without signing in (`DrivePage.tsx`).
+- **Shows** the date, area and places left, from `api.drive_preview`. **Never** the title (someone may have typed a school's name), time, address, details or any person. Only drives open to volunteers answer; ids are random, so links cannot be guessed.
+- **Sharing:** the drive desk's "Open it to volunteers" step has "Share on WhatsApp" and "Copy link" (`ShareDrive.tsx`). The message has the date and area, not the title.
+- **Joining:** the drive is remembered on the device for 30 days (`driveLink.ts`) through Google, sign-up and approval, then opens once in the app. Volunteers go straight to it. Members get a button to the member portal.
+- **While sign-up is off** it says sign-up opens soon and links to Coming Soon.
+- **In WhatsApp** the link shows a picture and title. Chat apps do not run the page, so `public/_redirects` gives `/d/*` its own copy, `drive.html`, written by `vite.config.ts`. The picture comes from `scripts/make-drive-share.mjs`.
+
 ## Kipo, the face of the chatbot (Ask)
 Final design and all 13 reactions approved by the owner, 24 December 2026. The chatbot is not built yet, so nothing here is live.
 - **Files:** `plans/comps/kipo/`. `kipo3d.png` (full body), `kipo3d-head.png` (chat icon), `anim/` (one sheet of frames per reaction, six across; `frames.json` has the count and length). `index.html` plays them.

@@ -1153,6 +1153,9 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .drive-step h2 { margin: 0; font-size: var(--fs-20); }
 .drive-step p { margin: 0; max-width: 65ch; }
 .drive-step > .btn { justify-self: start; }
+.share-drive { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
+.share-drive h3 { margin: 0; }
+.share-drive-link { font-weight: 600; overflow-wrap: anywhere; user-select: all; }
 .drive-ok { color: var(--success); font-weight: 700; }
 /* Event timeline (migration 6500): seven stages counted back from the start, done, due or late. */
 .event-timeline { margin-bottom: var(--sp-4); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius-lg, 16px); background: var(--surface); }
