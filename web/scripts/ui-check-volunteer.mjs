@@ -24,7 +24,7 @@ const OTHERS = [drive('DRV-7', 100, { title: 'Story afternoon', area: 'Baner', p
 
 // Made-up people. The public answer has first names only, and no "Ask me about".
 const TEAM = [['Synthia Sample-Longsurname', 'Managing Trustee'], ['Testa', 'Executive Council, Partnerships and Fundraising lead'], ['Mockesh Placeholder', 'Operations Director'], ['Fixtura', 'Campaigns lead'], ['Dummia Example', 'Volunteer Management lead'], ['Stubbs', 'Design lead'], ['Samplea', 'Content lead'], ['Proxima', 'Human Resources lead'], ['Nulla', 'Outreach lead']];
-const team = (full, n = TEAM.length) => ({ full, people: TEAM.slice(0, n).map(([name, title], i) => ({ id: `TS-${i}`, name: full ? name : name.split(' ')[0], title, photoPath: full && i === 2 ? null : `PK-SYN-${i}/a.jpg`, ask: full && i !== 3 ? 'Joining, and what to bring on your first drive' : null })) });
+const team = (full, n = TEAM.length) => ({ full, people: TEAM.slice(0, n).map(([name, title], i) => ({ id: `TS-${i}`, name: full ? name : name.split(' ')[0], title, photoPath: full && i === 2 ? null : `PK-SYN-${i}/a.jpg`, face: i ? null : { x: 0.75, y: 0.5, size: 0.18 }, ask: full && i !== 3 ? 'Joining, and what to bring on your first drive' : null })) });
 
 /** A small stand-in for the database functions, holding one volunteer and some drives. */
 function server(v, drives, totalHours = 0, news = []) {
@@ -191,6 +191,12 @@ export function volunteerScenarios(OUT) {
     const wall = page.getByRole('region', { name: 'Meet the team' });
     if (await wall.locator('li').count() !== 9) problems.push('the team wall does not show all nine people');
     if (await wall.locator('img').evaluateAll((l) => l.filter((i) => !i.naturalWidth).length)) problems.push('a team photo did not load');
+    // Everyone is the same size, names stay off the photos, and a found face is brought to the middle.
+    const sizes = await wall.locator('.tphoto').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().width)));
+    if (Math.max(...sizes) - Math.min(...sizes) > 1) problems.push(`team photos differ in size: ${sizes}`);
+    const at = await wall.locator('.tphoto').first().evaluate((e) => { const t = e.getBoundingClientRect(), i = e.firstElementChild.getBoundingClientRect(); return [(i.left + i.width * 0.75 - t.left) / t.width, (i.top + i.height * 0.5 - t.top) / t.height, i.width / t.width]; });
+    if (Math.abs(at[0] - 0.5) > 0.02 || Math.abs(at[1] - 0.46) > 0.02 || at[2] < 1.9) problems.push(`the face is not centred: ${at.map((v) => v.toFixed(2))}`);
+    if (await wall.locator('li').evaluateAll((l) => l.some((li) => { const p = li.firstElementChild.getBoundingClientRect(), c = li.lastElementChild.getBoundingClientRect(); return c.top < p.bottom - 1 || Math.abs(p.width - p.height) > 1; }))) problems.push('a name covers a photo, or a photo is not square');
     await wall.scrollIntoViewIfNeeded(); await page.locator('.soon').evaluate((e) => { e.scrollTop = document.querySelector('.teamwall').offsetTop; }); await page.waitForTimeout(400); await shot('team'); await page.locator('.soon').evaluate((e) => { e.scrollTop = 0; });
     // The ticket is a thing to hold: it follows a drag, swings back, and its stub tears off and goes back on.
     const moved = (s) => page.locator(s).evaluate((e) => e.style.transform);

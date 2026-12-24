@@ -79,6 +79,16 @@ Every change is logged in the audit log.
 Until a member writes their two lines, those boxes are left out of their card rather than shown
 empty. Nothing else from the member's record (email, phone, department membership, hours) appears.
 
+## Faces (migration 20270107000200)
+
+On the volunteer portal every photo is the same size, zoomed in a little with the face near the
+middle (owner, 24 Dec 2026). `web/src/lib/faceFinder.ts` finds the face in a manager's own browser
+when they add a photo; photos added earlier are done the next time a manager opens the page. It
+saves only the face's centre and size (`team_photos.face_*`). It cannot tell who anyone is, and no
+photo is sent to another service. If no face is found, the photo shows whole. The zoom is worked out in
+`faceFrame.ts`. The detector and its model (`web/public/face`, 5.6 MB, MIT licence) are downloaded
+only by managers with a new photo.
+
 ## How "shown again" works
 
 - The team has a **version number**. Every announced add or replace raises it by one and records

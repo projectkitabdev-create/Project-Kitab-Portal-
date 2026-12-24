@@ -122,6 +122,28 @@ export async function saveTeamPhoto(memberId: string, file: File) {
     throw e;
   }
   if (previous) await store.remove([previous]);
+  void centreFaces();
+}
+
+let centring = false;
+/** Finds the face in each team photo not looked at yet, so the volunteer portal can centre it
+    (managers only). Quiet: if it cannot run here, the photo shows whole and it is tried again later. */
+export async function centreFaces(): Promise<void> {
+  if (centring) return;
+  centring = true;
+  try {
+    const tried = new Set<string>();
+    for (;;) {
+      const path = (await rpc<string[]>('team_faces_due')).find((p) => !tried.has(p));
+      if (!path) return;
+      tried.add(path);
+      const { data } = await supabase.storage.from(BUCKET).download(path);
+      if (!data) continue;
+      const { findFace } = await import('./faceFinder');
+      const face = await findFace(data);
+      await rpc('team_set_face', { p_path: path, p_x: face?.x ?? null, p_y: face?.y ?? null, p_size: face?.size ?? null });
+    }
+  } catch { /* tried again the next time a manager opens the page */ } finally { centring = false; }
 }
 
 export async function clearTeamPhoto(memberId: string) {

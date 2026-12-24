@@ -6,7 +6,7 @@ import { TeamCard, TeamFace, type Person } from '../components/team/TeamCard';
 import { reducedMotion } from '../lib/motion';
 import { useAction } from '../lib/data';
 import {
-  addSeat, clearLines, clearTeamPhoto, GROUPS, groupName, loadTeam, monthYear, newIds, removePast, removeSeat, reorderSeats,
+  addSeat, centreFaces, clearLines, clearTeamPhoto, GROUPS, groupName, loadTeam, monthYear, newIds, removePast, removeSeat, reorderSeats,
   replaceHolder, saveTeamPhoto, setSeatTitle, teamCandidates, useTeam, useTeamPhotos, type Seat, type Team, type TeamGroup
 } from '../lib/team';
 import '../styles/team.css';
@@ -28,6 +28,8 @@ export function TeamPage() {
   const [managing, setManaging] = useState(false);
   const fresh = useMemo(newIds, []);
   useEffect(() => { loadTeam(true).catch(() => setError('The team could not be loaded.')); }, []);
+  const canManage = !!team?.canManage;
+  useEffect(() => { if (canManage) void centreFaces(); }, [canManage]);
   const photos = useTeamPhotos([...(team?.seats ?? []).map((s) => s.photoPath), ...(team?.past ?? []).map((p) => p.photoPath)]);
 
   if (!team) {

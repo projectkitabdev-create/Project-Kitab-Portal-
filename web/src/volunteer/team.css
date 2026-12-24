@@ -1,17 +1,16 @@
 /* Meet the team: the photo wall on Coming Soon, and the panel beside the app on a laptop. team.tsx */
 .tface{display:grid;place-items:center;width:100%;height:100%;font:800 3rem/1 Archivo,sans-serif;color:#fff;background:#0a5568}.tface.t1{background:#6b4a10}.tface.t2{background:#4d3a78}.tface.t3{background:#1f5c40}
+/* a square window on the photo; team.tsx zooms and moves the picture behind it */
+.tphoto{display:block;position:relative;overflow:hidden;width:100%;height:100%;background:#173847}.tphoto img{position:absolute;max-width:none;object-fit:cover;display:block}
 .teamwall{position:relative;background:#eef5f4;color:#0b2234;padding:56px clamp(16px,4vw,56px) calc(env(safe-area-inset-bottom,0px) + 64px)}
-.tw-in{max-width:1080px;margin:auto}.teamwall h2{margin:0;font:800 clamp(2rem,4.4vw,3.25rem)/1 Archivo,sans-serif;letter-spacing:-.025em}.teamwall .tw-in>p{margin:10px 0 24px;color:#3b5363}
-.teamwall ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;grid-auto-flow:dense}
-.teamwall li{position:relative;overflow:hidden;aspect-ratio:1/1.12;border-radius:16px;background:#173847}.teamwall li.tw-big{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}
-.teamwall li>:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;transition:transform .5s cubic-bezier(.23,1,.32,1)}
-.teamwall .tface{padding-bottom:28%}
-.tw-cap{position:absolute;inset:auto 0 0;padding:44px 12px 12px;color:#fff;background:linear-gradient(#04202b00,#04202be0 58%);overflow-wrap:anywhere}
-.tw-cap b{display:block;font:750 1.0625rem/1.1 Archivo,sans-serif}.tw-cap small{display:block;font-size:.875rem;line-height:1.25;margin-top:3px}
-.tw-big .tw-cap{padding:70px 20px 18px}.tw-big .tw-cap b{font-size:2rem;letter-spacing:-.02em}.tw-big .tw-cap small{font-size:1rem}.teamwall .tw-big .tface{font-size:5rem}
-.teamwall.few ul{grid-template-columns:repeat(auto-fill,minmax(min(220px,46%),1fr))}
-@media(hover:hover) and (pointer:fine){.teamwall li:hover>:first-child{transform:scale(1.04)}}
-@media(max-width:760px){.teamwall ul,.teamwall.few ul{grid-template-columns:repeat(2,minmax(0,1fr))}.teamwall li.tw-big{grid-row:auto;aspect-ratio:1/.92}.teamwall .odd li:last-child{grid-column:span 2;aspect-ratio:1/.7}.teamwall.few li:only-child{aspect-ratio:1/.92}}
+.tw-in{max-width:1200px;margin:auto}.teamwall h2{margin:0;font:800 clamp(2rem,4.4vw,3.25rem)/1 Archivo,sans-serif;letter-spacing:-.025em}.teamwall .tw-in>p{margin:10px 0 24px;color:#3b5363}
+.teamwall ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,240px));gap:26px 16px}
+/* The name and role sit under the photo: a long role must never cover a face. */
+.teamwall :is(.tphoto,.tface){aspect-ratio:1;height:auto;border-radius:18px}
+.tw-cap{display:block;padding:10px 2px 0;overflow-wrap:break-word}
+.tw-cap b{display:block;font:750 1.125rem/1.1 Archivo,sans-serif;overflow-wrap:anywhere}.tw-cap small{display:block;font-size:.9375rem;line-height:1.3;margin-top:3px;color:#3b5363}
+@media(min-width:761px) and (max-width:999.98px){.teamwall ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.teamwall ul{grid-template-columns:repeat(2,minmax(0,1fr))}.teamwall .odd li:last-child{grid-column:span 2;width:calc(50% - 8px);margin-inline:auto}}
 /* beside the app on a laptop */
 .teamside{display:none}
 @media(min-width:1000px) and (min-height:520px){
@@ -21,12 +20,12 @@
 .teamside{display:block;overflow:hidden auto;scrollbar-width:none;margin:16px 16px 16px 0;border-radius:32px;background:light-dark(#ffffff9e,#ffffff14);box-shadow:inset 1px 1px 0 light-dark(#fff,#ffffff3d),inset -1px -1px 0 light-dark(#ffffffb3,#ffffff1f),0 12px 32px -12px light-dark(#0b223440,#0009);color:light-dark(#0b2234,#eef6f8);padding:24px clamp(16px,1.6vw,22px);font:400 1rem/1.4 -apple-system,system-ui,sans-serif}
 .teamside *{box-sizing:border-box}.teamside h2{margin:0 0 16px;font-size:1.5rem;line-height:1.15;font-weight:700;letter-spacing:-.02em}
 .ts-now{border-radius:22px;overflow:hidden;background:light-dark(#0b2234,#1a3645);color:#fff;overflow-wrap:anywhere;animation:ts-in .22s cubic-bezier(.23,1,.32,1)}
-.ts-now>:first-child{display:block;width:100%;height:clamp(170px,30vh,260px);object-fit:cover;object-position:50% 25%}.ts-now>.tface{display:grid;font-size:5rem}
+.ts-now>:first-child{display:block;width:100%;height:auto;aspect-ratio:1}.ts-now>.tface{display:grid;font-size:5rem}
 .ts-now>div{padding:16px 18px 18px}.ts-now b{display:block;font:800 1.5rem/1.05 Archivo,sans-serif;letter-spacing:-.02em}.ts-now small{display:block;color:#c5d6df;margin-top:4px;font-size:1rem}.ts-now p{margin:12px 0 0}.ts-now p span{display:block;font-weight:650;color:#ffd865}
 .ts-faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px;margin-top:14px}
 .ts-faces button{aspect-ratio:1;border:0;padding:0;border-radius:12px;overflow:hidden;background:#173847;cursor:pointer;touch-action:manipulation;transition:transform .16s cubic-bezier(.23,1,.32,1)}.ts-faces button:active{transform:scale(.94)}
-.ts-faces .tface{font-size:1.125rem}.ts-faces img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.ts-faces .tface{font-size:1.125rem}
 .ts-faces [aria-pressed=true]{outline:3px solid light-dark(#b98600,#f5b800);outline-offset:2px}.teamside :focus-visible{outline:3px solid light-dark(#0a6b80,#74cfe2);outline-offset:2px}
 }
 @keyframes ts-in{from{opacity:.2}}
-@media(prefers-reduced-motion:reduce){.teamwall li>:first-child,.ts-faces button{transition:none}.ts-now{animation:none}}
+@media(prefers-reduced-motion:reduce){.ts-faces button{transition:none}.ts-now{animation:none}}
