@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc -p tsconfig.json",
+    "check:kipo": "node scripts/kipo-check.mjs",
     "check:ui": "vite build --mode uicheck --outDir dist-uicheck && node scripts/stale-asset-check.mjs && node scripts/ui-check.mjs",
     "e2e:prepare": "node e2e/prepare.mjs",
     "e2e:build": "vite build --mode e2e --outDir dist-e2e",

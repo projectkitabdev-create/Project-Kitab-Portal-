@@ -8,7 +8,7 @@ import {
 import { HEARD, daysUntil } from '../lib/volunteer';
 import { lastAccount } from '../lib/lastAccount';
 
-export type ViewName = 'welcome' | 'setup' | 'today' | 'drives' | 'me' | 'drive' | 'brief' | 'lesson' | 'rules' | 'feedback' | 'parent' | 'past' | 'details' | 'approved' | 'booked' | 'thanks' | 'news' | 'prefs' | 'report' | 'phone';
+export type ViewName = 'welcome' | 'setup' | 'today' | 'drives' | 'me' | 'drive' | 'brief' | 'lesson' | 'rules' | 'feedback' | 'parent' | 'past' | 'details' | 'approved' | 'booked' | 'thanks' | 'ask' | 'news' | 'prefs' | 'report' | 'phone';
 type A = VolunteerApp;
 
 export const RULES = [
@@ -249,6 +249,7 @@ export const views: Record<ViewName, (a: A, id: string) => Html> = {
       open.length || a.loadError ? '' : empty(a, 'cal', 'No drives are open right now', 'New drives appear here as soon as a drive lead opens one.')}</div>`;
   },
 
+  ask: (a) => a.kipo.page(),
   me: (a) => {
     const v = a.me;
     const past = history(a.drives);

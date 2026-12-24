@@ -21,3 +21,5 @@
 .sub-head h3 { margin: 0; font-size: var(--fs-16); overflow-wrap: anywhere; }
 .vol-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .vol-switch p { margin: 0; }
+.vol-overview > p { margin: 0; }
+.kipo-form { display: grid; gap: var(--sp-3); }

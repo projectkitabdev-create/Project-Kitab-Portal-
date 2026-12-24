@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -47,7 +47,8 @@ function twoSides(): Plugin {
       const bundle = output as unknown as Bundle;
       const main = Object.keys(bundle).filter((f) => /assets\/(index|main)-[\w-]+\.js$/.test(f)).map((f) => `/${f}`);
       const fonts = Object.keys(bundle).filter((f) => /assets\/vol-[\w-]+\.woff2$/.test(f)).map((f) => `/${f}`);
-      const still = ['/address-boot.js', '/theme-boot.js', '/volunteer.webmanifest', '/brand/favicon.png', '/brand/volunteer-touch-icon.png'];
+      const still = ['/address-boot.js', '/theme-boot.js', '/volunteer.webmanifest', '/brand/favicon.png', '/brand/volunteer-touch-icon.png',
+        ...readdirSync('public/kipo').filter((f) => f.startsWith('still-')).map((f) => `/kipo/${f}`)];
       const files = ['/', ...new Set([...main, ...filesOf(bundle, 'volunteerMain'), ...fonts, ...still])];
       const hash = createHash('sha256').update(files.join()).update(readFileSync('index.html', 'utf8'));
       for (const f of still) hash.update(readFileSync(`public${f}`, 'latin1'));

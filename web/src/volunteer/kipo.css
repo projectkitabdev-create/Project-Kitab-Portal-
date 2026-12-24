@@ -1,0 +1,29 @@
+/* Kipo's page: he stands at the top, the chat scrolls in the middle, the box stays above the tabs. */
+.ask{--under:calc(var(--hb) + 74px);position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(var(--st) + 8px) var(--gut) var(--under);transition:padding-bottom .25s cubic-bezier(.32,.72,0,1)}
+.ios .ask{--under:calc(max(14px,env(safe-area-inset-bottom)) + 74px)}
+/* the keyboard is up: the tabs make room */
+@media(max-width:899.98px){.typing .ask{padding-bottom:12px}.typing .tabs{transform:translateY(160%)!important}}
+.khead{position:relative;display:grid;justify-items:center;text-align:center;padding-bottom:6px}
+.kspr{width:min(210px,30vh);aspect-ratio:340/324;background-repeat:no-repeat}
+.kname h1{font-size:1.75rem;line-height:1.15;font-weight:700;letter-spacing:-.02em;outline:0}.kname p{color:var(--ink2);font-size:.9rem}
+.kcall{position:absolute!important;top:0;right:0;color:var(--ink)}.android .kcall{background:var(--sec);color:var(--onsec)}
+.ask.on .khead{grid-template-columns:auto 1fr;align-items:center;justify-items:start;text-align:left;gap:10px;padding-right:56px}
+.ask.on .kspr{width:min(98px,16vh)}.ask.on .kname h1{font-size:1.3rem}
+.klog{overflow-y:auto;overscroll-behavior:contain;outline-offset:-2px;display:flex;flex-direction:column;gap:12px;padding:8px 0 14px;scrollbar-width:none;mask:linear-gradient(#0000,#000 10px,#000 calc(100% - 14px),#0000)}
+.klog>*{flex:none}
+.kintro{text-align:center;display:grid;gap:16px;max-width:460px;margin-inline:auto}.kintro>p{text-wrap:pretty;color:var(--ink2)}
+.kopts{display:flex;flex-wrap:wrap;gap:8px}.kintro .kopts{justify-content:center}
+.app .kopts .chip{height:auto;white-space:normal;text-align:inherit;padding-block:9px;line-height:1.25;overflow-wrap:anywhere}.app .ka .kopts .chip{background:var(--sec);color:var(--onsec);text-align:left}
+.app :is(.kq,.ka){max-width:min(86%,520px);overflow-wrap:anywhere;padding:11px 16px;border-radius:22px}
+.app p.kq{align-self:flex-end;background:var(--tint);color:var(--ontint);border-bottom-right-radius:7px;user-select:text}
+.app .ka{align-self:flex-start;background:var(--card);border-bottom-left-radius:7px;display:grid;gap:12px;justify-items:start}.ka>p:first-child{user-select:text;-webkit-user-select:text}
+.app .ka.urgent{box-shadow:inset 0 0 0 2px var(--bad);max-width:100%;width:100%}.ka.urgent>p:first-child{font-weight:650}
+.ka .btn{width:auto;min-height:46px}.knote,.kvote{color:var(--ink2);font-size:.85rem;line-height:1.35}.knote a{color:var(--tint);text-decoration:underline;text-underline-offset:3px}.ka .btn+.knote{margin-top:-6px}
+.kvote{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;margin:-8px 0 -6px}.app .kvote button{min-height:44px;min-width:44px;padding:0 10px;color:var(--tint);font-weight:650;text-align:center}
+.kcon{width:100%;display:grid;gap:6px}.kcon a{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-height:56px;padding:8px 14px;border-radius:16px;background:var(--fill);color:var(--ink);text-decoration:none}.kcon i{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--tint)}.kcon span{flex:1 1 118px;min-width:0}.kcon b{display:block;font-weight:650}.kcon small{display:block;color:var(--ink2);font-size:.82rem}.kcon em{flex:none;margin-left:auto;white-space:nowrap;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.urgent .kcon a{background:light-dark(#fbe3e0,#4a2320)}.urgent .kcon i{color:var(--bad)}
+.kbar{display:flex;align-items:center;gap:8px;padding-top:4px}
+.app .kbar input{flex:1;min-width:0;height:50px;padding:0 18px;border-radius:25px;border:0;background:var(--card);box-shadow:inset 0 0 0 1px light-dark(#6d818c,#8298a3);outline:0;font-size:1rem}.app .kbar input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--tint)}.kbar input::placeholder{color:var(--ink2);opacity:1}
+.app .ksend{flex:none;width:50px;height:50px;background:var(--gold);color:#0b2234}
+@media(min-width:900px) and (min-height:520px){.app .ka.urgent{max-width:560px}.android .ask{--under:24px}}
+@media(max-height:480px){.ask:not(.on) .khead{grid-template-columns:auto 1fr;justify-items:start;text-align:left;align-items:center;gap:10px}.kspr{width:88px}}
