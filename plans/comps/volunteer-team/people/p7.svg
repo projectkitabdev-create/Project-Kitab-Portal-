@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 424 424">
+<!-- Illustrated stand-in for a member photo in the Meet the team prototypes. Not a real person. -->
+<defs><radialGradient id="g" cx=".35" cy=".25" r="1"><stop offset="0" stop-color="#7a4a4a"/><stop offset="1" stop-color="#422626"/></radialGradient>
+<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs>
+<rect width="424" height="424" fill="url(#g)"/>
+<g fill="#151515"><circle cx="150" cy="120" r="30"/><circle cx="180" cy="96" r="30"/><circle cx="214" cy="88" r="30"/><circle cx="248" cy="98" r="30"/><circle cx="276" cy="124" r="30"/><circle cx="290" cy="160" r="30"/><circle cx="134" cy="158" r="30"/><circle cx="140" cy="200" r="30"/><circle cx="286" cy="204" r="30"/><circle cx="292" cy="250" r="30"/><circle cx="132" cy="250" r="30"/></g>
+<path d="M56 424c10-86 70-128 156-128s146 42 156 128z" fill="#e7d3b0"/><path d="M56 424c10-86 70-128 156-128s146 42 156 128z" fill="url(#f)"/>
+<path d="M180 300h64l-32 44z" fill="#a8714f"/>
+<rect x="190" y="240" width="44" height="70" rx="20" fill="#a8714f"/><rect x="190" y="262" width="44" height="18" fill="#000" opacity=".1"/>
+<ellipse cx="212" cy="196" rx="70" ry="80" fill="#a8714f"/>
+<ellipse cx="143" cy="204" rx="11" ry="16" fill="#a8714f"/><ellipse cx="281" cy="204" rx="11" ry="16" fill="#a8714f"/>
+
+
+<path d="M174 182q12-8 24 0M226 182q12-8 24 0" stroke="#151515" stroke-width="5" fill="none" stroke-linecap="round"/>
+<circle cx="186" cy="202" r="6" fill="#1a1414"/><circle cx="238" cy="202" r="6" fill="#1a1414"/>
+<path d="M212 208q-6 18 2 24" stroke="#000" stroke-opacity=".18" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M190 246q22 16 44 0" stroke="#6e3b34" stroke-width="5" fill="none" stroke-linecap="round"/>
+
+</svg>

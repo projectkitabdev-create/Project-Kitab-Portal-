@@ -120,3 +120,7 @@ Migration range **9100–9199**.
    section at the bottom, with the role they held and their dates. Managers can remove a Past team
    entry.
 4. **Who sees it:** every signed-in member, including volunteers and interns.
+5. **Volunteers and the public (24 Dec 2026):** the volunteer portal shows the team too. The public
+   Coming Soon page shows the photo, first name and role of everyone in a seat with a team photo;
+   approved volunteers also see full names and "Ask me about". A team photo is therefore a public
+   photo. Rules: docs/VOLUNTEER-PORTAL.md, Meet the team.

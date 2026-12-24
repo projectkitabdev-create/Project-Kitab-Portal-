@@ -172,6 +172,7 @@ function Manage({ team, photos, onClose }: { team: Team; photos: Record<string, 
         <input type="checkbox" checked={announce} onChange={(e) => setAnnounce(e.target.checked)} />
         Show adds and replacements to everyone on their next visit
       </label>
+      <p className="muted">Anyone in a seat with a team photo also appears on the public volunteer page: photo, first name and role. Remove the photo to take them off it.</p>
 
       <form className="tm-form" onSubmit={submitAdd}>
         <h3>Add a seat</h3>

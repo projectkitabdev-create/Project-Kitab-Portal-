@@ -4,6 +4,7 @@
 import { join } from 'node:path';
 
 const UA = {
+  laptop: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
   ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1',
   android: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36'
 };
@@ -21,6 +22,10 @@ const drive = (id, hours, over = {}) => ({ driveId: id, kind: 'drive', title: 'R
 const held = (hours, mine = {}, over = {}) => drive('DRV-1', hours, { mine: seat(mine), place: place(), ...over });
 const OTHERS = [drive('DRV-7', 100, { title: 'Story afternoon', area: 'Baner', placesLeft: 2 }), drive('DRV-8', 200, { title: 'Maths games', placesLeft: 0 }), drive('DRV-9', 900, { title: 'Book sorting', placesLeft: null })];
 
+// Made-up people. The public answer has first names only, and no "Ask me about".
+const TEAM = [['Synthia Sample-Longsurname', 'Managing Trustee'], ['Testa', 'Executive Council, Partnerships and Fundraising lead'], ['Mockesh Placeholder', 'Operations Director'], ['Fixtura', 'Campaigns lead'], ['Dummia Example', 'Volunteer Management lead'], ['Stubbs', 'Design lead'], ['Samplea', 'Content lead'], ['Proxima', 'Human Resources lead'], ['Nulla', 'Outreach lead']];
+const team = (full, n = TEAM.length) => ({ full, people: TEAM.slice(0, n).map(([name, title], i) => ({ id: `TS-${i}`, name: full ? name : name.split(' ')[0], title, photoPath: full && i === 2 ? null : `PK-SYN-${i}/a.jpg`, ask: full && i !== 3 ? 'Joining, and what to bring on your first drive' : null })) });
+
 /** A small stand-in for the database functions, holding one volunteer and some drives. */
 function server(v, drives, totalHours = 0, news = []) {
   const st = { v, drives: structuredClone(drives), totalHours, news };
@@ -29,7 +34,7 @@ function server(v, drives, totalHours = 0, news = []) {
   return { st, rpcs: {
     my_volunteer: () => account(st.v), volunteer_drives: () => ({ ok: true, totalHours: st.totalHours, drives: st.drives }),
     volunteer_notices: () => st.news, volunteer_notices_read: () => { st.news = st.news.map((n) => ({ ...n, read: true })); return { ok: true }; },
-    volunteer_save_push: { ok: true }, volunteer_remove_push: { ok: true },
+    team_for_volunteers: () => team(true), volunteer_save_push: { ok: true }, volunteer_remove_push: { ok: true },
     volunteer_set_reminders: (b) => { st.v = { ...st.v, notifyDrives: b.p_on }; return account(st.v); }, volunteer_set_phone: (b) => { st.v = { ...st.v, phone: `+91${b.p_phone.slice(-10)}` }; return account(st.v); },
     volunteer_report_hours: ok((d) => { d.mine.hoursReport = 'open'; }),
     volunteer_join_drive: (b) => { const d = find(b); const standby = d.placesLeft === 0; d.mine = seat({ standby }); d.canJoin = false; if (!standby) d.place = place(); return { ok: true, standby }; },
@@ -171,7 +176,7 @@ export function volunteerScenarios(OUT) {
   } });
   both('consent-gone', { path: '/parent#nonsense', session: false, make: () => ({ st: {}, rpcs: { consent_view: () => ({ state: 'gone' }) } }), act: ({ title }) => title('This link can’t be used') });
 
-  const soon = { volunteer_coming_soon: true, my_volunteer: account(null, { signupOpen: false }) };
+  const soon = { volunteer_coming_soon: true, team_for_volunteers: () => team(false), my_volunteer: account(null, { signupOpen: false }) };
   both('soon', { session: false, rpcs: soon, act: async ({ page, problems, tap, title, see, btn, shot }) => {
     await title('Good for one reading drive'); await see('Coming soon');
     if (!await page.getByRole('img', { name: 'Project Kitab' }).evaluate((i) => i.naturalWidth > 0)) problems.push('the Project Kitab logo did not load');
@@ -180,7 +185,13 @@ export function volunteerScenarios(OUT) {
     if (await page.locator('.soon-holes .done').count() !== 2 && await page.locator('.soon-holes .done').count() !== 1) problems.push('the hole was not punched');
     if (!await btn('Member sign in').isVisible()) problems.push('no way in for members');
     if (await page.getByText('Continue with Google').count()) problems.push('volunteer sign-up shows');
+    // Focusing a hole must not scroll the paper inside its own edges.
+    if (await page.locator('.soon-main .soon-face').evaluate((f) => { f.scrollTop = 80; return f.scrollTop; })) problems.push('the ticket scrolls inside itself');
     await shot('hole');
+    const wall = page.getByRole('region', { name: 'Meet the team' });
+    if (await wall.locator('li').count() !== 9) problems.push('the team wall does not show all nine people');
+    if (await wall.locator('img').evaluateAll((l) => l.filter((i) => !i.naturalWidth).length)) problems.push('a team photo did not load');
+    await wall.scrollIntoViewIfNeeded(); await page.locator('.soon').evaluate((e) => { e.scrollTop = document.querySelector('.teamwall').offsetTop; }); await page.waitForTimeout(400); await shot('team'); await page.locator('.soon').evaluate((e) => { e.scrollTop = 0; });
     // The ticket is a thing to hold: it follows a drag, swings back, and its stub tears off and goes back on.
     const moved = (s) => page.locator(s).evaluate((e) => e.style.transform);
     const drag = async (s, dx, dy) => { const r = await page.locator(s).boundingBox(); const [x, y] = [r.x + r.width / 2, r.y + r.height / 2]; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 8, y); for (let i = 1; i <= 6; i++) await page.mouse.move(x + 8 + (dx * i) / 6, y + (dy * i) / 6); await page.waitForTimeout(80); };
@@ -195,9 +206,19 @@ export function volunteerScenarios(OUT) {
     await page.locator('.soon-stub b').click(); await page.waitForTimeout(300);
     if (await page.locator('.soon.torn').count()) problems.push('a tap does not put the stub back');
   } });
+  both('soon-noteam', { session: false, rpcs: { ...soon, team_for_volunteers: { full: false, people: [] } }, act: async ({ page, title, problems }) => { await title('Good for one reading drive'); if (await page.getByText('Meet the team').count()) problems.push('an empty team still shows a heading'); } });
+  both('soon-few', { session: false, rpcs: { ...soon, team_for_volunteers: () => team(false, 3) }, act: async ({ page, see, shot }) => { await see('Synthia'); await page.locator('.soon').evaluate((e) => { e.scrollTop = 9999; }); await page.waitForTimeout(400); await shot('team'); } });
+  list.push({ name: 'vol-laptop-look', path: '/', session: false, member: false, host: 'volunteer', clock: at(0), ua: UA.laptop, os: 'ios', rpcs: soon, act: async (page, problems) => { if (!await page.locator('.soon.ios').count()) problems.push('a Windows laptop does not get the iPhone look'); } });
   both('soon-stranger', { member: false, rpcs: soon, act: async ({ title, see, btn, problems }) => { await title('Good for one reading drive'); await see('isn’t a member account'); if (!await btn('Use another account').isVisible()) problems.push('no way to change account'); } });
-  both('soon-member', { member: true, rpcs: soon, act: async ({ page, problems, tap, see, shot }) => {
+  both('soon-member', { member: true, rpcs: { ...soon, team_for_volunteers: () => team(true) }, act: async ({ page, problems, tap, see, shot }) => {
     await see('Preview with made-up drives'); await see('Reading circle'); await shot('today');
+    const side = page.getByRole('complementary', { name: 'Meet the team' });
+    if (page.viewportSize().width >= 1000) {
+      if (!(await side.innerText()).includes('Dummia Example')) problems.push('the team panel does not open on the Volunteer Management lead');
+      await side.getByRole('button', { name: /^Mockesh/ }).click();
+      if (!(await side.innerText()).includes('Operations Director')) problems.push('picking a face does not show the person');
+      await shot('panel');
+    } else if (await side.count()) problems.push('the team panel shows on a phone');
     await tap('Drives'); await see('Story afternoon'); await shot('drives');
     await tap('Me'); await see('Sample Volunteer');
     const sent = (page.rpcCalls ?? []).map((c) => c.name).filter((n) => /^volunteer_(?!coming_soon)/.test(n));

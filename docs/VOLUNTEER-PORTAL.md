@@ -58,10 +58,16 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 - **Members.** "Member sign in" lets a member past it, to the volunteer app with made-up drives (`practice.ts`). Nothing they do there is sent or saved. Anyone else who signs in stays on the page, and no volunteer account is made.
 - **When it goes.** `api.volunteer_coming_soon()` is public and answers only yes or no. Switching sign-up on ends it, with no release. If sign-up is later switched off while there are volunteers, it does not come back, because they need the page they sign in on.
 
+## Meet the team (migration 20270107000100)
+The owner chose the Photo wall from three designs on 24 Dec 2026 (`plans/comps/volunteer-team/`). The team is managed only in the member portal; the volunteer side reads it through `api.team_for_volunteers()`, and the database decides who is in the answer.
+- **Coming Soon (public).** Everyone in a seat who has a team photo: photo, first name and role. These photos were given to be shown publicly (owner, 24 Dec 2026), so there is no separate switch. Removing the photo or the seat takes the person off. With nobody to show, the section is left out.
+- **Laptop app.** A glass panel stays beside every screen from 1000px wide, for approved volunteers and for members in the preview: everyone in a seat, full name, role and "Ask me about". It opens on the Volunteer Management lead.
+- **Never shown here:** "Something about me", the joining date and the Past team.
+
 ## Its own address
 Volunteers will use `volunteer.projectkitab.org`, the same site and database as the member portal. A phone keeps sign-ins separately for each address. The address decides which side opens; the database still decides what an account may see.
 
-**On a laptop** the volunteer app fills the window (`web/src/volunteer/wide.css`, from 900px wide): the welcome puts the picture beside the sign-in, text stays in a readable column, sideways lists become grids, and the Material look moves its tabs to a rail at the side. Every volunteer browser check runs at laptop and phone sizes.
+**On a laptop** the volunteer app fills the window (`web/src/volunteer/wide.css`, from 900px wide): the welcome puts the picture beside the sign-in, text stays in a readable column, sideways lists become grids. Every laptop, Windows included, gets the iPhone look (owner, 24 Dec 2026); only Android phones and tablets get Material, whose tabs become a side rail on a large tablet. Every volunteer browser check runs at laptop and phone sizes.
 
 **New releases.** The app keeps a copy of itself for days with no signal. When a new version arrives just after the page opened and nobody has touched it, the page switches at once; otherwise it waits until the app is out of sight (`worker.ts`).
 

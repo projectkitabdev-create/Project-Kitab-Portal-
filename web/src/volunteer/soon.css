@@ -22,7 +22,7 @@
 .soon-obj{position:relative;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.soon-obj.held{cursor:grabbing}
 .soon-tk{display:grid;grid-template-columns:minmax(0,1fr) 290px;transform-origin:50% 30%}
 .soon-main,.soon-stub{position:relative}.soon-stub{transform-origin:0 0}
-.soon-face{position:relative;height:100%;overflow:hidden}
+.soon-face{position:relative;height:100%;overflow:hidden;overflow:clip}
 /* the shadow is its own layer, so moving the paper never redraws a blur */
 .soon-shade{position:absolute;inset:30px 16px 6px;border-radius:24px;box-shadow:0 20px 28px 4px #02222b73;pointer-events:none}
 .soon-main .soon-face{background:#fdfcf7;border-radius:0 0 0 24px;-webkit-mask:radial-gradient(circle 14px at 100% 100%,#0000 98%,#000),radial-gradient(circle 3.4px at 100% 50%,#0000 94%,#000) 0 0/100% 13px;-webkit-mask-composite:source-in;mask:radial-gradient(circle 14px at 100% 100%,#0000 98%,#000),radial-gradient(circle 3.4px at 100% 50%,#0000 94%,#000) 0 0/100% 13px;mask-composite:intersect}
