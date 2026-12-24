@@ -181,6 +181,19 @@ export function volunteerScenarios(OUT) {
     if (!await btn('Member sign in').isVisible()) problems.push('no way in for members');
     if (await page.getByText('Continue with Google').count()) problems.push('volunteer sign-up shows');
     await shot('hole');
+    // The ticket is a thing to hold: it follows a drag, swings back, and its stub tears off and goes back on.
+    const moved = (s) => page.locator(s).evaluate((e) => e.style.transform);
+    const drag = async (s, dx, dy) => { const r = await page.locator(s).boundingBox(); const [x, y] = [r.x + r.width / 2, r.y + r.height / 2]; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 8, y); for (let i = 1; i <= 6; i++) await page.mouse.move(x + 8 + (dx * i) / 6, y + (dy * i) / 6); await page.waitForTimeout(80); };
+    await drag('.soon-txt h1', 60, 50);
+    if (!(await moved('.soon-tk')).includes('translate3d(60px, 50px')) problems.push(`the ticket does not follow a drag: ${await moved('.soon-tk')}`);
+    await page.mouse.up(); await page.mouse.move(2, 2); await page.waitForTimeout(3000);
+    if (await moved('.soon-tk')) problems.push(`the ticket did not come back: ${await moved('.soon-tk')}`);
+    await drag('.soon-stub b', 80, 90); await page.mouse.up(); await page.waitForTimeout(1500);
+    if (!await page.locator('.soon.torn').count()) problems.push('the stub does not tear off');
+    if (await page.locator('.soon').evaluate((e) => e.scrollWidth > e.clientWidth)) problems.push('a torn stub makes the page scroll sideways');
+    await shot('torn');
+    await page.locator('.soon-stub b').click(); await page.waitForTimeout(300);
+    if (await page.locator('.soon.torn').count()) problems.push('a tap does not put the stub back');
   } });
   both('soon-stranger', { member: false, rpcs: soon, act: async ({ title, see, btn, problems }) => { await title('Good for one reading drive'); await see('isn’t a member account'); if (!await btn('Use another account').isVisible()) problems.push('no way to change account'); } });
   both('soon-member', { member: true, rpcs: soon, act: async ({ page, problems, tap, see, shot }) => {
