@@ -8,7 +8,10 @@ import { ErrorState, SkeletonList } from './States';
 import { ActivityFlags } from './ActivityFlags';
 import { ExtensionRequests, MoveTask, TaskHours } from './TaskTools';
 import type { RosterRow } from './TaskForm';
+import '../styles/submissions.css';
 import { DriveLink } from './DriveLink';
+import { ApprovedWork } from './ApprovedWork';
+import { LibraryFields, libraryArgs, useLibraryDetails } from './LibraryFields';
 import { departmentRoleLabel } from '../lib/departmentRoles';
 
 /* The review queue and the team view of a department's Board. They were the Department management
@@ -105,6 +108,10 @@ export function DepartmentTeam({ dept, roster, canAssign }: { dept: string; rost
     .select('assignment_id, member_id, title, priority, status, due_date, hours')
     .eq('department_id', dept).order('assigned_at', { ascending: false }).range(0, 199)), [dept]);
   const action = useAction(reload);
+  const library = useLoad(() => rpc<{ assignmentId: string; canEdit: boolean }[]>('work_library'), [], { cacheKey: false });
+  const shared = new Set(Array.isArray(library.data) ? library.data.map((x) => x.assignmentId) : []);
+  const profile = useProfile();
+  const canShare = profile.capabilities.some((c) => c.code === 'work.review.all' || (c.code === 'work.review.department' && c.departmentId === dept));
   const nameOf = (id: string) => roster.find((r) => r.member_id === id)?.display_name ?? 'A member';
   const skills = useLoad(() => (canAssign ? rpc<{ member_id: string; skills: string; days: string[] }[]>('department_skills', { p_department_id: dept }) : Promise.resolve([])), [dept, canAssign], { cacheKey: false });
   const skillOf = (id: string) => {
@@ -122,7 +129,8 @@ export function DepartmentTeam({ dept, roster, canAssign }: { dept: string; rost
           <DataTable caption="Department assignments" headers={['Title', 'Member', 'Status', 'Priority', 'Due', 'Hours', '']} empty="No assignments yet."
             rows={(data ?? []).map((a) => [a.title, nameOf(a.member_id), <Status value={a.status} />, humanize(a.priority), formatDate(a.due_date), a.hours ? Number(a.hours) : '—',
               canAssign && !['approved', 'cancelled'].includes(a.status) ? <div className="actions"><TaskHours assignmentId={a.assignment_id} title={a.title} hours={a.hours ?? null} action={action} /><MoveTask assignmentId={a.assignment_id} title={a.title} action={action}
-                people={roster.filter((r) => r.can_receive_work && r.member_id !== a.member_id)} /><CancelButton a={a} action={action} /></div> : ''])} />
+                people={roster.filter((r) => r.can_receive_work && r.member_id !== a.member_id)} /><CancelButton a={a} action={action} /></div>
+              : a.status === 'approved' ? <ApprovedWork assignmentId={a.assignment_id} title={a.title} shared={shared.has(a.assignment_id)} canShare={canShare} onChange={() => void library.reload()} /> : ''])} />
         )}
       </section>
       <ActivityFlags department={dept} />
@@ -137,9 +145,14 @@ export function DepartmentTeam({ dept, roster, canAssign }: { dept: string; rost
 
 function ReviewSubmission({ s, title, who, isMine, action }: { s: Submission; title: string; who: string; isMine: boolean; action: Action }) {
   const [note, setNote] = useState('');
+  const [share, setShare] = useState(true);
+  const [details, setDetails] = useLibraryDetails();
   const decide = (decision: 'approve' | 'request_changes') => void action.run(
-    () => rpc('review_work_submission', { p_submission_id: s.submission_id, p_decision: decision, p_note: note }),
-    decision === 'approve' ? 'Work approved.' : 'Changes requested.');
+    async () => {
+      await rpc('review_work_submission', { p_submission_id: s.submission_id, p_decision: decision, p_note: note });
+      if (decision === 'approve' && share) await rpc('add_to_library', libraryArgs(s.assignment_id, details));
+    },
+    decision === 'approve' ? (share ? 'Work approved and added to the library.' : 'Work approved.') : 'Changes requested.');
   return (
     <li className="item">
       <div className="item-head"><h3>{title}</h3><span className="muted">revision {s.revision_number}</span></div>
@@ -151,6 +164,8 @@ function ReviewSubmission({ s, title, who, isMine, action }: { s: Submission; ti
           <Field label="Review note" hint="Required when requesting changes (5+ characters).">
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} />
           </Field>
+          <label className="sub-check"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />Add to the Work library when approved (every member can open it)</label>
+          {share && <LibraryFields value={details} onChange={setDetails} />}
           <div className="actions">
             <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => decide('approve')}>Approve</button>
             <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => decide('request_changes')}>Request changes</button>
