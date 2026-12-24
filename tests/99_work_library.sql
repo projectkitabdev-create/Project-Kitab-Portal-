@@ -73,3 +73,10 @@ select set_config('request.jwt.claims', :'mgr', false);
 select api.remove_from_library(:'t');
 select test.ok(api.work_library() = '[]'::jsonb, 'the manager removes it');
 reset role;
+
+-- The backfill shares approved work that has a file.
+\i supabase/migrations/20270106000200_work_library_backfill.sql
+select set_config('request.jwt.claims', :'b1', false);
+set role authenticated;
+select test.ok(exists (select 1 from jsonb_array_elements(api.work_library()) x where x ->> 'title' = 'Synthetic lesson plan'), 'the backfill adds finished work with a file');
+reset role;
