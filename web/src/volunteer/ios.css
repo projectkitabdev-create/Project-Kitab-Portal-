@@ -43,3 +43,5 @@ font:400 1rem/1.35 -apple-system,system-ui,sans-serif;letter-spacing:-.012em}
 @supports(font:-apple-system-body){.ios,.ios :is(.big,.lh,.stub,.sbody h2){letter-spacing:normal}}
 /* an arrow means "opens a page"; a choice in a panel only closes it */
 .ios .sheet .nx{display:none}
+/* on the coloured briefing cards a tinted button is too faint */
+.ios .bc .btn.soft{background:#fff!important;color:#0b2234!important}

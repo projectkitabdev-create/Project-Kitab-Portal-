@@ -60,6 +60,10 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 ## Its own address
 Volunteers will use `volunteer.projectkitab.org`, the same site and database as the member portal. A phone keeps sign-ins separately for each address. The address decides which side opens; the database still decides what an account may see.
 
+**On a laptop** the volunteer app fills the window (`web/src/volunteer/wide.css`, from 900px wide): the welcome puts the picture beside the sign-in, text stays in a readable column, sideways lists become grids, and the Material look moves its tabs to a rail at the side. Every volunteer browser check runs at laptop and phone sizes.
+
+**New releases.** The app keeps a copy of itself for days with no signal. When a new version arrives just after the page opened and nobody has touched it, the page switches at once; otherwise it waits until the app is out of sight (`worker.ts`).
+
 The address also installs as its own app, "Kitab Volunteer", with its own iPhone and Android icons (`web/public/address-boot.js`, `volunteer.webmanifest`). The icon is the paper ticket with the sun from the Project Kitab logo (the owner chose it from three on 24 Dec 2026, in place of the reading figure). The member portal keeps its own icon. Artwork: `web/scripts/icons/`; sizes are made by `web/scripts/make-volunteer-icons.mjs`.
 
 ## Release 1 does
