@@ -113,6 +113,8 @@ export default defineConfig({
         // Other scripts' fonts load only when a page shows such text; cached on first use.
         // The map library is large: only people who open a map download it, then it is kept.
         globIgnores: ['**/*-latin-ext-*.woff2', '**/*-vietnamese-*.woff2', '**/PlaceMap-*', '**/maplibre-gl-worker-*',
+          // Finds faces in team photos: only a manager with a new photo downloads it.
+          '**/face-api*',
           // Only the volunteer address uses these; it has its own worker.
           'brand/volunteer-*', '**/volunteerMain-*', '**/vol-*.woff2', 'volunteer-sw.js'],
         navigateFallback: '/index.html',

@@ -60,7 +60,7 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 
 ## Meet the team (migration 20270107000100)
 The owner chose the Photo wall from three designs on 24 Dec 2026 (`plans/comps/volunteer-team/`). The team is managed only in the member portal; the volunteer side reads it through `api.team_for_volunteers()`, and the database decides who is in the answer.
-- **Coming Soon (public).** Everyone in a seat who has a team photo: photo, first name and role. These photos were given to be shown publicly (owner, 24 Dec 2026), so there is no separate switch. Removing the photo or the seat takes the person off. With nobody to show, the section is left out.
+- **Coming Soon (public).** Everyone in a seat who has a team photo: photo, first name and role. These photos were given to be shown publicly (owner, 24 Dec 2026), so there is no separate switch. Removing the photo or the seat takes the person off. With nobody to show, the section is left out. Everyone is the same size. Names and roles sit under the photos, so no face is covered, and each photo is zoomed in a little with the face in the middle (docs/departments/meet-the-team.md, Faces).
 - **Laptop app.** A glass panel stays beside every screen from 1000px wide, for approved volunteers and for members in the preview: everyone in a seat, full name, role and "Ask me about". It opens on the Volunteer Management lead.
 - **Never shown here:** "Something about me", the joining date and the Past team.
 

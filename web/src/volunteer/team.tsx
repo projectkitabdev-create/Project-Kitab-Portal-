@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { rpc } from '../lib/data';
 import { supabase } from '../lib/supabase';
+import { faceFrame, type Face as FaceAt } from '../lib/faceFrame';
 import './team.css';
 
 /* Meet the team, from the member portal's own list (docs/departments/meet-the-team.md). The database
    decides who is in the answer: on the public page people with a team photo, by first name; for approved
    volunteers and members everyone in a seat. */
 
-type Person = { id: string; name: string; title: string; photoPath: string | null; ask: string | null; url?: string };
+type Person = { id: string; name: string; title: string; photoPath: string | null; ask: string | null; face?: FaceAt | null; url?: string };
 
 /** null while loading. Empty when nobody may be shown, or the team cannot be read. */
 function useTeamPeople(on: boolean): Person[] | null {
@@ -26,10 +27,14 @@ function useTeamPeople(on: boolean): Person[] | null {
   return people;
 }
 
-/** The photo, or initials when there is none or it does not load. */
+/** The photo, zoomed in a little with the face in the middle, or initials when there is none or it does not load. */
 function Face({ person, n }: { person: Person; n: number }) {
   const [broken, setBroken] = useState(false);
-  if (person.url && !broken) return <img src={person.url} alt="" draggable={false} onError={() => setBroken(true)} />;
+  if (person.url && !broken) {
+    const { zoom, left, top } = faceFrame(person.face);
+    const side = `${zoom * 100}%`;
+    return <span className="tphoto"><img src={person.url} alt="" draggable={false} onError={() => setBroken(true)} style={{ width: side, height: side, left: `${-left * zoom * 100}%`, top: `${-top * zoom * 100}%` }} /></span>;
+  }
   const initials = person.name.split(/\s+/).filter(Boolean).map((w) => [...w][0]);
   return <span className={`tface t${n % 4}`} aria-hidden="true">{[initials[0], initials.length > 1 ? initials.at(-1) : ''].join('')}</span>;
 }
@@ -39,16 +44,16 @@ export function TeamWall() {
   const people = useTeamPeople(true);
   if (!people?.length) return null;
   const n = people.length;
-  // Large tiles fill the last row where they can (six columns on a laptop, two on a phone).
-  const big = n < 5 ? 0 : [1, 2, 3].find((b) => (n + 3 * b) % 6 === 0) ?? 1;
-  const isBig = (i: number) => i % 5 === 0 && i / 5 < big;
+  // Everyone is the same size. A laptop puts 7, 6 or 5 to a row, whichever leaves the last row fullest.
+  const gaps = (c: number) => (c - (n % c)) % c;
+  const cols = n < 5 ? n : [7, 6, 5].reduce((best, c) => (gaps(c) < gaps(best) ? c : best));
   return (
-    <section className={`teamwall${n < 5 ? ' few' : ''}`} aria-labelledby="teamwall-h">
+    <section className="teamwall" aria-labelledby="teamwall-h">
       <div className="tw-in">
         <h2 id="teamwall-h">Meet the team</h2>
         <p>The people behind every drive.</p>
-        <ul className={(n + big) % 2 ? 'odd' : undefined}>{people.map((p, i) => (
-          <li key={p.id} className={isBig(i) ? 'tw-big' : undefined}><Face person={p} n={i} /><span className="tw-cap"><b>{p.name}</b><small>{p.title}</small></span></li>
+        <ul className={n % 2 ? 'odd' : undefined} style={{ '--cols': cols } as CSSProperties}>{people.map((p, i) => (
+          <li key={p.id}><Face person={p} n={i} /><span className="tw-cap"><b>{p.name}</b><small>{p.title}</small></span></li>
         ))}</ul>
       </div>
     </section>
