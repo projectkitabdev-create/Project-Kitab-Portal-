@@ -2,7 +2,7 @@
    lists become grids, and the welcome puts the picture beside the sign-in. Phones never see this. */
 @media(min-width:900px) and (min-height:520px){
 .vol-host{max-width:none}
-.vol-host .app{--col:680px;--side:0px;--gut:max(32px,calc((100vw - var(--side) - var(--col))/2))}
+.vol-host .app{--col:680px;--side:0px;--gut:max(32px,calc((100vw - var(--teamw,0px) - var(--side) - var(--col))/2))}
 .scroll{scrollbar-width:thin}.scroll::-webkit-scrollbar{display:block}
 .app .chips{flex-wrap:wrap;margin-inline:0;padding-inline:0}
 .app .rail{flex-wrap:wrap;margin-inline:0;padding-inline:0}.app .dc{flex:1 1 258px}

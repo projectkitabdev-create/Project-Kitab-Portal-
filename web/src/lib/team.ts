@@ -141,7 +141,6 @@ export const setSeatTitle = (seat: string, title: string) => rpc('team_set_title
 export const removePast = (past: string) => rpc('team_remove_past', { p_past: past });
 export const clearLines = (member: string) => rpc('team_clear_lines', { p_member: member });
 export const setTeamLines = (ask: string, about: string) => rpc('set_team_lines', { p_ask: ask, p_about: about });
-
 /** "Mar 2024" */
 export function monthYear(iso: string | null | undefined): string {
   if (!iso) return '';

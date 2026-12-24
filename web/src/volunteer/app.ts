@@ -39,6 +39,8 @@ const INDIAN_MOBILE = /^(\+?91)?[6-9]\d{9}$/;
 
 export class VolunteerApp {
   readonly ios: boolean;
+  /** A real Apple device, not only the look: Windows laptops share the iPhone look but not Safari's ways. */
+  private readonly apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
   readonly email: string;
   s: State = {
     stage: 'welcome', tab: 'today', step: 0, name: '', phone: '', city: '', area: '', parentEmail: '', note: '', age: '', heard: '', sending: false,
@@ -583,7 +585,7 @@ export class VolunteerApp {
     return this.layered || !!this.coverPage || this.stack.length > 0 || (this.s.stage === 'main' && this.s.tab !== 'today') || (this.s.stage === 'setup' && this.s.step > 0 && this.s.step < 4);
   }
   private syncHistory(): void {
-    if (this.ios || this.leavingGuard || this.guard === this.closable) return;
+    if (this.apple || this.leavingGuard || this.guard === this.closable) return;
     if (this.closable) { this.guard = true; history.pushState({ open: true }, ''); }
     else { this.guard = false; this.leavingGuard = true; history.back(); }
   }
@@ -795,7 +797,7 @@ export class VolunteerApp {
   private async calendar(d: Drive): Promise<void> {
     const file = calendarFile(d);
     // iPhone's share sheet offers Calendar; elsewhere the file opens the calendar app.
-    if (this.ios && navigator.canShare?.({ files: [file] })) {
+    if (this.apple && navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
     }
     const url = URL.createObjectURL(file);

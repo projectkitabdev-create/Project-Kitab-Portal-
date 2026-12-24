@@ -289,7 +289,7 @@ function TeamLines({ memberId }: { memberId: string }) {
   return (
     <section className="card" aria-labelledby="team-lines-heading">
       <h2 id="team-lines-heading">On Meet the team</h2>
-      <p className="muted">Everyone sees these two lines on your card in Meet the team. Leave one empty to hide it.</p>
+      <p className="muted">Members see both lines on your card in Meet the team. Volunteers see your photo, name, role and “Ask me about”. Leave a line empty to hide it.</p>
       <Notice notice={notice} />
       <form className="form" onSubmit={(e) => { e.preventDefault(); void run(() => setTeamLines(ask, about), 'Saved. Your card shows them now.'); }}>
         <Field label="Ask me about" hint={`${ask.length} of 80 characters`}>

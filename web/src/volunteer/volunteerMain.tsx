@@ -8,6 +8,7 @@ import type { Os } from './art';
 import { installVolunteerWorker } from './worker';
 import { ParentPage } from './ParentPage';
 import { ComingSoon, SoonBlank, useComingSoon } from './ComingSoon';
+import { TeamPanel, useBesideTeam } from './team';
 import { practise, stopPractice } from './server';
 import { pushForVolunteers, resyncPush } from '../lib/push';
 import './base.css';
@@ -15,8 +16,8 @@ import './ios.css';
 import './android.css';
 import './wide.css';
 
-/** Apple devices get the iPhone look; everything else gets Material. */
-const os: Os = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? 'ios' : 'android';
+/** Android phones and tablets get Material; iPhones and every laptop get the iPhone look (owner, 24 Dec 2026). */
+const os: Os = /Android/.test(navigator.userAgent) ? 'android' : 'ios';
 
 /** Follows the iPhone's text size setting, within what the ticket can hold. */
 function followTextSize(): void {
@@ -48,7 +49,8 @@ function Host({ email, mine, notice }: { email: string; mine: MyVolunteer | null
     if (first.current) { first.current = false; return; }
     void app?.refresh();
   }, [mine]);
-  return <div className="vol-host"><div ref={box} /></div>;
+  const team = useBesideTeam(mine?.volunteer?.status === 'approved');
+  return <div className={`vol-host${team ? ' withteam' : ''}`}><div ref={box} />{team && <TeamPanel team={team} />}</div>;
 }
 
 /** Members look around on made-up drives until volunteers arrive. Nothing here is sent or saved. */
@@ -62,10 +64,12 @@ function Preview({ email }: { email: string }) {
     app = running;
     return () => { running.destroy(); app = null; stopPractice(); };
   }, [email]);
+  const team = useBesideTeam(true);
   return (
-    <div className="vol-host preview">
+    <div className={`vol-host preview${team ? ' withteam' : ''}`}>
       <div className="preview-strip"><span>Preview with made-up drives</span><a href={PORTAL_URL}>Member portal</a></div>
       <div ref={box} />
+      {team && <TeamPanel team={team} />}
     </div>
   );
 }

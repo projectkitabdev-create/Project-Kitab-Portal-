@@ -3,6 +3,7 @@ import { rpc } from '../lib/data';
 import { useSession } from '../lib/session';
 import { Art, type Os } from './art';
 import { liveGlass, Ticket } from './soonTicket';
+import { TeamWall } from './team';
 import './soon.css';
 
 /* What everyone but members sees at volunteer.projectkitab.org until sign-up opens
@@ -105,6 +106,7 @@ export function ComingSoon({ os, email, notice }: { os: Os; email?: string; noti
         {email && <p className="soon-note" role="status">You’re signed in as {email}, which isn’t a member account. Sign-up for volunteers opens soon.</p>}
         {notice && <p className="soon-note" role="alert">{notice}</p>}
       </main>
+      <TeamWall />
       <div className="soon-bits" aria-hidden="true" />
     </div></div>
   );
