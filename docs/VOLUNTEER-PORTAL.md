@@ -64,6 +64,15 @@ The owner chose the Photo wall from three designs on 24 Dec 2026 (`plans/comps/v
 - **Laptop app.** A glass panel stays beside every screen from 1000px wide, for approved volunteers and for members in the preview: everyone in a seat, full name, role and "Ask me about". It opens on the Volunteer Management lead.
 - **Never shown here:** "Something about me", the joining date and the Past team.
 
+## Kipo, the face of the chatbot (Ask)
+Final design and all 13 reactions approved by the owner, 24 December 2026. The chatbot is not built yet, so nothing here is live.
+- **Files:** `plans/comps/kipo/`. `kipo3d.png` (full body), `kipo3d-head.png` (chat icon), `anim/` (one sheet of frames per reaction, six across; `frames.json` has the count and length). `index.html` plays them.
+- **New poses:** add one to `poses.cjs` and run `make3d.cjs`. He is a 3D model (`kipo3d.glsl`), so he always looks the same.
+- **Every chat:** waiting (`idle`), `hello` (chat opens), `listening` (someone types), `thinking` (finding the answer), `answering`.
+- **Good moments:** `happy` (it helped), `celebrate` (a place, a finished drive, an hours milestone), `thanks`.
+- **Harder moments:** `unsure` (passes it to a person), `private` (asked for someone's details), `sorry` (cancelled drive, upset person, wrong answer), `serious` (a child's safety, injury, emergency), `asleep` (no signal, or left alone).
+- **Rules:** in an emergency he skips thinking, goes straight to `serious` and shows a real person's contact. He never plays a cheerful reaction there. With reduced motion he holds one still frame. Load only the sheets a chat needs.
+
 ## Its own address
 Volunteers will use `volunteer.projectkitab.org`, the same site and database as the member portal. A phone keeps sign-ins separately for each address. The address decides which side opens; the database still decides what an account may see.
 

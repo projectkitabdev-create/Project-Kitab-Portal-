@@ -1,0 +1,80 @@
+{
+ "idle": {
+  "frames": 42,
+  "secs": 3,
+  "w": 340,
+  "h": 324
+ },
+ "hello": {
+  "frames": 24,
+  "secs": 1.6,
+  "w": 340,
+  "h": 324
+ },
+ "listening": {
+  "frames": 36,
+  "secs": 2.4,
+  "w": 340,
+  "h": 324
+ },
+ "thinking": {
+  "frames": 36,
+  "secs": 2.4,
+  "w": 340,
+  "h": 324
+ },
+ "answering": {
+  "frames": 24,
+  "secs": 1.6,
+  "w": 340,
+  "h": 324
+ },
+ "happy": {
+  "frames": 18,
+  "secs": 1,
+  "w": 340,
+  "h": 324
+ },
+ "celebrate": {
+  "frames": 18,
+  "secs": 1.2,
+  "w": 340,
+  "h": 324
+ },
+ "thanks": {
+  "frames": 30,
+  "secs": 2,
+  "w": 340,
+  "h": 324
+ },
+ "unsure": {
+  "frames": 30,
+  "secs": 2.2,
+  "w": 340,
+  "h": 324
+ },
+ "private": {
+  "frames": 24,
+  "secs": 1.8,
+  "w": 340,
+  "h": 324
+ },
+ "sorry": {
+  "frames": 42,
+  "secs": 2.8,
+  "w": 340,
+  "h": 324
+ },
+ "serious": {
+  "frames": 36,
+  "secs": 2.4,
+  "w": 340,
+  "h": 324
+ },
+ "asleep": {
+  "frames": 48,
+  "secs": 3.6,
+  "w": 340,
+  "h": 324
+ }
+}
