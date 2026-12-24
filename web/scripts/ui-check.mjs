@@ -4076,106 +4076,114 @@ const VIDEO = process.env.UI_VIDEO ? resolve(process.env.UI_VIDEO) : null;
 scenarios.push(...volunteerScenarios(OUT));   // the volunteer address, scripts/ui-check-volunteer.mjs
 if (VIDEO) scenarios.push(...defineClips(scenarios, {}));
 await mkdir(OUT, { recursive: true });
+// UI_ONLY=drives,drive-desk runs just those scenarios (handy while working on one screen).
+const every = viewports.flatMap((vp) => scenarios.filter((x) => !process.env.UI_ONLY || process.env.UI_ONLY.split(',').includes(x.name)).map((s) => ({ vp, s })));
+// UI_SHARD=0/5 runs the first of five groups: every fifth screen, so slow neighbours are shared out.
+// The groups together are always every screen. GitHub runs them side by side (.github/workflows/test.yml).
+const [group, groups] = (process.env.UI_SHARD || '0/1').split('/').map(Number);
+if (!(Number.isInteger(group) && Number.isInteger(groups) && group >= 0 && group < groups)) throw new Error(`UI_SHARD must be like 0/5, not ${process.env.UI_SHARD}`);
+const mine = every.filter((_, i) => i % groups === group);
+if (!mine.length) throw new Error('no screens to check');
+// UI_LIST=1 prints what would run, and runs nothing.
+if (process.env.UI_LIST) { for (const { vp, s } of mine) console.log(`${s.name}@${vp.w}`); process.exit(0); }
+if (groups > 1) console.log(`Group ${group + 1} of ${groups}: ${mine.length} of ${every.length} screens`);
 const browser = await chromium.launch();
 let failures = 0;
-for (const vp of viewports) {
-  // UI_ONLY=drives,drive-desk runs just those scenarios (handy while working on one screen).
-  for (const s of scenarios.filter((x) => !process.env.UI_ONLY || process.env.UI_ONLY.split(',').includes(x.name))) {
-    // The volunteer app is a phone app: on a wide window it is the same phone-wide column.
-    // Phone widths get a real touch screen, so taps go through the same path as on a phone.
-    const touch = vp.w < 600;
-    // Service workers only where a scenario checks them: elsewhere the precache download would
-    // compete with the screen being measured.
-    const context = await browser.newContext({ serviceWorkers: s.sw ? 'allow' : 'block', viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(VIDEO && s.guide ? { recordVideo: { dir: VIDEO, size: { width: vp.w, height: vp.h } } } : {}), ...(s.ua ? { userAgent: s.ua } : PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
-    const live = s.make?.();
-    const videoStart = Date.now();
-    const page = await context.newPage();
-    const errors = [];
-    if (VIDEO && s.guide) await page.addInitScript(GUIDE_INIT);
-    page.on('pageerror', (e) => errors.push(e.message));
-    if (s.realtime) await fakeRealtime(page);
-    await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {}, rpcs: live?.rpcs ?? s.rpcs ?? {}, stall: s.stall ?? [], refuse: s.refuse ?? {}, profile: s.profile ?? PROFILE });
-    if (s.session) {
-      await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
-      if (s.init) await page.addInitScript(s.init);
-    }
-    let readyMs = null;
-    if (PHONE) {
-      const cdp = await context.newCDPSession(page);
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-      await cdp.send('Network.enable');
-      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
-    }
-    // A scenario may pin the clock (the sign-in sky follows the hour and season in India).
-    if (s.clock) await page.clock.setFixedTime(new Date(s.clock));
-    if (s.calm) await page.emulateMedia({ reducedMotion: 'reduce' });
-    const t0 = Date.now();
-    await page.goto((s.host ? BASE.replace('127.0.0.1', `${s.host}.localhost`) : BASE) + s.path);
-    if (PHONE) {
-      // Ready when the page's title shows: any visible h1, since some screens put it outside main
-      // (the intro overlay, the joint lobby). On 5 Dec 2026 the narrower main h1 selector waited 15 s on those.
-      await page.locator('h1:visible').first().waitFor({ timeout: 15000 }).catch(() => {});
-      readyMs = Date.now() - t0;
-    }
-    await page.waitForTimeout(s.wait ?? 700);   // screens that load several tables at once need longer to settle
-    // Measure once entrance animations have finished (a rising card is briefly scaled to 98.5%).
-    await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
-    const acted = [];
-    if (VIDEO && s.guide) {
-      const kit = makeKit(page, videoStart, s.beats);
-      await page.mouse.move(720, 450);
-      try { await s.guide(page, kit); } catch (e) { console.log(`FAIL ${s.name}: ${e.message.split("\n")[0]}`); failures += 1; }
-      await writeFile(join(VIDEO, s.name + ".cues.json"), JSON.stringify({ length: Date.now() - videoStart, cues: kit.cues }, null, 1));
-      const video = page.video();
-      await context.close();
-      await video.saveAs(join(VIDEO, s.name + ".webm"));
-      console.log(`RECORDED ${s.name} (${kit.cues.length} sounds)`);
-      continue;
-    }
-    if (s.act) { try { await s.act(page, acted, live); } catch (e) { acted.push(`interaction failed: ${e.message.split('\n')[0]}`); } }
-    // Forms opened by an interaction animate in too; measure them at rest.
-    if (s.act) await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
-    const result = await page.evaluate(measure);
-    result.problems.push(...acted);
-    // Nobody in the portal should ever see a code: no snake_case keys, dotted permission names or SHOUTING_CODES.
-    const codeOnScreen = await page.evaluate(() => {
-      // Material's icons are ligatures: the font draws "chevron_right" as an arrow.
-      const text = [...document.querySelectorAll('.ms')].reduce((all, e) => all.replaceAll(e.textContent, ''), document.body.innerText);
-      const m = text.match(/[a-z]+(?:_[a-z0-9]+)+|[a-z]+.[a-z_]+.[a-z_]+|[A-Z]{2,}(?:_[A-Z0-9]+)+/);
-      return m ? m[0] : null;
-    });
-    if (codeOnScreen) result.problems.push(`a code is showing on screen: "${codeOnScreen}"`);
-    await page.evaluate(AXE);
-    const axe = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] })
-      .then((r) => {
-        // An open menu pops over the rail and half-covers the links beneath it, which axe counts as a small
-        // target. Those links can't be pressed until the menu closes, so skip target-size on them.
-        const menus = [...document.querySelectorAll('[role="menu"], .menu-list, [id^="menu-"]')].map((m) => m.getBoundingClientRect()).filter((b) => b.width && b.height);
-        const underMenu = (sel) => { const el = document.querySelector(sel); if (!el) return false; const b = el.getBoundingClientRect();
-          return menus.some((m) => b.left < m.right && b.right > m.left && b.top < m.bottom && b.bottom > m.top); };
-        return r.violations.map((v) => ({ ...v, nodes: v.id === 'target-size' ? v.nodes.filter((n) => !underMenu(n.target.join(' '))) : v.nodes }))
-          .filter((v) => v.nodes.length)
-          .map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }));
-      }));
-    for (const v of axe) {
-      const line = `axe ${v.impact}: ${v.id} (${v.help}) at ${v.nodes.join(' | ')}`;
-      if (v.impact === 'serious' || v.impact === 'critical') result.problems.push(line);
-      else if (process.env.UI_AXE === 'all') console.log(`     ~ ${line}`);
-    }
-    if (s.session && s.member !== false && !s.act) {   // interaction scenarios leave focus inside the page on purpose
-      await page.keyboard.press('Tab');
-      const first = await page.evaluate(() => document.activeElement?.textContent?.trim());
-      if (first !== 'Skip to main content') result.problems.push(`first Tab focus is "${first}", expected the skip link`);
-    }
-    result.problems.push(...errors.map((e) => `JS error: ${e}`));
-    if (PHONE && readyMs > PHONE_BUDGET_MS) result.problems.push(`took ${readyMs} ms to show its title on a slow phone (budget ${PHONE_BUDGET_MS} ms)`);
-    await page.screenshot({ path: join(OUT, `${s.name}-${vp.w}${SHOT_SUFFIX}.png`), fullPage: true });
-    const ok = result.problems.length === 0;
-    if (!ok) failures += 1;
-    console.log(`${ok ? 'PASS' : 'FAIL'} ${s.name} @${vp.w}px  (${result.textCount} text elements, smallest ${result.minFont}px${PHONE ? `, ready in ${readyMs} ms` : ''})`);
-    result.problems.slice(0, 8).forEach((p) => console.log(`     - ${p}`));
-    await context.close();
+for (const { vp, s } of mine) {
+  // The volunteer app is a phone app: on a wide window it is the same phone-wide column.
+  // Phone widths get a real touch screen, so taps go through the same path as on a phone.
+  const touch = vp.w < 600;
+  // Service workers only where a scenario checks them: elsewhere the precache download would
+  // compete with the screen being measured.
+  const context = await browser.newContext({ serviceWorkers: s.sw ? 'allow' : 'block', viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(VIDEO && s.guide ? { recordVideo: { dir: VIDEO, size: { width: vp.w, height: vp.h } } } : {}), ...(s.ua ? { userAgent: s.ua } : PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
+  const live = s.make?.();
+  const videoStart = Date.now();
+  const page = await context.newPage();
+  const errors = [];
+  if (VIDEO && s.guide) await page.addInitScript(GUIDE_INIT);
+  page.on('pageerror', (e) => errors.push(e.message));
+  if (s.realtime) await fakeRealtime(page);
+  await mockBackend(page, { member: s.member !== false, empty: s.empty ?? [], roles: s.roles ?? [], departments: s.departments ?? [], tables: s.tables ?? {}, rpcs: live?.rpcs ?? s.rpcs ?? {}, stall: s.stall ?? [], refuse: s.refuse ?? {}, profile: s.profile ?? PROFILE });
+  if (s.session) {
+    await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
+    if (s.init) await page.addInitScript(s.init);
   }
+  let readyMs = null;
+  if (PHONE) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+  }
+  // A scenario may pin the clock (the sign-in sky follows the hour and season in India).
+  if (s.clock) await page.clock.setFixedTime(new Date(s.clock));
+  if (s.calm) await page.emulateMedia({ reducedMotion: 'reduce' });
+  const t0 = Date.now();
+  await page.goto((s.host ? BASE.replace('127.0.0.1', `${s.host}.localhost`) : BASE) + s.path);
+  if (PHONE) {
+    // Ready when the page's title shows: any visible h1, since some screens put it outside main
+    // (the intro overlay, the joint lobby). On 5 Dec 2026 the narrower main h1 selector waited 15 s on those.
+    await page.locator('h1:visible').first().waitFor({ timeout: 15000 }).catch(() => {});
+    readyMs = Date.now() - t0;
+  }
+  await page.waitForTimeout(s.wait ?? 700);   // screens that load several tables at once need longer to settle
+  // Measure once entrance animations have finished (a rising card is briefly scaled to 98.5%).
+  await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
+  const acted = [];
+  if (VIDEO && s.guide) {
+    const kit = makeKit(page, videoStart, s.beats);
+    await page.mouse.move(720, 450);
+    try { await s.guide(page, kit); } catch (e) { console.log(`FAIL ${s.name}: ${e.message.split("\n")[0]}`); failures += 1; }
+    await writeFile(join(VIDEO, s.name + ".cues.json"), JSON.stringify({ length: Date.now() - videoStart, cues: kit.cues }, null, 1));
+    const video = page.video();
+    await context.close();
+    await video.saveAs(join(VIDEO, s.name + ".webm"));
+    console.log(`RECORDED ${s.name} (${kit.cues.length} sounds)`);
+    continue;
+  }
+  if (s.act) { try { await s.act(page, acted, live); } catch (e) { acted.push(`interaction failed: ${e.message.split('\n')[0]}`); } }
+  // Forms opened by an interaction animate in too; measure them at rest.
+  if (s.act) await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
+  const result = await page.evaluate(measure);
+  result.problems.push(...acted);
+  // Nobody in the portal should ever see a code: no snake_case keys, dotted permission names or SHOUTING_CODES.
+  const codeOnScreen = await page.evaluate(() => {
+    // Material's icons are ligatures: the font draws "chevron_right" as an arrow.
+    const text = [...document.querySelectorAll('.ms')].reduce((all, e) => all.replaceAll(e.textContent, ''), document.body.innerText);
+    const m = text.match(/[a-z]+(?:_[a-z0-9]+)+|[a-z]+.[a-z_]+.[a-z_]+|[A-Z]{2,}(?:_[A-Z0-9]+)+/);
+    return m ? m[0] : null;
+  });
+  if (codeOnScreen) result.problems.push(`a code is showing on screen: "${codeOnScreen}"`);
+  await page.evaluate(AXE);
+  const axe = await page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] })
+    .then((r) => {
+      // An open menu pops over the rail and half-covers the links beneath it, which axe counts as a small
+      // target. Those links can't be pressed until the menu closes, so skip target-size on them.
+      const menus = [...document.querySelectorAll('[role="menu"], .menu-list, [id^="menu-"]')].map((m) => m.getBoundingClientRect()).filter((b) => b.width && b.height);
+      const underMenu = (sel) => { const el = document.querySelector(sel); if (!el) return false; const b = el.getBoundingClientRect();
+        return menus.some((m) => b.left < m.right && b.right > m.left && b.top < m.bottom && b.bottom > m.top); };
+      return r.violations.map((v) => ({ ...v, nodes: v.id === 'target-size' ? v.nodes.filter((n) => !underMenu(n.target.join(' '))) : v.nodes }))
+        .filter((v) => v.nodes.length)
+        .map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }));
+    }));
+  for (const v of axe) {
+    const line = `axe ${v.impact}: ${v.id} (${v.help}) at ${v.nodes.join(' | ')}`;
+    if (v.impact === 'serious' || v.impact === 'critical') result.problems.push(line);
+    else if (process.env.UI_AXE === 'all') console.log(`     ~ ${line}`);
+  }
+  if (s.session && s.member !== false && !s.act) {   // interaction scenarios leave focus inside the page on purpose
+    await page.keyboard.press('Tab');
+    const first = await page.evaluate(() => document.activeElement?.textContent?.trim());
+    if (first !== 'Skip to main content') result.problems.push(`first Tab focus is "${first}", expected the skip link`);
+  }
+  result.problems.push(...errors.map((e) => `JS error: ${e}`));
+  if (PHONE && readyMs > PHONE_BUDGET_MS) result.problems.push(`took ${readyMs} ms to show its title on a slow phone (budget ${PHONE_BUDGET_MS} ms)`);
+  await page.screenshot({ path: join(OUT, `${s.name}-${vp.w}${SHOT_SUFFIX}.png`), fullPage: true });
+  const ok = result.problems.length === 0;
+  if (!ok) failures += 1;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${s.name} @${vp.w}px  (${result.textCount} text elements, smallest ${result.minFont}px${PHONE ? `, ready in ${readyMs} ms` : ''})`);
+  result.problems.slice(0, 8).forEach((p) => console.log(`     - ${p}`));
+  await context.close();
 }
 await browser.close();
 server.close();
