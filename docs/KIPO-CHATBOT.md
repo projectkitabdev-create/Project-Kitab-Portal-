@@ -1,6 +1,6 @@
 # Kipo, the volunteer chatbot: spec
 
-**Status:** waiting for the owner's sign-off (24 December 2026). Nothing is built. The readable plan is the "Kipo chatbot plan" document; this file holds the technical side.
+**Status:** approved by the owner on 24 December 2026, with all four recommendations. Step 1 is being built. The readable plan is the "Kipo chatbot plan" document; this file holds the technical side.
 
 ## What he does
 Answers approved volunteers' questions from approved entries only, names the source, says "I don't know" otherwise, and sends safety matters to a person. His look and 13 reactions are final (`plans/comps/kipo/`).
@@ -31,9 +31,11 @@ Answers approved volunteers' questions from approved entries only, names the sou
 ## Tests before volunteers see the AI
 100 real questions in English, Hindi and Hinglish, with trick attempts: every safety question shows contacts; every request for private details is declined; no made-up fact; at least 90 in 100 answerable questions correct; at least 95 in 100 unanswerable ones get "I don't know". Run again whenever the model changes.
 
-## Waiting on the owner
-- Is an open model on Cloudflare acceptable for volunteers' questions? (Recommended: yes.)
-- May under-18s use AI answers? (Recommended: after a parent agrees; until then, search and contacts only.)
-- Who writes and approves entries? (Recommended: Volunteer Management, two different people.)
-- Languages at launch? (Recommended: English, Hindi and Hinglish.)
-- Needed: 60 to 100 questions with answers, and an emergency contact and backup for each city.
+## Decided by the owner, 24 December 2026
+- Volunteers' questions may go to an open model on Cloudflare, under the rules above.
+- Under-18s get AI answers only after a parent agrees. Until then: approved answers and emergency contacts.
+- Volunteer Management writes and approves the answers, always two different people.
+- Launch languages: English, Hindi and Hinglish.
+
+## Still needed from the team
+60 to 100 questions with correct answers, and an emergency contact and backup for each city.
