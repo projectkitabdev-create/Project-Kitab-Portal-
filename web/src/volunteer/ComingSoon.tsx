@@ -31,7 +31,7 @@ export function useComingSoon(): boolean | null {
 }
 
 /** The phone's status bar takes the page's colour while this is open. */
-function useTeal(): void {
+export function useTeal(): void {
   useEffect(() => {
     const tag = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const before = tag?.content;

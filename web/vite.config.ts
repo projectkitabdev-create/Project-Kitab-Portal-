@@ -45,6 +45,13 @@ function twoSides(): Plugin {
     },
     generateBundle(_options, output) {
       const bundle = output as unknown as Bundle;
+      // WhatsApp and others read a link's title and picture from the page without running it. Shared
+      // drive links (public/_redirects) get this copy of the page, which says what the link is.
+      if (!index) throw new Error('index.html was not built before drive.html');
+      const card = [['og:type', 'website'], ['og:site_name', 'Project Kitab'], ['og:title', 'You’re invited to a Project Kitab drive'],
+        ['og:description', 'See the day, the area and the places left, then join as a volunteer.'],
+        ['og:image', 'https://volunteer.projectkitab.org/brand/drive-share.jpg'], ['og:image:width', '1200'], ['og:image:height', '630']];
+      this.emitFile({ type: 'asset', fileName: 'drive.html', source: index.replace(/<title>[^<]*<\/title>/, `<title>Join a Project Kitab drive</title>\n    ${card.map(([p, c]) => `<meta property="${p}" content="${c}" />`).join('\n    ')}`) });
       const main = Object.keys(bundle).filter((f) => /assets\/(index|main)-[\w-]+\.js$/.test(f)).map((f) => `/${f}`);
       const fonts = Object.keys(bundle).filter((f) => /assets\/vol-[\w-]+\.woff2$/.test(f)).map((f) => `/${f}`);
       const still = ['/address-boot.js', '/theme-boot.js', '/volunteer.webmanifest', '/brand/favicon.png', '/brand/volunteer-touch-icon.png',
@@ -117,7 +124,7 @@ export default defineConfig({
           // Finds faces in team photos: only a manager with a new photo downloads it.
           '**/face-api*',
           // Only the volunteer address uses these; it has its own worker.
-          'brand/volunteer-*', '**/volunteerMain-*', '**/vol-*.woff2', 'volunteer-sw.js'],
+          'brand/volunteer-*', 'brand/drive-share.jpg', 'drive.html', '**/volunteerMain-*', '**/vol-*.woff2', 'volunteer-sw.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/brand\//, /^\/assets\//, /\/[^/?]+\.[a-z0-9]+$/i],
         cleanupOutdatedCaches: true,

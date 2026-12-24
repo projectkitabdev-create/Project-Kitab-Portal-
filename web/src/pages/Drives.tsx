@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode
 import { PinPicker } from '../components/PinPicker';
 import { directionsUrl, type LatLng } from '../lib/places';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ShareDrive } from '../components/ShareDrive';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { rows, rpc, useAction, useLoad } from '../lib/data';
@@ -1110,7 +1111,7 @@ function VolunteersOpen({ d, coming, editable, action, sites }: { d: Drive; comi
       <div className="actions"><button type="submit" className="btn btn-primary" disabled={action.busy || !site}>Use this location</button></div>
     </form>
   );
-  return (
+  return (<>
     <form className="form" onSubmit={(e) => { e.preventDefault(); save(true, d.volunteers_welcome ? 'Area saved.' : 'Open to volunteers.'); }}>
       <p>{d.volunteers_welcome ? `Open to on-field volunteers. ${coming} signed up. They share this drive’s places and waitlist with members.` : 'Only members can see this drive now. Opening it lets approved on-field volunteers join.'}</p>
       <Field label="Area volunteers see" hint="The neighbourhood, not the address. The address shows once they have a place. Keep it out of the title too.">
@@ -1121,7 +1122,8 @@ function VolunteersOpen({ d, coming, editable, action, sites }: { d: Drive; comi
         {d.volunteers_welcome && coming === 0 && <button type="button" className="btn btn-text" disabled={action.busy} onClick={() => save(false, 'Members only again.')}>Close to volunteers</button>}
       </div>
     </form>
-  );
+    {d.volunteers_welcome && d.volunteer_area && <ShareDrive id={d.drive_id} kind={d.kind} area={d.volunteer_area} startsAt={d.starts_at} />}
+  </>);
 }
 
 function PhotoLink({ d, action }: { d: Drive; action: Action }) {

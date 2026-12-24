@@ -6,6 +6,7 @@ import { calendarFile, holds, leavingLate, ticketDrive, waits, type Drive, type 
 import { answer, load, saved, type Answer, type Loaded } from './store';
 import { isPractice, rpc } from './server';
 import { Kipo } from './kipo';
+import { driveShown, openNow, wantedDrive } from './driveLink';
 import { messageFor } from '../lib/errors';
 import { isNetworkFailure } from '../lib/offline';
 import type { MyVolunteer, VolunteerNotice } from '../lib/volunteer';
@@ -153,9 +154,20 @@ export class VolunteerApp {
     const v = this.me;
     let seen = true;
     try { seen = localStorage.getItem(WELCOMED) === v.volunteerId; } catch { /* storage blocked: skip the welcome */ }
-    if (v.status !== 'approved' || seen) return;
-    try { localStorage.setItem(WELCOMED, v.volunteerId); } catch { return; }
-    if (!this.drives.some((d) => d.mine)) this.cover('approved');
+    if (v.status === 'approved' && !seen) {
+      try { localStorage.setItem(WELCOMED, v.volunteerId); seen = true; } catch { /* storage blocked */ }
+      if (seen && !this.drives.some((d) => d.mine)) { this.cover('approved'); return; }   // the linked drive opens after it
+    }
+    this.followLink();
+  }
+
+  /** Opens the drive whose shared link brought them here. Kept until they are approved and can join. */
+  private followLink(): void {
+    const id = isPractice() ? null : wantedDrive();
+    const approved = this.me.status === 'approved';
+    if (!id || (!approved && !openNow())) return;
+    if (this.drive(id)) { this.open('drive', id); driveShown(approved); }
+    else if (this.loaded) { driveShown(true); this.toast('That drive is over or no longer open to volunteers.'); }
   }
 
   private take(l: Loaded): void {
@@ -473,7 +485,7 @@ export class VolunteerApp {
     this.s.tab = tab;
     this.pages.inert = this.tabs.inert = false;
     this.home();
-    const done = () => { p.el.remove(); if (!this.coverPage) this.covers.classList.remove('on'); };
+    const done = () => { p.el.remove(); if (!this.coverPage) this.covers.classList.remove('on'); this.followLink(); };
     if (calm.matches) { done(); return; }
     p.el.animate(this.ios ? [{ transform: 'none' }, { transform: 'translateY(100%)' }] : [{ opacity: 1 }, { opacity: 0, transform: 'translateY(40px)' }],
       { ...(this.ios ? SOFT : { duration: 200, easing: E.out }), fill: 'forwards' }).onfinish = done;

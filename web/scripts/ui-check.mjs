@@ -2322,6 +2322,15 @@ const scenarios = [
     const c = (page.rpcCalls ?? []).filter((x) => x.name === 'set_drive_volunteers').pop();
     if (c?.body.p_open !== true || c.body.p_area !== 'Aundh, Pune') problems.push('opening sent ' + JSON.stringify(c?.body));
   } },
+  { name: 'drive-desk-share', path: '/drives?drive=DRV-1', session: true, wait: 1500, tables: { drives: TABLES.drives.map((d) => ({ ...d, site_id: 'PLC-3', volunteers_welcome: true, volunteer_area: 'Aundh, Pune' })) }, rpcs: { drive_volunteers: [] }, act: async (page, problems) => {
+    const box = page.locator('.share-drive');
+    const wa = decodeURIComponent(await box.getByRole('link', { name: 'Share on WhatsApp' }).getAttribute('href') ?? '');
+    if (!wa.startsWith('https://wa.me/?text=') || !wa.includes('Aundh, Pune') || !wa.endsWith('https://volunteer.projectkitab.org/d/DRV-1')) problems.push('WhatsApp gets ' + wa);
+    if (TABLES.drives.some((d) => wa.includes(d.title) || wa.includes(d.location))) problems.push('the message gives away the title or address');
+    await box.getByRole('button', { name: 'Copy link' }).click(); await page.waitForTimeout(300);
+    if (!/copied|blocked/i.test(await box.getByRole('status').innerText())) problems.push('copying says nothing');
+    await box.scrollIntoViewIfNeeded(); await box.screenshot({ path: join(OUT, 'drive-desk-share-box-' + page.viewportSize().width + '.png') });
+  } },
   { name: 'event-desk', path: '/drives?drive=DRV-5', session: true, wait: 1500, act: async (page, problems) => {
     const lastCall = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).pop();
     const tl = (await page.locator('.event-timeline').textContent()) ?? '';

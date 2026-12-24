@@ -1,0 +1,9 @@
+/* The shared drive link. The ticket itself is soon.css. DrivePage.tsx */
+.drivelink .soon-txt p{margin-top:14px;max-width:52ch;text-wrap:pretty}.drivelink .soon-txt h1{overflow-wrap:anywhere}
+.dl-date span{display:block;font-size:1.25rem;font-weight:650;margin-bottom:4px}.dl-date b{display:block}
+.drivelink .soon-stub p{font-size:1.125rem;font-weight:650}
+.dl-do{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:#fff}.dl-do p{max-width:46ch;overflow-wrap:anywhere;text-wrap:balance}
+.drivelink :is(.dl-go,.dl-more){display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:10px 28px;border-radius:26px;font-size:1.0625rem;font-weight:650;line-height:1.2;text-decoration:none;background:#fff;color:#0b2234;transition:transform .16s var(--out),border-radius .2s var(--out)}
+.drivelink .dl-more{background:none;color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:48px}
+.drivelink :is(.dl-go,.dl-more):active{transform:scale(.97)}.drivelink .dl-go:disabled{opacity:.7}.drivelink.android .dl-go:active{border-radius:14px;transform:none}
+.dl-wait{min-height:100%;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;color:#fff}.dl-wait h1{font:800 2rem/1.05 Archivo,sans-serif}
