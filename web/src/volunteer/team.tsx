@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { rpc } from '../lib/data';
 import { supabase } from '../lib/supabase';
 import { faceFrame, type Face as FaceAt } from '../lib/faceFrame';
@@ -10,6 +10,8 @@ import './kipo.css';
    volunteers and members everyone in a seat. */
 
 type Person = { id: string; name: string; title: string; photoPath: string | null; ask: string | null; face?: FaceAt | null; url?: string };
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** null while loading. Empty when nobody may be shown, or the team cannot be read. */
 function useTeamPeople(on: boolean): Person[] | null {
@@ -43,22 +45,45 @@ function Face({ person, n }: { person: Person; n: number }) {
 /** The public page's wall. Nothing shows until someone in a seat has a team photo. */
 export function TeamWall() {
   const people = useTeamPeople(true);
+  const wall = useRef<HTMLElement>(null);
+  const some = !!people?.length;
+  // Each row rises once, as it comes into view. team.css moves the sheet itself with the scroll.
+  useEffect(() => {
+    const el = wall.current;
+    if (!some || !el || calm()) return;
+    const items = [...el.querySelectorAll<HTMLElement>('h2,.tw-in>p,li')];
+    for (const i of items) i.dataset.rise = 'wait';
+    const seen = new IntersectionObserver((hits) => {
+      hits.filter((h) => h.isIntersecting).forEach(({ target }, n) => {
+        seen.unobserve(target);
+        (target as HTMLElement).style.transitionDelay = `${Math.min(n, 7) * 45}ms`;
+        (target as HTMLElement).dataset.rise = 'in';
+      });
+    }, { rootMargin: '0px 0px -6% 0px' });
+    items.forEach((i) => seen.observe(i));
+    return () => { seen.disconnect(); items.forEach((i) => { delete i.dataset.rise; }); };
+  }, [some]);
   if (!people?.length) return null;
   const n = people.length;
   // Everyone is the same size. A laptop puts 7, 6 or 5 to a row, whichever leaves the last row fullest.
   const gaps = (c: number) => (c - (n % c)) % c;
   const cols = n < 5 ? n : [7, 6, 5].reduce((best, c) => (gaps(c) < gaps(best) ? c : best));
-  return (
-    <section className="teamwall" aria-labelledby="teamwall-h">
+  const go = () => {
+    wall.current?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
+    wall.current?.querySelector('h2')?.focus({ preventScroll: true });
+  };
+  return (<>
+    <button type="button" className="tw-cue" onClick={go}>Meet the team<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg></button>
+    <section ref={wall} className="teamwall" aria-labelledby="teamwall-h">
       <div className="tw-in">
-        <h2 id="teamwall-h">Meet the team</h2>
+        <h2 id="teamwall-h" tabIndex={-1}>Meet the team</h2>
         <p>The people behind every drive.</p>
         <ul className={n % 2 ? 'odd' : undefined} style={{ '--cols': cols } as CSSProperties}>{people.map((p, i) => (
           <li key={p.id}><Face person={p} n={i} /><span className="tw-cap"><b>{p.name}</b><small>{p.title}</small></span></li>
         ))}</ul>
       </div>
     </section>
-  );
+  </>);
 }
 
 const WIDE = '(min-width:1000px) and (min-height:520px)';

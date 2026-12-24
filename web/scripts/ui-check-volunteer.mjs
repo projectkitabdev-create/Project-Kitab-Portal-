@@ -241,7 +241,16 @@ export function volunteerScenarios(OUT) {
     const at = await wall.locator('.tphoto').first().evaluate((e) => { const t = e.getBoundingClientRect(), i = e.firstElementChild.getBoundingClientRect(); return [(i.left + i.width * 0.75 - t.left) / t.width, (i.top + i.height * 0.5 - t.top) / t.height, i.width / t.width]; });
     if (Math.abs(at[0] - 0.5) > 0.02 || Math.abs(at[1] - 0.46) > 0.02 || at[2] < 1.9) problems.push(`the face is not centred: ${at.map((v) => v.toFixed(2))}`);
     if (await wall.locator('li').evaluateAll((l) => l.some((li) => { const p = li.firstElementChild.getBoundingClientRect(), c = li.lastElementChild.getBoundingClientRect(); return c.top < p.bottom - 1 || Math.abs(p.width - p.height) > 1; }))) problems.push('a name covers a photo, or a photo is not square');
-    await wall.scrollIntoViewIfNeeded(); await page.locator('.soon').evaluate((e) => { e.scrollTop = document.querySelector('.teamwall').offsetTop; }); await page.waitForTimeout(400); await shot('team'); await page.locator('.soon').evaluate((e) => { e.scrollTop = 0; });
+    // Room under the ticket, a button that glides down, and people who rise once and stay.
+    const gap = await wall.evaluate((w) => w.offsetTop - (document.querySelector('.soon-stub').getBoundingClientRect().bottom + document.querySelector('.soon').scrollTop));
+    if (gap < 140) problems.push(`only ${Math.round(gap)}px between the ticket and the team`);
+    if (!await wall.locator('li[data-rise=wait]').count()) problems.push('nobody waits to rise');
+    await page.locator('.soon').evaluate((e) => { e.scrollTop = e.scrollHeight > e.clientHeight ? document.querySelector('.teamwall').offsetTop - e.clientHeight * 0.55 : 0; }); await page.waitForTimeout(900); await shot('half');
+    await page.locator('.soon').evaluate((e) => { e.scrollTop = 0; }); await btn('Meet the team').click(); await page.waitForTimeout(1600);
+    const top = await wall.evaluate((w) => w.getBoundingClientRect().top); if (Math.abs(top) > 90) problems.push(`the button stops ${Math.round(top)}px from the team`);
+    await shot('team'); await page.locator('.soon').evaluate((e) => { e.scrollTop = e.scrollHeight; }); await page.waitForTimeout(1200);
+    if (await wall.locator('li').evaluateAll((l) => l.some((e) => getComputedStyle(e).opacity !== '1'))) problems.push('someone in the team stays hidden');
+    await page.locator('.soon').evaluate((e) => { e.scrollTop = 0; }); await page.waitForTimeout(200); await shot('gap');
     // The ticket is a thing to hold: it follows a drag, swings back, and its stub tears off and goes back on.
     const moved = (s) => page.locator(s).evaluate((e) => e.style.transform);
     const drag = async (s, dx, dy) => { const r = await page.locator(s).boundingBox(); const [x, y] = [r.x + r.width / 2, r.y + r.height / 2]; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 8, y); for (let i = 1; i <= 6; i++) await page.mouse.move(x + 8 + (dx * i) / 6, y + (dy * i) / 6); await page.waitForTimeout(80); };
