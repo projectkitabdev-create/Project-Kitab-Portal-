@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Meet the team, volunteer portal</title>
+<meta name="claude:search" content="Three design options for a Meet the team section on a volunteer portal, each shown on its Coming Soon page, in the laptop portal and on an iPhone. Ticket roll is a strip of paper tickets, Photo wall is a grid of portraits, and Bookshelf has a book for each person. A person compares them, tries each one and opens it full size. Everyone shown is made up.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}@font-face{font-family:"Inter K";src:url(inter.woff2) format("woff2");font-weight:100 900}
+:root{color-scheme:light dark;--bg:light-dark(#dfeef2,#0a1a24);--ink:light-dark(#0b2234,#eef6f8);--soft:light-dark(#fff,#17303f)}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter K",system-ui,sans-serif;overflow-x:clip}
+header,.about,.stage{width:min(1720px,100%);margin:auto;padding-inline:24px}header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:22px 6px}
+h1{font:800 26px/1.1 Archivo,sans-serif;margin:0}.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:26px}
+button{font:600 16px/1.1 "Inter K",system-ui,sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:none;color:var(--ink);cursor:pointer;touch-action:manipulation}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}:focus-visible{outline:3px solid light-dark(#0a6b80,#74cfe2);outline-offset:2px}
+.about{padding-block:6px 18px;max-width:none}.about p{margin:0;max-width:74ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:28px;align-items:end;padding-bottom:40px}
+figure{margin:0}figcaption{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;font-weight:600;min-height:44px;margin-top:8px}figcaption button{text-decoration:underline;text-underline-offset:4px;padding:0 10px}
+.dev{position:relative;overflow:hidden;background:#0b1720;margin:auto}.dev iframe{position:absolute;border:0;transform-origin:0 0;background:#fff}
+.lap .dev{border:10px solid #0b1720;border-radius:16px;aspect-ratio:1280/800;width:100%;box-sizing:content-box;margin-left:-10px}.lap{padding:0 10px}.lap .base{height:14px;margin:0 -10px;background:light-dark(#9fb3bd,#40596a);border-radius:0 0 14px 14px}
+.ph .dev{--w:240px;width:var(--w);height:calc(var(--w)*var(--r));border-radius:calc(var(--w)*.125);outline:7px solid #0b1720}.ph{padding:7px}
+.bar{position:absolute;z-index:2;inset:0 0 auto;pointer-events:none;color:#0b2234;font:600 13px/1 "Inter K",sans-serif;height:32px;padding:11px 24px}.bar.lite{color:#fff}.ios .bar::after{content:"";position:absolute;left:50%;top:8px;width:78px;height:21px;margin-left:-39px;border-radius:12px;background:#000}.android .bar{padding:8px 18px;font-size:12px}.android .bar::after{content:"";position:absolute;left:50%;top:8px;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#0b1720}
+.pill{position:absolute;z-index:2;left:50%;bottom:6px;width:92px;height:4px;margin-left:-46px;border-radius:2px;background:#0b2234;pointer-events:none;opacity:.7}.pill.lite{background:#fff}
+#full{position:fixed;inset:0;z-index:9;background:var(--bg);display:none;flex-direction:column}#full.on{display:flex}#full iframe{flex:1;border:0;width:100%}#full .top{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-weight:600;gap:6px}
+@media(max-width:1180px){.stage{grid-template-columns:minmax(0,1fr);justify-items:center}.lap{width:100%}}
+@media(max-width:680px){header{padding:10px 12px;gap:8px}h1{font-size:18px}.tabs{width:100%}.tabs button{flex:1;padding:0 4px}.about,.stage{display:none}body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}#full{position:static;display:flex;flex:1}#full .top{display:none}header{margin:0;width:100%}}
+</style></head><body>
+<header><h1>Meet the team, volunteer portal</h1><div class="tabs" role="group" aria-label="Design"></div></header>
+<div class="about"><p id="about"></p></div>
+<div class="stage"><figure class="lap"><div class="dev"><iframe title="Laptop"></iframe></div><div class="base"></div><figcaption>Coming Soon page, laptop <button class="open" data-v="soon" type="button">Open full size</button></figcaption></figure>
+<figure class="lap"><div class="dev"><iframe title="Laptop portal"></iframe></div><div class="base"></div><figcaption>Volunteer portal, laptop <button class="open" data-v="portal" type="button">Open full size</button></figcaption></figure>
+<figure class="ph ios"><div class="dev" style="--r:2.1641"><iframe title="iPhone"></iframe><div class="bar">9:41</div><div class="pill"></div></div><figcaption>Coming Soon page, iPhone</figcaption></figure>
+</div>
+<div id="full"><div class="top"><span></span><button type="button">Close</button></div></div>
+<script>{
+const D=[['roll','Ticket roll','page.html','Each person is a ticket on the same roll as yours. Drag the strip sideways and tear one off to read about them. In the laptop portal, Team is always in the side menu and opens its own page.',1],['wall','Photo wall','page.html','Everyone at once, with the largest faces. Pick one to see what to ask them. In the laptop portal, the team stays beside your ticket on every screen.',1],['shelf','Bookshelf','page.html','Each person is a book. Pull one out and the cover shows who they are. In the laptop portal, the shelf runs along the bottom of every screen.',1]];
+const tabs=document.querySelector('.tabs'),full=document.getElementById('full'),fr=[...document.querySelectorAll('.stage iframe')],size=[[1280,800],[1280,800],[390,844]],name=['soon/android/framed','portal/android/framed','soon/ios/framed'];let now=0,last;
+tabs.innerHTML=D.map((d,i)=>'<button type="button" data-i="'+i+'">'+d[1]+'</button>').join('');
+const phone=matchMedia('(max-width:680px)');
+const load=(f,file,n)=>{const c=document.createElement('iframe');c.title=f?f.title:'Full size';c.src=file+'#'+D[now][0]+(n?'/'+n:'');if(f)f.replaceWith(c);return c};
+const fit=()=>fr.forEach((f,i)=>{const w=f.parentElement.clientWidth;f.style.cssText='width:'+size[i][0]+'px;height:'+size[i][1]+'px;transform:scale('+w/size[i][0]+')'});
+const big=(v)=>{full.querySelector('iframe')?.remove();full.append(load(null,D[now][2],phone.matches?'':v+'/android'))};
+function show(i){now=i;[...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));document.getElementById('about').textContent=D[i][3];document.querySelectorAll('.bar,.pill').forEach(e=>e.classList.toggle('lite',!!D[i][4]));full.querySelector('span').textContent=D[i][1];
+ if(phone.matches)big();else{fr.forEach((f,k)=>fr[k]=load(f,D[i][2],name[k]));fit()}}
+tabs.onclick=e=>{const b=e.target.closest('button');if(b){show(+b.dataset.i);history.replaceState(null,'','#'+D[now][0])}};
+const close=()=>{full.classList.remove('on');full.querySelector('iframe')?.remove();last?.focus()};
+document.querySelectorAll('.open').forEach((o)=>o.onclick=()=>{last=o;big(o.dataset.v);full.classList.add('on');full.querySelector('button').focus()});full.querySelector('button').onclick=close;addEventListener('keydown',e=>{if(e.key==='Escape'&&full.classList.contains('on'))close()});
+phone.onchange=()=>{full.classList.remove('on');show(now)};new ResizeObserver(fit).observe(document.querySelector('.stage'));
+const from=()=>{const i=D.findIndex(d=>d[0]===location.hash.slice(1));show(i<0?0:i)};addEventListener('hashchange',from);from();
+}</script></body></html>
