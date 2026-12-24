@@ -71,6 +71,7 @@ export function Landing({ busy, onSignIn, notice, farewell, continueAs }: Props)
   useEffect(() => {
     const heroEl = hero.current, boxEl = box.current, lidEl = lid.current, sheenEl = sheen.current, hintEl = hint.current, top = topBar.current;
     if (!heroEl || !boxEl || !lidEl || !sheenEl || !hintEl || !top) return;
+    const stickEl = heroEl.firstElementChild as HTMLElement; // its height holds still while a phone's address bar slides
     const cells = [...boxEl.querySelectorAll<HTMLAnchorElement>('.lp-cell')];
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     let mx = 0, my = 0, tmx = 0, tmy = 0, raf = 0, open: boolean | null = null;
@@ -79,7 +80,7 @@ export function Landing({ busy, onSignIn, notice, farewell, continueAs }: Props)
       raf = 0;
       mx += (tmx - mx) * 0.14; my += (tmy - my) * 0.14;
       top.classList.toggle('is-stuck', window.scrollY > 24);
-      const p = clamp((window.scrollY - heroEl.offsetTop) / Math.max(1, heroEl.offsetHeight - window.innerHeight));
+      const p = clamp((window.scrollY - heroEl.offsetTop) / Math.max(1, heroEl.offsetHeight - stickEl.offsetHeight));
       const still = calm();
       const l = still ? (p > 0.2 ? 1 : 0) : ease(clamp(p / 0.5));
       if (still) {

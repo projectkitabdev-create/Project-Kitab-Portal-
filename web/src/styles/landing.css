@@ -29,7 +29,7 @@
 .lp-tagline { font-family: "Homemade Apple", "Segoe Script", cursive; color: var(--lp-gold); font-size: 15px; letter-spacing: 0; }
 
 /* The background field sits behind everything; the page reads over it. */
-.lp-field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.lp-field { position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; z-index: 0; pointer-events: none; }
 .lp main, .lp-foot-line { position: relative; z-index: 1; }
 
 /* Top bar: the way out for anyone who just wants to sign in. */
@@ -201,6 +201,11 @@
   .lp-brand > span { display: none; }
   .lp-gbtn { font-size: 14px; padding-right: 16px; }
   .lp-top .lp-gname { max-width: 13em; }
+}
+/* Phones: no live blur over a scrolling page, and the tin's moving parts get layers of their own. */
+@media (hover: none), (pointer: coarse) {
+  .lp-top.is-stuck { background: rgba(7,23,33,.96); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .lp-lid, .lp-cell { will-change: transform, opacity; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lp-show { translate: none; transition: opacity .3s ease; }

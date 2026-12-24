@@ -9,6 +9,8 @@
 //  - The hill follows the pointer on a critically damped spring, integrated with the real frame
 //    time, so it starts and settles without a jolt at any refresh rate.
 //  - It redraws only while something moves. Under reduced motion it draws once and stays still.
+//  - On a touch screen the map is a still picture: it is drawn once and never again while the page
+//    scrolls, so scrolling and the tin get the whole frame.
 //  - Without WebGL it falls back to the same picture drawn with 2D canvas sprites.
 
 const STEP = 0.24;            // contour interval, in field units
@@ -35,8 +37,11 @@ export function startDotField(cv: HTMLCanvasElement, calm: () => boolean): () =>
   const draw: Renderer = (gl && glRenderer(gl)) || canvasRenderer();
 
   function layout() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    w = window.innerWidth; h = window.innerHeight;
+    const nw = cv.clientWidth || window.innerWidth, nh = cv.clientHeight || window.innerHeight;
+    const nd = Math.min(fine ? 2 : 1.5, window.devicePixelRatio || 1);
+    // A phone resizes the window every time its address bar slides; the canvas does not change then.
+    if (nw === w && nh === h && nd === dpr && cv.width) return;
+    w = nw; h = nh; dpr = nd;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     P = w < 700 ? 10 : 11; R = w < 700 ? 150 : 220;
     draw.resize();
@@ -59,7 +64,7 @@ export function startDotField(cv: HTMLCanvasElement, calm: () => boolean): () =>
       on += (ton - on) * (1 - Math.exp((-dt * 1000) / FADE_MS));
       while (waves.length && now - waves[0].t > WAVE_MS) waves.shift();
     }
-    draw.frame(now, still ? 0 : window.scrollY);
+    draw.frame(now, still || !fine ? 0 : window.scrollY);
     const moving = !still && (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.1 || Math.abs(vx) + Math.abs(vy) > 1 || Math.abs(ton - on) > 0.002 || waves.length > 0);
     if (moving) ask(); else last = 0;
   }
@@ -206,13 +211,13 @@ void main() {
   };
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   window.addEventListener('resize', layout);
-  window.addEventListener('scroll', onScroll, { passive: true });
   motion.addEventListener('change', ask);
   if (fine) {
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pointerdown', onDown, { passive: true });
     window.addEventListener('pointermove', onMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
   }
-  window.addEventListener('pointerdown', onDown, { passive: true });
   layout();
 
   return () => {
