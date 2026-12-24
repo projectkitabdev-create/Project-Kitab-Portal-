@@ -1,0 +1,39 @@
+# Kipo, the volunteer chatbot: spec
+
+**Status:** waiting for the owner's sign-off (24 December 2026). Nothing is built. The readable plan is the "Kipo chatbot plan" document; this file holds the technical side.
+
+## What he does
+Answers approved volunteers' questions from approved entries only, names the source, says "I don't know" otherwise, and sends safety matters to a person. His look and 13 reactions are final (`plans/comps/kipo/`).
+
+## One question, in order
+1. **Safety:** a fixed word list (English, Hindi, Hinglish) on the phone and again on the server. A match shows contacts and never reaches the AI. Contacts are cached for no signal.
+2. **Personal:** "my drive", "my hours" and similar open the volunteer's own screen. No AI.
+3. **Clean-up:** phone numbers and emails are removed on the server before anything is sent.
+4. **Search:** Postgres text search plus embeddings (`@cf/baai/bge-m3`). Supabase's built-in `gte-small` is English only, so it does not fit. Below the match threshold: "I don't know", no AI call.
+5. **Answer:** the model gets the cleaned question and the matched entries. No tools, no database access, no name, account or age.
+6. **Source check:** a reply must cite the ID of an entry it was given, or it is not shown.
+
+## Where it runs
+- A Pages Function on the existing `kitab-portal` project with a Workers AI binding, so there is no API key to keep. It checks the caller's Supabase sign-in, and the database confirms an approved volunteer before any AI call.
+- Free plan only: 10,000 neurons a day; requests past that fail and are not billed. Never move to the paid plan. On failure, show the matched entries as written.
+- Models to compare: `@cf/google/gemma-4-26b-a4b-it` and `@cf/qwen/qwen3-30b-a3b-fp8`. At 3,000 tokens in and 300 out, about 35 and 23 neurons an answer, so about 280 and 430 a day. Prices read 24 December 2026. Reasoning output costs extra: measure it. Check each model's licence before choosing.
+- Any other feature using Workers AI on this account shares the same daily allowance.
+
+## Data
+- `kipo_entries` (question, answer, source, owner, review date, status, written by, approved by), `kipo_entry_vectors`, `kipo_sent_questions` (cleaned text, no account, deleted after 30 days), `kipo_feedback` (counts per entry), `kipo_daily_use` (per account, deleted daily), `kipo_settings` (AI on or off, cities).
+- Writer and approver must differ, enforced in the database. An entry 30 days past its review date is no longer used.
+- Chats are never stored or written to logs, including function logs.
+- Every write is an `api.*` function. Tests cover volunteers, waiting and paused volunteers, under-18s without consent, members outside the named teams, and signed-out visitors.
+
+## Order
+1. Entries, team page, search and emergency contacts, with no AI. 2. AI for the team only. 3. One city for two weeks. 4. Everyone.
+
+## Tests before volunteers see the AI
+100 real questions in English, Hindi and Hinglish, with trick attempts: every safety question shows contacts; every request for private details is declined; no made-up fact; at least 90 in 100 answerable questions correct; at least 95 in 100 unanswerable ones get "I don't know". Run again whenever the model changes.
+
+## Waiting on the owner
+- Is an open model on Cloudflare acceptable for volunteers' questions? (Recommended: yes.)
+- May under-18s use AI answers? (Recommended: after a parent agrees; until then, search and contacts only.)
+- Who writes and approves entries? (Recommended: Volunteer Management, two different people.)
+- Languages at launch? (Recommended: English, Hindi and Hinglish.)
+- Needed: 60 to 100 questions with answers, and an emergency contact and backup for each city.
