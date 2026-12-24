@@ -36,7 +36,7 @@ test('head approves the submission', async ({ as }) => {
   const item = page.locator('li.item').filter({ has: page.getByRole('heading', { name: title }) });
   await item.getByLabel('Review note').fill('Looks good.');
   await item.getByRole('button', { name: 'Approve' }).click();
-  await expectDone(page, 'Work approved.');
+  await expectDone(page, 'Work approved and added to the library.');
   await expect(page.locator('li.item').filter({ hasText: title })).toHaveCount(0);
 });
 
@@ -44,4 +44,10 @@ test('volunteer sees the task finished', async ({ as }) => {
   const page = await as('volunteer');
   await open(page, '/work');
   await expect(page.getByRole('region', { name: 'Finished assignments' })).toContainText(title);
+});
+
+test('volunteer finds it in the work library', async ({ as }) => {
+  const page = await as('volunteer');
+  await open(page, '/library');
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
 });

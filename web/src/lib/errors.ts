@@ -58,6 +58,8 @@ const MESSAGES: Record<string, string> = {
   WORK_STAGE_NOT_MOVABLE: 'This task is with a reviewer or finished, so its stage can’t change.',
   WORK_HAS_NO_WORKFLOW: 'This older task has no stages. Start and submit it as usual.',
   DEPARTMENT_ACTION_NOT_AUTHORISED: 'Only this department’s leaders can do that.',
+  LIBRARY_NEEDS_APPROVED_WORK: 'Only approved work can join the library.',
+  LIBRARY_DETAILS_INVALID: 'Check the kind, age group and tags (up to 8 tags, 30 characters each).',
   DRIVE_NOT_FOUND: 'That drive no longer exists. Reload the page.',
   DRIVE_ACTION_NOT_AUTHORISED: 'Only the drive’s POC and its department’s leaders can do that.',
   DRIVE_KIND_INVALID: 'Choose Drive or Event.',

@@ -3185,6 +3185,19 @@ const scenarios = [
     if (!keyed || keyed.p_item_id !== 'meet_team') problems.push(`Enter on the seal did not stamp meet_team (${JSON.stringify(keyed)})`);
   } },
   // Volunteering: the summary tiles, and Log volunteering opens in a drawer.
+  { name: 'library', path: '/library', session: true, wait: 1200,
+    rpcs: {
+      work_library: [{ assignmentId: 'WA-LIB1', ref: 'TSK-0001', title: 'Synthetic phonics lesson with a rather long title about short vowels', description: 'A made-up lesson plan.', departmentId: 'pr', department: 'PR and Outreach', doneBy: 'Synthetic Volunteer A', signedOffBy: 'Synthetic Lead', signedOffAt: '2026-12-01T10:00:00Z', note: 'Warm-up and three activities.', link: 'https://example.org/lesson', kind: 'lesson_plan', ageGroup: '5-7', tags: ['phonics'], canEdit: true }],
+      remove_from_library: { ok: true }
+    },
+    act: async (page, problems) => {
+      await page.getByText('Details').click();
+      if (!(await page.getByText('Warm-up and three activities.').count())) problems.push('the submission note is missing');
+      await page.getByRole('searchbox').fill('nothing like this');
+      if (!(await page.getByText('Nothing matches').count())) problems.push('search does not filter');
+      await page.getByRole('searchbox').fill('phonics');
+      await page.screenshot({ path: join(OUT, 'library-shot-' + page.viewportSize().width + '.png'), fullPage: true });
+    } },
   { name: 'submissions', path: '/submissions', session: true, wait: 1200,
     rpcs: {
       submissions_board: { period: '2026-11-01', reports: [{ ref: 'pr', who: 'PR and Outreach', departmentId: 'pr', state: 'missing', remindedAt: null, canRemind: true }],
