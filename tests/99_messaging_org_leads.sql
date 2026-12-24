@@ -92,3 +92,22 @@ select test.ok((api.send_message('grp:management', 'For the leads.') ->> 'ok')::
                and not (api.channel_messages('grp:management') ->> 'canModerate')::boolean, 'a manager posts in Management');
 select test.ok((api.channel_messages('grp:management') ->> 'reason') like 'Directors, managers%', 'Management says why');
 reset role;
+
+-- ---------------------------------------------------------------- Campaigns leadership and Integrated Operations
+reset role;
+insert into public.divisions (division_id, name) values ('integrated_operations', 'Integrated Operations') on conflict do nothing;
+insert into public.departments (division_id, department_id, name, status) values ('integrated_operations', 'integrated_operations', 'Integrated Operations', 'active') on conflict do nothing;
+select test.ok((select count(*) = 3 from public.channels where channel_id in ('dep:integrated_operations', 'div:integrated_operations', 'grp:operations')),
+               'the three Integrated Operations groups exist');
+select test.ok(not exists (select 1 from unnest(array['dep:integrated_operations', 'div:integrated_operations', 'grp:operations']) c
+                            where app.is_channel_member('PK-OL-CL', c) or app.can_post_channel('PK-OL-CL', c)),
+               'Campaigns leadership is in no Integrated Operations group');
+select test.ok((select bool_and(app.is_channel_member(m, c))
+                  from unnest(array['PK-OL-CNL', 'PK-OL-MT', 'PK-OL-IO', 'PK-OL-IOD', 'PK-OL-HR']) m,
+                       unnest(array['dep:integrated_operations', 'div:integrated_operations']) c),
+               'the other organisation leads still are');
+select set_config('request.jwt.claims', :'cl', false);
+set role authenticated;
+select test.ok(not app.can_read_channel('dep:integrated_operations') and not app.can_read_channel('div:integrated_operations')
+               and not app.can_read_channel('grp:operations'), 'and cannot read them when signed in');
+reset role;
