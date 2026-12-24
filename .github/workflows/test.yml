@@ -1,11 +1,18 @@
-# Runs the database test suite (tests/run_local.sh) and the website checks on every push and pull request.
+# Runs the database test suite (tests/run_local.sh) and the website checks on every pull request and on main.
 # Free on GitHub Actions; uses a throwaway PostgreSQL 17 (same major version as Supabase).
 # Synthetic data only. Never connects to the Supabase project.
 name: Tests
 
+# A pull request is checked once, merged with main. Pushes are checked on main only, so nothing runs twice.
 on:
   push:
+    branches: [main]
   pull_request:
+
+# A newer push to a pull request stops the checks of the older one. Runs on main always finish.
+concurrency:
+  group: tests-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'pr' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -53,9 +60,15 @@ jobs:
   # The website: TypeScript, then the UI check (every screen at phone and computer sizes, against
   # a fake backend the script intercepts; never the Supabase project). Screenshots are kept for
   # a week when it fails, so the broken screen can be seen from the run page.
+  # The screens are split into five groups that run side by side. GitHub numbers the groups, so to
+  # change how many there are, only the list below changes.
   website:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4, 5]
     defaults:
       run:
         working-directory: web
@@ -75,11 +88,13 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: UI check
         run: npm run check:ui
+        env:
+          UI_SHARD: ${{ strategy.job-index }}/${{ strategy.job-total }}
       - name: Keep screenshots of a failed UI check
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ui-check-output
+          name: ui-check-output-${{ matrix.group }}
           path: web/ui-check-output/
           retention-days: 7
 

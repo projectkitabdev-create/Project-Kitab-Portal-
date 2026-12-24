@@ -144,7 +144,7 @@ bootstrap, owner scripts) are not limited. To change a limit, write a new migrat
 4. *(HR onboarding review: done in migration 1300. Integrated Operations and System Health: done in migration 0900.)*
 5. *(Member Registry: done in migration 1500. The Sheet pulls a token-guarded export; no service key leaves Supabase.)*
 6. *(On hold: the old build is paused and held no live data, so there is nothing to import. Kept for reference in case the old track restarts.)* **Firestore → Postgres import:** a one-time Apps Script export of every collection to JSON. Then a load script that keeps the existing IDs, maps `memberAccess` per D1/D2, writes history into `audit_log`, and produces a **reconciliation report** (row counts plus D1 exceptions) before cut-over.
-7. *(CI: done. `.github/workflows/test.yml` runs the database tests (`tests/run_local.sh` on a throwaway PostgreSQL 17) and the website checks (TypeScript, then `npm run check:ui`) on every push and pull request, free on GitHub Actions. A failed UI check keeps its screenshots on the run page for 7 days. The `e2e` job runs the built website against the real `api.*` functions on a local Supabase stack; see §7.)*
+7. *(CI: done. `.github/workflows/test.yml` runs the database tests (`tests/run_local.sh` on a throwaway PostgreSQL 17) and the website checks (TypeScript, then `npm run check:ui`) on every pull request and on main, free on GitHub Actions. The screens run in five groups side by side (`UI_SHARD`). A failed UI check keeps its screenshots on the run page for 7 days. The `e2e` job runs the built website against the real `api.*` functions on a local Supabase stack; see §7.)*
 
 ## 7. Running it
 
