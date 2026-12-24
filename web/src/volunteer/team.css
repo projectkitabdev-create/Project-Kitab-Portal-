@@ -2,8 +2,9 @@
 .tface{display:grid;place-items:center;width:100%;height:100%;font:800 3rem/1 Archivo,sans-serif;color:#fff;background:#0a5568}.tface.t1{background:#6b4a10}.tface.t2{background:#4d3a78}.tface.t3{background:#1f5c40}
 /* a square window on the photo; team.tsx zooms and moves the picture behind it */
 .tphoto{display:block;position:relative;overflow:hidden;width:100%;height:100%;background:#173847}.tphoto img{position:absolute;max-width:none;object-fit:cover;display:block}
-.teamwall{position:relative;background:#eef5f4;color:#0b2234;padding:56px clamp(16px,4vw,56px) calc(env(safe-area-inset-bottom,0px) + 64px)}
-.tw-in{max-width:1200px;margin:auto}.teamwall h2{margin:0;font:800 clamp(2rem,4.4vw,3.25rem)/1 Archivo,sans-serif;letter-spacing:-.025em}.teamwall .tw-in>p{margin:10px 0 24px;color:#3b5363}
+.teamwall{position:relative;isolation:isolate;color:#0b2234;margin-top:clamp(56px,11vh,120px);padding:clamp(56px,9vh,88px) clamp(16px,4vw,56px) calc(env(safe-area-inset-bottom,0px) + 64px)}
+.teamwall::before{content:"";position:absolute;z-index:-1;inset:0;background:#eef5f4;border-radius:40px 40px 0 0}
+.tw-in{background:#eef5f4;max-width:1200px;margin:auto}.teamwall h2{margin:0;font:800 clamp(2rem,4.4vw,3.25rem)/1 Archivo,sans-serif;letter-spacing:-.025em}.teamwall .tw-in>p{margin:10px 0 24px;color:#3b5363}
 .teamwall ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,240px));gap:26px 16px}
 /* The name and role sit under the photo: a long role must never cover a face. */
 .teamwall :is(.tphoto,.tface){aspect-ratio:1;height:auto;border-radius:18px}
@@ -11,6 +12,20 @@
 .tw-cap b{display:block;font:750 1.125rem/1.1 Archivo,sans-serif;overflow-wrap:anywhere}.tw-cap small{display:block;font-size:.9375rem;line-height:1.3;margin-top:3px;color:#3b5363}
 @media(min-width:761px) and (max-width:999.98px){.teamwall ul{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){.teamwall ul{grid-template-columns:repeat(2,minmax(0,1fr))}.teamwall .odd li:last-child{grid-column:span 2;width:calc(50% - 8px);margin-inline:auto}}
+.teamwall h2:focus{outline:0}
+/* the way down, in the space under the ticket (soon.css leaves room for it) */
+.soon .tw-cue{position:relative;z-index:1;align-self:center;margin-top:-72px;min-height:48px;padding:0 14px 0 20px;display:flex;align-items:center;gap:8px;border-radius:24px;background:none;color:#fff}.tw-cue svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s cubic-bezier(.23,1,.32,1)}.tw-cue:active svg{transform:translateY(3px)}
+@media(hover:hover) and (pointer:fine){.tw-cue:hover svg{transform:translateY(3px)}}
+.teamwall [data-rise]{transition:opacity .5s cubic-bezier(.23,1,.32,1),transform .6s cubic-bezier(.23,1,.32,1)}.teamwall [data-rise=wait]{opacity:0;transform:translateY(28px)}
+/* the sheet widens as it slides up, and the ticket falls behind it. Browsers without scroll timelines just scroll. */
+@supports(animation-timeline:view()) and (timeline-scope:--wall){@media(prefers-reduced-motion:no-preference){
+.soon-in{timeline-scope:--wall}.teamwall{view-timeline:--wall}.teamwall::before{animation:tw-sheet linear both;animation-timeline:--wall;animation-range:entry 0% entry 70%}
+.soon main{animation:tw-behind linear both;animation-timeline:--wall;animation-range:entry 0% entry 100%}
+.soon .tw-cue{animation:tw-cue linear both;animation-timeline:--wall;animation-range:entry 0% entry 30%}
+}}
+@keyframes tw-sheet{from{transform:scaleX(.93)}to{transform:none}}
+@keyframes tw-behind{to{transform:translate3d(0,110px,0)}}
+@keyframes tw-cue{to{opacity:0}}
 /* beside the app on a laptop */
 .teamside{display:none}
 @media(min-width:1000px) and (min-height:520px){
