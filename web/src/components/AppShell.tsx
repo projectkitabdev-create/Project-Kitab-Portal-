@@ -10,6 +10,8 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanSeeVolunteerOverview, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { useCanSeeFundraising } from '../lib/fundraising';
 import { NavIcon } from './NavIcon';
+import { IosNew } from './IosNew';
+import { isIosPhone } from '../lib/ios';
 import { useMyPhoto } from '../lib/card';
 import { OfflineBanner } from './OfflineBanner';
 import { PortalBanner } from './PortalBanner';
@@ -466,12 +468,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           other page is in All pages. */}
       <nav className="tabbar" aria-label="Quick">
         <NavLink className="tab" to="/" end><NavIcon name="home" />Today{needCount > 0 && <><span className="badge" aria-hidden="true">{needCount > 99 ? '99+' : needCount}</span><span className="visually-hidden">, {needCount} waiting for you</span></>}</NavLink>
-        {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{workTab.label}</NavLink>}
+        {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{isIosPhone() && workTab.to === '/work' ? 'Work' : workTab.label}</NavLink>}
         <NavLink className="tab" to="/messages"><NavIcon name="messages" />Messages{msgs.unread > 0 && <><span className="badge" aria-hidden="true">{msgText}</span><span className="visually-hidden">, {msgs.unread} unread</span></>}</NavLink>
         <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={finderOpen} onClick={() => setFinderOpen(true)}>
-          <NavIcon name="grid" />All pages
+          <NavIcon name="grid" />{isIosPhone() ? 'More' : 'All pages'}
         </button>
       </nav>
+      {isIosPhone() && <IosNew />}
 
       <Launcher items={items} open={finderOpen} onClose={() => setFinderOpen(false)} onRecord={setRecordRef}
         pins={pins} onTogglePin={togglePin} needs={needs} groupLabel={groupLabel}

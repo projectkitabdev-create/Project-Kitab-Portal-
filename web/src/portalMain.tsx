@@ -23,6 +23,7 @@ import { installServiceWorker } from './lib/pwa';
 import './styles/tokens.css';
 import './styles/app.css';
 import './styles/platform.css';
+import { startIosChrome } from './lib/iosChrome';
 import './styles/phone-ready.css';
 import './styles/geobox-d.css';
 import './styles/geobox-d-global.css';
@@ -38,3 +39,5 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>
 );
+
+startIosChrome();
