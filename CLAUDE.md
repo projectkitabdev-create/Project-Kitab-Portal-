@@ -1,7 +1,7 @@
 # Working agreement: Project Kitab portal, new build
 
 ## Roles
-- **Claude owns the NEW build:** Supabase (Postgres, Auth, RLS) + React + Vite website (`web/`) on Cloudflare Workers Static Assets, deployed with the `cf` CLI (`npm run deploy`) + GitHub. (Workers chosen over Pages on 2026-12-01: Cloudflare's current recommendation for new static sites; still free.) All tools must be free; never introduce anything that needs billing or a payment card.
+- **Claude owns the NEW build:** Supabase (Postgres, Auth, RLS) + React + Vite website (`web/`) on Cloudflare Pages (project `kitab-portal`), deployed with `npm run deploy`, which uses `wrangler` because `cf` cannot upload to Pages, + GitHub. All tools must be free; never introduce anything that needs billing or a payment card.
 - **The OLD build (ChatGPT track: Google Apps Script + Firebase) is paused** (owner, 3 Dec 2026): this build is the one going forward. Its source stays outside the repo as a read-only feature reference.
 - **The new build is in use by real management members** (approved by the owner). Never put real names, emails or other member data in migrations, scripts, tests, commits or chat; refer to accounts by member ID only. Tests and fixtures stay synthetic.
 
@@ -20,7 +20,7 @@ Still **ask first** for:
 - anything that deletes or overwrites live data, or drops a table or column;
 - anything that can't be undone with a new migration or a redeploy;
 - anything that costs money or touches secrets, auth settings or sharing;
-- the open decisions in README §5.
+- changing a decision recorded in README §5, or settling one still open there.
 
 ## Specs and parallel work
 - **Small features:** write a short spec in the matching `docs/departments` file and build straight away. The owner reviews the result on the live site, not the spec beforehand.
@@ -36,4 +36,4 @@ Still **ask first** for:
 - Schema changes only as new timestamped files in `supabase/migrations/`; never edit an applied migration.
 - Users get SELECT through RLS only; every write is an `api.*` SECURITY DEFINER function with `search_path = ''`.
 - Each new function or policy gets tests in `tests/` (allowed + blocked cases); `tests/run_local.sh` must pass before anything is pushed.
-- Open decisions D1–D7 are in README §5; don't silently decide them.
+- Decisions D1–D11 are settled in README §5; don't change them, or decide a new one, without asking.
