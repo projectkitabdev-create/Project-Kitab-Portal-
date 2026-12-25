@@ -4126,7 +4126,8 @@ if (groups > 1) console.log(`Group ${group + 1} of ${groups}: ${mine.length} of 
 // around in. Saves are accepted and forgotten. Closing the window ends the run.
 if (process.env.UI_PROTO) {
   const phone = process.env.UI_PROTO === 'phone';
-  const real = await chromium.launch({ headless: false });
+  // The installed Chrome, with a throwaway profile: the bundled window browser does not start on every PC.
+  const real = await chromium.launch({ headless: false, channel: process.env.UI_PROTO_BROWSER || 'chrome' });
   const context = await real.newContext({ serviceWorkers: 'block', ...(phone
     ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: PLATFORM_UA.ios }
     : { viewport: null }) });
