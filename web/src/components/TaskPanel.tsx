@@ -71,20 +71,26 @@ function SharedWith({ a, workflows }: { a: Assignment; workflows: Workflows }) {
   );
 }
 
+/** Notes typed but not sent yet, by task: turning the wheel to look at another task must not lose them. */
+const drafts = new Map<string, { note: string; url: string }>();
+
 /**
  * One assignment, opened from the wheel or the list on My work, or from a tile on Home: same
  * actions everywhere, in its department's colour. `onSubmitted` runs after a successful hand-in,
  * so Home can close its drawer and play the coin.
  */
-export function TaskPanel({ a, deptName, colour, submissions, workflows, canStart, canSubmit, action, onClose, onSubmitted }: {
+export function TaskPanel({ a, deptName, colour, submissions, workflows, canStart, canSubmit, action, onClose, onSubmitted, desk = false, focusTitle = true }: {
+  /** Laptops: shown on the page itself beside the wheel, so it needs no way back. */
+  desk?: boolean; focusTitle?: boolean;
   a: Assignment; deptName: string; colour: string; submissions: Submission[]; workflows: Workflows; canStart: boolean; canSubmit: boolean;
   action: ReturnType<typeof useAction>; onClose?: () => void; onSubmitted?: (a: Assignment) => void;
 }) {
-  const [note, setNote] = useState('');
-  const [url, setUrl] = useState('');
+  const [note, setNote] = useState(() => drafts.get(a.assignment_id)?.note ?? '');
+  const [url, setUrl] = useState(() => drafts.get(a.assignment_id)?.url ?? '');
+  useEffect(() => { if (note || url) drafts.set(a.assignment_id, { note, url }); else drafts.delete(a.assignment_id); }, [a.assignment_id, note, url]);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [a.assignment_id]);
+  useEffect(() => { if (focusTitle) headingRef.current?.focus({ preventScroll: true }); }, [a.assignment_id, focusTitle]);
   const latest = submissions[0];
   const stages = workflows.stagesOf(a.workflow_template_id);
   const template = workflows.templateOf(a.workflow_template_id);
@@ -103,7 +109,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
     <article className="task-page" style={{ '--c': colour } as CSSProperties}>
       {onClose
         ? <button type="button" className="btn btn-secondary drawer-close" onClick={onClose}>Close<span className="visually-hidden"> the task</span></button>
-        : <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">{isIosPhone() ? '‹' : '←'}</span> {isIosPhone() ? 'My work' : 'All tasks'}</Link>}
+        : desk ? null : <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">{isIosPhone() ? '‹' : '←'}</span> {isIosPhone() ? 'My work' : 'All tasks'}</Link>}
       <header className="task-hero">
         <p className="task-hero-dept">{deptName}{a.ref && <span className="ref">{a.ref}</span>}</p>
         <h1 ref={headingRef} tabIndex={-1}>{a.title}</h1>

@@ -24,7 +24,8 @@ export function Drawer({ onClose, label, children, className = '', beside: wants
       here: a form that closes itself after saving is covered by the confirmation that follows. */
   const leave = (done: () => void) => {
     if (leaving.current) return;
-    if (reducedMotion()) { done(); return; }
+    // Beside the page there is nothing to uncover, and the next click may already open another record.
+    if (docked || reducedMotion()) { done(); return; }
     ref.current?.classList.add('is-leaving');
     leaving.current = window.setTimeout(() => {
       gone.current = true; done(); gone.current = false; leaving.current = 0;
@@ -63,7 +64,8 @@ export function Drawer({ onClose, label, children, className = '', beside: wants
       onClick={(e) => { if (e.target === e.currentTarget) leave(onClose); }}
       onClickCapture={(e) => {
         const btn = (e.target as Element).closest<HTMLButtonElement>('.drawer-close');
-        if (!btn || gone.current) return;
+        // With no slide-out to wait for, the button's own click does the closing.
+        if (!btn || gone.current || docked || reducedMotion()) return;
         e.preventDefault(); e.stopPropagation();
         leave(() => btn.click());
       }}>

@@ -50,7 +50,7 @@ export function MeetingsPage() {
   );
 
   return (
-    <div className="page box">
+    <div className="page box two-up">
       <PageHeader eyebrow="Together" title="Meetings" lead="Agendas, minutes and who does what next."
         action={canSchedule ? <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Schedule a meeting</button> : undefined} />
       {list.error && !d ? <ErrorState message={list.error} onRetry={() => void list.reload()} />

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { PinPicker } from '../components/PinPicker';
 import { directionsUrl, type LatLng } from '../lib/places';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -20,6 +20,9 @@ import { useCanSeePartners } from '../lib/access';
 import { coverUrl } from '../lib/driveCover';
 import { DriveLink } from '../components/DriveLink';
 import { AddToGoogleCalendar } from '../components/GoogleCalendar';
+import { useWide } from '../lib/useWide';
+
+const PlaceMap = lazy(() => import('../components/PlaceMap'));
 
 export type Drive = {
   drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; site_id?: string | null; lat?: number | null; lng?: number | null; starts_at: string; ends_at: string;
@@ -118,6 +121,8 @@ function DriveList() {
   const sites = useDriveSites();
   const ownSites = sites.some((s) => s.poc_member_id === me);
   const canPlan = planIn.length > 0 || ownSites;
+  const desk = useWide();
+  const Desk = desk ? 'div' : Fragment;
   const canSetCover = useDriveCovers((data?.drives ?? []).map((d) => d.cover_path));
 
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
@@ -125,6 +130,7 @@ function DriveList() {
   const all = [...(data?.drives ?? [])].sort((x, y) => x.starts_at.localeCompare(y.starts_at));
   const upcoming = all.filter((d) => d.status !== 'completed' && new Date(d.ends_at).getTime() > now && !(d.status === 'cancelled' && !data?.rsvps.some((r) => r.drive_id === d.drive_id)));
   const earlier = all.filter((d) => !upcoming.includes(d) && d.status !== 'cancelled').reverse();   // newest first
+  const pinned = upcoming.filter((d) => d.lat != null && d.lng != null && d.status !== 'cancelled');
   const card = (d: Drive, compact = false) => (
     <li key={d.drive_id}>
       <DriveCard compact={compact} canSetCover={canSetCover} d={d} now={now} manage={manages(d)} action={action}
@@ -152,20 +158,28 @@ function DriveList() {
         </Drawer>
       )}
       {loading && !data ? <SkeletonList label="Loading drives" /> : (
-        <>
+        <Desk {...(desk ? { className: 'drives-desk' } : {})}>
           <section aria-labelledby="upcoming-heading">
             <h2 id="upcoming-heading" className="visually-hidden">Coming up</h2>
             {upcoming.length === 0
               ? <EmptyState title="No drives planned yet">When a department plans a drive or event, it appears here for everyone.</EmptyState>
               : <ul className="drv-list">{upcoming.map((d) => card(d))}</ul>}
           </section>
+          {desk && pinned.length > 0 && (
+            <section className="drives-map" aria-label="Where the next drives are">
+              <Suspense fallback={null}>
+                <PlaceMap label="Map of the next drives" focus={pinned.map((d): LatLng => [Number(d.lat), Number(d.lng)])}
+                  pins={pinned.map((d) => ({ id: d.drive_id, lat: Number(d.lat), lng: Number(d.lng), name: d.title, group: d.drive_id, groupName: d.title, tone: 'run' as const }))} />
+              </Suspense>
+            </section>
+          )}
           {earlier.length > 0 && (
             <section className="well drv-earlier" aria-labelledby="earlier-heading">
               <h2 id="earlier-heading">Earlier</h2>
               <ul className="drow-list">{earlier.map((d) => card(d, true))}</ul>
             </section>
           )}
-        </>
+        </Desk>
       )}
     </div>
   );
