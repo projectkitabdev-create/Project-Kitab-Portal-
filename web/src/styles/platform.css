@@ -58,6 +58,59 @@
   [data-platform="ios"] .sheet-grip { width: 36px; height: 5px; border-radius: 3px; }
   [data-platform="ios"] .sheet-backdrop { opacity: 0.4; }
 
+  /* Liquid Glass (owner, 25 Dec 2026). Only the floating chrome is glass; every colour, typeface and
+     shape on the page stays the portal's own. The top bar has no strip and no rule: the page fades
+     under it, and its controls float as glass discs. */
+  [data-platform="ios"] .topbar {
+    background: linear-gradient(to bottom, var(--ground) 30%, color-mix(in srgb, var(--ground) 55%, transparent));
+    -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%);
+    border-bottom-color: transparent;
+  }
+  [data-platform="ios"] .topbar .icon-button, [data-platform="ios"] .topbar .user-chip {
+    border: 0; border-radius: 999px; background: var(--glass-lens);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 6px 16px -8px rgba(0, 0, 0, 0.7);
+    transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  [data-platform="ios"] .topbar .icon-button { width: 44px; height: 44px; }
+  [data-platform="ios"] .topbar .icon-button:active, [data-platform="ios"] .topbar .user-chip:active { transform: scale(0.92); transition-duration: 0.08s; }
+  /* The page's title, once its heading has scrolled away (lib/iosChrome.ts). */
+  [data-platform="ios"] .topbar[data-title] .topbar-brand { visibility: hidden; }
+  [data-platform="ios"] .topbar[data-title]::after {
+    content: attr(data-title); position: absolute; left: 112px; right: 112px; bottom: 17px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
+    font: 800 var(--fs-16)/1.35 var(--display); color: var(--ink);
+  }
+
+  /* Tab bar: a glass capsule. The portal's gold pill stays, and slides to the page you are on. */
+  [data-platform="ios"] .tabbar {
+    background: color-mix(in srgb, #0b2234 62%, transparent);
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    box-shadow: 0 14px 30px -12px rgba(3, 12, 20, 0.7), inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+  [data-platform="ios"] .tabbar::before {
+    content: ""; position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 24px) / 4);
+    border-radius: calc((var(--tabbar-height) - 12px) / 2); background: linear-gradient(180deg, #ffcd3a, #f5b800);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 12px -6px rgba(0, 0, 0, 0.7);
+    opacity: 0; transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
+  }
+  [data-platform="ios"] .tabbar:has(> .tab[aria-current="page"])::before { opacity: 1; }
+  [data-platform="ios"] .tabbar:has(> .tab:nth-child(2)[aria-current="page"])::before { transform: translateX(calc(100% + 4px)); }
+  [data-platform="ios"] .tabbar:has(> .tab:nth-child(3)[aria-current="page"])::before { transform: translateX(calc(200% + 8px)); }
+  [data-platform="ios"] .tabbar:has(> .tab:nth-child(4)[aria-current="page"])::before { transform: translateX(calc(300% + 12px)); }
+  [data-platform="ios"] .tab[aria-current="page"] { background: transparent; box-shadow: none; }
+  [data-platform="ios"] .tab:active { transform: scale(0.92); }
+  [data-platform="ios"] .tab { transition: color 0.25s ease, transform 0.2s cubic-bezier(0.32, 0.72, 0, 1); }
+
+  /* The lit top edge that makes a pane read as glass. */
+  [data-platform="ios"] .sheet-popup, [data-platform="ios"] .sidebar { box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-float); }
+
+  /* All pages: the same thick glass as the other panels, with the screen's own corners. */
+  [data-platform="ios"] .launcher {
+    background: var(--glass-tint-thick); border-color: var(--glass-edge); border-radius: 32px 32px 0 0;
+    -webkit-backdrop-filter: var(--glass-blur-thick); backdrop-filter: var(--glass-blur-thick);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-float);
+  }
+
   /* -------------------------------------------------------------- Android */
   :root[data-platform="android"] {
     --md-container: var(--surface-raised);
@@ -96,4 +149,13 @@
   }
   [data-platform] .topbar { background: var(--rail); }
   [data-platform] .sidebar, [data-platform] .sheet-popup { background: var(--ground); }
+}
+
+/* Solid where glass is unwanted or unsupported, and still where motion is. */
+@media (max-width: 699.98px) and (prefers-reduced-transparency: reduce), (max-width: 699.98px) and (prefers-contrast: more) {
+  [data-platform="ios"] .tabbar { background: #0b2234; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  [data-platform="ios"] .launcher { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-platform="ios"] .tabbar::before { transition: opacity 0.2s ease; }
 }
