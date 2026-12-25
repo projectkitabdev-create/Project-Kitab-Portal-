@@ -12,6 +12,8 @@ import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { TaskPanel, dueText, statusLine, type Assignment, type Submission } from '../components/TaskPanel';
 import { useWorkflows } from '../lib/workflows';
+import { IosList, IosSegmented, type IosRow } from '../components/IosToday';
+import { isIosPhone } from '../lib/ios';
 
 type View = 'wheel' | 'list';
 
@@ -74,6 +76,8 @@ export function WorkPage() {
   const [filter, setFilter] = useState<string>('all');
   const [wheelIndex, setWheelIndex] = useState(0);
   const returning = useRef(false);
+  const ios = isIosPhone();
+  const [seg, setSeg] = useState<'todo' | 'review' | 'done'>('todo');
 
   const chooseView = (v: View) => {
     setView(v); localStorage.setItem(VIEW_KEY, v);
@@ -119,13 +123,23 @@ export function WorkPage() {
   const depts = [...new Set(open.map((a) => a.department_id))].sort((x, y) => departmentName(byId, x).localeCompare(departmentName(byId, y)));
   const shown = filter === 'all' ? open : open.filter((a) => a.department_id === filter);
   const focusWheel = returning.current; returning.current = false;
+  // iPhone splits the page in three; To do keeps the wheel and the list.
+  const listed = ios ? shown.filter((a) => a.status !== 'submitted') : shown;
+  const iosRow = (a: Assignment): IosRow => ({
+    key: a.assignment_id, title: a.title, sub: <>{nameOf(a)} · {OPEN.includes(a.status) ? statusLine(a, workflows) : a.cancel_reason ?? humanize(a.status)}</>,
+    val: a.due_date ? `${+a.due_date.slice(8, 10)} ${monthShort(a.due_date)}` : undefined, to: `/work?task=${encodeURIComponent(a.assignment_id)}`
+  });
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="My work" title="Pick what’s next"
-        lead="Turn the wheel, then open the one you want. Late work sits first." />
+      {ios ? <div className="ios-title"><h1>My work</h1></div> : <PageHeader eyebrow="My work" title="Pick what’s next"
+        lead="Turn the wheel, then open the one you want. Late work sits first." />}
       <Notice notice={action.notice} />
-      {open.length === 0 ? (
+      {ios && <IosSegmented label="Which work" value={seg} onChange={setSeg}
+        options={[{ value: 'todo', label: 'To do' }, { value: 'review', label: 'In review' }, { value: 'done', label: 'Done' }]} />}
+      {ios && seg === 'review' ? <IosList rows={open.filter((a) => a.status === 'submitted').map(iosRow)} empty="Nothing is with a reviewer." />
+        : ios && seg === 'done' ? <IosList rows={done.map(iosRow)} empty="Nothing finished yet." />
+        : open.length === 0 ? (
         <EmptyState title="Nothing assigned right now">New assignments from your department leaders will appear here.</EmptyState>
       ) : (
         <>
@@ -146,12 +160,12 @@ export function WorkPage() {
           </div>
           <div id="work-view" className="work-view">
             {view === 'wheel' ? (
-              <Wheel key={filter} tasks={shown} index={wheelIndex} onIndex={setWheelIndex} onOpen={openTask}
+              <Wheel key={filter} tasks={listed} index={wheelIndex} onIndex={setWheelIndex} onOpen={openTask}
                 colourOf={colourOf} nameOf={nameOf} lineOf={(a) => statusLine(a, workflows)} autoFocus={focusWheel} />
             ) : (
               <div className="task-groups">
                 {GROUPS.map((g) => {
-                  const list = shown.filter((a) => a.status === g.status);
+                  const list = listed.filter((a) => a.status === g.status);
                   if (!list.length) return null;
                   return (
                     <section key={g.status} className="task-group" aria-labelledby={`grp-${g.status}`}>
@@ -190,7 +204,7 @@ export function WorkPage() {
           </div>
         </>
       )}
-      {done.length > 0 && (
+      {!ios && done.length > 0 && (
         <section className="card" aria-labelledby="done-heading">
           <h2 id="done-heading">Finished and cancelled</h2>
           <DataTable caption="Finished assignments" headers={['Title', 'Department', 'Status', 'Note']} empty=""

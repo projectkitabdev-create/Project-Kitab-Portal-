@@ -16,6 +16,7 @@ import { closeGap, coinToTray, onScreen, snapshotRows } from '../lib/motion';
 import { Notice } from '../components/Ui';
 import { OneTaskDrawer } from '../components/TaskPanel';
 import { IosToday, type IosRow } from '../components/IosToday';
+import { isIosPhone } from '../lib/ios';
 
 type Assignment = { assignment_id: string; ref: string | null; member_id: string; department_id: string; title: string; status: string; priority: string | null; due_date: string | null; assigned_at: string };
 type MyDrive = { drive_id: string; kind: string; title: string; starts_at: string; ends_at: string; status: string; department_id: string };
@@ -38,8 +39,6 @@ const STATE: Record<string, { text: string; key: string }> = {
   assigned: { text: 'Not started', key: 'todo' }, submitted: { text: 'With your reviewer', key: 'review' }
 };
 const SOCKETS = 5;
-/** iPhone gets its own Today layout (IosToday). Read once: theme-boot.js sets it before the first paint. */
-const isIos = () => document.documentElement.dataset.platform === 'ios' && window.matchMedia('(max-width: 699.98px)').matches;
 
 /** A read that may be closed to this member: an empty list instead of a broken Home. */
 const soft = <T,>(p: Promise<T[]>) => p.catch(() => [] as T[]);
@@ -281,7 +280,7 @@ export function HomePage() {
   const memberRef = profile.member.memberId.startsWith('PK-') ? profile.member.memberId : null;
   const hello = greeting(now.hour).replace(/^Good /, '').replace(/^./, (ch) => ch.toUpperCase());
 
-  if (isIos()) {
+  if (isIosPhone()) {
     const taskRow = (x: Assignment): IosRow => ({
       key: x.assignment_id, flip: x.assignment_id, title: x.title,
       sub: <>{departmentName(byId, x.department_id)} · {isLate(x) ? whenText(today, x.due_date) : STATE[x.status].text}</>,

@@ -20,6 +20,35 @@ const NEW = [
 ];
 const Chevron = () => <span className="ios-chev" aria-hidden="true" />;
 
+function IosItems({ rows }: { rows: IosRow[] }) {
+  return rows.map((r) => (
+    <li key={r.key} data-flip={r.flip}>
+      <Link className={`ios-row${r.icon ? ' has-icon' : ''}`} to={r.to} onClick={r.onClick}>
+        {r.icon && <span className={`ios-icon is-${r.icon}`}>{ICON[r.icon]}</span>}
+        <span className="ios-t"><b>{r.title}</b><small>{r.sub}</small></span>
+        {r.val && <span className={`ios-val${r.late ? ' is-late' : ''}`}>{r.val}</span>}
+        <Chevron />
+      </Link>
+    </li>
+  ));
+}
+
+/** One grouped list, or a line saying why it is empty. */
+export function IosList({ rows, empty }: { rows: IosRow[]; empty: string }) {
+  return rows.length ? <ul className="ios-group"><IosItems rows={rows} /></ul> : <p className="ios-empty">{empty}</p>;
+}
+
+/** A row of two or three choices with a thumb that slides to the chosen one. */
+export function IosSegmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  const at = options.findIndex((o) => o.value === value);
+  return (
+    <div className="ios-seg" role="group" aria-label={label}>
+      <i aria-hidden="true" style={{ width: `calc((100% - 4px) / ${options.length})`, transform: `translateX(${at * 100}%)` }} />
+      {options.map((o) => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}
+    </div>
+  );
+}
+
 export function IosToday({ date, counts, sections, ready, empty, before }: {
   date: string; counts: IosCount[]; sections: { title: string; rows: IosRow[] }[]; ready: boolean; empty: string; before?: ReactNode;
 }) {
@@ -46,16 +75,7 @@ export function IosToday({ date, counts, sections, ready, empty, before }: {
         <section key={s.title} aria-label={s.title}>
           <h2 className="ios-head">{s.title}</h2>
           <ul className="ios-group">
-            {s.rows.map((r) => (
-              <li key={r.key} data-flip={r.flip}>
-                <Link className={`ios-row${r.icon ? ' has-icon' : ''}`} to={r.to} onClick={r.onClick}>
-                  {r.icon && <span className={`ios-icon is-${r.icon}`}>{ICON[r.icon]}</span>}
-                  <span className="ios-t"><b>{r.title}</b><small>{r.sub}</small></span>
-                  {r.val && <span className={`ios-val${r.late ? ' is-late' : ''}`}>{r.val}</span>}
-                  <Chevron />
-                </Link>
-              </li>
-            ))}
+            <IosItems rows={s.rows} />
           </ul>
         </section>
       ))}

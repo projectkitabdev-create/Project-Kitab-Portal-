@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { isIosPhone } from '../lib/ios';
+import '../styles/ios-today.css';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useSession } from '../lib/session';
@@ -99,7 +101,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
     <article className="task-page" style={{ '--c': colour } as CSSProperties}>
       {onClose
         ? <button type="button" className="btn btn-secondary drawer-close" onClick={onClose}>Close<span className="visually-hidden"> the task</span></button>
-        : <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">←</span> All tasks</Link>}
+        : <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">{isIosPhone() ? '‹' : '←'}</span> {isIosPhone() ? 'My work' : 'All tasks'}</Link>}
       <header className="task-hero">
         <p className="task-hero-dept">{deptName}{a.ref && <span className="ref">{a.ref}</span>}</p>
         <h1 ref={headingRef} tabIndex={-1}>{a.title}</h1>
@@ -112,6 +114,13 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
           {a.series_id && <span>{REPEATS[a.task_series?.frequency ?? ''] ?? 'Repeating task'}</span>}
         </p>
       </header>
+      {isIosPhone() && (
+        <dl className="ios-group ios-facts">
+          <div><dt>Status</dt><dd>{statusLine(a, workflows)}</dd></div>
+          <div><dt>Due</dt><dd>{a.due_date ? formatDate(a.due_date) : 'No date'}</dd></div>
+          <div><dt>Assigned</dt><dd>{formatDate(a.assigned_at)}</dd></div>
+        </dl>
+      )}
       <section className="card task-body" aria-label="Assignment details">
         {a.description && <p className="task-description">{a.description}</p>}
         {a.hours ? <p className="muted">Worth {Number(a.hours)} volunteering hours, added when the reviewer signs this off.</p> : null}
