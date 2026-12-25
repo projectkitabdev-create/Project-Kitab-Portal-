@@ -23,7 +23,8 @@ test('volunteer submits the work', async ({ as }) => {
   const page = await as('volunteer');
   await open(page, '/work');
   await page.getByRole('link', { name: new RegExp(title) }).click();
-  const task = page.getByRole('dialog', { name: title });
+  // On a laptop the task opens on the page, beside the wheel.
+  const task = page.getByRole('region', { name: `Task: ${title}` });
   await task.getByLabel('What did you do?').fill('Drafted the list with ten titles (synthetic).');
   await task.getByRole('button', { name: 'Submit for review' }).click();
   await expectDone(page, 'Submitted for review.');
@@ -43,7 +44,7 @@ test('head approves the submission', async ({ as }) => {
 test('volunteer sees the task finished', async ({ as }) => {
   const page = await as('volunteer');
   await open(page, '/work');
-  await expect(page.getByRole('region', { name: 'Finished assignments' })).toContainText(title);
+  await expect(page.getByRole('region', { name: 'Finished and cancelled' })).toContainText(title);
 });
 
 test('volunteer finds it in the work library', async ({ as }) => {

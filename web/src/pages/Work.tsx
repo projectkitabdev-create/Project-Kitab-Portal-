@@ -232,7 +232,7 @@ export function WorkPage() {
       {finished}
       </Side>
       {desk && (deskTask ? (
-        <section className="work-task" aria-label="The task">
+        <section className="work-task" aria-label={`Task: ${deskTask.title}`}>
           <TaskPanel key={deskTask.assignment_id} desk focusTitle={!!taskId} a={deskTask} deptName={nameOf(deskTask)} colour={colourOf(deskTask)} submissions={subsOf(deskTask)} workflows={workflows}
             canStart={can('work.start.self')} canSubmit={can('work.submit.self')} action={action} />
         </section>
