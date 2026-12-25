@@ -275,7 +275,7 @@ export function OneTaskDrawer({ id, me, onClose, onSubmitted }: {
   const action = useAction(reload);
   const a = data?.a ?? null;
   return (
-    <Drawer onClose={onClose} label={a?.title ?? 'Task'}>
+    <Drawer beside onClose={onClose} label={a?.title ?? 'Task'}>
       <Notice notice={action.notice} celebratesItself={action.notice?.text === SUBMITTED} />
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} />
         : loading && !data ? <SkeletonList label="Loading the task" />

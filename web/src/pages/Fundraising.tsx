@@ -100,7 +100,7 @@ function Desk({ me }: { me: Me }) {
       )}
       {!open && <Notice notice={action.notice} />}
       {open && (
-        <Drawer key={open.kind === 'donor' ? open.id : open.kind} label={label} onClose={close}>
+        <Drawer beside={open.kind === 'donor'} key={open.kind === 'donor' ? open.id : open.kind} label={label} onClose={close}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={close}>Close<span className="visually-hidden"> {label.toLowerCase()}</span></button>
           {open.kind !== 'donor' && <Notice notice={action.notice} />}
           {open.kind === 'add' && <AddDonor me={me} from={open.from} action={action} onDone={show} />}

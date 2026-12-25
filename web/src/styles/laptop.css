@@ -1,0 +1,27 @@
+/* Laptops: the whole window (owner, 25 Dec 2026; plans/comps/middle). Phones and tablets are untouched. */
+.section-tabs { display: none; }
+
+@media (min-width: 1200px) {
+  :root { --content-max: none; --beside: clamp(380px, 29vw, 540px); }
+  .main { padding: 26px 26px 32px; }
+  /* A finished page animation must not trap the panel that is fixed to the window. */
+  .main .page { animation-fill-mode: backwards; }
+
+  /* Title, related pages, then the page's own action, on one line while there is room. */
+  .page-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-start; gap: 12px 24px; }
+  .page-header > :first-child { min-width: 0; max-width: 100%; }
+  .page-header > :last-child:not(:first-child):not(.section-tabs) { margin-left: auto; }
+  .page > .page-header + * { margin-top: 0; }
+
+  .section-tabs { display: flex; align-items: center; gap: 2px; padding: 4px; margin-top: 4px; border-radius: 999px; background: #071a29; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .55); }
+  .section-tabs :is(a, .menu-button) { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 15px; border: 0; border-radius: 999px; background: none; box-shadow: none;
+    color: var(--ink-muted); font: 700 var(--fs-14)/1 var(--font-sans); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color .12s ease, color .12s ease, scale .1s var(--ease-out); }
+  .section-tabs :is(a, .menu-button):active { scale: .97; }
+  .section-tabs > a[aria-current="page"], .section-tabs .menu-button.is-current { background: linear-gradient(180deg, #fff, #e3eaef); color: var(--lid-ink); box-shadow: 0 2px 5px rgba(0, 0, 0, .5); }
+  .section-tabs .menu-panel { z-index: 40; }
+
+  /* A record opens beside the page, which makes room for it. */
+  .task-drawer.is-beside { z-index: 25; inset: 14px 14px 14px auto; width: var(--beside); max-width: none; height: auto; max-height: none; margin: 0; border-radius: 26px; overflow: hidden; }
+  .shell-body:has(.task-drawer.is-beside[open]) > .main { padding-right: calc(var(--beside) + 30px); }
+}
+@media (hover: hover) and (pointer: fine) { .section-tabs :is(a, .menu-button):not([aria-current="page"], .is-current):hover { color: var(--ink); background: rgba(255, 255, 255, .06); } }

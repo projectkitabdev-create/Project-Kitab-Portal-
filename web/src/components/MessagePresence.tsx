@@ -96,7 +96,7 @@ function ProfileCard({ memberId, onClose, onChanged }: { memberId: string; onClo
     memberSince: c.memberSince, photoUrl: photos[c.memberId] ?? null, credit: null, verifyUrl: ''
   } : null;
   return (
-    <Drawer label="Profile card" onClose={onClose}>
+    <Drawer beside label="Profile card" onClose={onClose}>
       <div className="msg-details">
         <div className="msg-details-head"><h2>{c?.name ?? 'Profile'}</h2><button type="button" className="btn btn-text" onClick={onClose}>Done</button></div>
         {card.error && !c ? <ErrorState message={card.error} onRetry={() => void card.reload()} />
@@ -163,7 +163,7 @@ export function MessageInfo({ messageId, onClose }: { messageId: string; onClose
   const info = useLoad(() => rpc<{ read: string[]; notYet: string[] }>('message_reads', { p_message: messageId }), [messageId], { cacheKey: false });
   const d = info.data;
   return (
-    <Drawer label="Message info" onClose={onClose}>
+    <Drawer beside label="Message info" onClose={onClose}>
       <div className="msg-details">
         <div className="msg-details-head"><h2>Message info</h2><button type="button" className="btn btn-text" onClick={onClose}>Done</button></div>
         {info.error && !d ? <ErrorState message={info.error} onRetry={() => void info.reload()} />

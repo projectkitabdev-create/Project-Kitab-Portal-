@@ -514,7 +514,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
       {acts.drawers()}
       {announcing && <AnnounceForm channelId={channelId} label={data.label} onClose={() => setAnnouncing(false)} onPosted={reload} />}
       {pinsOpen && (
-        <Drawer label="Pinned messages" onClose={() => setPinsOpen(false)}>
+        <Drawer beside label="Pinned messages" onClose={() => setPinsOpen(false)}>
           <div className="msg-details">
             <div className="msg-details-head"><h2>Pinned</h2><button type="button" className="btn btn-text" onClick={() => setPinsOpen(false)}>Done</button></div>
             <ul className="msg-pin-list">
@@ -533,7 +533,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
       )}
       {gallery && <Gallery channelId={channelId} onClose={() => setGallery(false)} onOpen={(h) => { setGallery(false); onOpenHit(h); }} />}
       {details && (
-        <Drawer label={`${data.label} details`} onClose={() => setDetails(false)}>
+        <Drawer beside label={`${data.label} details`} onClose={() => setDetails(false)}>
           <Details convo={data} people={people.data ?? []} meta={meta} onClose={() => setDetails(false)} onChanged={() => { reload(); onMeta(); }}
             onDate={(date) => void goTo({ date })} onGallery={() => { setDetails(false); setGallery(true); }} />
         </Drawer>

@@ -135,7 +135,7 @@ function MeetingSheet({ id, departments, onClose, onChanged }: { id: string; dep
   const [confirmCancel, setConfirmCancel] = useState(false);
   const m = load.data;
   return (
-    <Drawer label="Meeting" onClose={onClose}>
+    <Drawer beside label="Meeting" onClose={onClose}>
       <div className="mtg-form">
         <div className="mtg-head"><h2>{m?.title ?? 'Meeting'}</h2><button type="button" className="btn btn-text" onClick={onClose}>Done</button></div>
         {load.error && !m ? <ErrorState message={load.error} onRetry={() => void load.reload()} />

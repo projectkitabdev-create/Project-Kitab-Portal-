@@ -89,7 +89,7 @@ export function LeavesPage() {
       )}
 
       {openRef && (
-        <Drawer label={`Record ${openRef}`} onClose={() => setOpenRef(null)}>
+        <Drawer beside label={`Record ${openRef}`} onClose={() => setOpenRef(null)}>
           <RecordSheet recordRef={openRef} onClose={() => setOpenRef(null)} />
         </Drawer>
       )}

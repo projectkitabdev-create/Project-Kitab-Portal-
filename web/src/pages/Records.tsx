@@ -162,7 +162,7 @@ export function RecordsPage() {
         )}
 
       {openRef && (
-        <Drawer label={`Record ${openRef}`} onClose={() => setParam('ref', null)}>
+        <Drawer beside label={`Record ${openRef}`} onClose={() => setParam('ref', null)}>
           <RecordSheet recordRef={openRef} onClose={() => setParam('ref', null)} />
         </Drawer>
       )}
