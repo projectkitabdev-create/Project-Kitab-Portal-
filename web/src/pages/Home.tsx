@@ -15,6 +15,7 @@ import { applies } from '../lib/access';
 import { closeGap, coinToTray, onScreen, snapshotRows } from '../lib/motion';
 import { Notice } from '../components/Ui';
 import { OneTaskDrawer } from '../components/TaskPanel';
+import { IosToday, type IosRow } from '../components/IosToday';
 
 type Assignment = { assignment_id: string; ref: string | null; member_id: string; department_id: string; title: string; status: string; priority: string | null; due_date: string | null; assigned_at: string };
 type MyDrive = { drive_id: string; kind: string; title: string; starts_at: string; ends_at: string; status: string; department_id: string };
@@ -37,6 +38,8 @@ const STATE: Record<string, { text: string; key: string }> = {
   assigned: { text: 'Not started', key: 'todo' }, submitted: { text: 'With your reviewer', key: 'review' }
 };
 const SOCKETS = 5;
+/** iPhone gets its own Today layout (IosToday). Read once: theme-boot.js sets it before the first paint. */
+const isIos = () => document.documentElement.dataset.platform === 'ios' && window.matchMedia('(max-width: 699.98px)').matches;
 
 /** A read that may be closed to this member: an empty list instead of a broken Home. */
 const soft = <T,>(p: Promise<T[]>) => p.catch(() => [] as T[]);
@@ -277,6 +280,44 @@ export function HomePage() {
   );
   const memberRef = profile.member.memberId.startsWith('PK-') ? profile.member.memberId : null;
   const hello = greeting(now.hour).replace(/^Good /, '').replace(/^./, (ch) => ch.toUpperCase());
+
+  if (isIos()) {
+    const taskRow = (x: Assignment): IosRow => ({
+      key: x.assignment_id, flip: x.assignment_id, title: x.title,
+      sub: <>{departmentName(byId, x.department_id)} · {isLate(x) ? whenText(today, x.due_date) : STATE[x.status].text}</>,
+      val: x.due_date ? fmt(x.due_date, { day: 'numeric', month: 'short' }) : undefined, late: isLate(x),
+      to: `/work?task=${encodeURIComponent(x.assignment_id)}`, onClick: openFrom(x.assignment_id, 'tile')
+    });
+    const row = (l: Line): IosRow => l.kind === 'task' ? taskRow(l.x) : {
+      key: l.key, flip: l.key, title: l.d.title, sub: `${indiaClock(l.d.starts_at)} · ${l.confirmed ? 'Going, confirmed' : 'Going'}`,
+      val: fmt(l.date, { day: 'numeric', month: 'short' }), to: '/drives', icon: 'drive'
+    };
+    const soon = (l: Line) => !l.late && l.date !== null && daysTo(l) <= 14;
+    const needRows: IosRow[] = [
+      ...needs.map((x): IosRow => ({ key: x.key, title: x.label, sub: x.reason, val: String(x.count), to: x.to, icon: 'need' })),
+      ...(onb ? [{ key: 'onboarding', title: 'Onboarding', sub: onb.next ? `Next: ${onb.next}` : 'Waiting for HR to sign it off.', val: `${onb.done} of ${onb.total}`, to: '/onboarding', icon: 'onboarding' as const }] : [])
+    ];
+    const sections = picked
+      ? [{ title: pickLabel, rows: picked.map(row) }]
+      : [
+          { title: 'Needs you', rows: needRows },
+          { title: 'Overdue', rows: lines.filter((l) => l.late).map(row) },
+          { title: 'Next two weeks', rows: lines.filter(soon).map(row) },
+          { title: 'Later', rows: lines.filter((l) => !l.late && !soon(l)).map(row) },
+          { title: 'With your reviewer', rows: waiting.map(taskRow) }
+        ];
+    const tile = (k: string, n: number, label: string, tone: 'late' | 'week' | 'review') => ({ key: k, n, label, tone, on: pick === k, onClick: () => setPick(pick === k || !n ? null : k) });
+    return (
+      <div className="page page-wide home">
+        <IosToday date={longToday(today).replace(/ \d{4}$/, '')} ready={ready} sections={sections} before={<WhatsNew />}
+          empty={seesWork ? 'Nothing is waiting for you.' : 'Your role has no assigned work.'}
+          counts={seesWork ? [tile('late', lateLines.length, 'Overdue', 'late'), tile('week', weekLines.length, 'This week', 'week'), tile('review', waiting.length, 'With reviewer', 'review'),
+            { key: 'done', n: coins.length, label: 'Done this week', tone: 'done', on: false, onClick: () => { window.location.assign('/volunteering?view=record'); } }] : []} />
+        <Notice notice={said} celebratesItself={said?.coin !== false} />
+        {opened && <OneTaskDrawer id={opened.id} me={me} onClose={() => setOpened(null)} onSubmitted={(x) => void handIn(x)} />}
+      </div>
+    );
+  }
 
   return (
     <div className="page page-wide home">
