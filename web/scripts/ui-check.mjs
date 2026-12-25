@@ -1991,6 +1991,8 @@ const scenarios = [
       events: [{ kind: 'stage', from_stage: 0, to_stage: 1, by: 'Synthetic Council Member', note: null, at: ISO(24 * 40) }]
     },
     add_place: { ok: true, placeId: 'PLC-9' },
+    place_people: [{ member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager', can_be_poc: true }],
+    update_site: { ok: true },
     place_partner_counts: [{ place_id: 'PLC-2', active_partners: 2 }],
     expansion_standup: [
       { place_id: 'PLC-4', name: 'Synthetic Scout Town', state_name: 'Synthetic State', stage: 1, days_in_stage: 40, lead_name: null, gate: null,
@@ -2082,6 +2084,18 @@ const scenarios = [
     await page.waitForTimeout(300);
     const add = (page.rpcCalls ?? []).find((c) => c.name === 'add_place')?.body ?? {};
     if (add.p_kind !== 'city' || add.p_parent_id !== 'PLC-1' || add.p_name !== 'Synthetic New Town' || add.p_stage !== 0) problems.push(`adding sent ${JSON.stringify(add)}`);
+    await page.getByRole('dialog').getByRole('button', { name: /Close/ }).first().click();
+    await page.getByRole('button', { name: 'Add a place' }).click();
+    const siteForm = page.getByRole('dialog');
+    await siteForm.getByRole('combobox', { name: 'What' }).selectOption('site');
+    await siteForm.getByRole('combobox', { name: 'City or sector' }).selectOption('PLC-2');
+    await siteForm.getByRole('textbox', { name: 'Name', exact: true }).fill('Synthetic New Site');
+    await siteForm.getByRole('combobox', { name: /Project Kitab POC/ }).selectOption('PK-MBR-SYNTH07');
+    await siteForm.getByRole('group', { name: 'Drive days' }).getByRole('checkbox', { name: /^Sat/ }).check();
+    await siteForm.getByRole('button', { name: 'Add site' }).click();
+    await page.waitForTimeout(300);
+    const site = (page.rpcCalls ?? []).find((c) => c.name === 'update_site')?.body ?? {};
+    if (site.p_site_id !== 'PLC-9' || site.p_poc_member_id !== 'PK-MBR-SYNTH07' || String(site.p_drive_days) !== 'sat') problems.push(`setting the POC sent ${JSON.stringify(site)}`);
   } },
   { name: 'places-pin', path: '/places', session: true, wait: 1500, tables: { places: [] }, rpcs: {
     place_partner_counts: [],
@@ -2101,6 +2115,7 @@ const scenarios = [
     const card = page.getByRole('region', { name: 'Summary of the chosen area' });
     await card.getByRole('button', { name: /Synthetic Park Library/ }).click();
     if (!(await card.getByText('Not pinned on the map yet').count())) problems.push('the card does not say the site is unpinned');
+    if (!(await card.getByRole('button', { name: 'Edit POC and drive days' }).count())) problems.push('the card has no way to edit the POC and drive days');
     await card.getByRole('button', { name: 'Open the site' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Pin on the map' }).click();
