@@ -1,66 +1,67 @@
-/* iPhone Today: the layout of the approved prototype in the portal's colours and type. Only
-   IosToday.tsx renders these classes, and only on an iPhone. */
-.ios-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.page .ios-title h1 { margin: 0; font: 800 2.125rem/1.1 var(--display); color: var(--ink); }
-.ios-new { min-height: 44px; padding: 0 4px; border: 0; background: none; font: 700 var(--fs-16)/1 var(--font-sans); color: var(--kitab-teal-300); cursor: pointer; }
-.ios-date { margin: 0 0 12px; font-size: var(--fs-14); color: var(--ink-subtle); }
-.ios-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ios-count { display: grid; justify-items: start; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: left; color: var(--ink-muted); cursor: pointer; transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
-.ios-count:active { transform: scale(0.97); transition-duration: 0.08s; }
-.ios-count[aria-pressed="true"] { border-color: var(--gold); }
-.ios-count b { font: 800 1.75rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
-.ios-count span { font: 700 var(--fs-14)/1.2 var(--font-sans); }
-.ios-count.is-late b { color: #ff8a6b; }
-.ios-count.is-week b { color: var(--gold); }
-.ios-count.is-review b { color: #b7a6f5; }
-.ios-count.is-done b { color: var(--kitab-teal-300); }
-.home .ios-head { margin: 24px 0 8px; font: 800 1.375rem/1.2 var(--display); color: var(--ink); }
-.ios-group { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; }
-.ios-group li + li .ios-row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: 1px; background: var(--line); }
-.ios-group li + li .ios-row.has-icon::before { left: 58px; }
-.ios-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 11px 16px; color: var(--ink); text-decoration: none; transition: background-color 0.35s; }
-.ios-row:active { background: var(--surface-hover); transition: none; }
+/* iPhone (prototype 2, owner 25 Dec 2026). Content keeps the Geometry Box: lids, wells, date slips.
+   Only what floats is glass. These classes are rendered on an iPhone alone. */
+.ios-group { margin: 0; padding: 6px; list-style: none; border-radius: 26px; background: var(--surface); box-shadow: var(--raise); }
+.ios-group li + li { margin-top: 2px; }
+.ios-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px 8px 8px; border-radius: 20px; color: var(--ink); text-decoration: none; transition: background-color 0.3s, transform 0.16s cubic-bezier(0.23, 1, 0.32, 1); }
+.ios-row:active { background: var(--surface-raised); transform: scale(0.98); transition-duration: 0s, 0.1s; }
+.ios-slip { flex: none; width: 48px; height: 48px; display: grid; place-content: center; text-align: center; border: 1px solid var(--line); border-radius: 14px; background: var(--ground); line-height: 1; }
+.ios-slip b { font: 800 1.1875rem/1 var(--display); font-stretch: 80%; }
+.ios-slip small { margin-top: 2px; font-size: var(--fs-12); font-weight: 700; color: var(--ink-subtle); }
+.ios-slip.is-late { border-color: color-mix(in srgb, var(--st-late) 60%, transparent); color: var(--st-late); }
+.ios-slip.is-late small { color: var(--st-late); }
+.ios-slip.is-count { border: 0; background: var(--gold); color: #0b2234; }
+.ios-slip svg { width: 22px; height: 22px; }
 .ios-t { flex: 1; min-width: 0; }
-.ios-t b { display: block; font: 600 var(--fs-16)/1.3 var(--font-sans); }
-.ios-t small { display: block; font-size: var(--fs-14); color: var(--ink-subtle); }
-.ios-val { flex: none; font-size: var(--fs-14); color: var(--ink-subtle); }
-.ios-val.is-late { color: #ff8a6b; }
+.ios-t b { display: block; font: 700 var(--fs-16)/1.3 var(--font-sans); }
+.ios-t small { display: block; font-size: var(--fs-13); color: var(--ink-subtle); }
+.ios-t small i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 3px; background: var(--c); }
 .ios-chev { flex: none; width: 8px; height: 8px; border: solid var(--ink-subtle); border-width: 2px 2px 0 0; transform: rotate(45deg); }
-.ios-icon { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: #0b2234; }
-.ios-icon svg { width: 18px; height: 18px; }
-.ios-icon.is-drive { background: #ff8a6b; }
-.ios-icon.is-need { background: var(--gold); }
-.ios-icon.is-onboarding { background: var(--kitab-teal-300); }
-.ios-empty { margin-top: 24px; color: var(--ink-subtle); }
+.ios-empty { margin-top: 16px; color: var(--ink-subtle); }
+.page .ios-head { margin: 28px 4px 10px; font-size: 1.375rem; font-weight: 800; color: var(--ink); }
+.page .ios-hi { margin: 0 0 2px; font-size: var(--fs-14); font-weight: 600; color: var(--ink-subtle); }
+.page .ios-title h1 { margin: 0; font-size: 2.625rem; font-weight: 850; line-height: 1.02; color: var(--ink); }
+.home .ios-lids { display: grid; gap: 12px; margin-top: 16px; }
 
-.ios-sheet { position: fixed; inset: auto 0 0 0; width: 100%; max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 32px 32px 0 0; background: color-mix(in srgb, var(--ground) 82%, transparent); color: var(--ink);
-  -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); }
-.ios-sheet::backdrop { background: rgba(3, 12, 20, 0.55); }
-.ios-sheet[open] { animation: ios-rise 0.35s cubic-bezier(0.32, 0.72, 0, 1); }
-.ios-sheet-in { display: grid; gap: 14px; padding: 8px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
-.ios-sheet-in h2 { margin: 0; text-align: center; font: 800 var(--fs-16)/1.3 var(--display); }
-.ios-sheet-in .btn { justify-content: center; min-height: 50px; }
-@keyframes ios-rise { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { .ios-sheet[open] { animation: none; } }
-@media (prefers-reduced-transparency: reduce) { .ios-sheet { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-
-.ios-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 12px 0 16px; padding: 2px; border-radius: 999px; background: var(--surface-sunken, #0b2234); }
+.ios-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 14px 0; padding: 2px; border-radius: 999px; background: var(--z0); box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.55); }
 .ios-seg i { position: absolute; top: 2px; bottom: 2px; left: 2px; border-radius: 999px; background: #f4f8fa; transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
-.ios-seg button { position: relative; min-height: 36px; border: 0; background: none; font: 700 var(--fs-14)/1 var(--font-sans); color: var(--ink-muted); cursor: pointer; }
+.ios-seg button { position: relative; min-height: 38px; border: 0; background: none; font: 700 var(--fs-14)/1 var(--font-sans); color: var(--ink-muted); cursor: pointer; }
 .ios-seg button[aria-pressed="true"] { color: #0b2234; }
-@media (prefers-reduced-motion: reduce) { .ios-seg i { transition: none; } }
 
-/* The task page: the title plain on the page, its facts as a grouped list. */
-[data-platform="ios"] .ios-facts { display: grid; margin-bottom: 16px; }
-.ios-facts div { position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 13px 16px; }
-.ios-facts div + div::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: 1px; background: var(--line); }
+.ios-plus { display: none; }
+.ios-sheet { position: fixed; inset: auto 8px 8px; width: auto; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 38px; color: var(--ink); background: rgba(11, 34, 52, 0.9);
+  -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 32px -8px rgba(0, 0, 0, 0.6); transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
+.ios-sheet::backdrop { background: rgba(3, 12, 20, 0.45); }
+.ios-sheet[open] { animation: ios-rise 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
+.ios-sheet-in { padding: 0 10px calc(8px + env(safe-area-inset-bottom, 0px) / 2); }
+.ios-sheet-in ul { margin: 0; padding: 0; list-style: none; }
+.ios-sheet-in .ios-slip { border: 0; background: rgba(255, 255, 255, 0.1); color: var(--gold); }
+.ios-grab { padding: 8px 0 12px; touch-action: none; }
+.ios-grab span { display: block; width: 36px; height: 5px; margin: 0 auto; border-radius: 3px; background: rgba(255, 255, 255, 0.35); }
+@keyframes ios-rise { from { transform: translateY(115%); } }
+
+/* The task page: facts as a well, and Submit held in a glass bar by the thumb. */
+.ios-facts { display: grid; margin-bottom: 16px; }
+.ios-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 13px 12px; }
+.ios-facts div + div { border-top: 1px solid var(--line); }
 .ios-facts dt { color: var(--ink); }
 .ios-facts dd { margin: 0; color: var(--ink-subtle); text-align: right; }
+.ios-submit { display: none; }
 @media (max-width: 699.98px) {
   [data-platform="ios"] .task-hero { padding: 0; margin-bottom: 14px; background: none; border: 0; border-radius: 0; box-shadow: none; }
-  [data-platform="ios"] .task-hero h1 { color: var(--ink); font-size: 2.125rem; line-height: 1.1; }
+  [data-platform="ios"] .task-hero h1 { color: var(--ink); font-size: 2.625rem; line-height: 1.02; }
   [data-platform="ios"] .task-hero p { color: var(--ink-subtle); }
   [data-platform="ios"] .task-hero .task-hero-meta { display: none; }
   [data-platform="ios"] .task-page .back-link { padding-left: 0; color: var(--kitab-teal-300); text-decoration: none; }
-  [data-platform="ios"] .task-body .form .btn-primary { width: 100%; justify-content: center; min-height: 50px; }
+  [data-platform="ios"] .task-body .form > .btn-primary { display: none; }
+  [data-platform="ios"] .task-page:has(.ios-submit) { padding-bottom: 80px; }
+  [data-platform="ios"] .ios-submit { position: fixed; z-index: 36; display: flex; left: 14px; right: 14px; bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 6px)); height: 64px; padding: 6px; border-radius: 32px; }
+  [data-platform="ios"] .ios-submit button { flex: 1; border: 0; border-radius: 26px; background: var(--gold); color: #0b2234; font: 800 1.0625rem/1 var(--font-sans); transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1); }
+  [data-platform="ios"] .ios-submit button:active { transform: scale(0.97); }
+  html[data-platform="ios"] body:has(.ios-submit) :is(.tabbar, .ios-plus) { display: none; }
 }
+@media (prefers-reduced-motion: reduce) { .ios-seg i, .ios-sheet { transition: none; } .ios-sheet[open] { animation: none; } }
+@media (prefers-reduced-transparency: reduce) { .ios-sheet { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* The lids are placed by name in the bento; here they simply stack. */
+.home .ios-lids > * { grid-area: auto; min-height: 0; }
+.ios-lids .box-days ol { margin-top: 0; }
+[data-platform="ios"] .ios-submit { background: linear-gradient(180deg, rgba(150, 200, 225, 0.16), rgba(150, 200, 225, 0.05)), rgba(9, 30, 45, 0.55); -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 12px 32px -8px rgba(0, 0, 0, 0.6); }

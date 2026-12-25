@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { TaskPanel, dueText, statusLine, type Assignment, type Submission } from '../components/TaskPanel';
 import { useWorkflows } from '../lib/workflows';
-import { IosList, IosSegmented, type IosRow } from '../components/IosToday';
+import { IosList, IosSegmented, type IosRow } from '../components/IosList';
 import { isIosPhone } from '../lib/ios';
 
 type View = 'wheel' | 'list';
@@ -126,8 +126,8 @@ export function WorkPage() {
   // iPhone splits the page in three; To do keeps the wheel and the list.
   const listed = ios ? shown.filter((a) => a.status !== 'submitted') : shown;
   const iosRow = (a: Assignment): IosRow => ({
-    key: a.assignment_id, title: a.title, sub: <>{nameOf(a)} · {OPEN.includes(a.status) ? statusLine(a, workflows) : a.cancel_reason ?? humanize(a.status)}</>,
-    val: a.due_date ? `${+a.due_date.slice(8, 10)} ${monthShort(a.due_date)}` : undefined, to: `/work?task=${encodeURIComponent(a.assignment_id)}`
+    key: a.assignment_id, title: a.title, dot: colourOf(a), date: a.due_date,
+    sub: OPEN.includes(a.status) ? statusLine(a, workflows) : a.cancel_reason ?? humanize(a.status), to: `/work?task=${encodeURIComponent(a.assignment_id)}`
   });
 
   return (

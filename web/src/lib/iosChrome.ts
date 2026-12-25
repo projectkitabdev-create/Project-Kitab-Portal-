@@ -18,7 +18,7 @@ function titleInBar() {
     if (!bar) return;
     const h1 = document.querySelector<HTMLElement>('#main h1');
     const gone = !!h1 && h1.getClientRects().length > 0 && h1.getBoundingClientRect().bottom < bar.getBoundingClientRect().bottom;
-    const title = gone ? (h1.textContent ?? '').trim() : '';
+    const title = gone ? (h1.dataset.bar ?? h1.textContent ?? '').trim() : '';
     if ((bar.dataset.title ?? '') === title) return;
     if (title) bar.dataset.title = title; else delete bar.dataset.title;
   };

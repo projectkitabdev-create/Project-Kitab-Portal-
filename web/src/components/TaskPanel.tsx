@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isIosPhone } from '../lib/ios';
 import '../styles/ios-today.css';
@@ -82,6 +83,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
   const [note, setNote] = useState('');
   const [url, setUrl] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [a.assignment_id]);
   const latest = submissions[0];
   const stages = workflows.stagesOf(a.workflow_template_id);
@@ -151,7 +153,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
           </div>
         )}
         {submittable && (
-          <form className="form" onSubmit={(e) => void submit(e)}>
+          <form ref={formRef} className="form" onSubmit={(e) => void submit(e)}>
             <h2 className="task-form-title">Send it for review</h2>
             {template?.submit_note && <p className="task-rule">{template.submit_note}</p>}
             <Field label="What did you do?">
@@ -179,6 +181,15 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
         )}
       </section>
       <RecordHistory recordRef={a.ref ?? a.assignment_id} />
+      {/* iPhone: Submit stays by the thumb. With nothing written yet it takes you to the box. */}
+      {isIosPhone() && !onClose && submittable && createPortal(
+        <div className="ios-submit">
+          <button type="button" disabled={action.busy} onClick={() => {
+            if (note.trim() || url.trim()) formRef.current?.requestSubmit();
+            else { const box = formRef.current?.querySelector('textarea'); box?.scrollIntoView({ block: 'center' }); box?.focus({ preventScroll: true }); }
+          }}>Submit for review</button>
+        </div>, document.body
+      )}
     </article>
   );
 }
