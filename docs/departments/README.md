@@ -21,7 +21,7 @@ with the owner.
 | Feature F: monthly reports and KPIs | `monthly-reports.md` | Built from HR, IO, Management and Council | Signed off 7 Dec 2026 |
 | Feature D: partner register | `partner-register.md` | Built from PR, IO, Expansions, VM and Council | Signed off 8 Dec 2026 |
 | Feature H: content calendar | `social-media-marketing.md` (Feature H section) | Built from SMM, CW and GD | Spec 8 Dec 2026 (owner's short-spec process), migration 4600 |
-| Fundraising: donor desk and donation page | `fundraising.md` | Owner's request; Bloomerang as reference | Signed off 23 Dec 2026; releases 1 and 2 built (practice only) |
+| Fundraising: donor desk and donation page | `fundraising.md` | Owner's request; Bloomerang as reference | Signed off 23 Dec 2026; releases 1 to 3 built (practice only) |
 
 ## How the work flows between departments
 ```

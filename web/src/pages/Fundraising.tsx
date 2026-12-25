@@ -6,6 +6,7 @@ import { useCanSeePartners } from '../lib/access';
 import { Field, Notice, PageHeader, PageTabs, Reveal, Status, useTab } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
+import { DonorMoney, Money, useMoney } from '../components/fundraising/Money';
 
 /**
  * Fundraising (docs/departments/fundraising.md, releases 1 and 2): donors, their timeline, follow-ups and
@@ -74,12 +75,13 @@ function Desk({ me }: { me: Me }) {
   const [open, setOpen] = useState<Open | null>(null);
   const donors = useLoad(() => rpc<Row[]>('donor_board'), [], FRESH);
   const enquiries = useLoad(() => rpc<Enquiry[]>('donor_enquiry_board'), [], FRESH);
-  const action = useAction(async () => { await Promise.all([donors.reload(), enquiries.reload()]); });
+  const money = useMoney();
+  const action = useAction(async () => { await Promise.all([donors.reload(), enquiries.reload(), money.reload()]); });
   const list = donors.data ?? [];
   const waiting = (enquiries.data ?? []).filter((e) => e.status === 'open');
   const tabs = [
     { value: 'today', label: 'Today' }, { value: 'donors', label: `Donors (${list.length})` },
-    { value: 'enquiries', label: `Enquiries${waiting.length ? ` (${waiting.length})` : ''}` }, { value: 'people', label: 'Who has access' }
+    { value: 'enquiries', label: `Enquiries${waiting.length ? ` (${waiting.length})` : ''}` }, { value: 'money', label: 'Money' }, { value: 'people', label: 'Who has access' }
   ];
   const tab = useTab(tabs);
   const error = donors.error || enquiries.error;
@@ -103,12 +105,13 @@ function Desk({ me }: { me: Me }) {
           {open.kind !== 'donor' && <Notice notice={action.notice} />}
           {open.kind === 'add' && <AddDonor me={me} from={open.from} action={action} onDone={show} />}
           {open.kind === 'enquiry' && <AddEnquiry action={action} onDone={close} />}
-          {open.kind === 'donor' && <Record id={open.id} rows={list} onChanged={() => { void donors.reload(); void enquiries.reload(); }} onGone={close} />}
+          {open.kind === 'donor' && <Record id={open.id} rows={list} money={money} onChanged={() => { void donors.reload(); void enquiries.reload(); void money.reload(); }} onGone={close} />}
         </Drawer>
       )}
       <PageTabs tabs={tabs} />
       {error && !(donors.data && enquiries.data) ? <ErrorState message={error} onRetry={() => { void donors.reload(); void enquiries.reload(); }} />
         : !donors.data || !enquiries.data ? <SkeletonList label="Loading donors" />
+        : tab === 'money' ? <Money board={money} donors={list.filter((d) => d.can_open)} action={action} onDonor={show} />
         : tab === 'people' ? <People me={me} />
         : tab === 'enquiries' ? <Enquiries me={me} list={enquiries.data} action={action} onAdd={() => setOpen({ kind: 'enquiry' })} onDonor={show} onMakeDonor={(from) => setOpen({ kind: 'add', from })} />
         : tab === 'donors' ? <Donors me={me} list={list} action={action} onOpen={show} />
@@ -266,7 +269,7 @@ function AddDonor({ me, from, action, onDone }: { me: Me; from?: Enquiry; action
   );
 }
 
-function Record({ id, rows, onChanged, onGone }: { id: string; rows: Row[]; onChanged: () => void; onGone: () => void }) {
+function Record({ id, rows, money, onChanged, onGone }: { id: string; rows: Row[]; money: ReturnType<typeof useMoney>; onChanged: () => void; onGone: () => void }) {
   const detail = useLoad(() => rpc<Detail>('donor_detail', { p_donor_id: id }), [id], FRESH);
   const action = useAction(async () => { await detail.reload(); onChanged(); });
   if (detail.error && !detail.data) return <ErrorState message={detail.error} onRetry={() => void detail.reload()} />;
@@ -291,6 +294,7 @@ function Record({ id, rows, onChanged, onGone }: { id: string; rows: Row[]; onCh
       <Notice notice={action.notice} />
       <Contact d={d} has={x.has} action={action} />
       <LogContact d={d} action={action} />
+      <DonorMoney donorId={id} canPledge={d.can_edit} board={money} action={action} />
       <Section title="Timeline" count={timeline.length}>
         <ul className="partner-log">{timeline.map((t, n) => (
           <li key={n} className={t.quiet ? 'is-quiet' : undefined}><span className="subtle">{formatDate(t.at)} · {t.what}{t.by ? ` · ${t.by}` : ''}</span>{t.text && <span>{t.text}</span>}</li>
