@@ -2061,3 +2061,9 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .fundraising-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .fundraising-late { color: var(--st-late); }
 .partner-log li.is-quiet { color: var(--ink-muted); font-size: var(--fs-14); }
+
+/* Fundraising money (rehearsal). */
+.fundraising-money h3 { margin: 0; font-size: var(--fs-16); }
+.fundraising-receipt { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
+.fundraising-qr { width: 180px; height: 180px; background: #fff; padding: 8px; border-radius: var(--radius-lg); }
+.fundraising-money code { overflow-wrap: anywhere; }

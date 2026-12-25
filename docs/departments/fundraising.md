@@ -1,8 +1,8 @@
 # Fundraising: donor CRM and donation page
 
 Status: **signed off** (owner, 23 December 2026): F1 to F9 as written in section 2. **Releases 1 and 2 are built**
-(migration `20261231000100`), in practice mode: only made-up donors are accepted until gate A (section 3). Releases
-3 to 7 are not built.
+(migration `20261231000100`), in practice mode: only made-up donors are accepted until gate A (section 3). Release
+3 (money, in rehearsal) is built too. Releases 4 to 7 are not.
 
 ## 1. The plan in short
 
@@ -218,6 +218,22 @@ leaderboard.
 - **Not built yet:** the wording a donor agreed to (it comes with the page's own form) and deleting old enquiries after 24
   months (needed before release 4).
 
+### How release 3 works (money, in rehearsal)
+
+- **Nothing is real.** Money can only be written down for practice donors. Bank references must start with 0000, and payment
+  details must use a UPI ID ending `@example` and an account number starting 0000. Going live (gate A) deletes all of it.
+- **Finance officers** are named by the Council or a Managing Trustee from people who already use Fundraising. Nobody names
+  themselves.
+- **The extra code (F5):** an officer enters an authenticator code to load a statement, match, confirm, reject or reverse.
+  The database checks it, not only the screen. The Council member who approves payment details is not asked for it.
+- **Two people:** whoever records or matches a gift cannot confirm it. A confirmed gift can only be reversed, with a reason,
+  and its receipt is then marked cancelled.
+- **Receipts** are numbered without gaps as `PRACTICE-0001`, and say that no money was received. The accountant approves the
+  real wording before gate C.
+- **Statements** are read on the officer's own computer (CSV: date, amount, reference, note). The file is not uploaded.
+- **Not built:** sending receipts, replacing a receipt, exports, pledges expiring after 14 days (they come with the public page),
+  appeals and QR codes.
+
 ## 7. Keeping data and money safe
 
 ### Main risks
@@ -284,7 +300,7 @@ Each release is useful alone and passes its tests before the next one starts.
 |---|---|---|---|
 | **1. Groundwork** ✅ | The Fundraising department, created as inactive; access rule; donor records; logs; tests that every other role is refused | Nobody new | Your sign-off |
 | **2. The desk** ✅ | Today, Donors, timeline, follow-ups, enquiries, duplicate check. Made-up donors only | People in F1 | Release 1 |
-| **3. Money, in rehearsal** | Pledges, matching, two-person confirmation, receipts, payment-details approval. Made-up money only | Finance officers | F4, F5 |
+| **3. Money, in rehearsal** ✅ | Pledges, matching, two-person confirmation, receipts, payment-details approval. Made-up money only | Finance officers | F4, F5 |
 | **4. The page, contact only** | `give.projectkitab.org`, QR codes, contact form. No payment | The public | Gate B, your choice of design |
 | **5. Donations open** | UPI and bank transfer. A small pilot with people we know, then posters | The public | Gate C |
 | **6. Tax receipts** | PAN, the Form 113 file, Form 114 tracking | Finance officers, donors | Gate D |

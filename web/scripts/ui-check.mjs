@@ -950,6 +950,17 @@ const FUNDRAISING = (level) => {
       owner_member_id: null, owner_name: null, is_mine: false, can_reveal: true, due_on: DAY_(1), overdue: true, status: 'open', outcome: null, donor_id: null, created_at: ISO(90) }],
     fundraising_people: [{ member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', reason: 'lead', department_id: null, added_by: null, can_remove: false },
       { member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager', reason: 'named', department_id: 'pr_outreach', added_by: 'Synthetic Council Member', can_remove: level === 'lead' }],
+    money_board: {
+      me: { officer: level === 'lead', hasCode: true, canRecord: level === 'lead', canName: level === 'lead', canPropose: level === 'lead', canApprove: level === 'lead', amounts: level === 'lead' ? 'exact' : 'band' },
+      totals: { confirmed: 150000, waiting: 1, unmatched: 1 },
+      gifts: [{ gift_id: 'GFT-1', donor_id: 'DNR-1', donor: 'Synthetic Asha', amount: '₹1500', received_on: DAY_(2), method: 'bank', purpose: 'library', status: 'waiting', reason: null, recorded_by: 'Synthetic Manager', decided_by: null, can_confirm: level === 'lead', receipt: null },
+        { gift_id: 'GFT-2', donor_id: 'DNR-1', donor: 'Synthetic Asha', amount: '₹500', received_on: DAY_(8), method: 'cash', purpose: 'books', status: 'confirmed', reason: null, recorded_by: 'Synthetic Manager', decided_by: 'Synthetic Council Member', can_confirm: false,
+          receipt: { number: 'PRACTICE-0001', wording: 'PRACTICE RECEIPT. No money was received.', cancelled: false } }],
+      pledges: [{ pledge_id: 'PLG-1', donor_id: 'DNR-1', donor: 'Synthetic Asha', amount: '₹700', purpose: 'books', created_at: ISO(30) }],
+      entries: [{ entry_id: 'BNK-1', happened_on: DAY_(1), amount: '₹700', reference: '0000ABCD1234', note: 'PLG-1', status: 'unmatched', suggested: 'PLG-1' }],
+      details: [{ detail_id: 'PAY-1', upi_id: 'trust@example', payee_name: 'Practice Trust', account_number: '000012345', ifsc: 'ABCD0123456', status: 'proposed', proposed_by: 'Synthetic Manager', decided_by: null, can_decide: level === 'lead' }],
+      officers: [{ member_id: 'PK-MBR-SYNTH07', name: 'Synthetic Manager' }], candidates: level === 'lead' ? [{ member_id: 'PK-MBR-SYNTH08', name: 'Synthetic Volunteer' }] : [] },
+    load_bank_entries: { ok: true, added: 1, alreadyThere: 0 }, match_bank_entry: { ok: true }, confirm_gift: { ok: true }, record_pledge: { ok: true },
     fundraising_candidates: [{ member_id: 'PK-MBR-SYNTH08', display_name: 'Synthetic Volunteer' }],
     log_donor_interaction: { ok: true }, add_donor: { ok: true, donorId: 'DNR-1' }, assign_donor_enquiry: { ok: true }, add_fundraising_person: { ok: true }, partner_board: []
   };
@@ -1879,6 +1890,21 @@ const scenarios = [
     await page.waitForTimeout(300);
     if (sent('assign_donor_enquiry').p_enquiry_id !== 'ENQ-1') problems.push(`taking an enquiry sent ${JSON.stringify(sent('assign_donor_enquiry'))}`);
     await page.screenshot({ path: join(OUT, `fundraising-enquiries-${page.viewportSize().width}.png`), fullPage: true });
+    await page.getByRole('button', { name: 'Money', exact: true }).click();
+    await page.getByText('Rehearsal only. No real money.').waitFor({ timeout: 4000 }).catch(() => problems.push('the money tab did not open'));
+    await page.getByRole('button', { name: 'Confirm the money arrived' }).click();
+    await page.waitForTimeout(300);
+    if (sent('confirm_gift').p_gift_id !== 'GFT-1') problems.push(`confirming sent ${JSON.stringify(sent('confirm_gift'))}`);
+    await page.getByRole('button', { name: 'Load statement lines' }).click();
+    await page.getByLabel('Or paste the lines').fill('date,amount,reference,note\n05/12/2026,700,0000ABCD9999,"PLG-1, books"');
+    await page.getByRole('button', { name: 'Load 1 lines' }).click();
+    await page.waitForTimeout(300);
+    const row = sent('load_bank_entries').p_rows?.[0] ?? {};
+    if (row.happened_on !== '2026-12-05' || row.amount_paise !== 70000 || row.note !== 'PLG-1, books') problems.push(`statement read as ${JSON.stringify(row)}`);
+    await page.getByRole('button', { name: 'Match to this donor' }).click();
+    await page.waitForTimeout(300);
+    if (sent('match_bank_entry').p_donor_id !== 'DNR-1' || sent('match_bank_entry').p_pledge_id !== 'PLG-1') problems.push(`matching sent ${JSON.stringify(sent('match_bank_entry'))}`);
+    await page.screenshot({ path: join(OUT, `fundraising-money-${page.viewportSize().width}.png`), fullPage: true });
     await page.getByRole('button', { name: 'Who has access' }).click();
     await page.getByText('Added by name: looks after donors').waitFor({ timeout: 3000 }).catch(() => problems.push('the people list did not open'));
     await page.getByLabel('Add someone from PR and Outreach').selectOption('PK-MBR-SYNTH08');

@@ -601,7 +601,8 @@ export const MANUAL: ManualSection[] = [
           'Open a donor and use **Log a contact** after every call or meeting. Add the next step and its date.',
           'Press **Show contact details** only when you need them. The portal records who opened them.',
           'On **Enquiries**, press **I’ll answer this**, reply, then **Finish this enquiry**.',
-          'On **Who has access**, a department’s head adds or removes people from that department.'
+          'On **Who has access**, a department’s head adds or removes people from that department.',
+          'On **Money** (rehearsal only), one person records or matches a gift and a finance officer who did not record it confirms it, after entering an authenticator code.'
         ],
         rules: [
           'Reply to every enquiry within two working days.',
