@@ -155,3 +155,13 @@ Migrations use the range 20270105000100 to 20270105009900.
 
 Every function gets an allowed test and a refused test. Screens are checked at 360 px and 390 px.
 Sign-up is one setting, so it can be switched off again without a deploy.
+
+## Drive photos (owner, 25 Dec 2026)
+
+Each drive can have one photo as its thumbnail: on the ticket, the drive cards and list, the drive's page and the member portal's Drives page. Without one, or with no signal, volunteers see the drawing as before.
+
+- **Who sets it:** any active member of Programs and Education (Volunteer Management is one of its departments), Campaigns, Integrated Operations or the Executive Council, from the drive's card on the Drives page. The server decides (`app.can_set_drive_cover`).
+- **Size:** the browser crops it to 3:2, at most 1200 px wide, and makes a WebP of about 160 KB or less, starting at high quality and lowering it only while the file is heavy. The bucket `drive-covers` takes only WebP, up to 400 KB.
+- **iPhones and Safari** cannot make a WebP, so `web/src/lib/webpWorker.ts` does it there with Google's encoder (`@jsquash/webp`, Apache-2.0, free). It needs WebAssembly, which `web/public/_headers` allows for that one file only.
+- **Who sees it:** signed-in members, and volunteers who can see that drive. Never the public drive link, because a photo can show a school's name. The upload button says to avoid a school's name or a child's face.
+- Replacing a photo deletes the old file. Migration `20270117000100_drive_covers.sql`; tests `tests/99_drive_covers.sql`.

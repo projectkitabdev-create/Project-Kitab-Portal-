@@ -5,6 +5,7 @@ import { TAGS, LATE_CHOICES, list, progress, views, type ViewName } from './view
 import { calendarFile, holds, leavingLate, ticketDrive, waits, type Drive, type Volunteer } from './model';
 import { answer, load, saved, type Answer, type Loaded } from './store';
 import { isPractice, rpc } from './server';
+import { loadCovers } from '../lib/driveCover';
 import { Kipo } from './kipo';
 import { driveShown, openNow, wantedDrive } from './driveLink';
 import { messageFor } from '../lib/errors';
@@ -177,6 +178,7 @@ export class VolunteerApp {
     this.waiting = l.waiting;
     if (l.mine?.volunteer) { this.mine = l.mine; this.deps.onMine(l.mine); }
     this.loadError = '';
+    if (!isPractice()) void loadCovers(this.drives.map((d) => d.cover)).then((fresh) => { if (fresh && this.base && !this.off.signal.aborted) this.repaintLive(); }, () => undefined);
   }
 
   /** Fetches the drives again and shows what changed. */

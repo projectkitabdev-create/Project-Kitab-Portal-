@@ -11,6 +11,11 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The WebP maker for Safari (src/lib/webpWorker.ts) needs WebAssembly. Only this file may run it.
+/assets/webpWorker-*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'
+
 # Kipo's animations. A changed one needs a new name.
 /kipo/*
   Cache-Control: public, max-age=604800

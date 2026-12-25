@@ -123,6 +123,8 @@ export default defineConfig({
         globIgnores: ['**/*-latin-ext-*.woff2', '**/*-vietnamese-*.woff2', '**/PlaceMap-*', '**/maplibre-gl-worker-*',
           // Finds faces in team photos: only a manager with a new photo downloads it.
           '**/face-api*',
+          // Makes WebP photos in Safari: only someone adding a drive photo downloads it.
+          '**/webpWorker-*', '**/webp_enc*',
           // Only the volunteer address uses these; it has its own worker.
           'brand/volunteer-*', 'brand/drive-share.jpg', 'drive.html', '**/volunteerMain-*', '**/vol-*.woff2', 'volunteer-sw.js'],
         navigateFallback: '/index.html',

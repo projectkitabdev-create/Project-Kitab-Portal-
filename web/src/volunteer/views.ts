@@ -6,6 +6,7 @@ import {
   onOffer, owesFeedback, phaseOf, phoneIn, plural, shortDate, shortDay, span, ticketDrive, time, waits, weekday, type Drive, type Phase
 } from './model';
 import { HEARD, daysUntil } from '../lib/volunteer';
+import { coverUrl } from '../lib/driveCover';
 import { lastAccount } from '../lib/lastAccount';
 
 export type ViewName = 'welcome' | 'setup' | 'today' | 'drives' | 'me' | 'drive' | 'brief' | 'lesson' | 'rules' | 'feedback' | 'parent' | 'past' | 'details' | 'approved' | 'booked' | 'thanks' | 'ask' | 'news' | 'prefs' | 'report' | 'phone';
@@ -34,6 +35,8 @@ export const TAGS: Record<string, { text: string; good: boolean }> = {
 
 /* ---------- pieces ---------- */
 const art = (n: ArtName) => raw(Art[n]());
+/** The drive's photo, over the drawing that shows until it loads, with no signal, or when there is none. */
+const pic = (d: Drive) => { const url = coverUrl(d.cover); return h`${art(artOf(d))}${url ? h`<img class="dphoto" src="${url}" alt="">` : ''}`; };
 const ic = (a: A, n: string) => raw(a.icon(n));
 
 export function btn(a: A, text: Part, action: string, kind = 'go', o: { icon?: string; off?: boolean } = {}): Html {
@@ -75,8 +78,8 @@ export function progress(a: A, n: number, of: number): Html {
 }
 
 type Stub = { title: string; text: Part; go?: Html; alt?: Html[] };
-function ticket(t: { art: ArtName; title: string; big: string; line1: string; line2: string; holes: boolean[]; info?: Html; stub?: Stub; torn?: boolean }): Html {
-  return h`<article class="tk ${t.torn ? 'torn' : ''}" aria-label="Your ticket"><div class="ta"><div class="tart">${art(t.art)}<span>${t.title}</span></div>
+function ticket(t: { art: Html; title: string; big: string; line1: string; line2: string; holes: boolean[]; info?: Html; stub?: Stub; torn?: boolean }): Html {
+  return h`<article class="tk ${t.torn ? 'torn' : ''}" aria-label="Your ticket"><div class="ta"><div class="tart">${t.art}<span>${t.title}</span></div>
     <div class="tin"><div class="twhen"><b>${t.big}</b><span>${t.line1}<br>${t.line2}</span></div>${t.info ?? ''}
     <ol class="pun" aria-label="Progress">${['Booked', 'Confirmed', 'Briefed', 'Arrived'].map((w, i) => h`<li class="${t.holes[i] ? 'y' : ''}"><span class="o"></span>${w}<span class="vh">${t.holes[i] ? ', done' : ', not yet'}</span></li>`)}</ol></div></div>
     ${t.stub ? h`<div class="tb"><h2 class="stub" tabindex="-1">${t.stub.title}</h2><p>${t.stub.text}</p>${t.stub.go ?? ''}${t.stub.alt?.length ? h`<div class="two">${t.stub.alt}</div>` : ''}</div>` : ''}</article>`;
@@ -113,7 +116,7 @@ function driveTicket(a: A, d: Drive, o: { lite?: boolean } = {}): Html {
     ? h`<div class="tinf"><a href="${mapLink(d)}" target="_blank" rel="noopener noreferrer"><small>Where</small><b>${p.location}</b>${p.brief ? h`<span>Report to ${p.brief.reportingPoint}</span>` : ''}<i>${ic(a, 'go')}</i></a>${
       tel ? h`<a href="tel:${tel}">${who}<i>${ic(a, 'tel')}</i></a>` : h`<div>${who}</div>`}</div>` : undefined;
   return ticket({
-    art: artOf(d), title: d.title, holes: holes(d), info, torn: phase === 'in' || phase === 'after', stub: o.lite ? undefined : stubs[phase](),
+    art: pic(d), title: d.title, holes: holes(d), info, torn: phase === 'in' || phase === 'after', stub: o.lite ? undefined : stubs[phase](),
     big: today ? bareTime(d.startsAt) : `${shortDay(d.startsAt)} ${dayNo(d.startsAt)}`, line1: today ? `until ${time(d.endsAt)}` : month(d.startsAt), line2: today ? 'today' : span(d)
   });
 }
@@ -134,11 +137,11 @@ function standing(d: Drive): [string, string] {
 }
 const card = (d: Drive) => {
   const [text, cls] = standing(d);
-  return h`<button type="button" class="dc" data-a="open:drive:${d.driveId}"><span class="dart">${art(artOf(d))}</span><span class="dinf"><span class="ddate"><b>${dayNo(d.startsAt)}</b>${shortDay(d.startsAt)}</span><span><strong>${d.title}</strong><small>${time(d.startsAt)}${d.area ? `, ${d.area}` : ''}</small><em class="${cls}">${text}</em></span></span></button>`;
+  return h`<button type="button" class="dc" data-a="open:drive:${d.driveId}"><span class="dart">${pic(d)}</span><span class="dinf"><span class="ddate"><b>${dayNo(d.startsAt)}</b>${shortDay(d.startsAt)}</span><span><strong>${d.title}</strong><small>${time(d.startsAt)}${d.area ? `, ${d.area}` : ''}</small><em class="${cls}">${text}</em></span></span></button>`;
 };
 const driveRow = (a: A, d: Drive) => {
   const [text, cls] = standing(d);
-  return h`<li><button type="button" class="row dr" data-a="open:drive:${d.driveId}"><span class="dth">${art(artOf(d))}</span><span class="li-t"><b>${d.title}</b><small>${shortDate(d.startsAt)}, ${time(d.startsAt)}</small>${d.area ? h`<small>${d.area}</small>` : ''}<em class="${cls}">${text}</em></span><i class="nx">${ic(a, 'next')}</i></button></li>`;
+  return h`<li><button type="button" class="row dr" data-a="open:drive:${d.driveId}"><span class="dth">${pic(d)}</span><span class="li-t"><b>${d.title}</b><small>${shortDate(d.startsAt)}, ${time(d.startsAt)}</small>${d.area ? h`<small>${d.area}</small>` : ''}<em class="${cls}">${text}</em></span><i class="nx">${ic(a, 'next')}</i></button></li>`;
 };
 const rail = (drives: Drive[]) => h`<div class="rail" tabindex="0" role="group" aria-label="Drives you can join">${drives.map(card)}</div>`;
 const rules = (a: A) => h`<ul class="rules">${RULES.map(([i, t, d]) => h`<li><i>${ic(a, i)}</i><span><b>${t}</b>${d}</span></li>`)}</ul>`;
@@ -166,7 +169,7 @@ export const views: Record<ViewName, (a: A, id: string) => Html> = {
     return h`<div class="wel"><div class="slides" tabindex="0" role="group" aria-label="Introduction">
       <section><div class="pic">${art('hands')}</div></section>
       <section><div class="pic fan" aria-hidden="true">${cards.map(([k, t, s], i) => h`<div class="fc f${i}">${art(k)}<b>${t}</b><small>${s}</small></div>`)}</div></section>
-      <section><div class="pic tick" aria-hidden="true"><div inert>${ticket({ art: 'reading', title: 'Reading circle', big: '9:30', line1: 'until 11:30 am', line2: 'today', holes: [true, true, true, false], stub: { title: 'Find your drive lead', text: 'They check you in when you arrive.' } })}</div></div></section></div>
+      <section><div class="pic tick" aria-hidden="true"><div inert>${ticket({ art: art('reading'), title: 'Reading circle', big: '9:30', line1: 'until 11:30 am', line2: 'today', holes: [true, true, true, false], stub: { title: 'Find your drive lead', text: 'They check you in when you arrive.' } })}</div></div></section></div>
       <img class="wlogo" src="/brand/wordmark.png" alt="Project Kitab" width="200" height="56"><div class="wtxt"><div class="wt on"><h1>A book in every hand</h1><p>Join a drive near you and help children read.</p></div><div class="wt"><h2>Pick a day that suits you</h2><p>See the area, the time and how many places are left.</p></div><div class="wt"><h2>Your ticket guides you</h2><p>It always shows the next thing to do, even with no signal.</p></div></div>
       <div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
       <div class="wfoot">${a.s.notice ? h`<p class="err" role="alert">${a.s.notice}</p>` : ''}<button type="button" class="btn google" data-a="signin">${raw(GOOGLE)}<span>${last ? `Continue as ${last.name.split(' ')[0]}` : 'Continue with Google'}</span></button>${
@@ -275,7 +278,7 @@ export const views: Record<ViewName, (a: A, id: string) => Html> = {
           : a.savedAt ? stop('Connect to take a place') : d.clash ? stop('You have another drive then')
             : !d.canJoin ? stop(v.under18 ? 'A parent needs to agree first' : 'You can’t join this drive') : d.placesLeft === 0 ? act('Join the waitlist', `join:${id}`) : act('Take a place', `join:${id}`);
     const places = standing(d)[0];
-    return h`${bar(a, d.title, true)}<div class="scroll hero" tabindex="0" role="group" aria-label="About this drive"><div class="hart">${art(artOf(d))}</div><h1 class="big">${d.title}</h1>${d.status === 'cancelled' && d.cancelReason ? h`<p class="sub">${d.cancelReason}</p>` : ''}
+    return h`${bar(a, d.title, true)}<div class="scroll hero" tabindex="0" role="group" aria-label="About this drive"><div class="hart">${pic(d)}</div><h1 class="big">${d.title}</h1>${d.status === 'cancelled' && d.cancelReason ? h`<p class="sub">${d.cancelReason}</p>` : ''}
       ${list(a, [{ i: 'cal', t: longDate(d.startsAt), s: span(d) },
         p ? { i: 'pin', t: p.location, s: d.area ?? undefined, href: mapLink(d) } : { i: 'pin', t: d.area ?? 'Area to be named', s: v.status === 'waiting' ? 'You’ll see the address once you’re approved and have a place' : 'You’ll see the address once you have a place' },
         !late && { i: 'people', t: places, s: d.placesLeft === 0 && !d.mine ? 'If a place opens, the person who has waited longest gets it' : undefined },
@@ -312,7 +315,7 @@ export const views: Record<ViewName, (a: A, id: string) => Html> = {
 
   past: (a) => {
     const drives = history(a.drives);
-    return h`${bar(a, 'Past drives', true)}<div class="scroll"><h1 class="big">Past drives</h1>${drives.length ? h`<ul class="stubs">${drives.map((d) => h`<li><span class="dth">${art(artOf(d))}</span><span><b>${d.title}</b><small>${shortDate(d.startsAt)}${d.area ? `, ${d.area}` : ''}</small></span><em>${d.mine!.outcome === 'counted' ? plural(d.mine!.hours ?? 0, 'hour') : d.mine!.outcome === 'late_not_counted' ? 'Late, not counted' : d.mine!.outcome === 'no_show' ? 'Marked absent' : 'Not counted yet'}</em>${
+    return h`${bar(a, 'Past drives', true)}<div class="scroll"><h1 class="big">Past drives</h1>${drives.length ? h`<ul class="stubs">${drives.map((d) => h`<li><span class="dth">${pic(d)}</span><span><b>${d.title}</b><small>${shortDate(d.startsAt)}${d.area ? `, ${d.area}` : ''}</small></span><em>${d.mine!.outcome === 'counted' ? plural(d.mine!.hours ?? 0, 'hour') : d.mine!.outcome === 'late_not_counted' ? 'Late, not counted' : d.mine!.outcome === 'no_show' ? 'Marked absent' : 'Not counted yet'}</em>${
       d.mine!.hoursReport ? h`<p class="rep">${{ open: 'You reported a mistake. The team is checking it.', changed: 'The team corrected these hours.', kept: 'The team checked, and the hours stay the same.' }[d.mine!.hoursReport]}</p>`
         : canReport(d) ? h`<button type="button" class="rep" data-a="open:report:${d.driveId}">Report a mistake<span class="vh"> in ${d.title}</span></button>` : ''}</li>`)}</ul>`
       : empty(a, 'ticket', 'No drives yet', 'Your ticket stubs are kept here after each drive.', a.me.status === 'approved' ? btn(a, 'Find a drive', 'tab:drives') : undefined)}</div>`;
