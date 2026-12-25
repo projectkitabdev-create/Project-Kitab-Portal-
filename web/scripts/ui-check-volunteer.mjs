@@ -304,6 +304,23 @@ export function volunteerScenarios(OUT) {
   both('link-member', { path: '/d/DRV-7', member: true, rpcs: link(), act: async ({ page, problems }) => {
     if (await page.getByRole('link', { name: 'Open it in the member portal' }).getAttribute('href') !== 'https://portal.projectkitab.org/drives?drive=DRV-7') problems.push('a member is sent to the wrong place');
   } });
+  // The drives' photos: on the ticket, the cards, the list and the drive's page. One has none and keeps its drawing.
+  both('photos', { ...me({}, [held(20, {}, { cover: 'DRV-1/a.webp' }), ...OTHERS.map((d, i) => (i < 2 ? { ...d, cover: `${d.driveId}/a.webp` } : d))]), init: () => localStorage.setItem('pk-volunteer-welcomed', 'VOL-SYN1'),
+    act: async ({ page, problems, tap, shot }) => {
+      const drawn = (sel) => page.locator(`${sel} .dphoto`).evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth && Math.abs(i.getBoundingClientRect().width - i.parentElement.getBoundingClientRect().width) < 2).length);
+      await page.waitForTimeout(700);
+      if (await drawn('.tart') < 1) problems.push('the ticket has no photo');
+      await shot('ticket');
+      await tap('Drives');
+      await page.waitForTimeout(700);
+      const n = await page.locator('.top [data-a="open:drive:DRV-7"] .dphoto, [data-a="open:drive:DRV-7"] .dphoto').count();
+      if (!n) problems.push('the drives list has no photo');
+      if (await page.locator('[data-a="open:drive:DRV-9"] .dphoto').count()) problems.push('a drive without a photo shows one');
+      await shot('list');
+      await page.locator('[data-a="open:drive:DRV-7"]').first().click();
+      await page.waitForTimeout(900);
+      if (await drawn('.hart') < 1) problems.push('the drive page has no photo');
+    } });
   both('link-volunteer', { path: '/d/DRV-7', ...me({}, OTHERS), init: () => localStorage.setItem('pk-volunteer-welcomed', 'VOL-SYN1'), act: async ({ page, problems, title, see }) => {
     await title('Story afternoon'); await see('Baner');
     if (new URL(page.url()).pathname !== '/') problems.push('the link stays in the address');

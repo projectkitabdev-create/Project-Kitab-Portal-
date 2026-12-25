@@ -410,3 +410,15 @@
 .msg-page .msg.is-mine .msg-hint, .msg-page .msg.is-mine .msg-drive-head svg { color: #3d5566; }
 .msg-page .msg.is-mine .msg-drive { border-color: #c9d5dc; }
 .register-row .btn-primary[disabled] { color: #c4d3db; border-color: #4d6a7c; }
+
+/* A drive's photo (components/DriveCover.tsx) */
+.dcover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 16px; background: var(--surface-2); }
+.drv.has-cover { grid-template-columns: auto 190px minmax(0, 1fr) auto; }
+.dcover-tools { margin-top: var(--sp-2); display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-3); }
+.dcover-tools .btn-text { padding-inline: 0; }
+.dcover-tools .field-hint { margin: 0; flex-basis: 100%; }
+@media (max-width: 1099.98px) { .drv.has-cover { grid-template-columns: auto 190px minmax(0, 1fr); } }
+@media (max-width: 699.98px) {
+  .drv.has-cover { grid-template-columns: auto minmax(0, 1fr); }
+  .drv.has-cover > .dcover { grid-column: 1 / -1; grid-row: 1; aspect-ratio: 16 / 9; }
+}

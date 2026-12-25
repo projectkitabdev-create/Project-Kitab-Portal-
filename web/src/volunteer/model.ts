@@ -4,7 +4,7 @@ import { daysUntil, type MyVolunteer } from '../lib/volunteer';
 /** One drive as api.volunteer_drives returns it. `place` comes only with a place on the drive. */
 export type Drive = {
   driveId: string; kind: 'drive' | 'event'; title: string; area: string | null; startsAt: string; endsAt: string;
-  status: 'open' | 'completed' | 'cancelled'; cancelReason: string | null;
+  status: 'open' | 'completed' | 'cancelled'; cancelReason: string | null; cover?: string | null;
   /** null: no limit on places. */
   placesLeft: number | null; canJoin: boolean; clash: boolean;
   mine: {

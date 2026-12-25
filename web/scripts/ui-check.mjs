@@ -2201,6 +2201,29 @@ const scenarios = [
     const sent = (page.rpcCalls ?? []).find((c) => c.name === 'set_drive_location')?.body ?? {};
     if (sent.p_lat !== 18.5204 || sent.p_lng !== 73.8567) problems.push(`saving sent ${JSON.stringify(sent)}`);
   } },
+  // A drive's photo: added on DRV-1, already there on DRV-2. The browser is made to act like Safari, which cannot make a WebP.
+  { name: 'drive-cover', path: '/drives', session: true, wait: 1500,
+    tables: { drives: TABLES.drives.map((d) => ({ ...d, cover_path: d.drive_id === 'DRV-2' ? `${d.drive_id}/a.webp` : null })) },
+    rpcs: { can_set_drive_cover: true, set_drive_cover: { ok: true, previousPath: null } }, act: async (page, problems) => {
+      const sent = [];
+      await page.route('**/storage/v1/object/drive-covers/**', (r) => { sent.push({ type: r.request().headers()['content-type'], body: r.request().postDataBuffer() }); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"Key":"x"}' }); });
+      const shown = await page.locator('.drv .dcover').evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth).length);
+      if (shown !== 1) problems.push('the drive photo does not show');
+      if (await page.getByRole('button', { name: /^Remove photo/ }).count() !== 1) problems.push('Remove photo is not only on the drive that has one');
+      await page.evaluate(() => {
+        const real = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function (done, type, q) { return real.call(this, done, type === 'image/webp' ? 'image/png' : type, q); };
+      });
+      await page.locator('article.drv', { has: page.locator('h3', { hasText: 'Reading circle' }) }).locator('input[type=file]').setInputFiles('public/brand/drive-share.jpg');
+      await page.getByText('Photo saved.').first().waitFor({ timeout: 20000 }).catch(async () => problems.push(`the photo was not saved: ${(await page.locator('.notice').allInnerTexts()).join(' | ')}`));
+      const call = (page.rpcCalls ?? []).filter((c) => c.name === 'set_drive_cover').pop()?.body;
+      if (!/^DRV-1\/[0-9a-f-]{36}\.webp$/.test(call?.p_path ?? '')) problems.push(`wrong path saved: ${call?.p_path}`);
+      const file = sent[0]?.body;
+      const at = file?.indexOf('WEBP') ?? -1;
+      if (at < 8 || file.subarray(at - 8, at - 4).toString() !== 'RIFF') problems.push('the upload is not a real WebP');
+      else if (file.length > 170 * 1024) problems.push(`the upload is ${file.length} bytes`);
+      await page.waitForTimeout(400);
+    } },
   { name: 'drives-actions', path: '/drives', session: true, wait: 1500, act: async (page, problems) => {
     const phone = page.viewportSize().width < 600;
     const press = async (loc, step) => {
