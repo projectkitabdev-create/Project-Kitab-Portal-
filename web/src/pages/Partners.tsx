@@ -109,7 +109,7 @@ export function PartnersPage() {
         </Drawer>
       )}
       {openId && (
-        <Drawer label="Partner" onClose={() => setOpenId(null)}>
+        <Drawer beside label="Partner" onClose={() => setOpenId(null)}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={() => setOpenId(null)}>Close<span className="visually-hidden"> the partner</span></button>
           <PartnerRecord id={openId} isCapacityHead={isCapacityHead} onChanged={() => void board.reload()} />
         </Drawer>

@@ -5,7 +5,8 @@ import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
-import { rows, useLoad } from '../lib/data';
+import { rows, rpc, useLoad } from '../lib/data';
+import { useWide } from '../lib/useWide';
 import { firstName } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
@@ -324,7 +325,9 @@ export function HomePage() {
             {week.map((iso, i) => {
               const n = onDay(iso).length;
               const wd = i === 0 ? 'Today' : fmt(iso, { weekday: 'short' });
-              return <DayCell key={iso} label={wd} num={String(+iso.slice(8, 10))} n={n} today={i === 0}
+              return <DayCell key={iso} slips={onDay(iso).map((l) => l.kind === 'task'
+                  ? <Link key={l.key} className="day-slip" to={`/work?task=${encodeURIComponent(l.key)}`} onClick={openFrom(l.key, 'tile')} style={{ '--c': departmentColour(byId, l.x.department_id) } as CSSProperties}>{l.x.title}</Link>
+                  : <Link key={l.key} className="day-slip" to="/drives" style={{ '--c': departmentColour(byId, l.d.department_id) } as CSSProperties}>{l.d.title}<small>{indiaClock(l.d.starts_at)}</small></Link>)} label={wd} num={String(+iso.slice(8, 10))} n={n} today={i === 0}
                 name={`${i === 0 ? 'Today' : fmt(iso, { weekday: 'long' })} ${+iso.slice(8, 10)}: ${n ? `${plural(n, 'item', 'items')} due` : 'nothing due'}`}
                 pressed={pick === iso} onPick={() => setPick(pick === iso ? null : iso)} />;
             })}
@@ -416,6 +419,7 @@ export function HomePage() {
 
         {/* The teal lid: the next seven days. */}
         {daysLid}
+        <LatestMessages />
 
         {/* The well: everything else, as tiles. */}
         <section ref={wellRef} className="well box-rest" aria-labelledby="rest-heading">
@@ -482,6 +486,33 @@ export function HomePage() {
   );
 }
 
+type ChannelLine = { channelId: string; label: string; unread: number; last: { author: string; mine: boolean; text: string | null; at: string } | null };
+
+/** Laptops: the latest conversations, under the week tray. Unread ones first. */
+function LatestMessages() {
+  const wide = useWide();
+  return wide ? <LatestMessagesList /> : null;
+}
+function LatestMessagesList() {
+  const { data } = useLoad(() => rpc<ChannelLine[]>('my_channels'), [], { cacheKey: 'messages:list' });
+  const list = (Array.isArray(data) ? data : []).filter((x) => x.last)
+    .sort((x, y) => Number(y.unread > 0) - Number(x.unread > 0) || y.last!.at.localeCompare(x.last!.at)).slice(0, 5);
+  if (!list.length) return null;
+  return (
+    <section className="well box-msgs" aria-labelledby="msgs-heading">
+      <div className="box-rest-head"><h2 id="msgs-heading">Messages</h2><Link to="/messages">Open</Link></div>
+      <ul>
+        {list.map((x) => (
+          <li key={x.channelId}><Link to={`/messages?c=${encodeURIComponent(x.channelId)}`}>
+            <span className="box-t"><b>{x.label}</b><span className="box-msg-line">{x.last!.mine ? 'You' : x.last!.author}: {x.last!.text ?? 'Message removed'}</span></span>
+            {x.unread > 0 && <span className="badge">{x.unread > 99 ? '99+' : x.unread}<span className="visually-hidden"> unread</span></span>}
+          </Link></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** One kind of thing waiting on you, as a tile: the count, what it is, and how long the oldest has waited. */
 function NeedTile({ x }: { x: Need }) {
   const days = x.oldestAt ? Math.floor((Date.now() - Date.parse(x.oldestAt)) / 864e5) : 0;
@@ -521,7 +552,9 @@ function TaskState({ x, today, late }: { x: Assignment; today: string; late: boo
 }
 
 /** One day on the teal lid. A day with something due is a button that shows only that day in the well. */
-function DayCell({ label, num, n, name, today, late, pressed, onPick }: {
+function DayCell({ label, num, n, name, today, late, pressed, onPick, slips }: {
+  /** Laptops: what is due that day, written out under its number. */
+  slips?: ReactNode;
   label: string; num: string; n: number; name: string; today?: boolean; late?: boolean; pressed: boolean; onPick: () => void;
 }) {
   const cls = `dimple${late && n ? ' dimple--late' : n ? ' dimple--has' : ''}${today ? ' dimple--today' : ''}${pressed ? ' is-picked' : ''}`;
@@ -531,6 +564,7 @@ function DayCell({ label, num, n, name, today, late, pressed, onPick }: {
       {n ? <button type="button" className={cls} aria-pressed={pressed} aria-label={name} onClick={onPick}>{num}</button>
         : <span className={cls} role="img" aria-label={name}>{num}</span>}
       <span className="pips" aria-hidden="true">{Array.from({ length: Math.min(n, 3) }, (_, i) => <i key={i} />)}</span>
+      {slips && <div className="day-slips">{slips}</div>}
     </li>
   );
 }

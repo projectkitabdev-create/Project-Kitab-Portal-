@@ -121,7 +121,7 @@ export function PlacesPage() {
         </Drawer>
       )}
       {openId && (
-        <Drawer label="Place" onClose={() => setOpenId(null)}>
+        <Drawer beside label="Place" onClose={() => setOpenId(null)}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={() => setOpenId(null)}>Close<span className="visually-hidden"> the place</span></button>
           <PlaceRecord id={openId} rows={rows} pins={pins} onOpen={setOpenId} onChanged={() => void reloadAll()} />
         </Drawer>

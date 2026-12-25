@@ -118,7 +118,7 @@ export function CalendarPage() {
         </Drawer>
       )}
       {open && c && (
-        <Drawer label="Post" onClose={() => setOpenId(null)}>
+        <Drawer beside label="Post" onClose={() => setOpenId(null)}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={() => setOpenId(null)}>Close<span className="visually-hidden"> the post</span></button>
           <Notice notice={action.notice} />
           <PostRecord p={open} ctx={c} action={action} />

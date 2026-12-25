@@ -47,13 +47,13 @@ export function InternshipsPage() {
   const list = data ?? [];
   const hr = list.some((i) => i.canManage);
 
-  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (error && !data) return <div className="page box two-up"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   const toWrite = list.filter((i) => i.canWrite);
   const open = list.filter((i) => i.status === 'open' && !i.canWrite);
   const done = list.filter((i) => i.status !== 'open');
 
   return (
-    <div className="page box">
+    <div className="page box two-up">
       <PageHeader eyebrow="People" title="Internships"
         lead="Every intern has a supervisor who writes an honest report after at least a month. The intern reads it as soon as it is sent."
         action={hr && !opening ? <button type="button" className="btn btn-primary" onClick={() => setOpening({})}>Open an internship</button> : undefined} />

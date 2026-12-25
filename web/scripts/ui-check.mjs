@@ -1507,7 +1507,20 @@ const scenarios = [
     if ((await page.locator('.task-hero h1').textContent()) !== second) problems.push('the opened task is not the centred one');
     problems.push(...(await page.evaluate(measure)).problems.map((p) => `task page: ${p}`));
     await page.screenshot({ path: join(OUT, `work-task-${page.viewportSize().width}.png`), fullPage: true });
-    // Laptop: the task opens in a drawer over the wheel; phone: as its own page.
+    // Laptop (1200px and up): the task sits on the page beside the wheel, and follows it. Narrower: a
+    // drawer over the wheel. Phone: its own page.
+    if (page.viewportSize().width >= 1200) {
+      if (await page.locator('dialog.task-drawer[open]').count()) problems.push('the task opened in a drawer on a laptop');
+      if (!(await page.evaluate(() => document.activeElement?.matches('.work-task .task-hero h1')))) problems.push('Enter did not move to the task beside the wheel');
+      await page.locator('.work-task textarea').first().fill('A note I have not sent');
+      await page.locator('.wheel').focus(); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(700);
+      if (page.url().includes('?task=')) problems.push('turning the wheel kept the old task in the address');
+      if ((await page.locator('.task-hero h1').textContent()) !== (await centred())) problems.push('the task beside the wheel does not follow it');
+      if (await page.locator('.wheel').evaluate((w) => document.activeElement !== w)) problems.push('turning the wheel lost the keyboard focus');
+      await page.keyboard.press('ArrowDown'); await page.waitForTimeout(700);
+      if ((await page.locator('.work-task textarea').first().inputValue()) !== 'A note I have not sent') problems.push('the unsent note was lost when the wheel turned');
+      return;
+    }
     const drawer = page.viewportSize().width >= 900;
     if (drawer !== (await page.locator('dialog.task-drawer[open]').count() === 1)) problems.push(drawer ? 'the task did not open in the drawer' : 'the task opened in a drawer on a phone');
     if (drawer) {
@@ -2166,7 +2179,23 @@ const scenarios = [
     // Its reference opens the full history in a drawer.
     await sectorB.locator('.ref-button').click();
     await page.getByRole('dialog').waitFor({ timeout: 3000 }).catch(() => problems.push('the reference did not open the history'));
+    await page.waitForTimeout(300);
     if (!(page.rpcCalls ?? []).some((c) => c.name === 'record_history' && /^ISS-/.test(c.body.p_ref))) problems.push('the history was not asked for by reference');
+    // Laptops: related pages sit beside the title, and a record opens beside a page that stays usable.
+    const laptop = page.viewportSize().width >= 1200;
+    if (await page.getByRole('navigation', { name: 'Related pages' }).isVisible().catch(() => false) !== laptop) problems.push(laptop ? 'no related pages beside the title' : 'the related pages show on a small screen');
+    if ((await page.evaluate(() => !!document.querySelector('dialog:modal'))) === laptop) problems.push(laptop ? 'the record covers the page on a laptop' : 'the record is not a modal drawer on a small screen');
+    if (laptop) {
+      const clash = await page.evaluate(() => { const d = document.querySelector('dialog.is-beside').getBoundingClientRect(); return Math.max(...[...document.querySelectorAll('main .card, main article')].filter((c) => !c.closest('dialog')).map((c) => c.getBoundingClientRect().right)) > d.left; });
+      if (clash) problems.push('the record covers part of the page');
+      await page.keyboard.press('Escape');
+      if (await page.getByRole('dialog').count()) problems.push('Escape did not close the record beside the page');
+      await sectorB.locator('.ref-button').click();
+      await page.getByRole('dialog').waitFor({ timeout: 3000 }).catch(() => problems.push('the record did not open again'));
+      await page.getByRole('button', { name: 'Close the record' }).click();
+      if (await page.getByRole('dialog').count()) problems.push('Close did not close the record beside the page');
+      await sectorB.locator('.ref-button').click();
+    }
     await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
     const digest = (await page.getByRole('region', { name: 'Friday digest' }).textContent().catch(() => '')) ?? '';
     if (!digest.includes('1 unauthorised escalation') || !digest.includes('Decisions needed (1)')) problems.push('the digest is wrong');
@@ -2582,7 +2611,7 @@ const scenarios = [
     const field = page.getByLabel('Message Synthetic Outreach');
     await field.fill('Thanks @Synth');
     if (!(await page.getByRole('list', { name: 'People to mention' }).count())) problems.push('typing @ does not offer people');
-    await page.getByRole('button', { name: /Synthetic Head/ }).click();
+    await page.getByRole('list', { name: 'People to mention' }).getByRole('button', { name: /Synthetic Head/ }).click();
     await field.press('End'); await field.type('I will bring it.');
     await page.screenshot({ path: join(OUT, 'messages-thread-' + page.viewportSize().width + '.png') });
     await field.press('Enter'); await page.waitForTimeout(400);

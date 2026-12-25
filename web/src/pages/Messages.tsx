@@ -25,6 +25,8 @@ import { EventCard, EventForm, MeetJoin, PollCard, PollForm, RulesForm, Schedule
 import { formatMessage } from '../lib/messageFormat';
 import { CardItem, MessageInfo, OnlineCount, OnlineDot, Presence, Ticks, TypingLine, usePresence } from '../components/MessagePresence';
 import { seenText } from '../lib/presence';
+import { SectionTabs } from '../lib/sections';
+import { useWide } from '../lib/useWide';
 import { AuditView, FlagsView, ReportsView, type FlagQueue } from './MessageOversight';
 
 /** Shared profile photos for everyone in view (migration 7400), by member ID. */
@@ -138,6 +140,7 @@ export function MessagesPage() {
   const [metaVersion, setMetaVersion] = useState(0);
   const meta = useChannelMeta(metaVersion);
   const [finding, setFinding] = useState(false);
+  const sectionTabs = useContext(SectionTabs);
   const openHit = (h: Hit) => {
     setFinding(false);
     setParams({ c: h.channelId, ...(h.parentId ? { t: h.parentId } : {}), m: h.messageId });
@@ -175,6 +178,7 @@ export function MessagesPage() {
     <div className={`page msg-page${open || view ? ' has-open' : ''}${thread ? ' has-thread' : ''}`}>
       <h1 className="visually-hidden">Messages</h1>
       <aside className="msg-list" aria-label="Conversations">
+        {sectionTabs}
         <div className="msg-list-head">
           <h2>Messages</h2>
           <button type="button" className="msg-find-btn" aria-label="Find messages" title="Search, mentions and saved" onClick={() => setFinding(true)}><NavIcon name="search" /></button>
@@ -400,6 +404,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
   const pending = useRef<string | null>(null);
   const people = useLoad(() => rpc<Person[]>('channel_people', { p_channel: channelId }), [channelId], { cacheKey: false });
   const [details, setDetails] = useState(false);
+  const wide = useWide();
   const [pinsOpen, setPinsOpen] = useState(false);
   const [announcing, setAnnouncing] = useState(false);
   const [readMark, setReadMark] = useState<string | null | undefined>(undefined);
@@ -514,7 +519,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
       {acts.drawers()}
       {announcing && <AnnounceForm channelId={channelId} label={data.label} onClose={() => setAnnouncing(false)} onPosted={reload} />}
       {pinsOpen && (
-        <Drawer label="Pinned messages" onClose={() => setPinsOpen(false)}>
+        <Drawer beside label="Pinned messages" onClose={() => setPinsOpen(false)}>
           <div className="msg-details">
             <div className="msg-details-head"><h2>Pinned</h2><button type="button" className="btn btn-text" onClick={() => setPinsOpen(false)}>Done</button></div>
             <ul className="msg-pin-list">
@@ -533,14 +538,51 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
       )}
       {gallery && <Gallery channelId={channelId} onClose={() => setGallery(false)} onOpen={(h) => { setGallery(false); onOpenHit(h); }} />}
       {details && (
-        <Drawer label={`${data.label} details`} onClose={() => setDetails(false)}>
+        <Drawer beside label={`${data.label} details`} onClose={() => setDetails(false)}>
           <Details convo={data} people={people.data ?? []} meta={meta} onClose={() => setDetails(false)} onChanged={() => { reload(); onMeta(); }}
             onDate={(date) => void goTo({ date })} onGallery={() => { setDetails(false); setGallery(true); }} />
         </Drawer>
       )}
     </div>
+    {wide && !threadId && !details && !pinsOpen && !gallery && <InThisChat people={people.data ?? []} pins={data.pins} onJump={jump} onDetails={() => setDetails(true)} />}
     </Photos.Provider>
     </Presence>
+  );
+}
+
+/** Laptops: who is in the conversation and what is pinned, beside it. */
+function InThisChat({ people, pins, onJump, onDetails }: { people: Person[]; pins: Pin[]; onJump: (id: string) => void; onDetails: () => void }) {
+  return (
+    <aside className="msg-aside" aria-label="In this chat">
+      <h3>In this chat <span>{people.length || ''}</span></h3>
+      <PeopleList people={people} />
+      {pins.length > 0 && <>
+        <h3>Pinned</h3>
+        <ul className="msg-aside-pins">{pins.map((p) => <li key={p.messageId}><button type="button" onClick={() => onJump(p.messageId)}><b>{p.author}</b><span>{p.text ?? 'Message hidden by a manager.'}</span></button></li>)}</ul>
+      </>}
+      <button type="button" className="btn btn-secondary" onClick={onDetails}>Settings and details</button>
+    </aside>
+  );
+}
+
+function PeopleList({ people }: { people: Person[] }) {
+  const photos = useContext(Photos);
+  const { here, openCard } = usePresence();
+  return (
+    <ul className="msg-people">
+      {people.map((p) => {
+        const h = here.get(p.memberId);
+        const line = [p.badge, h?.status, h && seenText(h.online, h.lastSeen)].filter(Boolean).join(' · ');
+        return (
+          <li key={p.memberId}>
+            <button type="button" className="msg-person" onClick={() => openCard(p.memberId)}>
+              <span className="msg-who"><MemberAvatar memberId={p.memberId} name={p.name} photo={photos[p.memberId]} /><OnlineDot memberId={p.memberId} /></span>
+              <b>{p.name}</b><span>{line}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -934,8 +976,7 @@ function Details({ convo, people, meta, onClose, onChanged, onDate, onGallery }:
   convo: Conversation; people: Person[]; meta?: ChannelMeta; onClose: () => void; onChanged: () => void; onDate: (date: string) => void; onGallery: () => void;
 }) {
   const action = useAction(onChanged);
-  const photos = useContext(Photos);
-  const { here, openCard } = usePresence();
+  const { openCard } = usePresence();
   const myId = useProfile().member.memberId;
   const [level, setLevel] = useState<Notify>(convo.notify);
   const choose = async (n: Notify) => {
@@ -976,20 +1017,7 @@ function Details({ convo, people, meta, onClose, onChanged, onDate, onGallery }:
       </fieldset>
       <button type="button" className="btn btn-secondary msg-pin-top" onClick={() => openCard(myId)}>Set your status</button>
       <h3>People <span>{people.length}</span></h3>
-      <ul className="msg-people">
-        {people.map((p) => {
-          const h = here.get(p.memberId);
-          const line = [p.badge, h?.status, h && seenText(h.online, h.lastSeen)].filter(Boolean).join(' · ');
-          return (
-            <li key={p.memberId}>
-              <button type="button" className="msg-person" onClick={() => openCard(p.memberId)}>
-                <span className="msg-who"><MemberAvatar memberId={p.memberId} name={p.name} photo={photos[p.memberId]} /><OnlineDot memberId={p.memberId} /></span>
-                <b>{p.name}</b><span>{line}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <PeopleList people={people} />
     </div>
   );
 }

@@ -303,6 +303,16 @@ Prototype D (owner picked D for every page, December 2026) replaces the earlier 
 - **Board:** a stage per column, each at least 216px wide, scrolling sideways when needed; team load and recently finished underneath.
 - Spacing follows a 4/8 rhythm. Gaps between cards are 16px (grids) or 24px (sections).
 
+### Laptop layout (owner, 25 December 2026)
+
+From 1200px (`web/src/styles/laptop.css`; phones, tablets and the iPhone look are unchanged):
+
+- **Full width.** Pages have no maximum width. Pages made of sections use `two-up`: two across while each stays readable, and an odd one fills its row.
+- **Related pages beside the title.** `PageHeader` shows the pages of the same section as tabs (`lib/sections.ts`), at most four, then More. The menu on the left is unchanged.
+- **Records open beside the page.** `<Drawer beside>` docks a record on the right and the page stays usable. One at a time; Escape or Close dismisses it. Forms stay modal, so a stray click cannot lose typing.
+- **My work** keeps the wheel; the centred task opens beside it and follows it. **Today** adds the week written out by day and the latest messages. **Messages** shows who is in the chat.
+
+
 ## Elevation & Depth
 
 Two materials, and depth always says what a thing does. Pages not yet restyled stay flat (a 1px line and one step of the navy ramp).
