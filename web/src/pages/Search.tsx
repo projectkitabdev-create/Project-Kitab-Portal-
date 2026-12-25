@@ -50,7 +50,7 @@ export function SearchPage() {
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} autoFocus />
       </Field>
       <p className="subtle" role="status">{hits ? `${hits.length} ${hits.length === 1 ? 'result' : 'results'}` : ''}</p>
-      <ul className="sub-list">
+      <ul className="sub-list search-list">
         {(hits ?? []).map((h) => (
           <li key={h.kind + h.key} className="card sub-row"><div className="sub-head"><Link to={h.to}>{h.label}</Link><span className="sub-state">{h.kind}</span></div></li>
         ))}

@@ -4122,6 +4122,23 @@ if (!mine.length) throw new Error('no screens to check');
 // UI_LIST=1 prints what would run, and runs nothing.
 if (process.env.UI_LIST) { for (const { vp, s } of mine) console.log(`${s.name}@${vp.w}`); process.exit(0); }
 if (groups > 1) console.log(`Group ${group + 1} of ${groups}: ${mine.length} of ${every.length} screens`);
+// UI_PROTO=desktop or phone opens the built portal in a real window on the same made-up data, to click
+// around in. Saves are accepted and forgotten. Closing the window ends the run.
+if (process.env.UI_PROTO) {
+  const phone = process.env.UI_PROTO === 'phone';
+  const real = await chromium.launch({ headless: false });
+  const context = await real.newContext({ serviceWorkers: 'block', ...(phone
+    ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: PLATFORM_UA.ios }
+    : { viewport: null }) });
+  const page = await context.newPage();
+  await fakeRealtime(page);
+  await mockBackend(page, { member: true, empty: [], roles: [], departments: [], tables: {}, rpcs: {}, stall: [], refuse: {} });
+  await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
+  await page.goto(BASE + '/');
+  console.log('PROTOTYPE open. Close the window to stop.');
+  await new Promise((done) => { page.on('close', done); real.on('disconnected', done); });
+  process.exit(0);
+}
 const browser = await chromium.launch();
 let failures = 0;
 for (const { vp, s } of mine) {

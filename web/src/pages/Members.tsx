@@ -133,7 +133,6 @@ function MembersRegister({ poster }: { poster: boolean }) {
           </div>
         ) : undefined} />
       {!editing && !inviting && !bulk && <Notice notice={action.notice} />}
-      {poster && <BannerCard />}
       <section className="stats" aria-label="Summary">
         <div className="stat">
           <span className="stat-label">Active members</span>
@@ -156,6 +155,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
           <span className="stat-hint">{pendingReviews.length ? 'Finished, waiting for HR' : 'Nothing waiting'}</span>
         </div>
       </section>
+      {poster && <BannerCard />}
       {canReview && <OnboardingReviews pending={pendingReviews} nameOf={nameOf} me={profile.member.memberId} action={action} />}
       {(editMember || inviting || bulk) && (
         <Drawer label={editMember ? `Edit ${editMember.display_name}` : bulk ? 'Invite several members' : 'Invite a member'} onClose={closeDrawer}>
