@@ -73,9 +73,10 @@ The owner chose the Photo wall from three designs on 24 Dec 2026 (`plans/comps/v
 - **In WhatsApp** the link shows a picture and title. Chat apps do not run the page, so `public/_redirects` gives `/d/*` its own copy, `drive.html`, written by `vite.config.ts`. The picture comes from `scripts/make-drive-share.mjs`.
 
 ## Kipo, the face of the chatbot (Ask)
-Final design and all 13 reactions approved by the owner, 24 December 2026. The chatbot is not built yet, so nothing here is live.
+Final design and all 13 reactions approved by the owner, 24 December 2026. He is live in the Ask tab.
 - **Files:** `plans/comps/kipo/`. `kipo3d.png` (full body), `kipo3d-head.png` (chat icon), `anim/` (one sheet of frames per reaction, six across; `frames.json` has the count and length). `index.html` plays them.
 - **New poses:** add one to `poses.cjs` and run `make3d.cjs`. He is a 3D model (`kipo3d.glsl`), so he always looks the same.
+- **Between reactions** (26 Dec 2026): he moves from one to the next, never cuts. `between.cjs` makes ten in-between frames per change (`make3d.cjs join`), kept in `web/public/kipo/join` and played by `web/src/volunteer/kipoMotion.ts`. Common changes have their own frames; the rest pass through waiting. A new reaction needs at least its `idle-` strip. The `kipo-moves` browser check fails if any step looks like a cut.
 - **Every chat:** waiting (`idle`), `hello` (chat opens), `listening` (someone types), `thinking` (finding the answer), `answering`.
 - **Good moments:** `happy` (it helped), `celebrate` (a place, a finished drive, an hours milestone), `thanks`.
 - **Harder moments:** `unsure` (passes it to a person), `private` (asked for someone's details), `sorry` (cancelled drive, upset person, wrong answer), `serious` (a child's safety, injury, emergency), `asleep` (no signal, or left alone).

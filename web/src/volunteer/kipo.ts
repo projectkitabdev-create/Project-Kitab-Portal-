@@ -2,6 +2,7 @@ import type { VolunteerApp } from './app';
 import { h, raw, type Html } from './html';
 import { calm } from './motion';
 import { ALWAYS, isDanger, people, reply, type Contact, type Face, type Knowledge, type Reply } from './kipoBrain';
+import { KipoMotion } from './kipoMotion';
 import { isPractice, rpc } from './server';
 import { messageFor } from '../lib/errors';
 import { readSaved, saveRead } from '../lib/offline';
@@ -11,11 +12,6 @@ import { readSaved, saveRead } from '../lib/offline';
 
 type Said = { me: string } | (Reply & { asked: string; vote?: boolean; sent?: boolean });
 
-/** Pictures in each animation, six to a row, and how long one round takes. Files: public/kipo. */
-const MOVES: Record<Face, [number, number]> = {
-  idle: [42, 3], hello: [24, 1.6], listening: [36, 2.4], thinking: [36, 2.4], answering: [24, 1.6], happy: [18, 1], celebrate: [18, 1.2],
-  thanks: [30, 2], unsure: [30, 2.2], private: [24, 1.8], sorry: [42, 2.8], serious: [36, 2.4], asleep: [48, 3.6]
-};
 const KEEP = 'volunteer-kipo';
 const FRESH = 10 * 60_000;
 const DOZE = 90_000;
@@ -24,9 +20,8 @@ export class Kipo {
   private said: Said[] = [];
   private know: Knowledge | null = null;
   private at = 0;
-  private face: Face = 'idle';
+  private motion: KipoMotion | null = null;
   private el: HTMLElement | null = null;
-  private frame = 0;
   private turn = 0;
   private timers: Record<string, ReturnType<typeof setTimeout>> = {};
   private stopped = false;
@@ -35,7 +30,7 @@ export class Kipo {
 
   stop(): void {
     this.stopped = true;
-    cancelAnimationFrame(this.frame);
+    this.motion?.stop();
     Object.values(this.timers).forEach(clearTimeout);
   }
 
@@ -194,30 +189,8 @@ export class Kipo {
     if (ms) this.timers.face = setTimeout(() => this.show('idle'), ms);
     if (face === 'idle') this.timers.doze = setTimeout(() => this.show('asleep'), DOZE);
     const el = this.el?.querySelector<HTMLElement>('.kspr');
-    if (!el || (face === this.face && el.dataset.face === face)) return;
-    this.face = face;
-    el.dataset.face = face;
-    cancelAnimationFrame(this.frame);
-    const still = () => { el.style.cssText = `background-image:url(/kipo/still-${face}.webp);background-size:100% 100%`; };
-    if (calm.matches) { still(); return; }
-    // The still picture is saved on the phone. The moving one replaces it once it has arrived.
-    if (!el.style.backgroundImage) still();
-    const moving = new Image();
-    moving.src = `/kipo/${face}.webp`;
-    moving.decode().then(() => {
-      if (this.stopped || this.face !== face || !el.isConnected) return;
-      const [n, secs] = MOVES[face];
-      const rows = Math.ceil(n / 6);
-      const began = performance.now();
-      let shown = -1;
-      const step = (now: number) => {
-        if (this.face !== face || !el.isConnected) return;
-        const i = Math.floor((Math.max(0, now - began) / 1000 / secs) * n) % n;
-        if (i !== shown) { shown = i; el.style.backgroundPosition = `${(i % 6) * 20}% ${rows > 1 ? (Math.floor(i / 6) / (rows - 1)) * 100 : 0}%`; }
-        this.frame = requestAnimationFrame(step);
-      };
-      el.style.cssText = `background-image:url(/kipo/${face}.webp);background-size:600% ${rows * 100}%;background-position:0 0`;
-      this.frame = requestAnimationFrame(step);
-    }).catch(() => { if (this.face === face) still(); });
+    if (!el) return;
+    if (this.motion?.el === el) this.motion.go(face);
+    else { this.motion?.stop(); this.motion = new KipoMotion(el, face); }
   }
 }
