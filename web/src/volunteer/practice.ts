@@ -1,4 +1,5 @@
 import type { MyVolunteer, VolunteerNotice } from '../lib/volunteer';
+import type { LearnItem } from '../lib/learn';
 import type { Drive, Drives } from './model';
 import { ALWAYS, type Knowledge } from './kipoBrain';
 
@@ -33,19 +34,29 @@ const KIPO: Knowledge = {
   contacts: ALWAYS
 };
 
+const step = (name: string, minutes: number | null, text: string) => ({ name, minutes, text });
+const LEARN: LearnItem[] = [
+  { versionId: 'SAMPLE-L1', itemId: 'SAMPLE-L1', kind: 'module', title: 'Reading a picture book', topic: 'Reading', ageGroup: '5-7', goal: 'Each child reads one line aloud.', bring: 'Two picture books', live: true, read: false, driveUrl: null,
+    steps: [step('Show', 5, 'Read a page aloud and point at the words.'), step('Try', 10, 'Read the same page together.'), step('Apply', 10, 'Each child reads one line.'), step('Share', 5, 'Ask what they liked, and why.')],
+    hindi: { title: 'चित्रों वाली किताब पढ़ना', goal: 'हर बच्चा एक पंक्ति ज़ोर से पढ़े।', bring: 'दो किताबें', steps: ['एक पन्ना ज़ोर से पढ़ें।', 'वही पन्ना साथ में पढ़ें।', 'हर बच्चा एक पंक्ति पढ़े।', 'पूछें कि उन्हें क्या अच्छा लगा।'] } },
+  { versionId: 'SAMPLE-L2', itemId: 'SAMPLE-L2', kind: 'instruction', title: 'Before your first drive', topic: '', ageGroup: null, goal: 'What to know before you go.', bring: '', live: true, read: false, driveUrl: null, hindi: null, steps: [step('Arrive', null, 'Come ten minutes early.')] }
+];
+
 let account: MyVolunteer;
 let data: Drives;
 let news: VolunteerNotice[];
+let library: LearnItem[];
 
 export function startPractice(): MyVolunteer {
   account = { ok: true, signupOpen: true, consentDays: 7, volunteer: {
     volunteerId: 'SAMPLE', name: 'Sample Volunteer', city: 'Sample city', area: 'Lake Road', status: 'approved', under18: false, consent: 'not_needed', consentDueOn: null,
     askedAt: day(-20, '11:00'), parentEmail: null, phone: null, notifyDrives: true, unread: 1
   } };
+  library = structuredClone(LEARN);
   data = { totalHours: 2, drives: [
     drive('SAMPLE-0', -9, 'Reading circle', 'Lake Road', { status: 'completed', placesLeft: 0, canJoin: false, place: place('Sample School, Lake Road'),
       mine: seat({ confirmedAt: day(-10, '18:00'), briefedAt: day(-10, '18:05'), arrivedAt: day(-9, '09:55'), leftAt: day(-9, '12:00'), hours: 2, outcome: 'attended', feedbackSent: true }) }),
-    drive('SAMPLE-1', 1, 'Reading circle', 'Lake Road', { canJoin: false, mine: seat(), place: place('Sample School, Lake Road') }),
+    drive('SAMPLE-1', 1, 'Reading circle', 'Lake Road', { canJoin: false, mine: seat(), place: place('Sample School, Lake Road'), module: { versionId: 'SAMPLE-L1', title: 'Reading a picture book', read: false } }),
     drive('SAMPLE-2', 5, 'Story afternoon', 'Hill View', { placesLeft: 3 }),
     drive('SAMPLE-3', 9, 'Maths games', 'Old Town', { placesLeft: 0 }),
     drive('SAMPLE-4', 16, 'Book sorting', 'Station Road', { kind: 'event', placesLeft: null })
@@ -80,6 +91,11 @@ export async function practiceRpc<T>(name: string, args: Args = {}): Promise<T> 
     case 'volunteer_leave_drive': if (d) { if (d.mine && !d.mine.standby && d.placesLeft !== null) d.placesLeft += 1; d.mine = null; d.canJoin = true; delete d.place; } break;
     case 'volunteer_set_reminders': me.notifyDrives = !!args.p_on; out = account; break;
     case 'volunteer_set_phone': me.phone = String(args.p_phone); out = account; break;
+    case 'learn': out = { items: library }; break;
+    case 'learn_read':
+      for (const i of library) if (i.versionId === args.p_version_id) i.read = true;
+      for (const { module } of data.drives) if (module && module.versionId === args.p_version_id) module.read = true;
+      break;
     case 'kipo': out = KIPO; break;
     case 'kipo_vote': case 'kipo_send_question': break;
     default: throw new Error(`${name} is not part of the preview.`);

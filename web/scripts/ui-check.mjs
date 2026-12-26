@@ -564,6 +564,18 @@ RPCS.volunteer_journey = [
   journeyRow({ memberId: 'PK-MBR-SYNTH34', name: 'Synthetic Brand New', addedAt: ISO(20), signedIn: false, stage: 'added' })];
 TABLES.push_subscriptions = [];
 const KIPO_ENTRY = (over) => ({ id: 'K1', replacesId: null, status: 'draft', question: 'What should I bring to a drive?', also: 'kya lana hai', answer: 'Bring a synthetic bottle.', answerHi: 'एक बोतल लाएँ।', source: 'Synthetic guide', sourceUrl: null, starter: true, reviewOn: '2027-06-01', writtenBy: null, mine: false, approvedBy: null, helpful: 0, unhelpful: 0, state: null, ...over });
+const LEARN_AT = '2026-12-20T05:30:00.123456+00:00';
+const LEARN_DESK = (access) => {
+  const v = (id, over = {}) => ({ versionId: 'LV-' + id, itemId: 'LI-' + id, kind: 'module', title: 'Synthetic module', topic: 'Reading', ageGroup: '5-7', goal: 'Each child reads one synthetic line.', bring: 'Two picture books', driveUrl: 'https://drive.google.com/file/d/synthetic', hindi: null,
+    steps: [['Show', 5], ['Try', 10], ['Apply', 10], ['Share', 5]].map(([name, minutes]) => ({ name, minutes, text: 'Synthetic step text.' })), ...over });
+  const open = (id, over) => ({ ...v(id, over), status: 'submitted', writtenAt: LEARN_AT, writtenBy: 'Synthetic Writer', mine: false, note: '', ownWords: true, ...over });
+  const item = (id, over) => ({ itemId: 'LI-' + id, kind: 'module', retired: false, live: null, open: null, drives: 0, readers: 0, worked: { yes: 0, partly: 0, no: 0 }, hard: [], ...over });
+  return { modules: access, instructions: access, items: [
+    item('A', { open: open('A', { title: 'Synthetic waiting for approval' }) }),
+    item('B', { live: { ...v('B', { title: 'Synthetic in use', ageGroup: null, hindi: { title: 'पढ़ना', goal: 'हर बच्चा पढ़े।', bring: '', steps: ['एक', 'दो', 'तीन', 'चार'] } }), writtenBy: 'Synthetic Writer', approvedBy: 'Synthetic Head', approvedAt: LEARN_AT }, drives: 3, readers: 1, worked: { yes: 4, partly: 1, no: 0 }, hard: ['Synthetic hard part, written by a volunteer.'] }),
+    item('C', { open: open('C', { title: 'Synthetic sent back', status: 'returned', note: 'Synthetic note', mine: true }) }), item('D', { open: open('D', { title: 'Synthetic own', mine: true }) })
+  ] };
+};
 const KIPO_DESK = (access) => ({ access, entries: [KIPO_ENTRY({}), KIPO_ENTRY({ id: 'K2', question: 'What if I can’t come?', writtenBy: 'Synthetic Writer' }), KIPO_ENTRY({ id: 'K3', question: 'How long is a drive?', writtenBy: 'Synthetic Me', mine: true }),
   KIPO_ENTRY({ id: 'K4', status: 'approved', question: 'How do I get a certificate?', also: 'certificate kab milega', answer: 'After 10 synthetic hours.', writtenBy: 'Synthetic Writer', approvedBy: 'Synthetic Head', helpful: 4, unhelpful: 1, state: 'due' })],
   questions: [{ id: 'Q1', question: 'Is there parking at the synthetic school?', askedOn: '2026-12-20' }], contacts: [{ id: 'C1', city: null, name: 'Emergency services', detail: 'Day or night', phone: '112', backup: false }, { id: 'C2', city: 'Pune', name: 'Synthetic Contact', detail: '', phone: '9000000001', backup: true }] });
@@ -983,6 +995,42 @@ const scenarios = [
     rpcs: { volunteer_overview: { ...VOL_OVERVIEW, access: 'totals' } }, act: async (page, problems) => {
       await page.getByText('Who is going on drives').waitFor({ timeout: 4000 }).catch(() => problems.push('no overview'));
       if ((page.rpcCalls ?? []).some((c) => c.name === 'volunteer_directory')) problems.push('the list of people was asked for');
+  } },
+  { name: 'volunteers-learn', path: '/volunteers?view=learn', session: true, wait: 1200, rpcs: { volunteer_directory: { access: 'manage', signupOpen: false, canSwitch: true, openReports: 0, volunteers: [] }, learn_desk: LEARN_DESK('approve'), learn_decide: { ok: true }, learn_retire: { ok: true }, learn_save: { ok: true } },
+    act: async (page, problems) => {
+      const b = (n) => page.getByRole('button', { name: n, exact: true });
+      const calls = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).map((c) => c.body);
+      if (await b('Approve').count() !== 1) problems.push('only the module somebody else wrote can be approved');
+      await page.screenshot({ path: join(OUT, `volunteers-learn-list-${page.viewportSize().width}.png`), fullPage: true });
+      await b('Send back').click(); await page.getByLabel('What needs to change?').fill('Synthetic reason'); await b('Send it back').click(); await page.waitForTimeout(400);
+      if (calls('learn_decide')[0]?.p_decision !== 'return' || calls('learn_decide')[0]?.p_note !== 'Synthetic reason') problems.push('sent back ' + JSON.stringify(calls('learn_decide')));
+      await b('Approve').click(); await page.waitForTimeout(400);
+      if (calls('learn_decide')[1]?.p_version_id !== 'LV-A' || calls('learn_decide')[1]?.p_written_at !== LEARN_AT) problems.push('approve sent ' + JSON.stringify(calls('learn_decide')[1]));
+      await b('Stop using it').click(); await b('Yes, stop using it').click(); await page.waitForTimeout(400);
+      if (calls('learn_retire')[0]?.p_retired !== true) problems.push('retire was not sent');
+      await b('Write a module').click(); const f = page.getByRole('form', { name: 'Module' });
+      if (!(await b('Send for approval').isDisabled())) problems.push('it can be sent without the confirmation');
+      await f.getByLabel('Title', { exact: true }).fill('Synthetic module'); await f.getByLabel('Topic').fill('Reading'); await f.getByLabel('Goal').fill('Children read one line.');
+      for (const t of await f.getByLabel('What to do').all()) await t.fill('Synthetic step.');
+      await f.getByLabel('Google Drive link', { exact: false }).fill('https://example.org/x'); await f.getByLabel('Our team wrote this', { exact: false }).check(); await b('Send for approval').click(); await page.waitForTimeout(300);
+      if (calls('learn_save').length) problems.push('a link outside Google Drive was sent');
+      await f.getByLabel('Google Drive link', { exact: false }).fill('https://drive.google.com/file/d/x'); await b('Send for approval').click(); await page.waitForTimeout(400);
+      const c = calls('learn_save')[0];
+      if (c?.p_submit !== true || c.p_kind !== 'module' || c.p_content.steps.length !== 4 || c.p_content.hindi !== null) problems.push('saved ' + JSON.stringify(c));
+      await b('Instructions').click(); await b('Write instructions').click(); await b('Add a step').click(); await page.getByLabel('Add it in Hindi too').check();
+    } },
+  // Curriculum Development members who head nothing: Learn only, and never the volunteers.
+  { name: 'volunteers-learn-writer', path: '/volunteers', session: true, wait: 1200, profile: { ...PERSONAS.volunteer, departments: ['curriculum_development'] }, rpcs: { learn_desk: { ...LEARN_DESK('write'), instructions: null } }, act: async (page, problems) => {
+    await page.getByRole('button', { name: 'Write a module' }).waitFor({ timeout: 4000 }).catch(() => problems.push('a writer cannot write'));
+    if (await page.getByRole('button', { name: /^(Approve|Send back|Stop using it|Overview|Waiting)/ }).count()) problems.push('a writer gets more than writing');
+    if ((page.rpcCalls ?? []).some((c) => /volunteer_directory|volunteer_overview/.test(c.name))) problems.push('volunteer data was asked for');
+  } },
+  { name: 'drive-desk-module', path: '/drives?drive=DRV-1', session: true, wait: 1500, rpcs: { drive_learn: { canChoose: true, module: LEARN_DESK('see').items[1].live, choices: [{ itemId: 'LI-B', title: 'Synthetic in use', topic: 'Reading', ageGroup: null }, { itemId: 'LI-C', title: 'Synthetic counting with a rather long title', topic: 'Numbers', ageGroup: '8-10' }], readers: [{ name: 'Synthetic Volunteer', read: false }, { name: 'Synthetic Reader', read: true }] }, set_drive_module: { ok: true } }, act: async (page, problems) => {
+    await page.getByText('1 of 2 people have read it').click(); await page.getByText('Not yet', { exact: true }).waitFor({ timeout: 3000 }).catch(() => problems.push('who has read it is not shown'));
+    await page.getByLabel('Change the module').selectOption('LI-C'); await page.getByRole('button', { name: 'Use this module' }).click(); await page.waitForTimeout(400);
+    const c = (page.rpcCalls ?? []).find((x) => x.name === 'set_drive_module')?.body;
+    if (c?.p_item_id !== 'LI-C' || c.p_drive_id !== 'DRV-1') problems.push('module sent ' + JSON.stringify(c));
+    await page.locator('.drive-step', { hasText: 'Brief everyone' }).screenshot({ path: join(OUT, `drive-desk-module-step-${page.viewportSize().width}.png`) });
   } },
   { name: 'volunteers-kipo', path: '/volunteers?view=kipo', session: true, wait: 1200, rpcs: { volunteer_directory: { access: 'manage', signupOpen: false, canSwitch: true, openReports: 0, volunteers: [] }, kipo_desk: KIPO_DESK('manage'), kipo_save_entry: { ok: true, id: 'K1' }, kipo_decide_entry: { ok: true }, kipo_save_contact: { ok: true }, kipo_close_question: { ok: true } },
     act: async (page, problems) => {

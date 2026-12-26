@@ -39,7 +39,7 @@ Phone design: **Ticket**. The full prototype, approved by the owner, is `plans/c
 - No signal: the app opens from its own offline copy (`web/scripts/volunteer-sw.js`) and shows the saved ticket and briefing. "I'm coming", "I've read it" and "Running late" wait on the phone and go out once. Taking or giving up a place needs a connection, because places are shared.
 - The app refreshes when it is opened again and every two minutes, so a check-in by the drive lead tears the stub without a tap.
 - Checked by `web/scripts/ui-check-volunteer.mjs` on both looks.
-- Learn, Ask and the certificate come later.
+- Learn and Ask are built (docs/LEARN.md, docs/KIPO-CHATBOT.md). The certificate comes later.
 
 ## Step 4 as built (migration 20270105000500)
 - **Parent's email.** The hourly mailer (`integrations/invite-emails/mailer.mjs`) sends one email when the address is given and one reminder 3 days later. It needs the repository secrets `GMAIL_USER` and `GMAIL_APP_PASSWORD`. Without them nothing is sent, and sign-up should stay off for that reason.

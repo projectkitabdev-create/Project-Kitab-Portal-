@@ -2,26 +2,31 @@ import { isPractice, rpc } from './server';
 import { messageFor } from '../lib/errors';
 import { isNetworkFailure, readSaved, saveRead } from '../lib/offline';
 import type { MyVolunteer, VolunteerNotice } from '../lib/volunteer';
+import type { LearnItem, LearnLibrary } from '../lib/learn';
 import type { Drives } from './model';
 
-/* The volunteer's drives, kept on the phone so the ticket and briefing open with no signal. Three
-   answers (I'm coming, I've read it, I'm running late) can be given with no signal: they wait here
+/* The volunteer's drives, kept on the phone so the ticket and briefing open with no signal. Four
+   answers (I'm coming, I've read the briefing, I've read the module, I'm running late) can be given with no signal: they wait here
    and go out when the connection is back. Joining and leaving always need a connection, because
    someone else may take the place. Everything is cleared on sign-out (lib/offline.ts). */
 
-export type Answer = { fn: 'volunteer_confirm_drive' | 'volunteer_read_briefing' | 'volunteer_running_late'; driveId: string; minutes?: number; at: string };
-export type Loaded = { data: Drives; mine: MyVolunteer | null; news: VolunteerNotice[] | null; savedAt: number | null; waiting: Answer[]; refused: string | null };
+export type Answer = { fn: 'volunteer_confirm_drive' | 'volunteer_read_briefing' | 'volunteer_running_late' | 'learn_read';
+  /** The drive, or for learn_read the version of the module. */
+  driveId: string; minutes?: number; at: string };
+export type Loaded = { data: Drives; mine: MyVolunteer | null; news: VolunteerNotice[] | null; learn: LearnItem[]; savedAt: number | null; waiting: Answer[]; refused: string | null };
 
 const DRIVES = 'volunteer-drives';
+const LEARN = 'volunteer-learn';
 const WAITING = 'volunteer-waiting';
 const readWaiting = async (): Promise<Answer[]> => (await readSaved<Answer[]>(WAITING))?.data ?? [];
 
-const send = (a: Answer) => rpc(a.fn, { p_drive_id: a.driveId, ...(a.minutes ? { p_minutes: a.minutes } : {}) });
+const send = (a: Answer) => a.fn === 'learn_read' ? rpc(a.fn, { p_version_id: a.driveId }) : rpc(a.fn, { p_drive_id: a.driveId, ...(a.minutes ? { p_minutes: a.minutes } : {}) });
 
 /** Shows an answer on the ticket before the server has it. */
 function withAnswers(data: Drives, answers: Answer[]): Drives {
   if (!answers.length) return data;
-  return { ...data, drives: data.drives.map((d) => {
+  return { ...data, drives: data.drives.map((x) => {
+    const d = x.module && answers.some((a) => a.fn === 'learn_read' && a.driveId === x.module!.versionId) ? { ...x, module: { ...x.module, read: true } } : x;
     const own = d.mine ? answers.filter((a) => a.driveId === d.driveId) : [];
     if (!own.length) return d;
     const mine = { ...d.mine! };
@@ -32,6 +37,17 @@ function withAnswers(data: Drives, answers: Answer[]): Drives {
     }
     return { ...d, mine };
   }) };
+}
+
+const withRead = (items: LearnItem[], answers: Answer[]) => items.map((i) => (answers.some((a) => a.fn === 'learn_read' && a.driveId === i.versionId) ? { ...i, read: true } : i));
+const keptLearn = async () => (await readSaved<LearnItem[]>(LEARN))?.data ?? [];
+/** What there is to read. Paused accounts are refused it; a failure never hides the ticket. */
+async function learn(): Promise<LearnItem[]> {
+  try {
+    const { items } = await rpc<LearnLibrary>('learn');
+    if (!isPractice()) await saveRead(LEARN, items);
+    return items;
+  } catch (e) { return isNetworkFailure(e) ? keptLearn() : []; }
 }
 
 let sending: Promise<string | null> | null = null;
@@ -58,21 +74,21 @@ export async function saved(): Promise<Loaded | null> {
   const kept = await readSaved<Drives>(DRIVES);
   if (!kept) return null;
   const waiting = await readWaiting();
-  return { data: withAnswers(kept.data, waiting), mine: null, news: null, savedAt: kept.savedAt, waiting, refused: null };
+  return { data: withAnswers(kept.data, waiting), mine: null, news: null, learn: withRead(await keptLearn(), waiting), savedAt: kept.savedAt, waiting, refused: null };
 }
 
 /** Fresh drives, or the ones saved on this phone when there is no signal. Null: nothing to show. */
 export async function load(): Promise<Loaded> {
   if (isPractice()) {
-    return { data: await rpc<Drives>('volunteer_drives'), mine: await rpc<MyVolunteer>('my_volunteer'), news: await rpc<VolunteerNotice[]>('volunteer_notices'), savedAt: null, waiting: [], refused: null };
+    return { data: await rpc<Drives>('volunteer_drives'), mine: await rpc<MyVolunteer>('my_volunteer'), news: await rpc<VolunteerNotice[]>('volunteer_notices'), learn: await learn(), savedAt: null, waiting: [], refused: null };
   }
   try {
     const refused = await flush();
-    const [data, mine, news] = await Promise.all([rpc<Drives>('volunteer_drives'), rpc<MyVolunteer>('my_volunteer'),
-      rpc<VolunteerNotice[]>('volunteer_notices').catch(() => null)]);   // the ticket never waits for the list of updates
+    const [data, mine, news, items] = await Promise.all([rpc<Drives>('volunteer_drives'), rpc<MyVolunteer>('my_volunteer'),
+      rpc<VolunteerNotice[]>('volunteer_notices').catch(() => null), learn()]);   // the ticket never waits for the list of updates
     await saveRead(DRIVES, data);
     const waiting = await readWaiting();
-    return { data: withAnswers(data, waiting), mine, news, savedAt: null, waiting, refused };
+    return { data: withAnswers(data, waiting), mine, news, learn: withRead(items, waiting), savedAt: null, waiting, refused };
   } catch (e) {
     const kept = isNetworkFailure(e) ? await saved() : null;
     if (!kept) throw e;

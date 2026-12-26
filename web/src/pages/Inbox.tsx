@@ -154,6 +154,7 @@ export function InboxPage() {
             {shown.map((n) => {
               // A message notification opens its conversation (related_record_id is the channel).
               const route = n.action_view === 'messages' && n.related_record_id ? `/messages?c=${encodeURIComponent(n.related_record_id)}`
+                : n.action_view === 'volunteers' && n.related_record_id === 'learn' ? '/volunteers?view=learn'
                 : n.action_view ? VIEW_ROUTES[n.action_view] : undefined;
               return (
                 <li key={n.notification_id} className={`inbox-item${n.is_read ? '' : ' is-unread'}`}>

@@ -7,7 +7,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanSeeVolunteerOverview, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
+import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanSeeLearn, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { useCanSeeFundraising } from '../lib/fundraising';
 import { NavIcon } from './NavIcon';
 import { IosNew } from './IosNew';
@@ -49,7 +49,7 @@ export function useNavItems(): NavItem[] {
   const dashboard = useCanSeeDashboard();
   const jointHost = useCanHostJointOnboarding();
   const workflows = useCanSeeWorkflows();
-  const volunteers = useCanSeeVolunteerOverview();
+  const volunteers = useCanSeeLearn();
   const issues = useCanSeeIssues();
   const reports = useCanSeeReports();
   const partners = useCanSeePartners();

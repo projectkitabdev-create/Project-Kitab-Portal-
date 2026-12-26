@@ -1,7 +1,7 @@
 .sub-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-4); margin: var(--sp-3) 0; }
 .sub-check { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; }
 .sub-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
-.sub-row { display: grid; gap: var(--sp-2); margin: 0; padding: var(--sp-4); }
+.sub-row { display: grid; align-content: start; gap: var(--sp-2); margin: 0; padding: var(--sp-4); }
 .sub-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--sp-2); }
 .sub-head > div { min-width: 0; }
 .sub-head h2 { margin: 0; font-size: var(--fs-16); overflow-wrap: anywhere; }
@@ -23,3 +23,14 @@
 .vol-switch p { margin: 0; }
 .vol-overview > p { margin: 0; }
 .kipo-form { display: grid; gap: var(--sp-3); }
+.learn-read { display: grid; gap: var(--sp-2); min-width: 0; padding-top: var(--sp-2); }
+.learn-read p { margin: 0; }
+.learn-steps { margin: 0; padding-left: 1.4em; display: grid; gap: var(--sp-3); }
+.learn-steps .sub-text { display: block; margin: 0; }
+.learn-hard, .learn-readers { margin: var(--sp-2) 0 0; padding: 0; list-style: none; display: grid; gap: var(--sp-2); }
+.learn-readers li { display: flex; justify-content: space-between; gap: var(--sp-3); overflow-wrap: anywhere; }
+.learn-readers .subtle { white-space: nowrap; }
+.learn-step { border: 1px solid var(--line); border-radius: 12px; margin: 0; padding: var(--sp-3); display: grid; gap: var(--sp-3); min-width: 0; }
+.learn-step legend { font-weight: 700; padding: 0 var(--sp-2); }
+.learn-form > p { margin: 0; }
+.drive-module { display: grid; gap: var(--sp-3); min-width: 0; }

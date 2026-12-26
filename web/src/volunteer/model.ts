@@ -5,6 +5,8 @@ import { daysUntil, type MyVolunteer } from '../lib/volunteer';
 export type Drive = {
   driveId: string; kind: 'drive' | 'event'; title: string; area: string | null; startsAt: string; endsAt: string;
   status: 'open' | 'completed' | 'cancelled'; cancelReason: string | null; cover?: string | null;
+  /** The teaching module of a drive they have a place on. */
+  module?: { versionId: string; title: string; read: boolean } | null;
   /** null: no limit on places. */
   placesLeft: number | null; canJoin: boolean; clash: boolean;
   mine: {
