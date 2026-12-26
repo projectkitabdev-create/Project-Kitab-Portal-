@@ -131,6 +131,100 @@ Registered name, registration number, address and named office bearers. A refund
 privacy notice. How the money was used, once there is something true to say. No countdowns, guilt wording or
 pre-ticked monthly gifts. It must work on a slow phone, by keyboard and with a screen reader.
 
+### Spec: the public page (release 4)
+
+**Status: awaiting the owner's sign-off (written 26 December 2026). Nothing in it is built.** Where it differs from the text
+above, this spec wins. The approved look is the clickable prototype (bookplate and Kipo, for iPhone, Android and desktop),
+kept in `plans/comps/give/` on the owner's computer.
+
+#### What it is
+
+- `give.projectkitab.org`, the same site and database, opened by address as the volunteer app is. No sign-in, no account.
+  The public sees no list, no total and no other person's details.
+- **Screens:** choose an amount → your details → pay → your bookplate. Also "Who we are", "Contact us" and the refusal for
+  foreign citizens.
+- **Look:** a cloth-bound book with a pasted bookplate that carries the amount and name. The sunburst logo in navy, with no
+  box. Kipo reacts at each step, the same way for every amount. Reduced motion holds him still.
+- **Words:** "contribution" and "Contribute", never "gift". The portal's fundraising screens change to match.
+- **Phones and computers:** iPhone and Android follow their own habits. A computer shows the bookplate beside the steps and a
+  QR code to scan.
+
+#### Three states, switched in the database
+
+| State | What the public sees | Opens when |
+|---|---|---|
+| **Closed** | "Not open yet" and nothing to fill in | From the first release |
+| **Contact only** | Who we are and Contact us | Gate B |
+| **Open** | Everything | Gate C |
+
+Only a Council member or Managing Trustee changes the state. The database refuses **Contact only** before the desk is open
+to real donors (gate A), and **Open** unless payment details are approved and two finance officers exist. The other parts of
+gates B and C (trust facts, registration, accountant's approval, test payments) are yours to check before you switch.
+Signed-in Fundraising people can preview every screen with made-up data while it is closed. A preview saves nothing.
+
+#### What is collected
+
+| Field | Why | Rule |
+|---|---|---|
+| Name | Bookplate and receipt | Required. "Keep my name private" hides it from most of the team |
+| Email or phone | Receipt and reply | Required |
+| Indian citizen, 18 or older | F6 | Both required, saved with the date and the privacy notice version |
+| News | Updates | Separate box, unticked |
+| Amount | The contribution | ₹1 to ₹1,00,00,000 |
+
+No PAN, date of birth, address, card or bank details.
+
+#### How a submission is handled
+
+- The page never writes to the database itself. It calls one small server function (a Supabase Edge Function, free), which
+  checks the bot test and then calls a database function that only the server can call. No new table access for visitors.
+- Limits: a few submissions per device and contact each hour, and a daily ceiling. Over the ceiling, the page says so and
+  shows how to contact us.
+- What a visitor types is kept as a **new request**. It never edits or merges into an existing donor, and the page never says
+  whether someone has contributed before. A finance officer links it to a donor when the money is matched.
+- A contribution gets a reference (`PLG-…`), a question gets `ENQ-…`. The desk and finance officers are notified, without
+  names or amounts in the notification.
+
+#### Paying
+
+- Payment details appear only after the confirmations, and only the ones the Council approved. They are never written into
+  the page's code.
+- Android offers the phone's UPI apps. A computer shows a QR code made in the browser with the amount and reference.
+  iPhone gets an open button, "Copy UPI ID" and "Save QR code". **Which iPhone apps open from the button is unverified** and is
+  tested with small real payments before opening.
+- The page never says a payment succeeded. A contribution counts only after two officers confirm it against the bank.
+- **Receipts:** until sending is built (release 5), a finance officer emails the receipt by hand.
+
+#### QR codes for posters
+
+The desk makes codes such as `give.projectkitab.org/q/K7M2`, one per poster or event, as print-ready pictures with the
+address written underneath. A code can be switched off; it then opens a plain page.
+
+#### Deleting
+
+Unpaid contribution requests expire after 14 days, without chasing anyone. Their name and contact are deleted after 90 days.
+Questions from people who never contributed are deleted after 24 months (F9).
+
+#### Build order
+
+1. **4a:** the page, its three states, Contact us, and the preview.
+2. **4b:** contributions, payment details and linking to the desk. Stays closed until gate C.
+3. **4c:** poster QR codes.
+
+Each part has allowed and blocked tests, including that a visitor cannot read anything, call the database directly, or
+learn whether a person has contributed before.
+
+#### To sign off
+
+| | Question | Recommendation |
+|---|---|---|
+| G1 | Add Cloudflare Turnstile, a free bot check? You create it and paste its secret into Supabase. It loads a script from Cloudflare on this page only. | Yes |
+| G2 | Delete unpaid requesters' name and contact after 90 days? | Yes |
+| G3 | May the public page be found by search engines? | No, for now |
+
+**Needed from you before it opens:** the backup moved to a private repository, an approved privacy notice and refunds
+wording, the trust's registered name, address, contact person and office bearers, and for payments the items in gate C.
+
 ## 5. How donors pay (F3)
 
 | | **UPI and bank transfer (chosen)** | **Payment gateway, such as Razorpay (later)** |
