@@ -30,7 +30,16 @@ const who = () => (S.hide ? 'a friend of Kitab' : S.name ? esc(S.name) : '<i>you
 const trust = () => (info.legalName ? esc(info.legalName) : '[Registered trust name]');
 
 const buddy = (line: string) => `<div class="buddy"><div class="kipo" role="img" aria-label="Kipo the elephant"></div><p class="say" aria-live="polite">${line}</p></div>`;
-const plate = (stamp?: boolean) => `<div class="plate"><div class="in"><span class="logo" role="img" aria-label="Project Kitab"></span>
+/* While closed there is no amount to show: the plate waits for its first name. */
+const waiting = () => `<div class="plate"><div class="in"><span class="logo" role="img" aria-label="Project Kitab"></span>
+  <p class="gift">This bookplate is waiting for</p><p class="from"><i>your name</i></p><p class="cap">Har haath mein kitab</p></div></div>`;
+/* How contributing will work, on a library card. */
+const card = () => `<section class="fold card"><h2>How it will work</h2><ol>
+  <li><b>Choose any amount</b><span>Every amount counts the same here.</span></li>
+  <li><b>Pay by UPI or bank transfer</b><span>Straight to the trust’s own account, never a person’s.</span></li>
+  <li><b>Get your receipt</b><span>We check the money against the bank first.</span></li></ol>
+  <p class="note">At first, for Indian citizens aged 18 or older.</p></section>`;
+const plate = (stamp?: boolean) => S.step === 'closed' ? waiting() : `<div class="plate"><div class="in"><span class="logo" role="img" aria-label="Project Kitab"></span>
   <p class="gift">This contribution to Project Kitab</p><p class="disp amt">${rs()}</p><p class="cap">is from</p><p class="from">${who()}</p></div>${stamp ? '<p class="stamp">Waiting for<br>the bank</p>' : ''}</div>`;
 const books = () => Array.from({ length: 16 }, (_, i) => `<i class="book" style="left:${(i * 61) % 94}%;--d:${0.7 + (i % 5) * 0.14}s;--r:${(i % 2 ? 1 : -1) * (90 + i * 17)}deg;--c:${['#e5573b', '#0a6b80', '#f5b800', '#0b2234'][i % 4]}"></i>`).join('');
 const bar = (to: Step) => `<div class="top"><button class="back" data-go="${to}" aria-label="Back">${OS === 'android' ? '←' : '‹ Back'}</button><span>${preview ? `${rs()} to Project Kitab` : 'Project Kitab'}</span></div>`;
@@ -50,7 +59,7 @@ const facts = () => `<div class="fold facts"><dl><dt>Registered as</dt><dd>${tru
 const TOPICS: [string, string][] = [['question', 'A question'], ['company', 'Company support'], ['books', 'Donating books'], ['receipt', 'A missing receipt'], ['details', 'Change or remove my details'], ['other', 'Something else']];
 
 const STEPS: Record<Step, () => string> = {
-  closed: () => `<div class="stage drop">${buddy('Namaste! I’m Kipo.')}${plate()}</div><div class="end"><h1 class="disp h2">We’re not open yet.</h1><p>Project Kitab gets books to readers and builds places to read them. You’ll be able to contribute here soon.</p></div>`,
+  closed: () => `<div class="stage drop">${buddy('Namaste! I’m Kipo.')}${plate()}</div><div class="end soon"><h1 class="disp h2">We’re not open yet.</h1><p>Project Kitab gets books to readers and builds places to read them. Soon you’ll be able to contribute here.</p>${card()}<p class="note">This page isn’t taking any money yet.</p></div>`,
   start: () => `<div class="stage drop">${buddy('Namaste! I’m Kipo.')}${plate()}</div><div class="body">
     <div class="amts" role="group" aria-label="Amount">${[100, 500, 1000].map((n) => `<button data-amt="${n}" aria-pressed="${!S.own && S.amount === String(n)}">₹${n.toLocaleString('en-IN')}</button>`).join('')}<button data-own="1" aria-pressed="${S.own}">Other</button></div>
     <label class="other" ${S.own ? '' : 'hidden'}>₹<input type="text" inputmode="numeric" data-f="amount" aria-label="Your amount in rupees" value="${S.own ? S.amount : ''}" placeholder="Any amount from 1"></label>
