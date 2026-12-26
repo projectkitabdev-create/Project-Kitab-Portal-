@@ -25,6 +25,8 @@
   /* A record opens beside the page, which makes room for it. */
   .task-drawer.is-beside { z-index: 25; inset: 14px 14px 14px auto; width: var(--beside); max-width: none; height: auto; max-height: none; margin: 0; border-radius: 26px; overflow: hidden; }
   .shell-body:has(.task-drawer.is-beside[open]) > .main { padding-right: calc(var(--beside) + 30px); }
+  /* On the Places map the open record says all its summary card does, and the card would cover the page tabs. */
+  .shell-body:has(.task-drawer.is-beside[open]) .globe-card { display: none; }
 }
 @media (hover: hover) and (pointer: fine) { .section-tabs :is(a, .menu-button):not([aria-current="page"], .is-current):hover { color: var(--ink); background: rgba(255, 255, 255, .06); } }
 

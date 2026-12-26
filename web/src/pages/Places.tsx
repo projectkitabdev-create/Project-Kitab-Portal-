@@ -82,6 +82,8 @@ export function PlacesPage() {
   const [view, setView] = useState<View>('map');
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const openPlace = (id: string, edit = false) => { setEditing(edit); setOpenId(id); };
   const list = useLoad(() => rpc<Row[]>('places_overview'), []);
   // Pins are a column of the site, so the row's own read rule decides who gets them.
   const pinned = useLoad(() => tableRows<Pin>(supabase.from('places').select('place_id,lat,lng').not('lat', 'is', null)), []);
@@ -123,7 +125,7 @@ export function PlacesPage() {
       {openId && (
         <Drawer beside label="Place" onClose={() => setOpenId(null)}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={() => setOpenId(null)}>Close<span className="visually-hidden"> the place</span></button>
-          <PlaceRecord id={openId} rows={rows} pins={pins} onOpen={setOpenId} onChanged={() => void reloadAll()} />
+          <PlaceRecord key={openId} id={openId} startEdit={editing} rows={rows} pins={pins} onOpen={openPlace} onChanged={() => void reloadAll()} />
         </Drawer>
       )}
     </>
@@ -133,7 +135,7 @@ export function PlacesPage() {
     return (
       <div className="page page-wide box places places-globe">
         {drawers}
-        <PlacesOverview rows={rows} pins={pins} partners={partnerCounts} board={board} onOpen={setOpenId}
+        <PlacesOverview rows={rows} pins={pins} partners={partnerCounts} board={board} onOpen={openPlace}
           head={<><h1>Places</h1>{!adding && !openId && <Notice notice={action.notice} />}{switcher}{addButton}</>} />
       </div>
     );
@@ -279,6 +281,13 @@ function AddPlace({ rows, action, onDone }: { rows: Row[]; action: Action; onDon
   const [stage, setStage] = useState('0');
   const [area, setArea] = useState('');
   const [point, setPoint] = useState<LatLng | null>(null);
+  const [poc, setPoc] = useState('');
+  const [days, setDays] = useState<string[]>([]);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  // The place already added by an earlier try whose later step failed, so trying again finishes it.
+  const [made, setMade] = useState({ key: '', id: '' });
+  const people = useLoad(() => (kind === 'site' ? rpc<Person[]>('place_people') : Promise.resolve([])), [kind], { cacheKey: false });
   const parents = kind === 'city' ? rows.filter((r) => r.kind === 'state')
     : kind === 'sector' ? rows.filter((r) => r.kind === 'city' && r.status === 'active')
     : kind === 'site' ? rows.filter((r) => (r.kind === 'city' || r.kind === 'sector') && r.status === 'active') : [];
@@ -289,14 +298,22 @@ function AddPlace({ rows, action, onDone }: { rows: Row[]; action: Action; onDon
   return (
     <form className="form" onSubmit={async (e) => {
       e.preventDefault();
-      let id = '';
+      const key = JSON.stringify([kind, parent, name.trim()]);
+      let id = made.key === key ? made.id : '';
       const ok = await action.run(async () => {
-        const r = await rpc<{ placeId: string }>('add_place', {
-          p_kind: kind, p_parent_id: kind === 'state' ? null : parent, p_name: name,
-          p_stage: kind === 'city' ? Number(stage) : null, p_area: kind === 'site' ? area || null : null
-        });
-        id = r.placeId;
+        if (!id) {
+          const r = await rpc<{ placeId: string }>('add_place', {
+            p_kind: kind, p_parent_id: kind === 'state' ? null : parent, p_name: name,
+            p_stage: kind === 'city' ? Number(stage) : null, p_area: kind === 'site' ? area || null : null
+          });
+          id = r.placeId;
+          setMade({ key, id });
+        }
         if (kind === 'site' && point) await rpc('set_site_location', { p_site_id: id, p_lat: point[0], p_lng: point[1] });
+        if (kind === 'site' && (poc || days.length || from)) {
+          await rpc('update_site', { p_site_id: id, p_area: area || null, p_poc_member_id: poc || null,
+            p_drive_days: DAYS.map(([v]) => v).filter((v) => days.includes(v)), p_drive_from: from || null, p_drive_to: to || null, p_notes: null, p_language: null });
+        }
       }, `${KINDS[kind]} added.`);
       if (ok) onDone(id);
     }}>
@@ -330,12 +347,33 @@ function AddPlace({ rows, action, onDone }: { rows: Row[]; action: Action; onDon
         </Field>
       )}
       {kind === 'site' && <PinPicker start={null} onChange={setPoint} />}
+      {kind === 'site' && (
+        <Field label="Project Kitab POC" hint="Optional. An active member of Volunteer Management or an Expansions team. A site needs one to host drives.">
+          <select value={poc} onChange={(e) => setPoc(e.target.value)}>
+            <option value="">Not set</option>
+            {(people.data ?? []).filter((m) => m.can_be_poc).map((m) => <option key={m.member_id} value={m.member_id}>{m.display_name}</option>)}
+          </select>
+        </Field>
+      )}
+      {kind === 'site' && (
+        <>
+          <fieldset className="place-days">
+            <legend>Drive days</legend>
+            {DAYS.map(([v, l]) => <label key={v} className="check"><input type="checkbox" checked={days.includes(v)}
+              onChange={() => setDays(days.includes(v) ? days.filter((x) => x !== v) : [...days, v])} /> {l}</label>)}
+          </fieldset>
+          <div className="form-row">
+            <Field label="From"><input type="time" value={from} onChange={(e) => setFrom(e.target.value)} required={!!to} /></Field>
+            <Field label="To"><input type="time" value={to} onChange={(e) => setTo(e.target.value)} required={!!from} /></Field>
+          </div>
+        </>
+      )}
       <button type="submit" className="btn btn-primary" disabled={action.busy}>Add {KINDS[kind].toLowerCase()}</button>
     </form>
   );
 }
 
-function PlaceRecord({ id, rows, pins, onOpen, onChanged }: { id: string; rows: Row[]; pins: Map<string, Pin>; onOpen: (id: string) => void; onChanged: () => void }) {
+function PlaceRecord({ id, startEdit, rows, pins, onOpen, onChanged }: { id: string; startEdit: boolean; rows: Row[]; pins: Map<string, Pin>; onOpen: (id: string) => void; onChanged: () => void }) {
   const me = useProfile().member.memberId;
   const detail = useLoad(() => rpc<Detail>('place_detail', { p_place_id: id }), [id], { cacheKey: false });
   const action = useAction(async () => { await detail.reload(); onChanged(); });
@@ -366,7 +404,7 @@ function PlaceRecord({ id, rows, pins, onOpen, onChanged }: { id: string; rows: 
       {p.kind === 'site' && p.poc_member_id === me && p.status === 'active' && <p><Link to="/drives">Plan a drive here from the Drives page</Link></p>}
       {p.kind === 'site' && <SiteLocation siteId={p.place_id} name={p.name} pin={pins.get(p.place_id)}
         canPin={p.can_edit || p.poc_member_id === me} action={action} />}
-      {p.kind === 'site' && p.can_edit && <EditSite p={p} action={action} />}
+      {p.kind === 'site' && p.can_edit && <EditSite p={p} action={action} startOpen={startEdit} />}
       {p.kind === 'site' && p.can_set_partner && <SitePartner p={p} action={action} />}
       {p.kind === 'city' && <CityStage p={p} checklist={d.checklist} action={action} />}
       {p.kind === 'city' && d.checklist && <Checklist p={p} checklist={d.checklist} action={action} />}
@@ -448,8 +486,8 @@ function SiteFacts({ p }: { p: Place }) {
   );
 }
 
-function EditSite({ p, action }: { p: Place; action: Action }) {
-  const [open, setOpen] = useState(false);
+function EditSite({ p, action, startOpen }: { p: Place; action: Action; startOpen: boolean }) {
+  const [open, setOpen] = useState(startOpen);
   const [f, setF] = useState({ area: p.area ?? '', poc: p.poc_member_id ?? '', days: p.drive_days ?? [], from: hhmm(p.drive_from),
     to: hhmm(p.drive_to), notes: p.notes ?? '', language: p.language ?? '' });
   const people = useLoad(() => (open ? rpc<Person[]>('place_people') : Promise.resolve([])), [open], { cacheKey: false });

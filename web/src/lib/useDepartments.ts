@@ -33,7 +33,8 @@ export function useDepartments(): { byId: Record<string, Department>; loading: b
   const [byId, setById] = useState<Record<string, Department>>(() => cached() ?? {});
   const [loading, setLoading] = useState(() => !shared);
   useEffect(() => {
-    if (shared) return;
+    // The catalogue may have arrived between this component's first render and now.
+    if (shared) { setById(shared); setLoading(false); return; }
     let active = true;
     void load().then((map) => { if (active) { setById(map); setLoading(false); } });
     return () => { active = false; };

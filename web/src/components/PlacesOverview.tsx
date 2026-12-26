@@ -13,7 +13,7 @@ type Props = {
   /** Active partners per city; empty for members who don't see the board. */
   partners: Map<string, number>;
   board: boolean;
-  onOpen: (id: string) => void;
+  onOpen: (id: string, edit?: boolean) => void;
   /** The page's title, views and main action: they float over the map. */
   head: ReactNode;
 };
@@ -148,6 +148,7 @@ export function PlacesOverview({ rows, pins, partners, board, onOpen, head }: Pr
           </div>
         ) : <p className="muted">Not pinned on the map yet.</p>}
         <div className="actions">
+          {s.can_edit && <button type="button" className="btn btn-secondary" onClick={() => onOpen(s.place_id, true)}>Edit POC and drive days</button>}
           <button type="button" className="btn btn-secondary" onClick={() => onOpen(s.place_id)}>Open the site</button>
           {city && <button type="button" className="btn btn-text" onClick={() => showArea(city.place_id)}>Back to {city.name}</button>}
         </div>
