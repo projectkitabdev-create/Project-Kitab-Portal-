@@ -3,6 +3,7 @@ import { PinPicker } from '../components/PinPicker';
 import { directionsUrl, type LatLng } from '../lib/places';
 import { Link, useSearchParams } from 'react-router-dom';
 import { DriveCover, DriveCoverTools, useDriveCovers } from '../components/DriveCover';
+import { DriveModuleCard, DriveModuleStep } from '../components/DriveLearn';
 import { ShareDrive } from '../components/ShareDrive';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
@@ -28,7 +29,7 @@ export type Drive = {
   drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; site_id?: string | null; lat?: number | null; lng?: number | null; starts_at: string; ends_at: string;
   details: string; capacity: number | null; poc_member_id: string; status: 'open' | 'completed' | 'cancelled'; briefed_at: string | null;
   reminders_sent_at: string | null; feedback_reminded_at?: string | null; volunteers_called_at?: string | null; list_locked_at?: string | null; created_at?: string; photo_url: string | null; closed_at: string | null; cancel_reason: string | null;
-  volunteers_welcome?: boolean; volunteer_area?: string | null; cover_path?: string | null;
+  volunteers_welcome?: boolean; volunteer_area?: string | null; cover_path?: string | null; learn_version_id?: string | null;
 };
 type Rsvp = { drive_id: string; member_id: string; status: 'going' | 'cancelled'; confirmed_at: string | null; late_notice_at: string | null; cancelled_late: boolean; outcome: string | null; standby?: boolean };
 type Attendance = { drive_id: string; member_id: string; arrived_at: string; left_at: string | null; hours: number | null; outcome: string | null };
@@ -51,7 +52,7 @@ const HOUR = 3600e3;
 const SHIFT_COLUMNS = 'shift_id, drive_id, role, starts_at, ends_at, places, notes';
 const SHIFT_MEMBER_COLUMNS = 'shift_id, drive_id, member_id, backup';
 const BRIEF_COLUMNS = 'drive_id, reporting_point, map_url, dress_code, bring, contact, group_url, notes, updated_at';
-const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, site_id, lat, lng, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason, volunteers_welcome, volunteer_area, cover_path';
+const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, site_id, lat, lng, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason, volunteers_welcome, volunteer_area, cover_path, learn_version_id';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric' }).format(new Date(iso));
 const wday = (iso: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'short' }).format(new Date(iso));
@@ -288,6 +289,7 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
             <BriefView b={brief} />
           </details>
         )}
+        {going && !rsvp?.standby && d.status === 'open' && d.learn_version_id && now < end && <DriveModuleCard versionId={d.learn_version_id} />}
         {d.photo_url && <p><DriveLink url={d.photo_url} label="Drive photos" /></p>}
         {canSetCover && !cancelled && <DriveCoverTools id={d.drive_id} title={d.title} path={d.cover_path} action={action} />}
         {canFeedback && <Reveal label="Give feedback"><FeedbackForm d={d} action={action} /></Reveal>}
@@ -640,6 +642,7 @@ function DriveDesk({ driveId }: { driveId: string }) {
         </Step>
         <Step done={!!d.briefed_at} title="Brief everyone">
           <p>Guidelines, do’s and don’ts, the curriculum, every doubt answered, 1–2 days before. No briefing, no drive.</p>
+          {d.kind === 'drive' && <DriveModuleStep driveId={d.drive_id} />}
           <BriefStep d={d} brief={data!.brief} action={action} editable={open && now < end} />
           {d.briefed_at ? <p className="drive-ok">Briefing done. Everyone going can read the pack on their card.</p>
             : open && (
@@ -979,19 +982,19 @@ function BriefForm({ d, brief, action, onDone, onCancel }: { d: Drive; brief: Br
   return (
     <form className="form drive-brief-form" onSubmit={(e) => void submit(e)} aria-label="Briefing pack">
       <Field label="Where to report" hint="The gate, room or landmark, and the time to be there.">
-        <input value={f.point} onChange={set('point')} required minLength={3} maxLength={200} />
+        <input type="text" value={f.point} onChange={set('point')} required minLength={3} maxLength={200} />
       </Field>
       <Field label="Map link (optional)" hint="https://…">
         <input type="url" value={f.map} onChange={set('map')} placeholder="https://" maxLength={500} />
       </Field>
       <Field label="What to wear (optional)">
-        <input value={f.dress} onChange={set('dress')} maxLength={200} />
+        <input type="text" value={f.dress} onChange={set('dress')} maxLength={200} />
       </Field>
       <Field label="What to bring (optional)">
-        <input value={f.bring} onChange={set('bring')} maxLength={300} />
+        <input type="text" value={f.bring} onChange={set('bring')} maxLength={300} />
       </Field>
       <Field label="Who to call on the day" hint="Only people going see this.">
-        <input value={f.contact} onChange={set('contact')} required minLength={3} maxLength={200} />
+        <input type="text" value={f.contact} onChange={set('contact')} required minLength={3} maxLength={200} />
       </Field>
       <Field label="Drive group link (optional)" hint="https://…">
         <input type="url" value={f.group} onChange={set('group')} placeholder="https://" maxLength={500} />

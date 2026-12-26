@@ -1,10 +1,20 @@
 # Learn (volunteer portal)
 
-Status: **waiting for the owner's sign-off** (26 Dec 2026). Nothing is built.
+Status: **approved by the owner on 26 Dec 2026**, with the four recommendations below. Built in migration `20270121000100_learn.sql`; the shapes in that file win where this page differs.
+
+Choices made while building:
+- Anyone who wrote any part of a version cannot approve it, not only the last person to save it.
+- A change to something in use is a new version; the old one stays until the new one is approved. Coming drives then move to the new version, and having read an earlier version still counts.
+- A module out of use stays readable for people whose drive uses it.
+- Writers confirm that their team wrote it before sending it for approval.
+- Waiting volunteers read instructions only. Paused and declined accounts read neither.
+- Who has read a module is shown to that drive's lead and the heads of Volunteer Management. Everyone else sees totals.
+- What volunteers found hard reaches the writers without a name, a drive or a date.
+- Hindi is complete or absent, so no step is ever missing in one language.
 
 Volunteers find the module for their drive, pre-drive instructions and the Volunteer Guidelines in a new Learn tab. Curriculum Development owns modules; Volunteer Management owns instructions.
 
-## To be decided by the owner (recommendations)
+## Decided by the owner
 1. **Storage:** short steps as text in the database, so they work with no signal, plus a Google Drive link to the full version. No file uploads (README D11).
 2. **Drive files:** "Anyone with the link can view". Volunteers sign in with their own Google accounts, so restricted files would refuse them. Modules hold no names, phone numbers or photos of children.
 3. **Approval:** a Curriculum Development member writes; a different person approves (a head of that department or the Programs and Education director).

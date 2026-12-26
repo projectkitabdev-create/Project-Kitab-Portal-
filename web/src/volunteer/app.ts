@@ -10,6 +10,7 @@ import { Kipo } from './kipo';
 import { driveShown, openNow, wantedDrive } from './driveLink';
 import { messageFor } from '../lib/errors';
 import { isNetworkFailure } from '../lib/offline';
+import type { LearnItem } from '../lib/learn';
 import type { MyVolunteer, VolunteerNotice } from '../lib/volunteer';
 import { currentSubscription, pushSupport, turnOffPush, turnOnPush, type PushSupport } from '../lib/push';
 
@@ -18,11 +19,12 @@ import { currentSubscription, pushSupport, turnOffPush, turnOnPush, type PushSup
    mid-move (motion.ts). What differs per phone: iPhone moves on springs, Android on Material curves. */
 
 type Page = { v: ViewName; id: string; el: HTMLElement; html: string; x: number; u: number; shade?: HTMLElement; spring?: Spring };
-type Tab = 'today' | 'drives' | 'ask' | 'me';
-type Field = 'name' | 'phone' | 'city' | 'area' | 'parentEmail' | 'note' | 'ask';
+type Tab = 'today' | 'drives' | 'learn' | 'ask' | 'me';
+type Field = 'name' | 'phone' | 'city' | 'area' | 'parentEmail' | 'note' | 'hard' | 'ask';
 type State = Record<Field, string> & {
   stage: 'welcome' | 'setup' | 'main'; tab: Tab; step: number; age: '' | 'yes' | 'no'; heard: string; sending: boolean;
   err: Partial<Record<Field | 'age' | 'heard' | 'send', string>>; filter: string; card: number; rate: number; tags: Set<string>; notice: string;
+  worked: '' | 'yes' | 'partly' | 'no'; topic: string; ages: string; hindi: boolean;
 };
 type Drag = {
   t: 'sheet' | 'back' | 'tab'; pointer: number; k: number; x0: number; y0: number; trail: [number, number][];
@@ -33,9 +35,9 @@ export type Deps = {
   signIn: (another: boolean) => Promise<void>; signOut: () => Promise<void>; onMine: (mine: MyVolunteer) => void;
 };
 
-const TABS: [Tab, string, string][] = [['today', 'Today', 'ticket'], ['drives', 'Drives', 'cal'], ['ask', 'Ask', 'chat'], ['me', 'Me', 'me']];
+const TABS: [Tab, string, string][] = [['today', 'Today', 'ticket'], ['drives', 'Drives', 'cal'], ['learn', 'Learn', 'book'], ['ask', 'Ask', 'chat'], ['me', 'Me', 'me']];
 /** Pages that may be redrawn when fresh drives arrive; the others hold something being typed. */
-const LIVE: ViewName[] = ['today', 'drives', 'me', 'drive', 'past', 'details', 'brief', 'news', 'prefs'];
+const LIVE: ViewName[] = ['today', 'drives', 'me', 'drive', 'past', 'details', 'brief', 'news', 'prefs', 'learn', 'module'];
 const PRESSABLE = '.btn,.row,.chip,.seg button,.tg button,.rnd,.dc,.al button';
 const WELCOMED = 'pk-volunteer-welcomed';
 const INDIAN_MOBILE = /^(\+?91)?[6-9]\d{9}$/;
@@ -46,12 +48,14 @@ export class VolunteerApp {
   private readonly apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
   readonly email: string;
   s: State = {
-    stage: 'welcome', tab: 'today', step: 0, name: '', phone: '', city: '', area: '', parentEmail: '', note: '', ask: '', age: '', heard: '', sending: false,
-    err: {}, filter: '', card: 0, rate: 0, tags: new Set(), notice: ''
+    stage: 'welcome', tab: 'today', step: 0, name: '', phone: '', city: '', area: '', parentEmail: '', note: '', hard: '', ask: '', age: '', heard: '', sending: false,
+    err: {}, filter: '', card: 0, rate: 0, tags: new Set(), notice: '',
+    worked: '', topic: '', ages: '', hindi: false
   };
   savedAt: number | null = null;
   waiting: Answer[] = [];
   news: VolunteerNotice[] = [];
+  learn: LearnItem[] = [];
   /** What this phone can do about notifications, and whether they are on. */
   readonly push: PushSupport = isPractice() ? 'unsupported' : pushSupport();
   pushOn = false;
@@ -131,8 +135,11 @@ export class VolunteerApp {
   /** Nothing is open or being typed, so the page may reload for a new version. */
   get idle(): boolean { return this.s.stage !== 'setup' && !this.stack.length && !this.coverPage && !this.layered; }
   private get layered(): boolean { return this.alertBox.classList.contains('on') || this.root.classList.contains('sheeton'); }
-  /** Kipo is for approved volunteers only, as on the server. */
-  private get tabList(): typeof TABS { return this.mine?.volunteer?.status === 'approved' ? TABS : TABS.filter(([k]) => k !== 'ask'); }
+  /** As on the server: Kipo is for approved volunteers, and Learn also for those still waiting. */
+  private get tabList(): typeof TABS {
+    const status = this.mine?.volunteer?.status;
+    return TABS.filter(([k]) => k === 'ask' ? status === 'approved' : k === 'learn' ? status === 'approved' || status === 'waiting' : true);
+  }
   private get top(): Page { return this.stack.at(-1) ?? this.base; }
 
   /* ---------- data ---------- */
@@ -175,6 +182,7 @@ export class VolunteerApp {
     this.data = l.data;
     this.savedAt = l.savedAt;
     if (l.news) this.news = l.news;
+    this.learn = l.learn;
     this.waiting = l.waiting;
     if (l.mine?.volunteer) { this.mine = l.mine; this.deps.onMine(l.mine); }
     this.loadError = '';
@@ -239,7 +247,7 @@ export class VolunteerApp {
 
   private repaintLive(): void {
     if (this.s.stage !== 'main') return;
-    if (this.s.tab === 'ask' && this.me.status !== 'approved') { this.s.tab = 'today'; this.home('tab'); return; }
+    if (!this.tabList.some(([k]) => k === this.s.tab)) { this.s.tab = 'today'; this.home('tab'); return; }
     this.drawTabs();   // Ask appears with the approval
     for (const p of [this.base, ...this.stack]) if (LIVE.includes(p.v)) this.paint(p, true);
   }
@@ -391,7 +399,7 @@ export class VolunteerApp {
     if (v === 'brief') this.s.card = 0;
     if (v === 'report') this.s.note = '';
     if (v === 'phone') this.s.phone = this.me.phone ?? '';
-    if (v === 'feedback') { this.s.rate = 0; this.s.tags.clear(); this.s.note = ''; }
+    if (v === 'feedback') { this.s.rate = 0; this.s.tags.clear(); this.s.note = ''; this.s.worked = ''; this.s.hard = ''; }
     const under = this.top;
     const p = this.make(v, id, 'over');
     this.stack.push(p);
@@ -655,6 +663,11 @@ export class VolunteerApp {
         void this.refresh();
       },
       filter: () => { s.filter = v; this.redraw(); },
+      topic: () => { s.topic = v; this.redraw(); },
+      ages: () => { s.ages = v; this.redraw(); },
+      lang: () => { s.hindi = v === 'hi'; this.repaintLive(); },
+      worked: () => { s.worked = s.worked === v ? '' : v as State['worked']; this.redraw(); },
+      learned: () => void this.say(el, { fn: 'learn_read', driveId: v }, () => { if (this.top.v === 'module') this.back(); this.toast('Marked as read'); }),
       open: () => this.open(rest[0] as ViewName, rest.slice(1).join(':')),
       back: () => this.back(),
       close: () => this.uncover(v as Tab),
@@ -793,7 +806,8 @@ export class VolunteerApp {
     if (!s.rate) return;
     const said = (good: boolean) => [...s.tags].filter((t) => TAGS[t].good === good).map((t) => `${TAGS[t].text}.`);
     await this.run(el, async () => {
-      await rpc('volunteer_send_feedback', { p_drive_id: id, p_rating: s.rate, p_went_well: said(true).join(' '), p_improve: [...said(false), s.note.trim()].filter(Boolean).join(' ') });
+      await rpc('volunteer_send_feedback', { p_drive_id: id, p_rating: s.rate, p_went_well: said(true).join(' '), p_improve: [...said(false), s.note.trim()].filter(Boolean).join(' '),
+        ...(this.drive(id)?.module ? { p_module_worked: s.worked || null, p_module_hard: s.hard.trim() } : {}) });
       await this.refresh();
       this.cover('thanks');
     }, 'Your feedback could not be sent.');

@@ -7,9 +7,10 @@ import {
 } from './model';
 import { HEARD, daysUntil } from '../lib/volunteer';
 import { coverUrl } from '../lib/driveCover';
+import { ageWords, inWords, minutesOf, safeDriveUrl, type LearnItem } from '../lib/learn';
 import { lastAccount } from '../lib/lastAccount';
 
-export type ViewName = 'welcome' | 'setup' | 'today' | 'drives' | 'me' | 'drive' | 'brief' | 'lesson' | 'rules' | 'feedback' | 'parent' | 'past' | 'details' | 'approved' | 'booked' | 'thanks' | 'ask' | 'news' | 'prefs' | 'report' | 'phone';
+export type ViewName = 'welcome' | 'setup' | 'today' | 'drives' | 'me' | 'drive' | 'brief' | 'lesson' | 'rules' | 'feedback' | 'parent' | 'past' | 'details' | 'approved' | 'booked' | 'thanks' | 'ask' | 'news' | 'prefs' | 'report' | 'phone' | 'learn' | 'module';
 type A = VolunteerApp;
 
 export const RULES = [
@@ -66,6 +67,9 @@ function field(a: A, id: 'name' | 'phone' | 'city' | 'area' | 'parentEmail', lab
 const chip = (a: A, on: boolean, action: string, text: string, role: 'radio' | 'toggle') =>
   h`<button type="button" class="chip" ${raw(role === 'radio' ? `role="radio" aria-checked="${on}"` : `aria-pressed="${on}"`)} data-a="${action}">${!a.ios && on ? ic(a, 'check') : ''}${text}</button>`;
 
+const words = (a: A, v: LearnItem) => inWords(v, a.s.hindi);
+const language = (a: A) => h`<div class="chips" role="radiogroup" aria-label="Language">${chip(a, !a.s.hindi, 'lang:en', 'English', 'radio')}${chip(a, a.s.hindi, 'lang:hi', 'हिन्दी', 'radio')}</div>`;
+
 /** iPhone: segments. Android: the wavy progress line. */
 export function progress(a: A, n: number, of: number): Html {
   const label = `Step ${n} of ${of}`;
@@ -96,16 +100,17 @@ function driveTicket(a: A, d: Drive, o: { lite?: boolean } = {}): Html {
   const briefing = p?.brief ? btn(a, 'Briefing', `open:brief:${d.driveId}`, 'soft') : null;
   const alt = (...x: (Html | null)[]) => x.filter((b): b is Html => !!b);
   const m = d.mine!;
+  const mod = d.module;
   const stubs: Record<Phase, () => Stub> = {
     joined: () => ({ title: 'You have a place', text: `Open this page from ${shortDate(confirmFrom(d))} to say you’re still coming.`, alt: alt(btn(a, 'Add to calendar', `calendar:${d.driveId}`, 'soft'), cant) }),
     confirm: () => ({ title: 'Are you still coming?', text: 'Tell us now so the children are not left waiting.', go: btn(a, 'I’m coming', `confirm:${d.driveId}`), alt: alt(cant) }),
     brief: () => ({ title: 'Read your briefing', text: 'A few short cards. Everyone reads them before a drive.', go: btn(a, 'Open the briefing', `open:brief:${d.driveId}`), alt: alt(cant) }),
-    ready: () => ({ title: 'You’re all set', text: p?.brief ? `${lead} will meet you there.` : `${lead} hasn’t written the briefing yet. Look here again before you leave.`, alt: alt(briefing, cant) }),
+    ready: () => mod && !mod.read ? ({ title: 'Read your module', text: `${mod.title}. It takes a few minutes, and works with no signal.`, go: btn(a, 'Read the module', `open:module:${mod.versionId}`), alt: alt(briefing, cant) }) : ({ title: 'You’re all set', text: p?.brief ? `${lead} will meet you there.` : `${lead} hasn’t written the briefing yet. Look here again before you leave.`, alt: alt(briefing, cant) }),
     day: () => ({
       title: `Find ${lead}`, text: m.lateMinutes ? `${a.isWaiting(d, 'volunteer_running_late') ? 'We’ll tell your drive lead once you have signal: you’ll be' : `${lead} knows you’ll be`} ${LATE[m.lateMinutes]} late.` : 'Your drive lead checks you in when you arrive.',
       go: p ? linkBtn('Get directions', mapLink(d)) : undefined, alt: alt(briefing, canSayLate(d) ? btn(a, m.lateMinutes ? 'Change how late' : 'Running late', `sheet:late:${d.driveId}`, 'soft') : null)
     }),
-    in: () => ({ title: 'You’re checked in', text: `You arrived at ${time(m.arrivedAt!)}. Ask ${lead} for your group.`, go: btn(a, 'How a lesson runs', 'open:lesson'), alt: alt(briefing) }),
+    in: () => ({ title: 'You’re checked in', text: `You arrived at ${time(m.arrivedAt!)}. Ask ${lead} for your group.`, go: mod ? btn(a, 'Open the module', `open:module:${mod.versionId}`) : btn(a, 'How a lesson runs', 'open:lesson'), alt: alt(briefing) }),
     after: () => ({ title: 'How did it go?', text: `${m.hours ? `Your ${plural(m.hours, 'hour')} ${m.hours === 1 ? 'is' : 'are'} counted. ` : ''}Tell us while you still remember.`, go: btn(a, 'Give feedback', `open:feedback:${d.driveId}`) })
   };
   const today = daysTo(d.startsAt) === 0 && phase !== 'after';
@@ -114,7 +119,8 @@ function driveTicket(a: A, d: Drive, o: { lite?: boolean } = {}): Html {
   const who = h`<small>${contact ? 'Call on the day' : 'Drive lead'}</small><b>${contact ?? lead}</b>${contact ? h`<span>Drive lead: ${lead}</span>` : ''}`;
   const info = p && !o.lite && phase !== 'after'
     ? h`<div class="tinf"><a href="${mapLink(d)}" target="_blank" rel="noopener noreferrer"><small>Where</small><b>${p.location}</b>${p.brief ? h`<span>Report to ${p.brief.reportingPoint}</span>` : ''}<i>${ic(a, 'go')}</i></a>${
-      tel ? h`<a href="tel:${tel}">${who}<i>${ic(a, 'tel')}</i></a>` : h`<div>${who}</div>`}</div>` : undefined;
+      tel ? h`<a href="tel:${tel}">${who}<i>${ic(a, 'tel')}</i></a>` : h`<div>${who}</div>`}${
+      mod ? h`<button type="button" data-a="open:module:${mod.versionId}"><small>${mod.read ? 'Module, read' : 'Read the module'}</small><b>${mod.title}</b><i>${ic(a, 'book')}</i></button>` : ''}</div>` : undefined;
   return ticket({
     art: pic(d), title: d.title, holes: holes(d), info, torn: phase === 'in' || phase === 'after', stub: o.lite ? undefined : stubs[phase](),
     big: today ? bareTime(d.startsAt) : `${shortDay(d.startsAt)} ${dayNo(d.startsAt)}`, line1: today ? `until ${time(d.endsAt)}` : month(d.startsAt), line2: today ? 'today' : span(d)
@@ -252,6 +258,44 @@ export const views: Record<ViewName, (a: A, id: string) => Html> = {
       open.length || a.loadError ? '' : empty(a, 'cal', 'No drives are open right now', 'New drives appear here as soon as a drive lead opens one.')}</div>`;
   },
 
+  learn: (a) => {
+    const s = a.s;
+    const live = a.learn.filter((i) => i.live);
+    const all = live.filter((i) => i.kind === 'module');
+    const guides = live.filter((i) => i.kind === 'instruction');
+    const mine = ticketDrive(a.drives)?.module;
+    const next = mine && a.learn.find((i) => i.versionId === mine.versionId);
+    const topics = [...new Set(all.map((i) => i.topic))].sort();
+    const ages = [...new Set(all.map((i) => i.ageGroup).filter((x): x is string => !!x))].sort((x, y) => parseInt(x) - parseInt(y));
+    const topic = topics.includes(s.topic) ? s.topic : '';
+    const age = ages.includes(s.ages) ? s.ages : '';
+    // A module for all ages suits every age group.
+    const shown = all.filter((i) => (!topic || i.topic === topic) && (!age || !i.ageGroup || i.ageGroup === age));
+    const row = (i: LearnItem) => ({ i: i.read ? 'check' : 'book', t: words(a, i).title, a: `open:module:${i.versionId}`,
+      s: [i.kind === 'module' ? [i.topic, ageWords(i.ageGroup), `${minutesOf(i)} min`].join(', ') : '', i.read ? 'Read' : ''].filter(Boolean).join('. ') || undefined });
+    const waiting = a.me.status === 'waiting';
+    return h`${bar(a, 'Learn')}<div class="scroll"><h1 class="big">Learn</h1><p class="sub">${waiting ? 'Start with these. Teaching modules open once you’re approved.' : 'What to read before a drive, and how to teach on the day.'}</p>${offline(a, 'No signal. Everything here is saved on this phone.')}${
+      a.learn.some((i) => i.hindi) ? language(a) : ''}${next ? list(a, [row(next)], 'For your next drive') : ''}${
+      list(a, [...guides.map(row), { i: 'shield', t: 'Volunteer Guidelines', s: 'What you promised', a: 'open:rules' }, { i: 'clock', t: 'How a lesson runs', s: 'Four short steps', a: 'open:lesson' }], 'Before any drive')}${
+      waiting ? '' : h`<h2 class="lh">Teaching modules</h2>${topics.length > 1 ? h`<div class="chips" role="radiogroup" aria-label="Topic">${chip(a, !topic, 'topic:', 'All topics', 'radio')}${topics.map((x) => chip(a, topic === x, `topic:${x}`, x, 'radio'))}</div>` : ''}${
+        ages.length > 1 ? h`<div class="chips" role="radiogroup" aria-label="Age group">${chip(a, !age, 'ages:', 'All ages', 'radio')}${ages.map((x) => chip(a, age === x, `ages:${x}`, ageWords(x), 'radio'))}</div>` : ''}${
+        shown.length ? list(a, shown.map(row)) : all.length ? h`<p class="sub">Nothing matches both choices.</p>` : empty(a, 'book', 'No modules yet', 'The curriculum team is preparing them. They appear here as soon as they’re approved.')}`}</div>`;
+  },
+
+  module: (a, id) => {
+    const v = a.learn.find((i) => i.versionId === id);
+    if (!v) return h`${bar(a, 'Learn', true)}<div class="scroll">${empty(a, 'book', 'This can’t be opened now', a.savedAt ? 'Open it once with signal and it stays on this phone.' : 'It has been replaced by a newer one. Look under Learn.')}</div>`;
+    const w = words(a, v);
+    const url = safeDriveUrl(v.driveUrl);
+    const mins = minutesOf(v);
+    const lang = raw(a.s.hindi && v.hindi ? 'lang="hi"' : '');
+    return h`${bar(a, w.title, true)}<div class="scroll"><h1 class="big" ${lang}>${w.title}</h1><p class="sub">${[v.topic, v.kind === 'module' ? ageWords(v.ageGroup) : '', mins ? `${mins} minutes` : ''].filter(Boolean).join(', ')}</p>${v.hindi ? language(a) : ''}${
+      h`<h2 class="lh">${v.kind === 'module' ? 'Goal' : 'What this is for'}</h2><p class="quote" ${lang}>${w.goal}</p>`}${w.bring ? h`<h2 class="lh">What to bring</h2><p class="quote" ${lang}>${w.bring}</p>` : ''}<h2 class="lh">${v.kind === 'module' ? 'The lesson' : 'Step by step'}</h2><ol class="less mods">${
+      w.steps.map((s, i) => h`<li><div><i>${i + 1}</i><span ${lang}>${s.name ? h`<b lang="en">${s.name}</b>` : ''}${s.text}</span>${s.minutes ? h`<em>${s.minutes} min</em>` : ''}</div></li>`)}</ol>${
+      url ? h`${linkBtn('Open the full module', url, 'soft')}<p class="lf">Opens in Google Drive and needs signal.</p>` : ''}</div>
+      <footer class="foot">${v.read ? btn(a, 'Done', 'back') : btn(a, 'I’ve read it', `learned:${id}`)}</footer>`;
+  },
+
   ask: (a) => a.kipo.page(),
   me: (a) => {
     const v = a.me;
@@ -306,7 +350,8 @@ export const views: Record<ViewName, (a: A, id: string) => Html> = {
     const s = a.s;
     if (!d || d.mine?.feedbackSent) return h`${bar(a, 'Feedback', true)}<div class="scroll">${empty(a, 'heart', 'Thank you', 'Your feedback has been sent.')}</div>`;
     return h`${bar(a, 'Feedback', true)}<div class="scroll"><h1 class="big">How did it go?</h1><p class="sub">${d.title}, ${shortDate(d.startsAt)}</p><div class="rate" role="radiogroup" aria-label="Rating out of 5">${[1, 2, 3, 4, 5].map((n) => h`<button type="button" role="radio" aria-checked="${s.rate === n ? 'true' : 'false'}" class="${n <= s.rate ? 'y' : ''}" data-a="rate:${n}" aria-label="${n} out of 5">${n}</button>`)}</div><p class="ends"><span>Hard going</span><span>Went well</span></p>
-      ${s.rate ? h`<h2 class="lh">What stood out?</h2><div class="chips" role="group" aria-label="What stood out">${Object.entries(TAGS).map(([k, t]) => chip(a, s.tags.has(k), `tag:${k}`, t.text, 'toggle'))}</div><h2 class="lh" id="note-h">What could be better?</h2><textarea data-f="note" rows="4" maxlength="800" aria-labelledby="note-h" placeholder="Only the team sees this">${s.note}</textarea>` : ''}</div>
+      ${s.rate ? h`<h2 class="lh">What stood out?</h2><div class="chips" role="group" aria-label="What stood out">${Object.entries(TAGS).map(([k, t]) => chip(a, s.tags.has(k), `tag:${k}`, t.text, 'toggle'))}</div><h2 class="lh" id="note-h">What could be better?</h2><textarea data-f="note" rows="4" maxlength="800" aria-labelledby="note-h" placeholder="Only the team sees this">${s.note}</textarea>${
+      d.module ? h`<h2 class="lh">Did the module work?</h2><p class="sub">${d.module.title}. You can skip this.</p><div class="chips" role="group" aria-label="Did the module work">${[['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']].map(([k, t]) => chip(a, s.worked === k, `worked:${k}`, t, 'toggle'))}</div><h2 class="lh" id="hard-h">What was hard?</h2><textarea data-f="hard" rows="3" maxlength="500" aria-labelledby="hard-h" placeholder="Please don’t name a child">${s.hard}</textarea>` : ''}` : ''}</div>
       <footer class="foot">${a.savedAt ? btn(a, 'Connect to send', '', 'go', { off: true }) : btn(a, s.rate ? 'Send feedback' : 'Choose 1 to 5', `feedback:${id}`, 'go', { off: !s.rate })}</footer>`;
   },
 

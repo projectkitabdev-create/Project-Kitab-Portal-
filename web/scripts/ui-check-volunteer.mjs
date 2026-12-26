@@ -38,14 +38,26 @@ const KIPO = {
     { name: 'Childline', detail: 'For a child in danger, day or night', phone: '1098', backup: false, local: false }, { name: 'Emergency services', detail: 'Police, fire or ambulance, day or night', phone: '112', backup: false, local: false }]
 };
 
+const step = (name, minutes, text) => ({ name, minutes, text });
+const four = (word) => [step('Show', 5, `${word} aloud, and point at the words.`), step('Try', 10, 'Read together.'), step('Apply', 10, 'Each child reads one line.'), step('Share', 5, 'Ask what they liked.')];
+const lesson = (id, title, topic, ageGroup, over = {}) => ({ versionId: id, itemId: id, kind: 'module', title, topic, ageGroup, goal: 'Each child reads one synthetic line.', bring: 'Two picture books', steps: four('Read'), hindi: null, driveUrl: null, live: true, read: false, ...over });
+const LEARN = [
+  lesson('LV1', 'Synthetic picture book <b>reading</b>', 'Reading', '5-7', { driveUrl: 'https://drive.google.com/file/d/synthetic', hindi: { title: 'चित्रों वाली किताब', goal: 'हर बच्चा एक पंक्ति पढ़े।', bring: 'दो किताबें', steps: ['ज़ोर से पढ़ें।', 'साथ में पढ़ें।', 'हर बच्चा पढ़े।', 'क्या अच्छा लगा, पूछें।'] } }),
+  lesson('LV2', 'Synthetic counting with everyday things that every child can find in the classroom', 'Numbers', '8-10', { driveUrl: 'https://evil.example/x' }), lesson('LV3', 'Synthetic songs', 'Reading', null),
+  { ...lesson('LV4', 'Synthetic first drive', '', null), kind: 'instruction', bring: '', steps: [step('Arrive', null, 'Come ten minutes early.')] }
+];
+const taught = { module: { versionId: 'LV1', title: 'Synthetic picture book <b>reading</b>', read: false } };
+
 /** A small stand-in for the database functions, holding one volunteer and some drives. */
 function server(v, drives, totalHours = 0, news = []) {
-  const st = { v, drives: structuredClone(drives), totalHours, news };
+  const st = { v, drives: structuredClone(drives), totalHours, news, learn: structuredClone(LEARN) };
   const find = (b) => st.drives.find((d) => d.driveId === b.p_drive_id);
   const ok = (f) => (b) => { f(find(b), b); return { ok: true }; };
   return { st, rpcs: {
     my_volunteer: () => account(st.v), volunteer_drives: () => ({ ok: true, totalHours: st.totalHours, drives: st.drives }),
     volunteer_notices: () => st.news, volunteer_notices_read: () => { st.news = st.news.map((n) => ({ ...n, read: true })); return { ok: true }; },
+    learn: () => ({ items: st.learn.filter((i) => st.v?.status === 'approved' || i.kind === 'instruction') }),
+    learn_read: (b) => { for (const i of st.learn) if (i.versionId === b.p_version_id) i.read = true; for (const d of st.drives) if (d.module?.versionId === b.p_version_id) d.module.read = true; return { ok: true }; },
     team_for_volunteers: () => team(true), kipo: () => KIPO, kipo_vote: { ok: true }, kipo_send_question: { ok: true }, volunteer_save_push: { ok: true }, volunteer_remove_push: { ok: true },
     volunteer_set_reminders: (b) => { st.v = { ...st.v, notifyDrives: b.p_on }; return account(st.v); }, volunteer_set_phone: (b) => { st.v = { ...st.v, phone: `+91${b.p_phone.slice(-10)}` }; return account(st.v); },
     volunteer_report_hours: ok((d) => { d.mine.hoursReport = 'open'; }),
@@ -440,6 +452,44 @@ export function volunteerScenarios(OUT) {
     if (sent('volunteer_set_parent_email').length !== 1) problems.push('the parent email was not sent once');
   } });
 
+  both('learn', { ...me({}, [held(26, { confirmedAt: at(-1), briefedAt: at(-1) }, taught), ...OTHERS]), act: async ({ page, problems, tap, btn, title, see, gone, sent, shot }) => {
+    await see('Read your module'); await shot('ticket'); await tap('Read the module'); await title('Synthetic picture book <b>reading</b>'); await see('Two picture books'); await shot('module');
+    const link = page.getByRole('link', { name: 'Open the full module' });
+    if (await link.getAttribute('href') !== 'https://drive.google.com/file/d/synthetic') problems.push('the full module is not linked');
+    await page.getByRole('radio', { name: 'हिन्दी' }).click(); await title('चित्रों वाली किताब'); await see('साथ में पढ़ें'); await shot('hindi');
+    await page.getByRole('radio', { name: 'English' }).click(); await tap('I’ve read it');
+    if (sent('learn_read').length !== 1 || sent('learn_read')[0].body.p_version_id !== 'LV1') problems.push('reading sent ' + JSON.stringify(sent('learn_read').map((c) => c.body)));
+    await see('You’re all set'); await gone('Read your module'); await see('Module, read');
+    await tap('Learn'); await title('Learn'); await see('For your next drive'); await see('Synthetic first drive'); await shot('list');
+    const rows = () => page.locator('.page:not([inert]) .list').last().locator('.row').count();
+    if (await rows() !== 3) problems.push(`${await rows()} modules listed, expected 3`);
+    await page.getByRole('radio', { name: 'Ages 8 to 10' }).click(); await page.waitForTimeout(200); if (await rows() !== 2) problems.push('the age filter must keep modules for all ages');
+    await page.getByRole('radio', { name: 'Numbers' }).click(); await page.waitForTimeout(200); if (await rows() !== 1) problems.push('the topic filter is wrong');
+    await page.getByRole('button', { name: /Synthetic counting/ }).click(); await page.waitForTimeout(600);
+    if (await link.count()) problems.push('a link outside Google Drive is shown'); await shot('long');
+    await btn('Back').last().click(); await page.waitForTimeout(600); if (!(await btn('Me').isVisible())) await tap('Learn');
+    const labels = await page.locator('.tg .tl_').evaluateAll((l) => l.filter((e) => e.scrollWidth > e.parentElement.clientWidth + 1).map((e) => e.textContent));
+    if (labels.length || await page.locator('.tg button').count() !== 5) problems.push('the five tabs do not fit: ' + labels);
+  } });
+  both('learn-waiting', { ...me({ status: 'waiting' }, OTHERS), act: async ({ page, problems, tap, see }) => {
+    await tap('Learn'); await see('Synthetic first drive'); await see('Volunteer Guidelines'); if (await page.getByRole('heading', { name: 'Teaching modules' }).count()) problems.push('the modules section is shown'); await page.getByRole('button', { name: /Synthetic first drive/ }).click(); await see('ten minutes early');
+    if (await page.getByText('Synthetic counting').count()) problems.push('modules are shown before approval');
+  } });
+  both('learn-paused', { ...me({ status: 'paused' }, []), act: async ({ problems, btn }) => { if (await btn('Learn').count()) problems.push('Learn is offered to a paused account'); } });
+  both('learn-feedback', { ...me({}, [held(-3, { confirmedAt: at(-30), briefedAt: at(-30), arrivedAt: at(-3), leftAt: at(-1), hours: 2, outcome: 'counted' }, { status: 'completed', ...taught })], 2), act: async ({ page, problems, tap, sent, shot }) => {
+    await tap('Give feedback'); await page.getByRole('radio', { name: '5 out of 5' }).click(); await page.getByRole('button', { name: 'Partly' }).click(); await page.getByLabel('What was hard?').fill('Synthetic hard part'); await shot('form'); await tap('Send feedback');
+    const b = sent('volunteer_send_feedback').pop()?.body;
+    if (b?.p_module_worked !== 'partly' || b.p_module_hard !== 'Synthetic hard part') problems.push('feedback sent ' + JSON.stringify(b));
+  } });
+  both('learn-offline', { sw: true, ...me({}, [held(26, { confirmedAt: at(-1), briefedAt: at(-1) }, taught)]), act: async ({ page, problems, tap, see, title, sent, shot }) => {
+    await page.evaluate(() => Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 8000))]));
+    page.mockOffline = true; page.siteOffline = true; await page.context().setOffline(true); await page.reload();
+    await tap('Read the module'); await see('Each child reads one line'); await tap('I’ve read it'); await see('You’re all set'); await tap('Learn'); await see('Everything here is saved'); await shot('list');
+    if (sent('learn_read').length) problems.push('it was sent with no signal');
+    page.mockOffline = false; await page.context().setOffline(false); await page.waitForTimeout(1500); await title('Learn');
+    if (sent('learn_read').length !== 1) problems.push(`the reading was sent ${sent('learn_read').length} times`);
+  } });
+
   // No signal: the page still opens, the answer waits on the phone, and goes out once.
   both('offline', { sw: true, ...me({}, [held(26, {}, { place: place() }), ...OTHERS]), act: async ({ page, problems, tap, btn, title, see, sent, shot, holes }) => {
     const ready = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then((r) => r.active?.scriptURL), new Promise((r) => setTimeout(() => r('none'), 8000))]));
@@ -470,7 +520,7 @@ export function volunteerScenarios(OUT) {
   both('long', { calm: true, ...me({ name: 'Venkatanarasimharajuvaripeta Synthetic-Krishnamoorthy', area: LONG.area, city: 'Thiruvananthapuram' }, [held(26, { confirmedAt: at(-1), briefedAt: at(-1) }, { ...LONG, place: place({ location: 'Synthetic Municipal Corporation Primary School Number 143, Behind the Old Water Tank, Chandrashekharendra Nagar Extension', leadName: 'Venkatanarasimharajuvaripeta Synthetic-Krishnamoorthy' }) }), drive('DRV-2', 60, { ...LONG, status: 'cancelled', cancelReason: 'The school has closed for a week because of heavy rain.', mine: seat() }), drive('DRV-3', 70, { ...LONG, mine: seat({ standby: true }) }), ...OTHERS]), act: async ({ page, problems, tap, title, see, shot }) => {
     await see('Cancelled:'); await shot('today');
     const spill = () => page.evaluate(() => { const W = innerWidth; return [...document.querySelectorAll('.page:not([inert]) *')].filter((e) => !e.closest('.rail,.chips,.cards,svg,.vh,.ms') && e.getBoundingClientRect().width && (e.getBoundingClientRect().right > W + 1 || e.getBoundingClientRect().left < -1)).slice(0, 3).map((e) => `${e.className || e.tagName}: ${e.textContent.slice(0, 30)}`); });
-    for (const t of ['Today', 'Drives', 'Me']) { await tap(t); const s = await spill(); if (s.length) problems.push(`${t} runs past the edge: ${s.join(' | ')}`); await shot(t.toLowerCase()); }
+    for (const t of ['Today', 'Drives', 'Learn', 'Me']) { await tap(t); const s = await spill(); if (s.length) problems.push(`${t} runs past the edge: ${s.join(' | ')}`); await shot(t.toLowerCase()); }
     await title('Me');
   } });
 

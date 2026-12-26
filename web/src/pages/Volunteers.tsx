@@ -4,9 +4,10 @@ import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { HEARD, daysUntil, type Consent, type VolunteerStatus } from '../lib/volunteer';
 import { Field, Notice, PageHeader } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
-import { useCanSeeVolunteers } from '../lib/access';
+import { useCanSeeVolunteerOverview, useCanSeeVolunteers } from '../lib/access';
 import { HoursReports, VolunteerOverview } from './VolunteerOverview';
 import { KipoDesk } from './KipoDesk';
+import { LearnDesk } from './LearnDesk';
 import '../styles/submissions.css';
 
 type Row = {
@@ -35,19 +36,28 @@ function consentWords(r: Row): string {
 }
 
 /** On-field volunteers: how it is going, who asked to join, and hours to correct. Programs and
-    Education heads see the overview only. */
+    Education heads see the overview only, and the two departments that write Learn see only that. */
 export function VolunteersPage() {
   const list = useCanSeeVolunteers();
   const [params, setParams] = useSearchParams();
+  const overview = useCanSeeVolunteerOverview();
   const kipo = params.get('view') === 'kipo';
+  const learn = params.get('view') === 'learn';
+  if (!overview) return (
+    <div className="page box">
+      <PageHeader eyebrow="On-field volunteers" title="Learn" lead="Teaching modules and pre-drive instructions for on-field volunteers." />
+      <LearnDesk />
+    </div>
+  );
   if (!list) return (
     <div className="page box">
       <PageHeader eyebrow="On-field volunteers" title="Volunteers" lead="Drives, regions and feedback from on-field volunteers." />
       <div className="chips" role="group" aria-label="Show">
-        <button type="button" className="chip" aria-pressed={!kipo} onClick={() => setParams({}, { replace: true })}>Overview</button>
+        <button type="button" className="chip" aria-pressed={!kipo && !learn} onClick={() => setParams({}, { replace: true })}>Overview</button>
+        <button type="button" className="chip" aria-pressed={learn} onClick={() => setParams({ view: 'learn' }, { replace: true })}>Learn</button>
         <button type="button" className="chip" aria-pressed={kipo} onClick={() => setParams({ view: 'kipo' }, { replace: true })}>Kipo</button>
       </div>
-      {kipo ? <KipoDesk /> : <VolunteerOverview />}
+      {kipo ? <KipoDesk /> : learn ? <LearnDesk /> : <VolunteerOverview />}
     </div>
   );
   return <VolunteerDesk view={params.get('view')} />;
@@ -83,17 +93,19 @@ function VolunteerDesk({ view }: { view: string | null }) {
         </div>
       )}
       <div className="chips" role="group" aria-label="Show">
-        <button type="button" className="chip" aria-pressed={!tab && view !== 'hours' && view !== 'kipo'} onClick={() => setParams({}, { replace: true })}>Overview</button>
+        <button type="button" className="chip" aria-pressed={!tab && view !== 'hours' && view !== 'kipo' && view !== 'learn'} onClick={() => setParams({}, { replace: true })}>Overview</button>
         {TABS.map((t) => (
           <button key={t.key} type="button" className="chip" aria-pressed={t === tab} onClick={() => setParams({ view: t.key }, { replace: true })}>
             {t.label}{d ? ` (${count(t.key)})` : ''}
           </button>
         ))}
         {d?.access === 'manage' && <button type="button" className="chip" aria-pressed={view === 'hours'} onClick={() => setParams({ view: 'hours' }, { replace: true })}>Hours reports{d.openReports ? ` (${d.openReports})` : ''}</button>}
+        <button type="button" className="chip" aria-pressed={view === 'learn'} onClick={() => setParams({ view: 'learn' }, { replace: true })}>Learn</button>
         <button type="button" className="chip" aria-pressed={view === 'kipo'} onClick={() => setParams({ view: 'kipo' }, { replace: true })}>Kipo</button>
       </div>
       <Notice notice={action.notice} />
       {view === 'kipo' ? <KipoDesk />
+        : view === 'learn' ? <LearnDesk />
         : !tab && view !== 'hours' ? <VolunteerOverview />
         : list.error ? <ErrorState message={list.error} onRetry={() => void list.reload()} />
         : !d ? <SkeletonList label="Loading volunteers" />
