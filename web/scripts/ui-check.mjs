@@ -1860,6 +1860,44 @@ const scenarios = [
   } },
   // Fundraising: follow-ups, contact details hidden until asked for, a private donor, logging, adding past
   // the duplicate check, answering an enquiry, and who has access. Practice mode shows its notice.
+  // The public donation page: its preview in the portal's address, then the public side on a give.* address.
+  { name: 'give-preview', path: '/give-preview', session: true, wait: 1500, rpcs: { give_settings: { state: 'closed', legalName: 'Synthetic Trust', deskLive: false, canChange: false } }, act: async (page, problems) => {
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    if (!(await page.getByText('Preview. Nothing is sent or saved.').count())) problems.push('the preview did not open');
+    await page.getByRole('button', { name: 'Contribute ₹500' }).click();
+    await page.getByLabel('Your name').fill('Sample Donor'); await page.getByLabel(/Email or phone/).fill('donor@example.org');
+    if (await page.getByRole('button', { name: 'Continue' }).isEnabled()) problems.push('continued without the confirmations');
+    await page.getByLabel('I am an Indian citizen').check(); await page.getByLabel('I am 18 or older').check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    if (await wide()) problems.push('the pay step scrolls sideways');
+    await page.getByRole('button', { name: 'I have paid' }).click();
+    await page.waitForTimeout(2600);
+    if (!(await page.getByText('Your bookplate is ready.').count())) problems.push('no thank-you screen');
+    await page.screenshot({ path: join(OUT, `give-preview-${page.viewportSize().width}.png`) });
+  } },
+  { name: 'give-public', path: '/give-preview', session: false, wait: 800, rpcs: {}, act: async (page, problems) => {
+    const sent = []; let state = { state: 'closed' };
+    await page.route('https://uicheckmock.supabase.co/rest/v1/rpc/give_public', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(state) }));
+    await page.route('https://uicheckmock.supabase.co/functions/v1/give', (r) => { if (r.request().method() === 'POST') sent.push(r.request().postDataJSON());
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{"reference":"ENQ-SYNTH1"}' }); });
+    await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.turnstile={render:(el,o)=>{setTimeout(()=>o.callback("tok"),50);return "w"},reset(){}}' }));
+    const home = `http://give.localhost:${PORT}/`;
+    await page.goto(home);
+    await page.getByText('We’re not open yet.').waitFor({ timeout: 5000 }).catch(() => problems.push('the closed page did not show'));
+    if (await page.getByRole('button', { name: /Contribute|Contact/ }).count()) problems.push('the closed page offers something to press');
+    state = { state: 'contact', legalName: 'Synthetic Trust', address: 'Synthetic Road', contactEmail: 'give@example.org', botSiteKey: 'key' };
+    await page.goto(home);
+    await page.getByRole('button', { name: 'Contact us' }).click();
+    await page.getByRole('button', { name: 'Send' }).click();
+    if (!(await page.getByText('Enter your name.').count()) || sent.length) problems.push('an empty form was sent');
+    await page.getByLabel('Your name').fill('Synthetic Visitor'); await page.getByLabel('Email or phone').fill('visitor@example.org'); await page.getByLabel('Message').fill('I have books to give');
+    await page.waitForTimeout(400);
+    await page.getByRole('button', { name: 'Send' }).click();
+    await page.getByText('ENQ-SYNTH1').waitFor({ timeout: 5000 }).catch(() => problems.push('no reference after sending'));
+    if (sent[0]?.token !== 'tok' || sent[0]?.name !== 'Synthetic Visitor') problems.push(`sent ${JSON.stringify(sent[0])}`);
+    if (await page.getByText('Contribute', { exact: false }).count()) problems.push('contributing is offered before it is built');
+    await page.screenshot({ path: join(OUT, `give-public-${page.viewportSize().width}.png`) });
+  } },
   { name: 'fundraising', path: '/fundraising', session: true, wait: 1500, rpcs: FUNDRAISING('lead'), act: async (page, problems) => {
     const sent = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).at(-1)?.body ?? {};
     if (!(await page.getByText('Practice only.').count())) problems.push('the practice notice is missing');
