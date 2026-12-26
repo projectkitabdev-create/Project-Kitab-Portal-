@@ -950,6 +950,17 @@ const FUNDRAISING = (level) => {
       owner_member_id: null, owner_name: null, is_mine: false, can_reveal: true, due_on: DAY_(1), overdue: true, status: 'open', outcome: null, donor_id: null, created_at: ISO(90) }],
     fundraising_people: [{ member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member', reason: 'lead', department_id: null, added_by: null, can_remove: false },
       { member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager', reason: 'named', department_id: 'pr_outreach', added_by: 'Synthetic Council Member', can_remove: level === 'lead' }],
+    money_board: {
+      me: { officer: level === 'lead', hasCode: true, canRecord: level === 'lead', canName: level === 'lead', canPropose: level === 'lead', canApprove: level === 'lead', amounts: level === 'lead' ? 'exact' : 'band' },
+      totals: { confirmed: 150000, waiting: 1, unmatched: 1 },
+      gifts: [{ gift_id: 'GFT-1', donor_id: 'DNR-1', donor: 'Synthetic Asha', amount: '₹1500', received_on: DAY_(2), method: 'bank', purpose: 'library', status: 'waiting', reason: null, recorded_by: 'Synthetic Manager', decided_by: null, can_confirm: level === 'lead', receipt: null },
+        { gift_id: 'GFT-2', donor_id: 'DNR-1', donor: 'Synthetic Asha', amount: '₹500', received_on: DAY_(8), method: 'cash', purpose: 'books', status: 'confirmed', reason: null, recorded_by: 'Synthetic Manager', decided_by: 'Synthetic Council Member', can_confirm: false,
+          receipt: { number: 'PRACTICE-0001', wording: 'PRACTICE RECEIPT. No money was received.', cancelled: false } }],
+      pledges: [{ pledge_id: 'PLG-1', donor_id: 'DNR-1', donor: 'Synthetic Asha', amount: '₹700', purpose: 'books', created_at: ISO(30) }],
+      entries: [{ entry_id: 'BNK-1', happened_on: DAY_(1), amount: '₹700', reference: '0000ABCD1234', note: 'PLG-1', status: 'unmatched', suggested: 'PLG-1' }],
+      details: [{ detail_id: 'PAY-1', upi_id: 'trust@example', payee_name: 'Practice Trust', account_number: '000012345', ifsc: 'ABCD0123456', status: 'proposed', proposed_by: 'Synthetic Manager', decided_by: null, can_decide: level === 'lead' }],
+      officers: [{ member_id: 'PK-MBR-SYNTH07', name: 'Synthetic Manager' }], candidates: level === 'lead' ? [{ member_id: 'PK-MBR-SYNTH08', name: 'Synthetic Volunteer' }] : [] },
+    load_bank_entries: { ok: true, added: 1, alreadyThere: 0 }, match_bank_entry: { ok: true }, confirm_gift: { ok: true }, record_pledge: { ok: true },
     fundraising_candidates: [{ member_id: 'PK-MBR-SYNTH08', display_name: 'Synthetic Volunteer' }],
     log_donor_interaction: { ok: true }, add_donor: { ok: true, donorId: 'DNR-1' }, assign_donor_enquiry: { ok: true }, add_fundraising_person: { ok: true }, partner_board: []
   };
@@ -1496,7 +1507,20 @@ const scenarios = [
     if ((await page.locator('.task-hero h1').textContent()) !== second) problems.push('the opened task is not the centred one');
     problems.push(...(await page.evaluate(measure)).problems.map((p) => `task page: ${p}`));
     await page.screenshot({ path: join(OUT, `work-task-${page.viewportSize().width}.png`), fullPage: true });
-    // Laptop: the task opens in a drawer over the wheel; phone: as its own page.
+    // Laptop (1200px and up): the task sits on the page beside the wheel, and follows it. Narrower: a
+    // drawer over the wheel. Phone: its own page.
+    if (page.viewportSize().width >= 1200) {
+      if (await page.locator('dialog.task-drawer[open]').count()) problems.push('the task opened in a drawer on a laptop');
+      if (!(await page.evaluate(() => document.activeElement?.matches('.work-task .task-hero h1')))) problems.push('Enter did not move to the task beside the wheel');
+      await page.locator('.work-task textarea').first().fill('A note I have not sent');
+      await page.locator('.wheel').focus(); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(700);
+      if (page.url().includes('?task=')) problems.push('turning the wheel kept the old task in the address');
+      if ((await page.locator('.task-hero h1').textContent()) !== (await centred())) problems.push('the task beside the wheel does not follow it');
+      if (await page.locator('.wheel').evaluate((w) => document.activeElement !== w)) problems.push('turning the wheel lost the keyboard focus');
+      await page.keyboard.press('ArrowDown'); await page.waitForTimeout(700);
+      if ((await page.locator('.work-task textarea').first().inputValue()) !== 'A note I have not sent') problems.push('the unsent note was lost when the wheel turned');
+      return;
+    }
     const drawer = page.viewportSize().width >= 900;
     if (drawer !== (await page.locator('dialog.task-drawer[open]').count() === 1)) problems.push(drawer ? 'the task did not open in the drawer' : 'the task opened in a drawer on a phone');
     if (drawer) {
@@ -1879,6 +1903,21 @@ const scenarios = [
     await page.waitForTimeout(300);
     if (sent('assign_donor_enquiry').p_enquiry_id !== 'ENQ-1') problems.push(`taking an enquiry sent ${JSON.stringify(sent('assign_donor_enquiry'))}`);
     await page.screenshot({ path: join(OUT, `fundraising-enquiries-${page.viewportSize().width}.png`), fullPage: true });
+    await page.getByRole('button', { name: 'Money', exact: true }).click();
+    await page.getByText('Rehearsal only. No real money.').waitFor({ timeout: 4000 }).catch(() => problems.push('the money tab did not open'));
+    await page.getByRole('button', { name: 'Confirm the money arrived' }).click();
+    await page.waitForTimeout(300);
+    if (sent('confirm_gift').p_gift_id !== 'GFT-1') problems.push(`confirming sent ${JSON.stringify(sent('confirm_gift'))}`);
+    await page.getByRole('button', { name: 'Load statement lines' }).click();
+    await page.getByLabel('Or paste the lines').fill('date,amount,reference,note\n05/12/2026,700,0000ABCD9999,"PLG-1, books"');
+    await page.getByRole('button', { name: 'Load 1 lines' }).click();
+    await page.waitForTimeout(300);
+    const row = sent('load_bank_entries').p_rows?.[0] ?? {};
+    if (row.happened_on !== '2026-12-05' || row.amount_paise !== 70000 || row.note !== 'PLG-1, books') problems.push(`statement read as ${JSON.stringify(row)}`);
+    await page.getByRole('button', { name: 'Match to this donor' }).click();
+    await page.waitForTimeout(300);
+    if (sent('match_bank_entry').p_donor_id !== 'DNR-1' || sent('match_bank_entry').p_pledge_id !== 'PLG-1') problems.push(`matching sent ${JSON.stringify(sent('match_bank_entry'))}`);
+    await page.screenshot({ path: join(OUT, `fundraising-money-${page.viewportSize().width}.png`), fullPage: true });
     await page.getByRole('button', { name: 'Who has access' }).click();
     await page.getByText('Added by name: looks after donors').waitFor({ timeout: 3000 }).catch(() => problems.push('the people list did not open'));
     await page.getByLabel('Add someone from PR and Outreach').selectOption('PK-MBR-SYNTH08');
@@ -2155,7 +2194,23 @@ const scenarios = [
     // Its reference opens the full history in a drawer.
     await sectorB.locator('.ref-button').click();
     await page.getByRole('dialog').waitFor({ timeout: 3000 }).catch(() => problems.push('the reference did not open the history'));
+    await page.waitForTimeout(300);
     if (!(page.rpcCalls ?? []).some((c) => c.name === 'record_history' && /^ISS-/.test(c.body.p_ref))) problems.push('the history was not asked for by reference');
+    // Laptops: related pages sit beside the title, and a record opens beside a page that stays usable.
+    const laptop = page.viewportSize().width >= 1200;
+    if (await page.getByRole('navigation', { name: 'Related pages' }).isVisible().catch(() => false) !== laptop) problems.push(laptop ? 'no related pages beside the title' : 'the related pages show on a small screen');
+    if ((await page.evaluate(() => !!document.querySelector('dialog:modal'))) === laptop) problems.push(laptop ? 'the record covers the page on a laptop' : 'the record is not a modal drawer on a small screen');
+    if (laptop) {
+      const clash = await page.evaluate(() => { const d = document.querySelector('dialog.is-beside').getBoundingClientRect(); return Math.max(...[...document.querySelectorAll('main .card, main article')].filter((c) => !c.closest('dialog')).map((c) => c.getBoundingClientRect().right)) > d.left; });
+      if (clash) problems.push('the record covers part of the page');
+      await page.keyboard.press('Escape');
+      if (await page.getByRole('dialog').count()) problems.push('Escape did not close the record beside the page');
+      await sectorB.locator('.ref-button').click();
+      await page.getByRole('dialog').waitFor({ timeout: 3000 }).catch(() => problems.push('the record did not open again'));
+      await page.getByRole('button', { name: 'Close the record' }).click();
+      if (await page.getByRole('dialog').count()) problems.push('Close did not close the record beside the page');
+      await sectorB.locator('.ref-button').click();
+    }
     await page.getByRole('dialog').getByRole('button', { name: /Close/ }).click();
     const digest = (await page.getByRole('region', { name: 'Friday digest' }).textContent().catch(() => '')) ?? '';
     if (!digest.includes('1 unauthorised escalation') || !digest.includes('Decisions needed (1)')) problems.push('the digest is wrong');
@@ -2190,6 +2245,29 @@ const scenarios = [
     const sent = (page.rpcCalls ?? []).find((c) => c.name === 'set_drive_location')?.body ?? {};
     if (sent.p_lat !== 18.5204 || sent.p_lng !== 73.8567) problems.push(`saving sent ${JSON.stringify(sent)}`);
   } },
+  // A drive's photo: added on DRV-1, already there on DRV-2. The browser is made to act like Safari, which cannot make a WebP.
+  { name: 'drive-cover', path: '/drives', session: true, wait: 1500,
+    tables: { drives: TABLES.drives.map((d) => ({ ...d, cover_path: d.drive_id === 'DRV-2' ? `${d.drive_id}/a.webp` : null })) },
+    rpcs: { can_set_drive_cover: true, set_drive_cover: { ok: true, previousPath: null } }, act: async (page, problems) => {
+      const sent = [];
+      await page.route('**/storage/v1/object/drive-covers/**', (r) => { sent.push({ type: r.request().headers()['content-type'], body: r.request().postDataBuffer() }); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"Key":"x"}' }); });
+      const shown = await page.locator('.drv .dcover').evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth).length);
+      if (shown !== 1) problems.push('the drive photo does not show');
+      if (await page.getByRole('button', { name: /^Remove photo/ }).count() !== 1) problems.push('Remove photo is not only on the drive that has one');
+      await page.evaluate(() => {
+        const real = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function (done, type, q) { return real.call(this, done, type === 'image/webp' ? 'image/png' : type, q); };
+      });
+      await page.locator('article.drv', { has: page.locator('h3', { hasText: 'Reading circle' }) }).locator('input[type=file]').setInputFiles('public/brand/drive-share.jpg');
+      await page.getByText('Photo saved.').first().waitFor({ timeout: 20000 }).catch(async () => problems.push(`the photo was not saved: ${(await page.locator('.notice').allInnerTexts()).join(' | ')}`));
+      const call = (page.rpcCalls ?? []).filter((c) => c.name === 'set_drive_cover').pop()?.body;
+      if (!/^DRV-1\/[0-9a-f-]{36}\.webp$/.test(call?.p_path ?? '')) problems.push(`wrong path saved: ${call?.p_path}`);
+      const file = sent[0]?.body;
+      const at = file?.indexOf('WEBP') ?? -1;
+      if (at < 8 || file.subarray(at - 8, at - 4).toString() !== 'RIFF') problems.push('the upload is not a real WebP');
+      else if (file.length > 170 * 1024) problems.push(`the upload is ${file.length} bytes`);
+      await page.waitForTimeout(400);
+    } },
   { name: 'drives-actions', path: '/drives', session: true, wait: 1500, act: async (page, problems) => {
     const phone = page.viewportSize().width < 600;
     const press = async (loc, step) => {
@@ -2548,7 +2626,7 @@ const scenarios = [
     const field = page.getByLabel('Message Synthetic Outreach');
     await field.fill('Thanks @Synth');
     if (!(await page.getByRole('list', { name: 'People to mention' }).count())) problems.push('typing @ does not offer people');
-    await page.getByRole('button', { name: /Synthetic Head/ }).click();
+    await page.getByRole('list', { name: 'People to mention' }).getByRole('button', { name: /Synthetic Head/ }).click();
     await field.press('End'); await field.type('I will bring it.');
     await page.screenshot({ path: join(OUT, 'messages-thread-' + page.viewportSize().width + '.png') });
     await field.press('Enter'); await page.waitForTimeout(400);
@@ -4111,6 +4189,24 @@ if (!mine.length) throw new Error('no screens to check');
 // UI_LIST=1 prints what would run, and runs nothing.
 if (process.env.UI_LIST) { for (const { vp, s } of mine) console.log(`${s.name}@${vp.w}`); process.exit(0); }
 if (groups > 1) console.log(`Group ${group + 1} of ${groups}: ${mine.length} of ${every.length} screens`);
+// UI_PROTO=desktop or phone opens the built portal in a real window on the same made-up data, to click
+// around in. Saves are accepted and forgotten. Closing the window ends the run.
+if (process.env.UI_PROTO) {
+  const phone = process.env.UI_PROTO === 'phone';
+  // The installed Chrome, with a throwaway profile: the bundled window browser does not start on every PC.
+  const real = await chromium.launch({ headless: false, channel: process.env.UI_PROTO_BROWSER || 'chrome' });
+  const context = await real.newContext({ serviceWorkers: 'block', ...(phone
+    ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: PLATFORM_UA.ios }
+    : { viewport: null }) });
+  const page = await context.newPage();
+  await fakeRealtime(page);
+  await mockBackend(page, { member: true, empty: [], roles: [], departments: [], tables: {}, rpcs: {}, stall: [], refuse: {} });
+  await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
+  await page.goto(BASE + '/');
+  console.log('PROTOTYPE open. Close the window to stop.');
+  await new Promise((done) => { page.on('close', done); real.on('disconnected', done); });
+  process.exit(0);
+}
 const browser = await chromium.launch();
 let failures = 0;
 for (const { vp, s } of mine) {

@@ -39,7 +39,7 @@ export function FindDrawer({ onOpen, onClose }: { onOpen: (h: Hit) => void; onCl
   const [query, setQuery] = useState('');
   const submit = (e: FormEvent) => { e.preventDefault(); if (typed.trim().length >= 2) setQuery(typed.trim()); };
   return (
-    <Drawer label="Find messages" onClose={onClose}>
+    <Drawer beside label="Find messages" onClose={onClose}>
       <div className="msg-details">
         <div className="msg-details-head"><h2>Find</h2><button type="button" className="btn btn-text" onClick={onClose}>Done</button></div>
         <div className="msg-find-tabs" role="tablist" aria-label="What to find">
@@ -67,7 +67,7 @@ export function Gallery({ channelId, onOpen, onClose }: { channelId: string; onO
   const media = useLoad(() => rpc<Media>('channel_media', { p_channel: channelId }), [channelId], { cacheKey: false });
   const d = media.data;
   return (
-    <Drawer label="Pictures and links" onClose={onClose}>
+    <Drawer beside label="Pictures and links" onClose={onClose}>
       <div className="msg-details">
         <div className="msg-details-head"><h2>Pictures and links</h2><button type="button" className="btn btn-text" onClick={onClose}>Done</button></div>
         {media.error && !d ? <ErrorState message={media.error} onRetry={() => void media.reload()} />

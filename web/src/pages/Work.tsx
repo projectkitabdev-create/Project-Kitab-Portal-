@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
@@ -12,6 +12,9 @@ import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { TaskPanel, dueText, statusLine, type Assignment, type Submission } from '../components/TaskPanel';
 import { useWorkflows } from '../lib/workflows';
+import { IosList, IosSegmented, type IosRow } from '../components/IosList';
+import { isIosPhone } from '../lib/ios';
+import { useWide as useDesk } from '../lib/useWide';
 
 type View = 'wheel' | 'list';
 
@@ -74,12 +77,16 @@ export function WorkPage() {
   const [filter, setFilter] = useState<string>('all');
   const [wheelIndex, setWheelIndex] = useState(0);
   const returning = useRef(false);
+  const ios = isIosPhone();
+  const [seg, setSeg] = useState<'todo' | 'review' | 'done'>('todo');
 
   const chooseView = (v: View) => {
     setView(v); localStorage.setItem(VIEW_KEY, v);
     window.setTimeout(() => document.getElementById('work-view')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 0);
   };
   const wide = useWide();
+  // A laptop window has room for the chosen task on the page itself, beside the wheel.
+  const desk = useDesk();
   const openTask = useCallback((id: string) => { popFeedback(); setParams({ task: id }); if (!window.matchMedia(WIDE).matches) window.scrollTo({ top: 0 }); }, [setParams]);
 
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
@@ -119,13 +126,44 @@ export function WorkPage() {
   const depts = [...new Set(open.map((a) => a.department_id))].sort((x, y) => departmentName(byId, x).localeCompare(departmentName(byId, y)));
   const shown = filter === 'all' ? open : open.filter((a) => a.department_id === filter);
   const focusWheel = returning.current; returning.current = false;
+  // iPhone splits the page in three; To do keeps the wheel and the list.
+  const listed = ios ? shown.filter((a) => a.status !== 'submitted') : shown;
+  const iosRow = (a: Assignment): IosRow => ({
+    key: a.assignment_id, title: a.title, dot: colourOf(a), date: a.due_date,
+    sub: OPEN.includes(a.status) ? statusLine(a, workflows) : a.cancel_reason ?? humanize(a.status), to: `/work?task=${encodeURIComponent(a.assignment_id)}`
+  });
+
+  const at = Math.max(0, listed.findIndex((a) => a.assignment_id === taskId));
+  const deskTask = desk ? openOne ?? (taskId ? undefined : listed[Math.min(wheelIndex, listed.length - 1)]) : undefined;
+  const Side = desk ? 'div' : Fragment;
+  const finished = !ios && done.length > 0 && (
+    <section className="card work-done" aria-labelledby="done-heading">
+      <h2 id="done-heading">Finished and cancelled</h2>
+      {desk ? (
+        <ul className="work-done-list">
+          {done.map((a) => (
+            <li key={a.assignment_id}><Link className="tile" to={`?task=${encodeURIComponent(a.assignment_id)}`} aria-current={taskId === a.assignment_id ? 'true' : undefined}>
+              <span><b>{a.title}</b><small>{a.cancel_reason ?? nameOf(a)}</small></span><Status value={a.status} /></Link></li>
+          ))}
+        </ul>
+      ) : (
+        <DataTable caption="Finished assignments" headers={['Title', 'Department', 'Status', 'Note']} empty=""
+          rows={done.map((a) => [a.title, nameOf(a), <Status value={a.status} />, a.cancel_reason ?? ''])} />
+      )}
+    </section>
+  );
 
   return (
-    <div className="page box">
-      <PageHeader eyebrow="My work" title="Pick what’s next"
-        lead="Turn the wheel, then open the one you want. Late work sits first." />
+    <div className={`page box${desk ? ' work-desk' : ''}`}>
+      {ios ? <div className="ios-title"><h1>My work</h1></div> : <PageHeader eyebrow="My work" title="Pick what’s next"
+        lead={desk ? 'Turn the wheel. The task opens beside it. Late work sits first.' : 'Turn the wheel, then open the one you want. Late work sits first.'} />}
       <Notice notice={action.notice} />
-      {open.length === 0 ? (
+      <Side {...(desk ? { className: 'work-side' } : {})}>
+      {ios && <IosSegmented label="Which work" value={seg} onChange={setSeg}
+        options={[{ value: 'todo', label: 'To do' }, { value: 'review', label: 'In review' }, { value: 'done', label: 'Done' }]} />}
+      {ios && seg === 'review' ? <IosList rows={open.filter((a) => a.status === 'submitted').map(iosRow)} empty="Nothing is with a reviewer." />
+        : ios && seg === 'done' ? <IosList rows={done.map(iosRow)} empty="Nothing finished yet." />
+        : open.length === 0 ? (
         <EmptyState title="Nothing assigned right now">New assignments from your department leaders will appear here.</EmptyState>
       ) : (
         <>
@@ -146,12 +184,13 @@ export function WorkPage() {
           </div>
           <div id="work-view" className="work-view">
             {view === 'wheel' ? (
-              <Wheel key={filter} tasks={shown} index={wheelIndex} onIndex={setWheelIndex} onOpen={openTask}
+              <Wheel key={filter} tasks={listed} index={taskId && desk ? at : wheelIndex} onOpen={openTask}
+                onIndex={(i) => { setWheelIndex(i); if (desk && taskId && listed[i]?.assignment_id !== taskId) setParams({}, { replace: true }); }}
                 colourOf={colourOf} nameOf={nameOf} lineOf={(a) => statusLine(a, workflows)} autoFocus={focusWheel} />
             ) : (
               <div className="task-groups">
                 {GROUPS.map((g) => {
-                  const list = shown.filter((a) => a.status === g.status);
+                  const list = listed.filter((a) => a.status === g.status);
                   if (!list.length) return null;
                   return (
                     <section key={g.status} className="task-group" aria-labelledby={`grp-${g.status}`}>
@@ -190,14 +229,15 @@ export function WorkPage() {
           </div>
         </>
       )}
-      {done.length > 0 && (
-        <section className="card" aria-labelledby="done-heading">
-          <h2 id="done-heading">Finished and cancelled</h2>
-          <DataTable caption="Finished assignments" headers={['Title', 'Department', 'Status', 'Note']} empty=""
-            rows={done.map((a) => [a.title, nameOf(a), <Status value={a.status} />, a.cancel_reason ?? ''])} />
+      {finished}
+      </Side>
+      {desk && (deskTask ? (
+        <section className="work-task" aria-label={`Task: ${deskTask.title}`}>
+          <TaskPanel key={deskTask.assignment_id} desk focusTitle={!!taskId} a={deskTask} deptName={nameOf(deskTask)} colour={colourOf(deskTask)} submissions={subsOf(deskTask)} workflows={workflows}
+            canStart={can('work.start.self')} canSubmit={can('work.submit.self')} action={action} />
         </section>
-      )}
-      {taskId && wide && (
+      ) : taskId ? <section className="work-task">{taskView(false)}</section> : null)}
+      {taskId && wide && !desk && (
         <TaskDrawer onClose={closeTask} label={openOne?.title ?? 'Task'}>
           <Notice notice={action.notice} />
           {taskView(true)}

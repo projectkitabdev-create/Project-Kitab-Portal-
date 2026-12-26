@@ -1,4 +1,7 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { isIosPhone } from '../lib/ios';
+import '../styles/ios-today.css';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useSession } from '../lib/session';
@@ -68,19 +71,26 @@ function SharedWith({ a, workflows }: { a: Assignment; workflows: Workflows }) {
   );
 }
 
+/** Notes typed but not sent yet, by task: turning the wheel to look at another task must not lose them. */
+const drafts = new Map<string, { note: string; url: string }>();
+
 /**
  * One assignment, opened from the wheel or the list on My work, or from a tile on Home: same
  * actions everywhere, in its department's colour. `onSubmitted` runs after a successful hand-in,
  * so Home can close its drawer and play the coin.
  */
-export function TaskPanel({ a, deptName, colour, submissions, workflows, canStart, canSubmit, action, onClose, onSubmitted }: {
+export function TaskPanel({ a, deptName, colour, submissions, workflows, canStart, canSubmit, action, onClose, onSubmitted, desk = false, focusTitle = true }: {
+  /** Laptops: shown on the page itself beside the wheel, so it needs no way back. */
+  desk?: boolean; focusTitle?: boolean;
   a: Assignment; deptName: string; colour: string; submissions: Submission[]; workflows: Workflows; canStart: boolean; canSubmit: boolean;
   action: ReturnType<typeof useAction>; onClose?: () => void; onSubmitted?: (a: Assignment) => void;
 }) {
-  const [note, setNote] = useState('');
-  const [url, setUrl] = useState('');
+  const [note, setNote] = useState(() => drafts.get(a.assignment_id)?.note ?? '');
+  const [url, setUrl] = useState(() => drafts.get(a.assignment_id)?.url ?? '');
+  useEffect(() => { if (note || url) drafts.set(a.assignment_id, { note, url }); else drafts.delete(a.assignment_id); }, [a.assignment_id, note, url]);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [a.assignment_id]);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => { if (focusTitle) headingRef.current?.focus({ preventScroll: true }); }, [a.assignment_id, focusTitle]);
   const latest = submissions[0];
   const stages = workflows.stagesOf(a.workflow_template_id);
   const template = workflows.templateOf(a.workflow_template_id);
@@ -99,7 +109,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
     <article className="task-page" style={{ '--c': colour } as CSSProperties}>
       {onClose
         ? <button type="button" className="btn btn-secondary drawer-close" onClick={onClose}>Close<span className="visually-hidden"> the task</span></button>
-        : <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">←</span> All tasks</Link>}
+        : desk ? null : <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">{isIosPhone() ? '‹' : '←'}</span> {isIosPhone() ? 'My work' : 'All tasks'}</Link>}
       <header className="task-hero">
         <p className="task-hero-dept">{deptName}{a.ref && <span className="ref">{a.ref}</span>}</p>
         <h1 ref={headingRef} tabIndex={-1}>{a.title}</h1>
@@ -112,6 +122,13 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
           {a.series_id && <span>{REPEATS[a.task_series?.frequency ?? ''] ?? 'Repeating task'}</span>}
         </p>
       </header>
+      {isIosPhone() && (
+        <dl className="ios-group ios-facts">
+          <div><dt>Status</dt><dd>{statusLine(a, workflows)}</dd></div>
+          <div><dt>Due</dt><dd>{a.due_date ? formatDate(a.due_date) : 'No date'}</dd></div>
+          <div><dt>Assigned</dt><dd>{formatDate(a.assigned_at)}</dd></div>
+        </dl>
+      )}
       <section className="card task-body" aria-label="Assignment details">
         {a.description && <p className="task-description">{a.description}</p>}
         {a.hours ? <p className="muted">Worth {Number(a.hours)} volunteering hours, added when the reviewer signs this off.</p> : null}
@@ -142,7 +159,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
           </div>
         )}
         {submittable && (
-          <form className="form" onSubmit={(e) => void submit(e)}>
+          <form ref={formRef} className="form" onSubmit={(e) => void submit(e)}>
             <h2 className="task-form-title">Send it for review</h2>
             {template?.submit_note && <p className="task-rule">{template.submit_note}</p>}
             <Field label="What did you do?">
@@ -170,6 +187,15 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
         )}
       </section>
       <RecordHistory recordRef={a.ref ?? a.assignment_id} />
+      {/* iPhone: Submit stays by the thumb. With nothing written yet it takes you to the box. */}
+      {isIosPhone() && !onClose && submittable && createPortal(
+        <div className="ios-submit">
+          <button type="button" disabled={action.busy} onClick={() => {
+            if (note.trim() || url.trim()) formRef.current?.requestSubmit();
+            else { const box = formRef.current?.querySelector('textarea'); box?.scrollIntoView({ block: 'center' }); box?.focus({ preventScroll: true }); }
+          }}>Submit for review</button>
+        </div>, document.body
+      )}
     </article>
   );
 }
@@ -255,7 +281,7 @@ export function OneTaskDrawer({ id, me, onClose, onSubmitted }: {
   const action = useAction(reload);
   const a = data?.a ?? null;
   return (
-    <Drawer onClose={onClose} label={a?.title ?? 'Task'}>
+    <Drawer beside onClose={onClose} label={a?.title ?? 'Task'}>
       <Notice notice={action.notice} celebratesItself={action.notice?.text === SUBMITTED} />
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} />
         : loading && !data ? <SkeletonList label="Loading the task" />

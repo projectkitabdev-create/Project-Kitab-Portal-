@@ -98,7 +98,7 @@ select test.ok(not exists (select 1 from probe where result <> 'NOT_AN_ACTIVE_ME
     ('api.my_profile()', 'ANSWERED {"ok": false, "code": "NOT_PROVISIONED"}'),
     ('api.claim_invitation()', 'ANSWERED {"ok": false, "code": "NOT_PROVISIONED"}'),
     ('api.my_alert_prefs()', 'ANSWERED {"to": null, "from": null, "muted": []}'),
-    ('api.member_kpi_access()', 'ANSWERED false'), ('api.press_access()', 'ANSWERED false'), ('api.complaint_people()', 'ANSWERED null'))
+    ('api.member_kpi_access()', 'ANSWERED false'), ('api.press_access()', 'ANSWERED false'), ('api.can_set_drive_cover()', 'ANSWERED false'), ('api.complaint_people()', 'ANSWERED null'))
     and sig not in ('api.my_volunteer()', 'api.volunteer_sign_up(text,boolean,text,text,text,text,boolean)', 'api.volunteer_set_parent_email(text)',
       'api.volunteer_drives()', 'api.volunteer_join_drive(text)', 'api.volunteer_leave_drive(text)', 'api.volunteer_confirm_drive(text)', 'api.volunteer_read_briefing(text)',
       'api.volunteer_running_late(text,integer)', 'api.volunteer_send_feedback(text,integer,text,text)',

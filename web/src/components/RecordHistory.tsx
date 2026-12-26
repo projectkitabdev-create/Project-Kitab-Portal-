@@ -77,7 +77,7 @@ export function useRecordDrawer() {
   const [ref, setRef] = useState<string | null>(null);
   const close = () => setRef(null);
   const drawer = ref
-    ? <Drawer label={`Record ${ref}`} onClose={close}><RecordSheet recordRef={ref} onClose={close} /></Drawer>
+    ? <Drawer beside label={`Record ${ref}`} onClose={close}><RecordSheet recordRef={ref} onClose={close} /></Drawer>
     : null;
   return { open: setRef, drawer };
 }

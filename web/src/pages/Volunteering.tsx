@@ -79,8 +79,8 @@ function Hours({ tabs }: { tabs: ReactNode }) {
   const action = useAction(reload);
   const [logging, setLogging] = useState(false);
 
-  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page box"><SkeletonList label="Loading volunteering" /></div>;
+  if (error && !data) return <div className="page box two-up"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (loading && !data) return <div className="page box two-up"><SkeletonList label="Loading volunteering" /></div>;
   const d = data!;
   const L = d.ledger;
   const removed = L?.programme_status === 'removed';
@@ -97,7 +97,7 @@ function Hours({ tabs }: { tabs: ReactNode }) {
     && today >= d.config.legacy_window_start && today <= d.config.legacy_window_end;
 
   return (
-    <div className="page box">
+    <div className="page box two-up">
       <PageHeader eyebrow="Your contribution" title="Volunteering"
         lead="Log your volunteering, see your verified hours and milestones, and request your certificates."
         action={canLog ? <button type="button" className="btn btn-primary" onClick={() => setLogging(true)}>Log volunteering</button> : undefined} />

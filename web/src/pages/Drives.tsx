@@ -1,7 +1,8 @@
-import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { PinPicker } from '../components/PinPicker';
 import { directionsUrl, type LatLng } from '../lib/places';
 import { Link, useSearchParams } from 'react-router-dom';
+import { DriveCover, DriveCoverTools, useDriveCovers } from '../components/DriveCover';
 import { ShareDrive } from '../components/ShareDrive';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
@@ -16,14 +17,18 @@ import { WelcomeNudge, useWelcomeRights } from './Welcome';
 import { VolunteerPipeline } from './Journey';
 import { UniversityList } from './Universities';
 import { useCanSeePartners } from '../lib/access';
+import { coverUrl } from '../lib/driveCover';
 import { DriveLink } from '../components/DriveLink';
 import { AddToGoogleCalendar } from '../components/GoogleCalendar';
+import { useWide } from '../lib/useWide';
+
+const PlaceMap = lazy(() => import('../components/PlaceMap'));
 
 export type Drive = {
   drive_id: string; department_id: string; kind: 'drive' | 'event'; title: string; location: string; site_id?: string | null; lat?: number | null; lng?: number | null; starts_at: string; ends_at: string;
   details: string; capacity: number | null; poc_member_id: string; status: 'open' | 'completed' | 'cancelled'; briefed_at: string | null;
   reminders_sent_at: string | null; feedback_reminded_at?: string | null; volunteers_called_at?: string | null; list_locked_at?: string | null; created_at?: string; photo_url: string | null; closed_at: string | null; cancel_reason: string | null;
-  volunteers_welcome?: boolean; volunteer_area?: string | null;
+  volunteers_welcome?: boolean; volunteer_area?: string | null; cover_path?: string | null;
 };
 type Rsvp = { drive_id: string; member_id: string; status: 'going' | 'cancelled'; confirmed_at: string | null; late_notice_at: string | null; cancelled_late: boolean; outcome: string | null; standby?: boolean };
 type Attendance = { drive_id: string; member_id: string; arrived_at: string; left_at: string | null; hours: number | null; outcome: string | null };
@@ -46,7 +51,7 @@ const HOUR = 3600e3;
 const SHIFT_COLUMNS = 'shift_id, drive_id, role, starts_at, ends_at, places, notes';
 const SHIFT_MEMBER_COLUMNS = 'shift_id, drive_id, member_id, backup';
 const BRIEF_COLUMNS = 'drive_id, reporting_point, map_url, dress_code, bring, contact, group_url, notes, updated_at';
-const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, site_id, lat, lng, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason, volunteers_welcome, volunteer_area';
+const DRIVE_COLUMNS = 'drive_id, department_id, kind, title, location, site_id, lat, lng, starts_at, ends_at, details, capacity, poc_member_id, status, briefed_at, reminders_sent_at, feedback_reminded_at, volunteers_called_at, list_locked_at, created_at, photo_url, closed_at, cancel_reason, volunteers_welcome, volunteer_area, cover_path';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric' }).format(new Date(iso));
 const wday = (iso: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'short' }).format(new Date(iso));
@@ -116,15 +121,19 @@ function DriveList() {
   const sites = useDriveSites();
   const ownSites = sites.some((s) => s.poc_member_id === me);
   const canPlan = planIn.length > 0 || ownSites;
+  const desk = useWide();
+  const Desk = desk ? 'div' : Fragment;
+  const canSetCover = useDriveCovers((data?.drives ?? []).map((d) => d.cover_path));
 
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   const now = Date.now();
   const all = [...(data?.drives ?? [])].sort((x, y) => x.starts_at.localeCompare(y.starts_at));
   const upcoming = all.filter((d) => d.status !== 'completed' && new Date(d.ends_at).getTime() > now && !(d.status === 'cancelled' && !data?.rsvps.some((r) => r.drive_id === d.drive_id)));
   const earlier = all.filter((d) => !upcoming.includes(d) && d.status !== 'cancelled').reverse();   // newest first
+  const pinned = upcoming.filter((d) => d.lat != null && d.lng != null && d.status !== 'cancelled');
   const card = (d: Drive, compact = false) => (
     <li key={d.drive_id}>
-      <DriveCard compact={compact} d={d} now={now} manage={manages(d)} action={action}
+      <DriveCard compact={compact} canSetCover={canSetCover} d={d} now={now} manage={manages(d)} action={action}
         rsvp={data!.rsvps.find((r) => r.drive_id === d.drive_id)} att={data!.attendance.find((a) => a.drive_id === d.drive_id)}
         fb={data!.feedback.find((f) => f.drive_id === d.drive_id)} count={data!.counts.find((c) => c.drive_id === d.drive_id)}
         shifts={data!.myShifts.filter((x) => x.s.drive_id === d.drive_id)} brief={data!.briefs.find((b) => b.drive_id === d.drive_id)} />
@@ -139,7 +148,7 @@ function DriveList() {
       {!planning && <Notice notice={action.notice} />}
       {welcome.reader && <WelcomeNudge />}
       {(welcome.reader || partners) && (
-        <p className="drive-links">{welcome.reader && <><Link to="/drives?view=pipeline">Volunteer pipeline</Link> · </>}<Link to="/drives?view=universities">University partners and their POCs</Link> · <Link to="/internships">Internships</Link> · <Link to="/conduct">Conduct notes</Link></p>
+        <p className="drive-links">{welcome.reader && <><Link to="/drives?view=pipeline">Volunteer pipeline</Link></>}<Link to="/drives?view=universities">University partners and their POCs</Link> <Link to="/internships">Internships</Link> <Link to="/conduct">Conduct notes</Link></p>
       )}
       {canPlan && planning && (
         <Drawer label="Plan a drive" onClose={() => setPlanning(false)}>
@@ -149,27 +158,35 @@ function DriveList() {
         </Drawer>
       )}
       {loading && !data ? <SkeletonList label="Loading drives" /> : (
-        <>
+        <Desk {...(desk ? { className: 'drives-desk' } : {})}>
           <section aria-labelledby="upcoming-heading">
             <h2 id="upcoming-heading" className="visually-hidden">Coming up</h2>
             {upcoming.length === 0
               ? <EmptyState title="No drives planned yet">When a department plans a drive or event, it appears here for everyone.</EmptyState>
               : <ul className="drv-list">{upcoming.map((d) => card(d))}</ul>}
           </section>
+          {desk && pinned.length > 0 && (
+            <section className="drives-map" aria-label="Where the next drives are">
+              <Suspense fallback={null}>
+                <PlaceMap label="Map of the next drives" focus={pinned.map((d): LatLng => [Number(d.lat), Number(d.lng)])}
+                  pins={pinned.map((d) => ({ id: d.drive_id, lat: Number(d.lat), lng: Number(d.lng), name: d.title, group: d.drive_id, groupName: d.title, tone: 'run' as const }))} />
+              </Suspense>
+            </section>
+          )}
           {earlier.length > 0 && (
             <section className="well drv-earlier" aria-labelledby="earlier-heading">
               <h2 id="earlier-heading">Earlier</h2>
               <ul className="drow-list">{earlier.map((d) => card(d, true))}</ul>
             </section>
           )}
-        </>
+        </Desk>
       )}
     </div>
   );
 }
 
-function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], brief, compact = false }: {
-  compact?: boolean; d: Drive; now: number; rsvp?: Rsvp; att?: Attendance; fb?: Feedback; count?: Count; manage: boolean; action: Action; shifts?: MyShift[]; brief?: Brief;
+function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], brief, compact = false, canSetCover = false }: {
+  compact?: boolean; canSetCover?: boolean; d: Drive; now: number; rsvp?: Rsvp; att?: Attendance; fb?: Feedback; count?: Count; manage: boolean; action: Action; shifts?: MyShift[]; brief?: Brief;
 }) {
   const { byId } = useDepartments();
   const start = new Date(d.starts_at).getTime();
@@ -232,9 +249,10 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
   }
 
   return (
-    <article className={`drv${cancelled ? ' is-cancelled' : ''}${goingNow ? ' going' : ''}`} style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}
+    <article className={`drv${coverUrl(d.cover_path) ? ' has-cover' : ''}${cancelled ? ' is-cancelled' : ''}${goingNow ? ' going' : ''}`} style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}
       aria-labelledby={`drive-${d.drive_id}`}>
       <p className="ddate" aria-hidden="true"><span>{wday(d.starts_at)}</span><b>{day(d.starts_at)}</b><span>{month(d.starts_at)}</span></p>
+      <DriveCover path={d.cover_path} />
       <div className="dmain">
         <div className="dhead"><h3 id={`drive-${d.drive_id}`}>{d.title}</h3>
           {goingNow && <span className={`status-pill ${rsvp?.standby ? 'st-review' : rsvp?.late_notice_at ? 'st-changes' : 'st-done'}`}>{rsvp?.standby ? 'On standby' : rsvp?.late_notice_at ? 'Running late' : 'You’re going'}</span>}
@@ -271,6 +289,7 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
           </details>
         )}
         {d.photo_url && <p><DriveLink url={d.photo_url} label="Drive photos" /></p>}
+        {canSetCover && !cancelled && <DriveCoverTools id={d.drive_id} title={d.title} path={d.cover_path} action={action} />}
         {canFeedback && <Reveal label="Give feedback"><FeedbackForm d={d} action={action} /></Reveal>}
         {fb && <p className="muted">You rated this {d.kind} {fb.rating} out of 5. Thank you.</p>}
       </div>

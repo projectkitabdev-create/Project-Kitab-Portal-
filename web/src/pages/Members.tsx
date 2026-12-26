@@ -49,7 +49,7 @@ export function MembersPage() {
   // Banner posters without access to member records see only the banner card (migration 7200).
   if (!canRead) {
     return (
-      <div className="page box">
+      <div className="page box two-up">
         <PageHeader eyebrow="The organisation" title="Members" lead="Put up an announcement for the whole portal." />
         {poster && <BannerCard />}
       </div>
@@ -92,8 +92,8 @@ function MembersRegister({ poster }: { poster: boolean }) {
   const [inviting, setInviting] = useState(false);
   const [bulk, setBulk] = useState(false);
 
-  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page box"><SkeletonList label="Loading members" /></div>;
+  if (error && !data) return <div className="page box two-up"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (loading && !data) return <div className="page box two-up"><SkeletonList label="Loading members" /></div>;
   const d = data!;
   // Council titles (migration 6700) come first; they are names only.
   const rolesOf = (id: string) => [...titlesOf(id, d.titles), ...describeRoles(rolesBesideTitles(d.roles.filter((r) => r.member_id === id).map((r) => ({ roleCode: r.role_code, departmentId: r.department_id })), titlesOf(id, d.titles)),
@@ -121,7 +121,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
   const known = d.members.map((m) => ({ email: m.email_lower, status: m.status === 'invited' && !openEmails.has(m.email_lower) ? 'inactive' : m.status }));
 
   return (
-    <div className="page box">
+    <div className="page box two-up">
       <PageHeader eyebrow="The organisation" title="Members"
         lead={orgReader ? 'Invite members and keep their departments, status and tier up to date. Every change needs a reason and is audited.'
           : `You are HR for ${hrDeptNames}. These are their members: their records, inductions and activity. HR Leads make changes to records.`}
@@ -133,7 +133,6 @@ function MembersRegister({ poster }: { poster: boolean }) {
           </div>
         ) : undefined} />
       {!editing && !inviting && !bulk && <Notice notice={action.notice} />}
-      {poster && <BannerCard />}
       <section className="stats" aria-label="Summary">
         <div className="stat">
           <span className="stat-label">Active members</span>
@@ -156,6 +155,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
           <span className="stat-hint">{pendingReviews.length ? 'Finished, waiting for HR' : 'Nothing waiting'}</span>
         </div>
       </section>
+      {poster && <BannerCard />}
       {canReview && <OnboardingReviews pending={pendingReviews} nameOf={nameOf} me={profile.member.memberId} action={action} />}
       {(editMember || inviting || bulk) && (
         <Drawer label={editMember ? `Edit ${editMember.display_name}` : bulk ? 'Invite several members' : 'Invite a member'} onClose={closeDrawer}>

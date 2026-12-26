@@ -31,7 +31,7 @@ em.ok{color:var(--good)!important}em.few{color:var(--warn)!important}
 .setup .chips,[data-v=setup] .chips,[data-v=feedback] .chips{flex-wrap:wrap}
 .rail{gap:12px;margin:0 calc(var(--gut)*-1);padding:2px var(--gut) 14px;scroll-snap-type:x proximity;scroll-padding:var(--gut)}
 .dc{flex:0 0 258px;scroll-snap-align:start;position:relative;overflow:hidden;background:var(--card)!important;border-radius:var(--r)!important;display:flex!important;flex-direction:column}
-.dart{display:block;height:136px;overflow:hidden}.dart svg,.dth svg,.hart svg,.feat svg,.tart svg,.fc svg{width:100%;height:100%}
+.dart{display:block;height:136px;overflow:hidden}.dart,.dth,.hart{position:relative}.dphoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.dart svg,.dth svg,.hart svg,.feat svg,.tart svg,.fc svg{width:100%;height:100%}
 .dinf{display:flex;gap:14px;padding:14px 16px 16px}.dinf small,.dinf em,.dinf strong{display:block}.ddate{text-align:center;flex:none;color:var(--ink2);line-height:1.1}.ddate b{display:block;font:800 30px/1 Archivo;color:var(--ink);font-variation-settings:"wdth" 88}
 .dth{width:74px;height:74px;flex:none;overflow:hidden;display:block}
 .rip{position:absolute;border-radius:50%;background:currentColor;pointer-events:none;opacity:0}

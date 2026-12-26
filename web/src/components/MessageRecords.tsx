@@ -10,7 +10,7 @@ import { removeImages } from '../lib/messageFiles';
 type Usage = { limitBytes: number; buckets: { bucket: string; files: number; bytes: number }[] };
 type Retention = { oldestAt: string | null; due: number; total: number; pendingFiles: string[]; lastPurge: { at: string; count: number; by: string } | null };
 
-const NAMES: Record<string, string> = { 'message-files': 'Pictures in Messages', 'member-photos': 'Member photos' };
+const NAMES: Record<string, string> = { 'message-files': 'Pictures in Messages', 'member-photos': 'Member photos', 'drive-covers': 'Drive photos' };
 const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
 export function MessageRecords() {

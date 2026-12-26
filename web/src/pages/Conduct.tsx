@@ -50,7 +50,7 @@ export function ConductPage() {
   const action = useAction(reload);
   const [recording, setRecording] = useState(!!params.get('drive'));
 
-  if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
+  if (error && !data) return <div className="page box two-up"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   const notes = data?.notes ?? [];
   const mine = data?.mine ?? [];
   const options = data?.options ?? [];
@@ -58,7 +58,7 @@ export function ConductPage() {
   const rest = notes.filter((n) => n.status !== 'awaiting_hr');
 
   return (
-    <div className="page box">
+    <div className="page box two-up">
       <PageHeader eyebrow="On the ground" title="Conduct on a drive"
         lead="A short, factual note when someone breaks the Volunteer Guidelines at a drive. Reminders are kept for 12 months; serious notes go to HR, who decide within 7 days. Never name a child."
         action={options.length > 0 && !recording ? <button type="button" className="btn btn-primary" onClick={() => setRecording(true)}>Record a note</button> : undefined} />

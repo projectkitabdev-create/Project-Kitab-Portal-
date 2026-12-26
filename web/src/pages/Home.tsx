@@ -5,7 +5,8 @@ import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
-import { rows, useLoad } from '../lib/data';
+import { rows, rpc, useLoad } from '../lib/data';
+import { useWide } from '../lib/useWide';
 import { firstName } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
@@ -15,6 +16,8 @@ import { applies } from '../lib/access';
 import { closeGap, coinToTray, onScreen, snapshotRows } from '../lib/motion';
 import { Notice } from '../components/Ui';
 import { OneTaskDrawer } from '../components/TaskPanel';
+import { IosList, type IosRow } from '../components/IosList';
+import { isIosPhone } from '../lib/ios';
 
 type Assignment = { assignment_id: string; ref: string | null; member_id: string; department_id: string; title: string; status: string; priority: string | null; due_date: string | null; assigned_at: string };
 type MyDrive = { drive_id: string; kind: string; title: string; starts_at: string; ends_at: string; status: string; department_id: string };
@@ -278,6 +281,90 @@ export function HomePage() {
   const memberRef = profile.member.memberId.startsWith('PK-') ? profile.member.memberId : null;
   const hello = greeting(now.hour).replace(/^Good /, '').replace(/^./, (ch) => ch.toUpperCase());
 
+  const goldLid = top ? (
+          <section className="lid lid--gold daylit box-focus" aria-labelledby="focus-heading">
+            <div className="box-focus-top">
+              <span className="box-knob" aria-hidden="true">{ICON.work}</span>
+              <TaskState x={top} today={today} late={isLate(top)} />
+              <span className="box-focus-when"><DueSlip date={top.due_date} today={today} late={isLate(top)} /></span>
+            </div>
+            <h2 id="focus-heading">{top.title}</h2>
+            <p className="box-focus-meta">
+              {top.ref && <span className="ref">{top.ref}</span>}
+              {dept(top.department_id)}
+              <span>{isLate(top) ? `Due ${fmt(top.due_date!, { weekday: 'short', day: 'numeric', month: 'short' })}` : whenText(today, top.due_date)}</span>
+              {top.priority === 'high' && <span className="box-flag">High priority</span>}
+            </p>
+            {top.status === 'changes_requested' && latestSub(top.assignment_id)?.review_note && (
+              <p className="box-note"><b>Reviewer:</b> “{latestSub(top.assignment_id)!.review_note}”</p>
+            )}
+            <div className="box-focus-act">
+              <Link className="btn btn-primary" to={`/work?task=${encodeURIComponent(top.assignment_id)}`} aria-label={`${VERB[top.status]}: ${top.title}`}
+                onClick={isIosPhone() ? undefined : openFrom(top.assignment_id, 'focus')}>{VERB[top.status]}</Link>
+            </div>
+          </section>
+        ) : (
+          <section className="lid lid--gold daylit box-focus is-clear" aria-labelledby="focus-heading">
+            <span className="box-knob" aria-hidden="true">{ICON.check}</span>
+            <h2 id="focus-heading">{ready ? 'Nothing in your box.' : 'Opening your box…'}</h2>
+            {ready && <>
+              <p>{seesWork ? 'When someone gives you work, it lands on this lid first.' : 'Your role has no assigned work.'}</p>
+              <div className="box-focus-act"><Link className="btn btn-primary" to={fallback.to}>{fallback.action}</Link></div>
+            </>}
+          </section>
+        );
+  const daysLid = (
+        <section className="lid lid--teal daylit box-days" aria-labelledby="days-heading">
+          <div className="box-lid-head">
+            <h2 id="days-heading">Next seven days</h2>
+            <span>{plural(dueThisWeek, 'thing', 'things')} due</span>
+          </div>
+          <ol>
+            <DayCell label="Late" num={lateLines.length ? String(lateLines.length) : '–'} n={lateLines.length} late
+              name={`Late: ${plural(lateLines.length, 'item', 'items')} overdue`} pressed={pick === 'late'} onPick={() => setPick(pick === 'late' ? null : 'late')} />
+            {week.map((iso, i) => {
+              const n = onDay(iso).length;
+              const wd = i === 0 ? 'Today' : fmt(iso, { weekday: 'short' });
+              return <DayCell key={iso} slips={onDay(iso).map((l) => l.kind === 'task'
+                  ? <Link key={l.key} className="day-slip" to={`/work?task=${encodeURIComponent(l.key)}`} onClick={openFrom(l.key, 'tile')} style={{ '--c': departmentColour(byId, l.x.department_id) } as CSSProperties}>{l.x.title}</Link>
+                  : <Link key={l.key} className="day-slip" to="/drives" style={{ '--c': departmentColour(byId, l.d.department_id) } as CSSProperties}>{l.d.title}<small>{indiaClock(l.d.starts_at)}</small></Link>)} label={wd} num={String(+iso.slice(8, 10))} n={n} today={i === 0}
+                name={`${i === 0 ? 'Today' : fmt(iso, { weekday: 'long' })} ${+iso.slice(8, 10)}: ${n ? `${plural(n, 'item', 'items')} due` : 'nothing due'}`}
+                pressed={pick === iso} onPick={() => setPick(pick === iso ? null : iso)} />;
+            })}
+          </ol>
+        </section>
+  );
+
+  if (isIosPhone()) {
+    const taskRow = (x: Assignment): IosRow => ({
+      key: x.assignment_id, title: x.title, date: x.due_date, late: isLate(x), dot: departmentColour(byId, x.department_id),
+      sub: isLate(x) ? whenText(today, x.due_date) : STATE[x.status].text, to: `/work?task=${encodeURIComponent(x.assignment_id)}`
+    });
+    const row = (l: Line): IosRow => l.kind === 'task' ? taskRow(l.x) : {
+      key: l.key, title: l.d.title, date: l.date, sub: `${indiaClock(l.d.starts_at)} · ${l.confirmed ? 'Going, confirmed' : 'Going'}`, to: '/drives'
+    };
+    const needRows: IosRow[] = [
+      ...needs.map((x): IosRow => ({ key: x.key, title: x.label, sub: x.reason, count: x.count > 99 ? '99+' : x.count, to: x.to })),
+      ...(onb ? [{ key: 'onboarding', title: 'Onboarding', sub: onb.next ? `Next: ${onb.next}` : 'Waiting for HR to sign it off.', count: `${onb.done}/${onb.total}`, to: '/onboarding' }] : [])
+    ];
+    return (
+      <div className="page page-wide home">
+        <header className="ios-title">
+          <p className="ios-hi">{longToday(today).replace(/ \d{4}$/, '')}</p>
+          <h1 id="welcome-heading" data-bar="Today">{hello}, {firstName(profile.member.displayName)}.</h1>
+        </header>
+        <div className="ios-lids">{goldLid}{seesWork && daysLid}</div>
+        <WhatsNew />
+        {ready && <>
+          {rest.length > 0 && <section aria-label={picked ? pickLabel : 'Then'}><h2 className="ios-head">{picked ? pickLabel : 'Then'}</h2><IosList rows={rest.map(row)} /></section>}
+          {picked && !rest.length && <p className="ios-empty">Nothing else is due that day.</p>}
+          {!picked && waiting.length > 0 && <section aria-label="With your reviewer"><h2 className="ios-head">With your reviewer</h2><IosList rows={waiting.map(taskRow)} /></section>}
+          {!picked && needRows.length > 0 && <section aria-label="Needs you"><h2 className="ios-head">Needs you</h2><IosList rows={needRows} /></section>}
+        </>}
+      </div>
+    );
+  }
+
   return (
     <div className="page page-wide home">
       <header className="tin-head">
@@ -308,38 +395,7 @@ export function HomePage() {
 
       <div className="bento">
         {/* The gold lid: the one thing to do now. */}
-        {top ? (
-          <section className="lid lid--gold daylit box-focus" aria-labelledby="focus-heading">
-            <div className="box-focus-top">
-              <span className="box-knob" aria-hidden="true">{ICON.work}</span>
-              <TaskState x={top} today={today} late={isLate(top)} />
-              <span className="box-focus-when"><DueSlip date={top.due_date} today={today} late={isLate(top)} /></span>
-            </div>
-            <h2 id="focus-heading">{top.title}</h2>
-            <p className="box-focus-meta">
-              {top.ref && <span className="ref">{top.ref}</span>}
-              {dept(top.department_id)}
-              <span>{isLate(top) ? `Due ${fmt(top.due_date!, { weekday: 'short', day: 'numeric', month: 'short' })}` : whenText(today, top.due_date)}</span>
-              {top.priority === 'high' && <span className="box-flag">High priority</span>}
-            </p>
-            {top.status === 'changes_requested' && latestSub(top.assignment_id)?.review_note && (
-              <p className="box-note"><b>Reviewer:</b> “{latestSub(top.assignment_id)!.review_note}”</p>
-            )}
-            <div className="box-focus-act">
-              <Link className="btn btn-primary" to={`/work?task=${encodeURIComponent(top.assignment_id)}`} aria-label={`${VERB[top.status]}: ${top.title}`}
-                onClick={openFrom(top.assignment_id, 'focus')}>{VERB[top.status]}</Link>
-            </div>
-          </section>
-        ) : (
-          <section className="lid lid--gold daylit box-focus is-clear" aria-labelledby="focus-heading">
-            <span className="box-knob" aria-hidden="true">{ICON.check}</span>
-            <h2 id="focus-heading">{ready ? 'Nothing in your box.' : 'Opening your box…'}</h2>
-            {ready && <>
-              <p>{seesWork ? 'When someone gives you work, it lands on this lid first.' : 'Your role has no assigned work.'}</p>
-              <div className="box-focus-act"><Link className="btn btn-primary" to={fallback.to}>{fallback.action}</Link></div>
-            </>}
-          </section>
-        )}
+        {goldLid}
 
         {/* The navy tray: what was handed in this week, as coins in sockets. */}
         <section className="lid lid--navy nightlit box-tray" aria-labelledby="tray-heading">
@@ -362,23 +418,8 @@ export function HomePage() {
         </section>
 
         {/* The teal lid: the next seven days. */}
-        <section className="lid lid--teal daylit box-days" aria-labelledby="days-heading">
-          <div className="box-lid-head">
-            <h2 id="days-heading">Next seven days</h2>
-            <span>{plural(dueThisWeek, 'thing', 'things')} due</span>
-          </div>
-          <ol>
-            <DayCell label="Late" num={lateLines.length ? String(lateLines.length) : '–'} n={lateLines.length} late
-              name={`Late: ${plural(lateLines.length, 'item', 'items')} overdue`} pressed={pick === 'late'} onPick={() => setPick(pick === 'late' ? null : 'late')} />
-            {week.map((iso, i) => {
-              const n = onDay(iso).length;
-              const wd = i === 0 ? 'Today' : fmt(iso, { weekday: 'short' });
-              return <DayCell key={iso} label={wd} num={String(+iso.slice(8, 10))} n={n} today={i === 0}
-                name={`${i === 0 ? 'Today' : fmt(iso, { weekday: 'long' })} ${+iso.slice(8, 10)}: ${n ? `${plural(n, 'item', 'items')} due` : 'nothing due'}`}
-                pressed={pick === iso} onPick={() => setPick(pick === iso ? null : iso)} />;
-            })}
-          </ol>
-        </section>
+        {daysLid}
+        <LatestMessages />
 
         {/* The well: everything else, as tiles. */}
         <section ref={wellRef} className="well box-rest" aria-labelledby="rest-heading">
@@ -445,6 +486,33 @@ export function HomePage() {
   );
 }
 
+type ChannelLine = { channelId: string; label: string; unread: number; last: { author: string; mine: boolean; text: string | null; at: string } | null };
+
+/** Laptops: the latest conversations, under the week tray. Unread ones first. */
+function LatestMessages() {
+  const wide = useWide();
+  return wide ? <LatestMessagesList /> : null;
+}
+function LatestMessagesList() {
+  const { data } = useLoad(() => rpc<ChannelLine[]>('my_channels'), [], { cacheKey: 'messages:list' });
+  const list = (Array.isArray(data) ? data : []).filter((x) => x.last)
+    .sort((x, y) => Number(y.unread > 0) - Number(x.unread > 0) || y.last!.at.localeCompare(x.last!.at)).slice(0, 5);
+  if (!list.length) return null;
+  return (
+    <section className="well box-msgs" aria-labelledby="msgs-heading">
+      <div className="box-rest-head"><h2 id="msgs-heading">Messages</h2><Link to="/messages">Open</Link></div>
+      <ul>
+        {list.map((x) => (
+          <li key={x.channelId}><Link to={`/messages?c=${encodeURIComponent(x.channelId)}`}>
+            <span className="box-t"><b>{x.label}</b><span className="box-msg-line">{x.last!.mine ? 'You' : x.last!.author}: {x.last!.text ?? 'Message removed'}</span></span>
+            {x.unread > 0 && <span className="badge">{x.unread > 99 ? '99+' : x.unread}<span className="visually-hidden"> unread</span></span>}
+          </Link></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** One kind of thing waiting on you, as a tile: the count, what it is, and how long the oldest has waited. */
 function NeedTile({ x }: { x: Need }) {
   const days = x.oldestAt ? Math.floor((Date.now() - Date.parse(x.oldestAt)) / 864e5) : 0;
@@ -484,7 +552,9 @@ function TaskState({ x, today, late }: { x: Assignment; today: string; late: boo
 }
 
 /** One day on the teal lid. A day with something due is a button that shows only that day in the well. */
-function DayCell({ label, num, n, name, today, late, pressed, onPick }: {
+function DayCell({ label, num, n, name, today, late, pressed, onPick, slips }: {
+  /** Laptops: what is due that day, written out under its number. */
+  slips?: ReactNode;
   label: string; num: string; n: number; name: string; today?: boolean; late?: boolean; pressed: boolean; onPick: () => void;
 }) {
   const cls = `dimple${late && n ? ' dimple--late' : n ? ' dimple--has' : ''}${today ? ' dimple--today' : ''}${pressed ? ' is-picked' : ''}`;
@@ -494,6 +564,7 @@ function DayCell({ label, num, n, name, today, late, pressed, onPick }: {
       {n ? <button type="button" className={cls} aria-pressed={pressed} aria-label={name} onClick={onPick}>{num}</button>
         : <span className={cls} role="img" aria-label={name}>{num}</span>}
       <span className="pips" aria-hidden="true">{Array.from({ length: Math.min(n, 3) }, (_, i) => <i key={i} />)}</span>
+      {slips && <div className="day-slips">{slips}</div>}
     </li>
   );
 }

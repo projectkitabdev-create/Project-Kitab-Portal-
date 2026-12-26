@@ -10,12 +10,15 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanSeeVolunteerOverview, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { useCanSeeFundraising } from '../lib/fundraising';
 import { NavIcon } from './NavIcon';
+import { IosNew } from './IosNew';
+import { isIosPhone } from '../lib/ios';
 import { useMyPhoto } from '../lib/card';
 import { OfflineBanner } from './OfflineBanner';
 import { PortalBanner } from './PortalBanner';
 import { useMessagesUnread } from '../lib/messagesUnread';
 import { needsTotal, useNeeds, useNeedsRefresh, type Need } from '../lib/needs';
 import { usePins } from '../lib/pins';
+import { SectionTabs, sectionOf, TABS_SHOWN } from '../lib/sections';
 // Loaded when asked for: it brings the Messages card with it.
 const StatusDrawer = lazy(() => import('./MessagePresence').then((m) => ({ default: m.StatusDrawer })));
 
@@ -384,6 +387,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       </li>
     );
   };
+  // The pages that belong with this one, beside its title (laptops only, by CSS).
+  const related = sectionOf(location.pathname).map((to) => items.find((i) => i.to === to)).filter((i): i is NavItem => !!i);
+  const inMore = related.length > TABS_SHOWN + 1 ? related.slice(TABS_SHOWN) : [];
+  const moreHere = inMore.find((i) => location.pathname.startsWith(i.to));
+  const sectionTabs = related.length > 1 ? (
+    <nav className="section-tabs" aria-label="Related pages">
+      {related.filter((i) => !inMore.includes(i)).map((i) => <NavLink key={i.to} to={i.to}>{i.to === '/workspace' ? 'Board' : i.label}</NavLink>)}
+      {inMore.length > 0 && <NavMenu id="menu-related" current={!!moreHere} button={moreHere?.label ?? 'More'}><MenuLinks items={inMore} label="More related pages" /></NavMenu>}
+    </nav>
+  ) : null;
   return (
     <div className="shell">
       <a className="skip-link" href="#main">Skip to main content</a>
@@ -457,7 +470,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <PortalBanner />
         <OfflineBanner />
         <main id="main" ref={mainRef} className="main" tabIndex={-1}>
-          <div>{children}</div>
+          <div><SectionTabs.Provider value={sectionTabs}>{children}</SectionTabs.Provider></div>
         </main>
         <footer className="site-footer"><span>Project Kitab ·</span><span className="tagline" lang="hi-Latn">har haath mein kitab</span></footer>
       </div>
@@ -466,19 +479,20 @@ export function AppShell({ children }: { children: ReactNode }) {
           other page is in All pages. */}
       <nav className="tabbar" aria-label="Quick">
         <NavLink className="tab" to="/" end><NavIcon name="home" />Today{needCount > 0 && <><span className="badge" aria-hidden="true">{needCount > 99 ? '99+' : needCount}</span><span className="visually-hidden">, {needCount} waiting for you</span></>}</NavLink>
-        {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{workTab.label}</NavLink>}
+        {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{isIosPhone() && workTab.to === '/work' ? 'Work' : workTab.label}</NavLink>}
         <NavLink className="tab" to="/messages"><NavIcon name="messages" />Messages{msgs.unread > 0 && <><span className="badge" aria-hidden="true">{msgText}</span><span className="visually-hidden">, {msgs.unread} unread</span></>}</NavLink>
         <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={finderOpen} onClick={() => setFinderOpen(true)}>
-          <NavIcon name="grid" />All pages
+          <NavIcon name="grid" />{isIosPhone() ? 'More' : 'All pages'}
         </button>
       </nav>
+      {isIosPhone() && <IosNew />}
 
       <Launcher items={items} open={finderOpen} onClose={() => setFinderOpen(false)} onRecord={setRecordRef}
         pins={pins} onTogglePin={togglePin} needs={needs} groupLabel={groupLabel}
         foot={<><button type="button" className="sidebar-action sign-out" onClick={handleSignOut}><NavIcon name="signout" /><span className="nav-text">Sign out</span></button></>} />
       {statusOpen && <Suspense fallback={null}><StatusDrawer onClose={() => setStatusOpen(false)} /></Suspense>}
       {recordRef && (
-        <Drawer label={`Record ${recordRef}`} onClose={() => setRecordRef(null)}>
+        <Drawer beside label={`Record ${recordRef}`} onClose={() => setRecordRef(null)}>
           <RecordSheet recordRef={recordRef} onClose={() => setRecordRef(null)} />
         </Drawer>
       )}
