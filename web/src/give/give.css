@@ -70,6 +70,11 @@ dd{font-weight:700}
 .ref{font-weight:800;letter-spacing:.05em}
 .end{flex:1;padding:22px 20px 18px;display:flex;flex-direction:column;gap:12px}
 .wide-only{display:none}
+.card h2{font-size:17px;font-weight:850}
+.card ol{list-style:none;padding:0;margin:4px 0 8px;counter-reset:s}
+.card li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;column-gap:12px;padding:10px 0;border-bottom:1.5px solid #c5dde4}
+.card li::before{content:counter(s);grid-row:span 2;width:30px;height:30px;border:2px solid var(--coral);border-radius:50%;color:#b3361f;display:grid;place-items:center;font-weight:850;rotate:-8deg}
+.card li span{font-size:14px;color:#3d5566}
 @media (min-width:700px){.phone-only{display:none}.wide-only{display:block}#app{min-height:780px}body{padding:20px 0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.book{display:none}}
 
@@ -210,3 +215,4 @@ body.desk #app .logo{width:220px}
 .bot{min-height:65px}
 .err{font-size:14px;font-weight:700;color:#b3361f}
 .facts dd{overflow-wrap:anywhere}
+#app .fold.card{padding:16px 16px 12px}
