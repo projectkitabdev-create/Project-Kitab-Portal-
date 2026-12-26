@@ -285,6 +285,8 @@ function AddPlace({ rows, action, onDone }: { rows: Row[]; action: Action; onDon
   const [days, setDays] = useState<string[]>([]);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  // The place already added by an earlier try whose later step failed, so trying again finishes it.
+  const [made, setMade] = useState({ key: '', id: '' });
   const people = useLoad(() => (kind === 'site' ? rpc<Person[]>('place_people') : Promise.resolve([])), [kind], { cacheKey: false });
   const parents = kind === 'city' ? rows.filter((r) => r.kind === 'state')
     : kind === 'sector' ? rows.filter((r) => r.kind === 'city' && r.status === 'active')
@@ -296,13 +298,17 @@ function AddPlace({ rows, action, onDone }: { rows: Row[]; action: Action; onDon
   return (
     <form className="form" onSubmit={async (e) => {
       e.preventDefault();
-      let id = '';
+      const key = JSON.stringify([kind, parent, name.trim()]);
+      let id = made.key === key ? made.id : '';
       const ok = await action.run(async () => {
-        const r = await rpc<{ placeId: string }>('add_place', {
-          p_kind: kind, p_parent_id: kind === 'state' ? null : parent, p_name: name,
-          p_stage: kind === 'city' ? Number(stage) : null, p_area: kind === 'site' ? area || null : null
-        });
-        id = r.placeId;
+        if (!id) {
+          const r = await rpc<{ placeId: string }>('add_place', {
+            p_kind: kind, p_parent_id: kind === 'state' ? null : parent, p_name: name,
+            p_stage: kind === 'city' ? Number(stage) : null, p_area: kind === 'site' ? area || null : null
+          });
+          id = r.placeId;
+          setMade({ key, id });
+        }
         if (kind === 'site' && point) await rpc('set_site_location', { p_site_id: id, p_lat: point[0], p_lng: point[1] });
         if (kind === 'site' && (poc || days.length || from)) {
           await rpc('update_site', { p_site_id: id, p_area: area || null, p_poc_member_id: poc || null,

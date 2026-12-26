@@ -16,7 +16,7 @@
 .pm-failed { padding: var(--sp-7) var(--sp-4); text-align: center; }
 
 .pm-canvas .maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--surface-sunken) 80%, transparent); color: var(--ink); font-size: var(--fs-12); }
-.pm-canvas .maplibregl-ctrl-attrib a { color: var(--ink); text-decoration: underline; }
+.pm-canvas .maplibregl-ctrl-attrib a { display: inline-block; min-height: 24px; line-height: 24px; color: var(--ink); text-decoration: underline; }
 /* Top-right on the full map, under the header's button. */
 .pm-frame.is-full .maplibregl-ctrl-top-right { top: 72px; right: var(--sp-3); }
 .pm-frame.is-full .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 0; border-radius: var(--radius-sm); }
