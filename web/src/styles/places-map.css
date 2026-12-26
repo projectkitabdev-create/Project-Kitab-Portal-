@@ -20,6 +20,8 @@
 /* Top-right on the full map, under the header's button. */
 .pm-frame.is-full .maplibregl-ctrl-top-right { top: 72px; right: var(--sp-3); }
 .pm-frame.is-full .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 0; border-radius: var(--radius-sm); }
+/* With a site open beside the map there is no room next to the views, so the credit goes under them. */
+@media (min-width: 1100px) and (max-width: 1399.98px) { .pm-frame.is-full .maplibregl-ctrl-top-right { top: 184px; } }
 
 .pm-zoom { position: absolute; z-index: 2; right: var(--sp-2); top: var(--sp-2); display: grid; gap: var(--sp-2); }
 .pm-frame.is-full .pm-zoom { right: var(--sp-5); top: auto; bottom: 130px; }

@@ -200,7 +200,7 @@ export function useCanSeeVolunteerOverview(): boolean {
 }
 
 /** Learn on the Volunteers page: also every member of the two departments that write it.
-    Same rule as app.learn_access() (migration 20270118000100). */
+    Same rule as app.learn_access() (migration 20270121000100). */
 export function useCanSeeLearn(): boolean {
   const profile = useProfile();
   const overview = useCanSeeVolunteerOverview();

@@ -1,6 +1,6 @@
 # Learn (volunteer portal)
 
-Status: **approved by the owner on 26 Dec 2026**, with the four recommendations below. Built in migration `20270118000100_learn.sql`; the shapes in that file win where this page differs.
+Status: **approved by the owner on 26 Dec 2026**, with the four recommendations below. Built in migration `20270121000100_learn.sql`; the shapes in that file win where this page differs.
 
 Choices made while building:
 - Anyone who wrote any part of a version cannot approve it, not only the last person to save it.

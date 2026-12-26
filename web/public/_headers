@@ -32,3 +32,8 @@
   Cache-Control: no-cache
 /volunteer.webmanifest
   Cache-Control: no-cache
+
+# The donation page runs one outside script: Cloudflare Turnstile, the bot test on its contact form.
+https://give.projectkitab.org/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; frame-src https://challenges.cloudflare.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://tiles.openfreemap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'

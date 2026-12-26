@@ -67,17 +67,22 @@ function twoSides(): Plugin {
 
 /** A phone turned on its side is wider than 700px, so every phone rule switched off and the laptop
     rail squeezed into a 390px-tall screen. The stylesheets keep one switch, (max-width: 699.98px)
-    for phones and (min-width: 700px) for laptops. This step adds "or a touch screen under 500px
+    for phones and (min-width: 700px) for laptops. This step adds "or a touch device under 500px
     tall" to each phone rule, and "but not one of those" to each laptop rule, so landscape phones
     keep the phone layout. iPads and laptops are taller than 500px and are unchanged. */
 const PHONE = '(max-width: 699.98px)';
 const WIDE = '(min-width: 700px)';
 const SIDEWAYS = '(max-height: 500px) and (pointer: coarse)';
+/* The device itself must be that small. On Android the on-screen keyboard shrinks the window, so a tablet
+   or an open folding phone dropped to the phone layout in the middle of typing. An iPhone reports its
+   upright size however it is held; Android turns the two around: so either side counts. */
+const SMALL = ['(max-device-height: 500px)', '(max-device-width: 500px)'];
 function landscapePhoneQuery(params: string): string {
   return params.split(',').flatMap((raw) => {
     const q = raw.trim();
-    if (q.includes(PHONE)) return [q, q.replace(PHONE, SIDEWAYS)];
-    if (q.includes(WIDE)) return [q.replace(WIDE, WIDE + ' and (min-height: 500.02px)'), q.replace(WIDE, WIDE + ' and (pointer: fine)')];
+    if (q.includes(PHONE)) return [q, ...SMALL.map((s) => q.replace(PHONE, `${SIDEWAYS} and ${s}`))];
+    if (q.includes(WIDE)) return [' and (min-height: 500.02px)', ' and (pointer: fine)', ' and (min-device-height: 500.02px) and (min-device-width: 500.02px)'].map((s) => q.replace(WIDE, WIDE + s));
+    if (q === SIDEWAYS) return SMALL.map((s) => `${q} and ${s}`);
     return [q];
   }).join(', ');
 }
@@ -105,7 +110,7 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'any',   // folding phones and tablets are used on their side
         background_color: '#071721',
         theme_color: '#071721',
         lang: 'en-IN',

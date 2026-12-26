@@ -63,7 +63,7 @@ export function Money({ board, donors, action, onDonor }: { board: ReturnType<ty
     <div className="stack fundraising-money">
       <p className="notice"><strong>Rehearsal only. No real money.</strong> Use practice donors, bank references starting with 0000, and made-up payment details.</p>
       <section className="stats" aria-label="Money summary">
-        <div className="stat"><span className="stat-label">Confirmed</span><span className="stat-n">{rupees(b.totals.confirmed)}</span><span className="stat-hint">Practice gifts</span></div>
+        <div className="stat"><span className="stat-label">Confirmed</span><span className="stat-n">{rupees(b.totals.confirmed)}</span><span className="stat-hint">Practice contributions</span></div>
         <div className="stat"><span className="stat-label">Waiting</span><span className="stat-n">{b.totals.waiting}</span><span className="stat-hint">For a second person</span></div>
         <div className="stat"><span className="stat-label">Unmatched</span><span className="stat-n">{b.totals.unmatched}</span><span className="stat-hint">Bank lines</span></div>
       </section>
@@ -71,8 +71,8 @@ export function Money({ board, donors, action, onDonor }: { board: ReturnType<ty
       {b.me.officer && !locked && <Statement b={b} donors={donors} action={action} />}
       {b.me.amounts !== 'totals' && (
         <section className="stack" aria-labelledby="money-gifts">
-          <h2 id="money-gifts">Gifts</h2>
-          {b.gifts.length === 0 ? <p className="muted">No gifts yet.</p>
+          <h2 id="money-gifts">Contributions</h2>
+          {b.gifts.length === 0 ? <p className="muted">No contributions yet.</p>
             : <ul className="fundraising-enquiries">{b.gifts.map((g) => <GiftCard key={g.gift_id} g={g} b={b} action={action} onDonor={onDonor} />)}</ul>}
         </section>
       )}
@@ -213,7 +213,7 @@ export function GiftCard({ g, b, action, onDonor }: { g: MoneyGift; b: Board; ac
       </div>}
       {act && onDonor && g.status === 'waiting' && !g.can_confirm && <p className="muted">You recorded this, so another officer confirms it.</p>}
       {act && onDonor && (g.status === 'waiting' || g.status === 'confirmed') && (
-        <Reveal label={g.status === 'waiting' ? 'Reject this gift' : 'Reverse this gift'}>
+        <Reveal label={g.status === 'waiting' ? 'Reject this contribution' : 'Reverse this contribution'}>
           <form className="form" onSubmit={(e) => { e.preventDefault(); void action.run(() => rpc(g.status === 'waiting' ? 'reject_gift' : 'reverse_gift', { p_gift_id: g.gift_id, p_reason: reason }), g.status === 'waiting' ? 'Rejected.' : 'Reversed. The Council is told.'); }}>
             <Field label="Why"><input type="text" value={reason} onChange={(e) => setReason(e.target.value)} minLength={10} maxLength={500} required /></Field>
             <div className="actions"><button type="submit" className="btn btn-danger" disabled={action.busy}>{g.status === 'waiting' ? 'Reject' : 'Reverse'}</button></div>
@@ -233,12 +233,12 @@ export function DonorMoney({ donorId, canPledge, board, action }: { donorId: str
   const pledges = b.pledges.filter((p) => p.donor_id === donorId);
   const record = b.me.canRecord && (!b.me.officer || b.me.hasCode);
   return (
-    <section className="partner-section" aria-label="Gifts">
-      <h3>Gifts<span className="subtle"> · rehearsal</span></h3>
+    <section className="partner-section" aria-label="Contributions">
+      <h3>Contributions<span className="subtle"> · rehearsal</span></h3>
       {pledges.map((p) => <p key={p.pledge_id} className="subtle">Pledged {p.amount} for {PURPOSES[p.purpose].toLowerCase()} · {p.pledge_id}</p>)}
-      {gifts.length === 0 ? <p className="muted">No gifts recorded.</p> : <ul className="fundraising-enquiries">{gifts.map((g) => <GiftCard key={g.gift_id} g={g} b={b} action={action} />)}</ul>}
+      {gifts.length === 0 ? <p className="muted">No contributions recorded.</p> : <ul className="fundraising-enquiries">{gifts.map((g) => <GiftCard key={g.gift_id} g={g} b={b} action={action} />)}</ul>}
       {(canPledge || record) && (
-        <Reveal label="Write down a pledge or a gift">
+        <Reveal label="Write down a pledge or a contribution">
           <form className="form" onSubmit={async (e) => {
             e.preventDefault();
             const base = { p_donor_id: donorId, p_amount_paise: toPaise(f.amount), p_purpose: f.purpose };
@@ -309,7 +309,7 @@ function Officers({ b, action }: { b: Board; action: Action }) {
   return (
     <section className="stack" aria-labelledby="money-officers">
       <h2 id="money-officers">Finance officers</h2>
-      {b.officers.length < 2 && <p className="muted">At least two are needed: one records a gift, the other confirms it.</p>}
+      {b.officers.length < 2 && <p className="muted">At least two are needed: one records a contribution, the other confirms it.</p>}
       <ul className="launch-list">{b.officers.map((o) => (
         <li key={o.member_id}><span>{o.name}</span>
           {b.me.canName && <button type="button" className="btn btn-text" disabled={action.busy} onClick={() => set(o.member_id, false)}>Remove<span className="visually-hidden"> {o.name}</span></button>}</li>

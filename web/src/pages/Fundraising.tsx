@@ -7,6 +7,7 @@ import { Field, Notice, PageHeader, PageTabs, Reveal, Status, useTab } from '../
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { DonorMoney, Money, useMoney } from '../components/fundraising/Money';
+import { PublicPage } from '../components/fundraising/PublicPage';
 
 /**
  * Fundraising (docs/departments/fundraising.md, releases 1 and 2): donors, their timeline, follow-ups and
@@ -23,7 +24,7 @@ const CONTACTS: Record<string, string> = {
   call: 'Call', meeting: 'Meeting', email: 'Email', message: 'Message', visit: 'Visit', event: 'Event', thank_you: 'Thank-you', note: 'Note'
 };
 const TOPICS: Record<string, string> = {
-  question: 'A question', company: 'A company gift', books: 'Donating books', receipt: 'A receipt', details: 'Their own details', other: 'Something else'
+  question: 'A question', company: 'Company support', books: 'Donating books', receipt: 'A receipt', details: 'Their own details', other: 'Something else'
 };
 const HOW: Record<string, string> = { in_person: 'in person', phone: 'by phone', email: 'by email', message: 'by message', form: 'on a form' };
 const EVENTS: Record<string, string> = {
@@ -81,7 +82,7 @@ function Desk({ me }: { me: Me }) {
   const waiting = (enquiries.data ?? []).filter((e) => e.status === 'open');
   const tabs = [
     { value: 'today', label: 'Today' }, { value: 'donors', label: `Donors (${list.length})` },
-    { value: 'enquiries', label: `Enquiries${waiting.length ? ` (${waiting.length})` : ''}` }, { value: 'money', label: 'Money' }, { value: 'people', label: 'Who has access' }
+    { value: 'enquiries', label: `Enquiries${waiting.length ? ` (${waiting.length})` : ''}` }, { value: 'money', label: 'Money' }, { value: 'page', label: 'Public page' }, { value: 'people', label: 'Who has access' }
   ];
   const tab = useTab(tabs);
   const error = donors.error || enquiries.error;
@@ -112,6 +113,7 @@ function Desk({ me }: { me: Me }) {
       {error && !(donors.data && enquiries.data) ? <ErrorState message={error} onRetry={() => { void donors.reload(); void enquiries.reload(); }} />
         : !donors.data || !enquiries.data ? <SkeletonList label="Loading donors" />
         : tab === 'money' ? <Money board={money} donors={list.filter((d) => d.can_open)} action={action} onDonor={show} />
+        : tab === 'page' ? <PublicPage action={action} />
         : tab === 'people' ? <People me={me} />
         : tab === 'enquiries' ? <Enquiries me={me} list={enquiries.data} action={action} onAdd={() => setOpen({ kind: 'enquiry' })} onDonor={show} onMakeDonor={(from) => setOpen({ kind: 'add', from })} />
         : tab === 'donors' ? <Donors me={me} list={list} action={action} onOpen={show} />

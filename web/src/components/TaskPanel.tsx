@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { isIosPhone } from '../lib/ios';
+import { useIosPhone } from '../lib/ios';
 import '../styles/ios-today.css';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -88,6 +88,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
   const [note, setNote] = useState(() => drafts.get(a.assignment_id)?.note ?? '');
   const [url, setUrl] = useState(() => drafts.get(a.assignment_id)?.url ?? '');
   useEffect(() => { if (note || url) drafts.set(a.assignment_id, { note, url }); else drafts.delete(a.assignment_id); }, [a.assignment_id, note, url]);
+  const ios = useIosPhone();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => { if (focusTitle) headingRef.current?.focus({ preventScroll: true }); }, [a.assignment_id, focusTitle]);
@@ -109,7 +110,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
     <article className="task-page" style={{ '--c': colour } as CSSProperties}>
       {onClose
         ? <button type="button" className="btn btn-secondary drawer-close" onClick={onClose}>Close<span className="visually-hidden"> the task</span></button>
-        : desk ? null : <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">{isIosPhone() ? '‹' : '←'}</span> {isIosPhone() ? 'My work' : 'All tasks'}</Link>}
+        : desk ? null : <Link className="btn btn-text back-link" to="/work"><span aria-hidden="true">{ios ? '‹' : '←'}</span> {ios ? 'My work' : 'All tasks'}</Link>}
       <header className="task-hero">
         <p className="task-hero-dept">{deptName}{a.ref && <span className="ref">{a.ref}</span>}</p>
         <h1 ref={headingRef} tabIndex={-1}>{a.title}</h1>
@@ -122,7 +123,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
           {a.series_id && <span>{REPEATS[a.task_series?.frequency ?? ''] ?? 'Repeating task'}</span>}
         </p>
       </header>
-      {isIosPhone() && (
+      {ios && (
         <dl className="ios-group ios-facts">
           <div><dt>Status</dt><dd>{statusLine(a, workflows)}</dd></div>
           <div><dt>Due</dt><dd>{a.due_date ? formatDate(a.due_date) : 'No date'}</dd></div>
@@ -188,7 +189,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
       </section>
       <RecordHistory recordRef={a.ref ?? a.assignment_id} />
       {/* iPhone: Submit stays by the thumb. With nothing written yet it takes you to the box. */}
-      {isIosPhone() && !onClose && submittable && createPortal(
+      {ios && !onClose && submittable && createPortal(
         <div className="ios-submit">
           <button type="button" disabled={action.busy} onClick={() => {
             if (note.trim() || url.trim()) formRef.current?.requestSubmit();

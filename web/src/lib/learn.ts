@@ -1,4 +1,4 @@
-/** Learn: teaching modules and pre-drive instructions (docs/LEARN.md, migration 20270118000100). */
+/** Learn: teaching modules and pre-drive instructions (docs/LEARN.md, migration 20270121000100). */
 export type LearnStep = { name: string; minutes: number | null; text: string };
 export type LearnHindi = { title: string; goal: string; bring: string; steps: string[] };
 /** One approved version, as api.learn and api.learn_desk return it. */

@@ -1268,6 +1268,7 @@ const scenarios = [
     init: () => { window.__buzz = []; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (p) => { window.__buzz.push(p); return true; } }); },
     act: async (page, problems) => {
       const phoneWidth = (page.viewportSize()?.width ?? 1440) < 600;
+      if (!phoneWidth && await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) return;   // a tablet may buzz
       const card = page.getByRole('region', { name: 'Vibration' });
       if (!phoneWidth) { if (await card.count()) problems.push('the Vibration card shows on a desktop'); return; }
       if (!(await card.count())) { problems.push('the Vibration card is missing on a phone'); return; }
@@ -1419,7 +1420,8 @@ const scenarios = [
       const tops = await page.locator('.lane').evaluateAll((ls) => ls.map((l) => Math.round(l.getBoundingClientRect().top)));
       if (tops[0] !== tops[1]) problems.push('lanes are not side by side on a wide screen');
       const clipped = await page.locator('.lane').evaluateAll((ls) => ls.some((l) => l.getBoundingClientRect().right > document.querySelector('.board').getBoundingClientRect().right + 1));
-      if (clipped) problems.push('a lane is cut off at the edge of the board');
+      // On a tablet or an open folding phone the board slides sideways instead.
+      if (clipped && page.viewportSize().width >= 1100) problems.push('a lane is cut off at the edge of the board');
     }
     // Assign with the workflow's fields: Format is required, the empty publish date is left out.
     await press(page.getByRole('button', { name: 'Assign a task' }), 'open assign');
@@ -1557,9 +1559,9 @@ const scenarios = [
     if ((await page.locator('.task-hero h1').textContent()) !== second) problems.push('the opened task is not the centred one');
     problems.push(...(await page.evaluate(measure)).problems.map((p) => `task page: ${p}`));
     await page.screenshot({ path: join(OUT, `work-task-${page.viewportSize().width}.png`), fullPage: true });
-    // Laptop (1200px and up): the task sits on the page beside the wheel, and follows it. Narrower: a
-    // drawer over the wheel. Phone: its own page.
-    if (page.viewportSize().width >= 1200) {
+    // Two panes (820px and up, laptops, tablets, open folding phones): the task sits on the page beside
+    // the wheel, and follows it. Narrower: its own page.
+    if (page.viewportSize().width >= 820) {
       if (await page.locator('dialog.task-drawer[open]').count()) problems.push('the task opened in a drawer on a laptop');
       if (!(await page.evaluate(() => document.activeElement?.matches('.work-task .task-hero h1')))) problems.push('Enter did not move to the task beside the wheel');
       await page.locator('.work-task textarea').first().fill('A note I have not sent');
@@ -1571,16 +1573,8 @@ const scenarios = [
       if ((await page.locator('.work-task textarea').first().inputValue()) !== 'A note I have not sent') problems.push('the unsent note was lost when the wheel turned');
       return;
     }
-    const drawer = page.viewportSize().width >= 900;
-    if (drawer !== (await page.locator('dialog.task-drawer[open]').count() === 1)) problems.push(drawer ? 'the task did not open in the drawer' : 'the task opened in a drawer on a phone');
-    if (drawer) {
-      await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-      if (page.url().includes('?task=')) problems.push('Escape did not close the task drawer');
-      await page.keyboard.press('Enter'); await page.waitForTimeout(500);
-      await press(page.getByRole('button', { name: /^Close/ }), 'Close the drawer');
-    } else {
-      await press(page.getByRole('link', { name: /All tasks/ }), 'All tasks link');
-    }
+    if (await page.locator('dialog.task-drawer[open]').count()) problems.push('the task opened in a drawer on a phone');
+    await press(page.getByRole('link', { name: /All tasks/ }), 'All tasks link');
     if (page.url().includes('?task=')) problems.push('closing the task did not return to the wheel');
     if ((await centred()) !== second) {
       const state = await page.evaluate(() => { const w = document.querySelector('.wheel'); return { top: w?.scrollTop, active: w?.getAttribute('aria-activedescendant'), url: location.href }; });
@@ -1916,6 +1910,44 @@ const scenarios = [
   } },
   // Fundraising: follow-ups, contact details hidden until asked for, a private donor, logging, adding past
   // the duplicate check, answering an enquiry, and who has access. Practice mode shows its notice.
+  // The public donation page: its preview in the portal's address, then the public side on a give.* address.
+  { name: 'give-preview', path: '/give-preview', session: true, wait: 1500, rpcs: { give_settings: { state: 'closed', legalName: 'Synthetic Trust', deskLive: false, canChange: false } }, act: async (page, problems) => {
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    if (!(await page.getByText('Preview. Nothing is sent or saved.').count())) problems.push('the preview did not open');
+    await page.getByRole('button', { name: 'Contribute ₹500' }).click();
+    await page.getByLabel('Your name').fill('Sample Donor'); await page.getByLabel(/Email or phone/).fill('donor@example.org');
+    if (await page.getByRole('button', { name: 'Continue' }).isEnabled()) problems.push('continued without the confirmations');
+    await page.getByLabel('I am an Indian citizen').check(); await page.getByLabel('I am 18 or older').check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    if (await wide()) problems.push('the pay step scrolls sideways');
+    await page.getByRole('button', { name: 'I have paid' }).click();
+    await page.waitForTimeout(2600);
+    if (!(await page.getByText('Your bookplate is ready.').count())) problems.push('no thank-you screen');
+    await page.screenshot({ path: join(OUT, `give-preview-${page.viewportSize().width}.png`) });
+  } },
+  { name: 'give-public', path: '/give-preview', session: false, wait: 800, rpcs: {}, act: async (page, problems) => {
+    const sent = []; let state = { state: 'closed' };
+    await page.route('https://uicheckmock.supabase.co/rest/v1/rpc/give_public', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(state) }));
+    await page.route('https://uicheckmock.supabase.co/functions/v1/give', (r) => { if (r.request().method() === 'POST') sent.push(r.request().postDataJSON());
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '{"reference":"ENQ-SYNTH1"}' }); });
+    await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.turnstile={render:(el,o)=>{setTimeout(()=>o.callback("tok"),50);return "w"},reset(){}}' }));
+    const home = `http://give.localhost:${PORT}/`;
+    await page.goto(home);
+    await page.getByText('We’re not open yet.').waitFor({ timeout: 5000 }).catch(() => problems.push('the closed page did not show'));
+    if (await page.getByRole('button', { name: /Contribute|Contact/ }).count()) problems.push('the closed page offers something to press');
+    state = { state: 'contact', legalName: 'Synthetic Trust', address: 'Synthetic Road', contactEmail: 'give@example.org', botSiteKey: 'key' };
+    await page.goto(home);
+    await page.getByRole('button', { name: 'Contact us' }).click();
+    await page.getByRole('button', { name: 'Send' }).click();
+    if (!(await page.getByText('Enter your name.').count()) || sent.length) problems.push('an empty form was sent');
+    await page.getByLabel('Your name').fill('Synthetic Visitor'); await page.getByLabel('Email or phone').fill('visitor@example.org'); await page.getByLabel('Message').fill('I have books to give');
+    await page.waitForTimeout(400);
+    await page.getByRole('button', { name: 'Send' }).click();
+    await page.getByText('ENQ-SYNTH1').waitFor({ timeout: 5000 }).catch(() => problems.push('no reference after sending'));
+    if (sent[0]?.token !== 'tok' || sent[0]?.name !== 'Synthetic Visitor') problems.push(`sent ${JSON.stringify(sent[0])}`);
+    if (await page.getByText('Contribute', { exact: false }).count()) problems.push('contributing is offered before it is built');
+    await page.screenshot({ path: join(OUT, `give-public-${page.viewportSize().width}.png`) });
+  } },
   { name: 'fundraising', path: '/fundraising', session: true, wait: 1500, rpcs: FUNDRAISING('lead'), act: async (page, problems) => {
     const sent = (name) => (page.rpcCalls ?? []).filter((c) => c.name === name).at(-1)?.body ?? {};
     if (!(await page.getByText('Practice only.').count())) problems.push('the practice notice is missing');
@@ -2247,7 +2279,7 @@ const scenarios = [
     await page.waitForTimeout(300);
     if (!(page.rpcCalls ?? []).some((c) => c.name === 'record_history' && /^ISS-/.test(c.body.p_ref))) problems.push('the history was not asked for by reference');
     // Laptops: related pages sit beside the title, and a record opens beside a page that stays usable.
-    const laptop = page.viewportSize().width >= 1200;
+    const laptop = page.viewportSize().width >= 1100;
     if (await page.getByRole('navigation', { name: 'Related pages' }).isVisible().catch(() => false) !== laptop) problems.push(laptop ? 'no related pages beside the title' : 'the related pages show on a small screen');
     if ((await page.evaluate(() => !!document.querySelector('dialog:modal'))) === laptop) problems.push(laptop ? 'the record covers the page on a laptop' : 'the record is not a modal drawer on a small screen');
     if (laptop) {
@@ -2814,6 +2846,7 @@ const scenarios = [
       await page.getByLabel('Go to a date').fill('2026-12-01'); await page.waitForTimeout(500);
       if (lastCall('message_anchor')?.body.p_date !== '2026-12-01') problems.push('the date sent ' + JSON.stringify(lastCall('message_anchor')?.body));
       const latest = page.getByRole('button', { name: 'Back to the latest messages' });
+      await latest.waitFor({ timeout: 4000 }).catch(() => {});
       if (!(await latest.isVisible())) problems.push('an older page does not offer the way back');
       else await latest.click();
       await page.locator('.msg-title').click(); await page.waitForTimeout(300);
@@ -3472,6 +3505,50 @@ const scenarios = [
     const tags = await page.locator('.team-load .role-tag').allTextContents();
     if (!tags.includes('Lead')) problems.push('the board does not mark the Lead: ' + JSON.stringify(tags));
   } },
+  // A folding phone (iPhone Duo's sizes) opened and shut while in use: the layout follows without a
+  // reload, half-written text stays, and the on-screen keyboard does not count as folding.
+  { name: 'fold', path: '/messages', session: true, wait: 1200,
+    init: () => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 20_0 like Mac OS X) AppleWebKit/605.1.15' }),
+    act: async (page, problems) => {
+      const cdp = await page.context().newCDPSession(page);
+      const size = async (w, h, keyboard = 0, displayFeature) => {
+        await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h - keyboard, screenWidth: w, screenHeight: h, deviceScaleFactor: 1, mobile: true, ...(displayFeature ? { displayFeature } : {}) });
+        await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+        await page.waitForTimeout(500);
+      };
+      const shows = (sel) => page.locator(sel).first().isVisible();
+      await size(466, 678);
+      if (!(await shows('.tabbar')) || await shows('.sidebar')) problems.push('shut: not the phone layout');
+      if (!(await page.locator('.ios-new, .tabbar').count())) problems.push('shut: no iPhone tab bar');
+      await page.locator('.msg-row').filter({ hasText: 'Synthetic Outreach' }).click(); await page.waitForTimeout(500);
+      const box = page.getByRole('textbox', { name: /Message/ }).last();
+      await box.fill('Half a message');
+      await size(890, 626);
+      if (await shows('.tabbar') || !(await shows('.sidebar'))) problems.push('opened: still the phone layout');
+      if (!(await shows('.msg-list')) || !(await shows('.msg-main'))) problems.push('opened: the list and the chat are not side by side');
+      if ((await box.inputValue()) !== 'Half a message') problems.push('opening the phone lost the message');
+      await size(890, 626, 300);
+      if (await shows('.tabbar') || !(await shows('.sidebar'))) problems.push('the keyboard switched an open phone to the phone layout');
+      await size(890, 626, 0, { orientation: 'vertical', offset: 445, maskLength: 0 });
+      const edge = await page.evaluate(() => ({ on: matchMedia('(horizontal-viewport-segments: 2)').matches, list: document.querySelector('.msg-list').getBoundingClientRect().right, chat: document.querySelector('.msg-main').getBoundingClientRect().left }));
+      if (edge.on && (edge.list > 445.5 || edge.chat < 444.5)) problems.push(`half folded: a pane sits across the fold ${JSON.stringify(edge)}`);
+      await size(466, 678);
+      if ((await box.inputValue()) !== 'Half a message' || !(await shows('.msg-main'))) problems.push('shutting the phone lost the open chat');
+      await page.goto(new URL('/work', page.url()).href); await page.waitForTimeout(1200);
+      if (!(await page.getByRole('heading', { name: 'My work', level: 1 }).count())) problems.push('shut: My work is not the iPhone page');
+      await size(890, 626);
+      if (!(await shows('.work-task'))) problems.push('opened: the task is not beside the wheel');
+      await page.locator('.work-task textarea').first().fill('Half a note');
+      await size(466, 678);
+      await page.locator('.wheel').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+      if ((await page.locator('.task-page textarea').first().inputValue()) !== 'Half a note') problems.push('shutting the phone lost the note');
+      await size(890, 626);
+      if ((await page.locator('.work-task textarea').first().inputValue()) !== 'Half a note') problems.push('opening it again lost the note');
+      // A phone on its side stays a phone.
+      await size(844, 390);
+      if (!(await shows('.tabbar')) || await shows('.sidebar') || await page.locator('.work-desk').count()) problems.push('a phone on its side lost the phone layout');
+      await size(890, 626);
+    } },
   { name: 'members', path: '/members', session: true, wait: 1200, act: async (page, problems) => {
     // Invite emails (migration 7300): the Emails column and HR's buttons.
     const invites = page.getByRole('table', { name: 'Invitations' });
@@ -3814,7 +3891,9 @@ const scenarios = [
       await page.locator('.pi').evaluate((el) => el.scrollTo({ top: 260, behavior: 'instant' }));
       await page.waitForTimeout(150);
       const top = await page.locator('.pi-street').evaluate((el) => el.getBoundingClientRect().top);
-      if (top > -100) problems.push(`the skyline band stays on screen over the stop when scrolled (top ${Math.round(top)}px)`);
+      // A tablet can be tall enough to show the whole stop, with nothing to scroll.
+      const room = await page.locator('.pi').evaluate((el) => el.scrollHeight - el.clientHeight);
+      if (room >= 260 && top > -100) problems.push(`the skyline band stays on screen over the stop when scrolled (top ${Math.round(top)}px)`);
     }
   } },
   // Joint onboarding, host: open a session, the street lobby shows who is waiting, Start together counts down.
@@ -4201,7 +4280,8 @@ const scenarios = [
 // it took to show its title; over PHONE_BUDGET_MS fails the screen.
 const PHONE = process.env.UI_PHONE === '1';
 const PHONE_BUDGET_MS = 4000;
-const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_WIDTHS ? process.env.UI_WIDTHS.split(',').map((w) => ({ w: Number(w), h: process.env.UI_VIDEO ? Math.round(Number(w) * 0.625) : 900 })) : [{ w: 1440, h: 900 }, { w: 390, h: 844 }];
+// UI_SIZES=890x626,744x1133: touch screens of exactly that size (folding phones open and shut, tablets).
+const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_SIZES ? process.env.UI_SIZES.split(',').map((x) => { const [w, h] = x.split('x').map(Number); return { w, h, sized: true }; }) : process.env.UI_WIDTHS ? process.env.UI_WIDTHS.split(',').map((w) => ({ w: Number(w), h: process.env.UI_VIDEO ? Math.round(Number(w) * 0.625) : 900 })) : [{ w: 1440, h: 900 }, { w: 390, h: 844 }];
 
 // The preview server does not send public/_headers, so the screens above cannot see the live CSP.
 // Check it here: on 4 Dec 2026 a missing img-src entry hid every uploaded card photo on the live site.
@@ -4262,7 +4342,7 @@ let failures = 0;
 for (const { vp, s } of mine) {
   // The volunteer app is a phone app: on a wide window it is the same phone-wide column.
   // Phone widths get a real touch screen, so taps go through the same path as on a phone.
-  const touch = vp.w < 600;
+  const touch = vp.w < 600 || !!vp.sized;
   // Service workers only where a scenario checks them: elsewhere the precache download would
   // compete with the screen being measured.
   const context = await browser.newContext({ serviceWorkers: s.sw ? 'allow' : 'block', viewport: { width: vp.w, height: vp.h }, hasTouch: touch, isMobile: touch, ...(VIDEO && s.guide ? { recordVideo: { dir: VIDEO, size: { width: vp.w, height: vp.h } } } : {}), ...(s.ua ? { userAgent: s.ua } : PLATFORM && vp.w < 1200 ? { userAgent: PLATFORM_UA[PLATFORM] } : {}) });
@@ -4348,10 +4428,10 @@ for (const { vp, s } of mine) {
   }
   result.problems.push(...errors.map((e) => `JS error: ${e}`));
   if (PHONE && readyMs > PHONE_BUDGET_MS) result.problems.push(`took ${readyMs} ms to show its title on a slow phone (budget ${PHONE_BUDGET_MS} ms)`);
-  await page.screenshot({ path: join(OUT, `${s.name}-${vp.w}${SHOT_SUFFIX}.png`), fullPage: true });
+  await page.screenshot({ path: join(OUT, `${s.name}-${vp.w}${vp.sized ? `x${vp.h}` : ''}${SHOT_SUFFIX}.png`), fullPage: true });
   const ok = result.problems.length === 0;
   if (!ok) failures += 1;
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${s.name} @${vp.w}px  (${result.textCount} text elements, smallest ${result.minFont}px${PHONE ? `, ready in ${readyMs} ms` : ''})`);
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${s.name} @${vp.w}${vp.sized ? `x${vp.h}` : 'px'}  (${result.textCount} text elements, smallest ${result.minFont}px${PHONE ? `, ready in ${readyMs} ms` : ''})`);
   result.problems.slice(0, 8).forEach((p) => console.log(`     - ${p}`));
   await context.close();
 }

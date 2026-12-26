@@ -26,5 +26,5 @@
 .kbar{display:flex;align-items:center;gap:8px;padding-top:4px}
 .app .kbar input{flex:1;min-width:0;height:50px;padding:0 18px;border-radius:25px;border:0;background:var(--card);box-shadow:inset 0 0 0 1px light-dark(#6d818c,#8298a3);outline:0;font-size:1rem}.app .kbar input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--tint)}.kbar input::placeholder{color:var(--ink2);opacity:1}
 .app .ksend{flex:none;width:50px;height:50px;background:var(--gold);color:#0b2234}
-@media(min-width:900px) and (min-height:520px){.app .ka.urgent{max-width:560px}.android .ask{--under:24px}}
+@media(min-width:700px) and (min-device-width:520px) and (min-device-height:520px){.app .ka.urgent{max-width:560px}.android .ask{--under:24px}}
 @media(max-height:480px){.ask:not(.on) .khead{grid-template-columns:auto 1fr;justify-items:start;text-align:left;align-items:center;gap:10px}.kspr{width:88px}}
