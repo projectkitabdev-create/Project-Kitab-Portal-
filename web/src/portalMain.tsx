@@ -30,6 +30,7 @@ import './styles/geobox-d-global.css';
 import './styles/geobox-d-pages.css';
 import './styles/refine.css';
 import './styles/laptop.css';
+import './styles/tablet.css';
 
 installTheme();
 installMotion();

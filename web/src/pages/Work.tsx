@@ -9,12 +9,11 @@ import { reducedMotion } from '../lib/motion';
 import { popFeedback, tickFeedback } from '../lib/feedback';
 import { DataTable, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
-import { Drawer } from '../components/Drawer';
 import { TaskPanel, dueText, statusLine, type Assignment, type Submission } from '../components/TaskPanel';
 import { useWorkflows } from '../lib/workflows';
 import { IosList, IosSegmented, type IosRow } from '../components/IosList';
-import { isIosPhone } from '../lib/ios';
-import { useWide as useDesk } from '../lib/useWide';
+import { useIosPhone } from '../lib/ios';
+import { useTwoPanes } from '../lib/useWide';
 
 type View = 'wheel' | 'list';
 
@@ -77,17 +76,16 @@ export function WorkPage() {
   const [filter, setFilter] = useState<string>('all');
   const [wheelIndex, setWheelIndex] = useState(0);
   const returning = useRef(false);
-  const ios = isIosPhone();
+  const ios = useIosPhone();
   const [seg, setSeg] = useState<'todo' | 'review' | 'done'>('todo');
 
   const chooseView = (v: View) => {
     setView(v); localStorage.setItem(VIEW_KEY, v);
     window.setTimeout(() => document.getElementById('work-view')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 0);
   };
-  const wide = useWide();
-  // A laptop window has room for the chosen task on the page itself, beside the wheel.
-  const desk = useDesk();
-  const openTask = useCallback((id: string) => { popFeedback(); setParams({ task: id }); if (!window.matchMedia(WIDE).matches) window.scrollTo({ top: 0 }); }, [setParams]);
+  // A laptop, tablet or open folding phone has room for the chosen task on the page itself, beside the wheel.
+  const desk = useTwoPanes();
+  const openTask = useCallback((id: string) => { popFeedback(); setParams({ task: id }); if (!desk) window.scrollTo({ top: 0 }); }, [setParams, desk]);
 
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page box"><SkeletonList label="Loading your assignments" /></div>;
@@ -97,15 +95,9 @@ export function WorkPage() {
   const subsOf = (a: Assignment) => data!.submissions.filter((s) => s.assignment_id === a.assignment_id);
 
   const openOne = taskId ? data!.assignments.find((x) => x.assignment_id === taskId) : undefined;
-  const closeTask = () => setParams({});
-  const taskView = (inDrawer: boolean) => openOne ? (
-    <TaskPanel a={openOne} deptName={nameOf(openOne)} colour={colourOf(openOne)} submissions={subsOf(openOne)} workflows={workflows}
-      canStart={can('work.start.self')} canSubmit={can('work.submit.self')} action={action} onClose={inDrawer ? closeTask : undefined} />
-  ) : (
-    <EmptyState title="That task isn’t here">It may have been finished, cancelled or moved. <Link to="/work">Back to your tasks</Link></EmptyState>
-  );
+  const missing = <EmptyState title="That task isn’t here">It may have been finished, cancelled or moved. <Link to="/work">Back to your tasks</Link></EmptyState>;
 
-  if (taskId && !wide) {
+  if (taskId && !desk) {
     const a = openOne;
     returning.current = true;
     return (
@@ -114,9 +106,7 @@ export function WorkPage() {
         {a ? (
           <TaskPanel a={a} deptName={nameOf(a)} colour={colourOf(a)} submissions={subsOf(a)} workflows={workflows}
             canStart={can('work.start.self')} canSubmit={can('work.submit.self')} action={action} />
-        ) : (
-          <EmptyState title="That task isn’t here">It may have been finished, cancelled or moved. <Link to="/work">Back to your tasks</Link></EmptyState>
-        )}
+        ) : missing}
       </div>
     );
   }
@@ -236,36 +226,10 @@ export function WorkPage() {
           <TaskPanel key={deskTask.assignment_id} desk focusTitle={!!taskId} a={deskTask} deptName={nameOf(deskTask)} colour={colourOf(deskTask)} submissions={subsOf(deskTask)} workflows={workflows}
             canStart={can('work.start.self')} canSubmit={can('work.submit.self')} action={action} />
         </section>
-      ) : taskId ? <section className="work-task">{taskView(false)}</section> : null)}
-      {taskId && wide && !desk && (
-        <TaskDrawer onClose={closeTask} label={openOne?.title ?? 'Task'}>
-          <Notice notice={action.notice} />
-          {taskView(true)}
-        </TaskDrawer>
-      )}
+      ) : taskId ? <section className="work-task">{missing}</section> : null)}
     </div>
   );
 }
-
-const WIDE = '(min-width: 900px)';
-/** True on a laptop-width screen, where a task opens in a drawer beside the wheel or list. */
-function useWide(): boolean {
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(WIDE);
-    const on = () => setWide(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return wide;
-}
-
-/**
- * The task drawer: a modal dialog on the right, so the wheel or list keeps its place behind it.
- * Escape, the close button or a click on the dimmed page closes it; the address loses ?task=, so the
- * browser's Back button closes it too.
- */
-const TaskDrawer = Drawer;
 
 const CARD_H = 120;
 const PITCH = 130;   // card height + gap

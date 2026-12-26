@@ -146,3 +146,26 @@ jobs:
       - name: Database log of a failed run
         if: failure()
         run: docker logs supabase_db_kitab-portal-local 2>&1 | tail -n 200 || true
+
+  # The main screens on an open folding phone, a small tablet upright and a tablet on its side.
+  folds-and-tablets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Install Chromium for the UI check
+        run: npx playwright install --with-deps chromium
+      - name: UI check
+        run: npm run check:ui
+        env:
+          UI_SIZES: 890x626,744x1133,1180x820
+          UI_ONLY: home,work,messages,drives,inbox,members,library,places,places-pin,leaves,submissions,volunteering,meetings,calendar,workspace-actions

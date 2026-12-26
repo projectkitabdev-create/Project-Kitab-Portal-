@@ -1,0 +1,73 @@
+/* Between a phone and a laptop: open folding phones, tablets, small windows (owner, 26 Dec 2026).
+   The full menu took a third of these screens. Here it is a slim column of icons with their names. */
+@media (min-width: 700px) and (max-width: 1199.98px) {
+  :root { --rail-w: calc(88px + env(safe-area-inset-left, 0px)); }
+  .shell { grid-template-columns: var(--rail-w) minmax(0, 1fr); box-shadow: inset var(--rail-w) 0 0 #0b2234; }
+  .sidebar { gap: 10px; padding: max(14px, env(safe-area-inset-top, 0px)) 6px max(10px, env(safe-area-inset-bottom, 0px)) calc(6px + env(safe-area-inset-left, 0px)); }
+  .sidebar-brand { display: grid; grid-template-columns: auto; justify-content: center; padding: 0; }
+  .sidebar-brand img { width: 60px; height: 40px; object-fit: contain; }
+  .sidebar-brand > span, .sidebar .find-button kbd, .rail-foot .menu-button > svg { display: none; }
+  .sidebar .find-button, .sidebar .nav-link {
+    position: relative; flex-direction: column; justify-content: center; gap: 4px; width: 100%; min-height: 54px; padding: 7px 2px 6px;
+    font-size: var(--fs-12); font-weight: 700; line-height: 1.15; text-align: center;
+  }
+  .sidebar .find-button > span, .sidebar .nav-label { max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sidebar .nav-icon { width: 21px; height: 21px; }
+  .sidebar .nav-text { flex: none; }
+  .sidebar .nav-link .badge { position: absolute; top: 3px; right: 7px; }
+  .rail-nav { margin: 0; padding: 0 0 6px; scrollbar-width: none; }
+  .rail-nav::-webkit-scrollbar { display: none; }
+  .rail-nav .rail-h + .nav-list { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line-strong); }
+  .rail-nav .rail-h, .need-link small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rail-ghost { margin-top: 8px; }
+  /* Out of sight, still the button's name for a screen reader. */
+  .rail-foot .user-chip .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rail-foot { padding-top: 8px; }
+  .rail-foot .menu-button { justify-content: center; padding: 2px; }
+  .main { padding: 22px calc(20px + env(safe-area-inset-right, 0px)) 32px 20px; }
+
+  .main .msg-page { height: calc(100dvh - 44px); min-height: 0; }
+  .main:has(.msg-page) { padding-bottom: 22px; }
+  .main .msg-page:not(.has-thread) { grid-template-columns: clamp(240px, 34%, 300px) minmax(0, 1fr); }
+}
+
+@media (min-width: 700px) and (max-width: 1099.98px) {
+  /* Today: the greeting with the name slip beside it, then the summary and the four counts across. */
+  .tin-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 20px; padding: 26px; }
+  .tin-head-txt { display: contents; }
+  .tin-head-txt > * { grid-column: 1 / -1; position: relative; }
+  .tin-head-txt > :is(.box-hello, h1) { grid-column: 1; }
+  .tin-head h1 { font-size: clamp(46px, 7vw, 72px); }
+  .tin-head .sticker { grid-column: 2; grid-row: 1 / span 2; }
+  .tin-head .home-summary { max-width: 62ch; }
+  .counts { max-width: none; }
+}
+
+@media (min-width: 820px) {
+  /* ---- My work: the wheel, and the chosen task open beside it, from an open folding phone up ---- */
+  .page.work-desk { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 14px 18px; align-items: start; }
+  .work-desk > * { margin-top: 0; grid-column: 1 / -1; }
+  .work-desk > .work-side { grid-column: 1; display: grid; gap: 14px; }
+  .work-desk > .work-side > * { margin: 0; }
+  .work-desk > .work-side:not(:has(+ .work-task)) { grid-column: 1 / -1; }
+  .work-desk > .work-task { grid-column: 2; }
+  .work-desk .wheel-block { max-width: none; }
+  .work-desk .wheel-wrap { height: clamp(320px, 42vh, 470px); }
+  .work-desk .wheel-track { padding: 0 12px; }
+  .work-desk .wheel-action .btn { display: none; }
+  .work-desk .wcard { grid-template-columns: auto minmax(0, 1fr); }
+  .work-desk .wcard > .status-pill { display: none; }
+  .work-task .task-page { max-width: none; margin: 0; }
+  .work-done-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .work-done-list .tile { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+  .work-done-list small { display: block; color: var(--ink-muted); font-size: var(--fs-13); }
+  .work-done-list .tile[aria-current] { box-shadow: var(--raise-sm), 0 0 0 2px var(--teal); }
+}
+
+/* Half folded like a book: the two panes meet at the fold, so nothing sits across it. */
+@media (horizontal-viewport-segments: 2) and (min-width: 700px) {
+  .main .msg-page:not(.has-thread), .main .page.work-desk {
+    grid-template-columns: calc(env(viewport-segment-right 0 0) - var(--rail-w, 240px) - 22px) minmax(0, 1fr);
+    column-gap: max(16px, calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0)));
+  }
+}

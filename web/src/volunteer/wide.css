@@ -1,6 +1,7 @@
-/* Laptops and landscape tablets: the app fills the window. Text stays in a readable column, sideways
-   lists become grids, and the welcome puts the picture beside the sign-in. Phones never see this. */
-@media(min-width:900px) and (min-height:520px){
+/* Laptops, tablets and open folding phones: the app fills the window. Text stays in a readable column, sideways
+   lists become grids, and the welcome puts the picture beside the sign-in. Phones never see this:
+   the device's own size decides, because Android's keyboard shrinks the window. */
+@media(min-width:700px) and (min-device-width:520px) and (min-device-height:520px){
 .vol-host{max-width:none}
 .vol-host .app{--col:680px;--side:0px;--gut:max(32px,calc((100vw - var(--teamw,0px) - var(--side) - var(--col))/2))}
 .scroll{scrollbar-width:thin}.scroll::-webkit-scrollbar{display:block}
@@ -29,4 +30,8 @@
 .wel .dots{grid-row:3;padding-block:26px}.wel .dots i{background:#fff;opacity:.4;position:relative;cursor:pointer}.app .wel .dots .on{opacity:1;background:#fff}.wel .dots i::before{content:"";position:absolute;inset:-14px -4px}
 .wel .wfoot{grid-row:4}
 .wel .fc{width:300px}.wel .pic.tick>div{width:min(78%,460px);left:50%;right:auto;translate:-50% -50%}
+}
+@media(min-width:700px) and (max-width:899.98px) and (min-device-width:520px) and (min-device-height:520px){
+.app .wel{grid-template-columns:48% minmax(0,1fr)}
+.wel>:not(.slides){padding-inline:24px}.app .wel .wlogo{width:220px}
 }
