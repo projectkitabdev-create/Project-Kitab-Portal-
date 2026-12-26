@@ -1,7 +1,8 @@
-/* Laptops: the whole window (owner, 25 Dec 2026; plans/comps/middle). Phones and tablets are untouched. */
+/* Laptops: the whole window (owner, 25 Dec 2026; plans/comps/middle). A tablet on
+   its side gets it too, with the slim menu of tablet.css. Phones are untouched. */
 .section-tabs { display: none; }
 
-@media (min-width: 1200px) {
+@media (min-width: 1100px) {
   :root { --content-max: none; --beside: clamp(380px, 29vw, 540px); }
   .main { padding: 26px 26px 32px; }
   /* A finished page animation must not trap the panel that is fixed to the window. */
@@ -31,7 +32,7 @@
 @media (hover: hover) and (pointer: fine) { .section-tabs :is(a, .menu-button):not([aria-current="page"], .is-current):hover { color: var(--ink); background: rgba(255, 255, 255, .06); } }
 
 .day-slips { display: none; }
-@media (min-width: 1200px) {
+@media (min-width: 1100px) {
   /* ---- Today: the task, everything else, and a side column, with the week written out below ---- */
   .page.home { display: flex; flex-direction: column; }
   .home > * { margin-top: 0; }
@@ -69,25 +70,6 @@
   .box-msgs :is(b, .box-msg-line) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .box-msgs .badge { position: static; flex: none; }
 
-  /* ---- My work: the wheel, and the chosen task open beside it ---- */
-  .page.work-desk { display: grid; grid-template-columns: minmax(360px, 5fr) minmax(0, 7fr); gap: 14px 18px; align-items: start; }
-  .work-desk > * { margin-top: 0; grid-column: 1 / -1; }
-  .work-desk > .work-side { grid-column: 1; display: grid; gap: 14px; }
-  .work-desk > .work-side > * { margin: 0; }
-  .work-desk > .work-side:not(:has(+ .work-task)) { grid-column: 1 / -1; }
-  .work-desk > .work-task { grid-column: 2; }
-  .work-desk .wheel-block { max-width: none; }
-  .work-desk .wheel-wrap { height: clamp(320px, 42vh, 470px); }
-  .work-desk .wheel-track { padding: 0 12px; }
-  .work-desk .wheel-action .btn { display: none; }
-  .work-desk .wcard { grid-template-columns: auto minmax(0, 1fr); }
-  .work-desk .wcard > .status-pill { display: none; }
-  .work-task .task-page { max-width: none; margin: 0; }
-  .work-done-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .work-done-list .tile { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
-  .work-done-list small { display: block; color: var(--ink-muted); font-size: var(--fs-13); }
-  .work-done-list .tile[aria-current] { box-shadow: var(--raise-sm), 0 0 0 2px var(--teal); }
-
   /* ---- Drives: what is coming up, with the map and earlier drives beside it ---- */
   .drives-desk { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); grid-template-rows: auto 1fr; gap: 16px; align-items: start; }
   .drives-desk > * { margin: 0; }
@@ -117,9 +99,9 @@
   .msg-aside-pins span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink-muted); }
   .msg-aside > .btn { margin-top: auto; }
 }
-@media (min-width: 1200px) and (max-width: 1379.98px) { .msg-aside { display: none; } }
+@media (min-width: 1100px) and (max-width: 1379.98px) { .msg-aside { display: none; } }
 
-@media (min-width: 1200px) {
+@media (min-width: 1100px) {
   /* ---- Pages made of sections: two across while each keeps a readable width; an odd one fills its row ---- */
   .page.two-up { display: flex; flex-wrap: wrap; gap: 16px 18px; align-items: flex-start; }
   .page.two-up > * { flex: 1 1 100%; min-width: 0; margin-block: 0; }
@@ -149,7 +131,7 @@
   .workspace-body.has-roster .workspace-side { grid-template-columns: minmax(0, 1fr); }
 }
 /* The smallest laptops. */
-@media (min-width: 1200px) and (max-width: 1399.98px) {
+@media (min-width: 1100px) and (max-width: 1399.98px) {
   .workspace .board { grid-auto-columns: minmax(176px, 1fr); }
   .box-days ol { gap: 5px; }
   .box-days li { padding: 8px 4px; }

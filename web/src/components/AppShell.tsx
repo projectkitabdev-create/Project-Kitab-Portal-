@@ -11,7 +11,7 @@ import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSe
 import { useCanSeeFundraising } from '../lib/fundraising';
 import { NavIcon } from './NavIcon';
 import { IosNew } from './IosNew';
-import { isIosPhone } from '../lib/ios';
+import { useIosPhone } from '../lib/ios';
 import { useMyPhoto } from '../lib/card';
 import { OfflineBanner } from './OfflineBanner';
 import { PortalBanner } from './PortalBanner';
@@ -191,8 +191,8 @@ const pathOf = (to: string) => to.split('?')[0];
  * with a pin beside each on laptops; typing narrows the list and also finds records by reference.
  * No motion on laptops, since it is opened from the keyboard; on phones it rises as a sheet.
  */
-function Launcher({ items, open, onClose, onRecord, pins, onTogglePin, needs, foot, groupLabel }: {
-  items: NavItem[]; open: boolean; onClose: () => void; onRecord: (ref: string) => void;
+function Launcher({ items, open, byKeys, onClose, onRecord, pins, onTogglePin, needs, foot, groupLabel }: {
+  items: NavItem[]; open: boolean; byKeys: boolean; onClose: () => void; onRecord: (ref: string) => void;
   pins: string[]; onTogglePin: (to: string) => void; needs: Need[]; foot: ReactNode; groupLabel: (g: NavGroup) => string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -229,7 +229,8 @@ function Launcher({ items, open, onClose, onRecord, pins, onTogglePin, needs, fo
       // With a mouse, focus goes to the search box so typing starts at once. On a touch screen that
       // pops the keyboard over half the sheet (owner, 12 Dec 2026), so the sheet itself takes focus
       // and the keyboard opens only when the member taps the search box.
-      const typing = window.matchMedia('(pointer: fine)').matches;
+      // Opened with Ctrl K there is a keyboard, on a tablet too.
+      const typing = byKeys || window.matchMedia('(pointer: fine)').matches;
       const box = d.querySelector<HTMLInputElement>('.finder-field input');
       // showModal focuses the search box; read-only for that moment, it can't call up the keyboard.
       if (box && !typing) box.readOnly = true;
@@ -238,7 +239,7 @@ function Launcher({ items, open, onClose, onRecord, pins, onTogglePin, needs, fo
       else { d.focus(); if (box) box.readOnly = false; }
     }
     if (!open && d.open) d.close();
-  }, [open]);
+  }, [open, byKeys]);
 
   const go = (to: string) => { onClose(); navigate(to); };
   const pick = (n: number) => { if (n < ordered.length) go(ordered[n].to); else if (records[n - ordered.length]) { onClose(); onRecord(records[n - ordered.length].ref); } };
@@ -315,11 +316,13 @@ function Avatar({ name }: { name: string }) {
 export function AppShell({ children }: { children: ReactNode }) {
   usePresenceBeat();
   const profile = useProfile();
+  const ios = useIosPhone();
   const { signOut } = useSession();
   const [statusOpen, setStatusOpen] = useState(false);
   const { byId } = useDepartments();
   const location = useLocation();
   const [finderOpen, setFinderOpen] = useState(false);
+  const [finderByKeys, setFinderByKeys] = useState(false);
   const [recordRef, setRecordRef] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const items = useNavItems().filter((i) => i.show && i.menu !== false);
@@ -359,7 +362,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Ctrl K or Cmd K opens All pages from anywhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFinderOpen(true); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFinderByKeys(true); setFinderOpen(true); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -479,15 +482,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           other page is in All pages. */}
       <nav className="tabbar" aria-label="Quick">
         <NavLink className="tab" to="/" end><NavIcon name="home" />Today{needCount > 0 && <><span className="badge" aria-hidden="true">{needCount > 99 ? '99+' : needCount}</span><span className="visually-hidden">, {needCount} waiting for you</span></>}</NavLink>
-        {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{isIosPhone() && workTab.to === '/work' ? 'Work' : workTab.label}</NavLink>}
+        {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{ios && workTab.to === '/work' ? 'Work' : workTab.label}</NavLink>}
         <NavLink className="tab" to="/messages"><NavIcon name="messages" />Messages{msgs.unread > 0 && <><span className="badge" aria-hidden="true">{msgText}</span><span className="visually-hidden">, {msgs.unread} unread</span></>}</NavLink>
         <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={finderOpen} onClick={() => setFinderOpen(true)}>
-          <NavIcon name="grid" />{isIosPhone() ? 'More' : 'All pages'}
+          <NavIcon name="grid" />{ios ? 'More' : 'All pages'}
         </button>
       </nav>
-      {isIosPhone() && <IosNew />}
+      {ios && <IosNew />}
 
-      <Launcher items={items} open={finderOpen} onClose={() => setFinderOpen(false)} onRecord={setRecordRef}
+      <Launcher items={items} open={finderOpen} byKeys={finderByKeys} onClose={() => { setFinderOpen(false); setFinderByKeys(false); }} onRecord={setRecordRef}
         pins={pins} onTogglePin={togglePin} needs={needs} groupLabel={groupLabel}
         foot={<><button type="button" className="sidebar-action sign-out" onClick={handleSignOut}><NavIcon name="signout" /><span className="nav-text">Sign out</span></button></>} />
       {statusOpen && <Suspense fallback={null}><StatusDrawer onClose={() => setStatusOpen(false)} /></Suspense>}

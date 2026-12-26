@@ -303,9 +303,20 @@ Prototype D (owner picked D for every page, December 2026) replaces the earlier 
 - **Board:** a stage per column, each at least 216px wide, scrolling sideways when needed; team load and recently finished underneath.
 - Spacing follows a 4/8 rhythm. Gaps between cards are 16px (grids) or 24px (sections).
 
+### Folding phones and tablets (owner, 26 December 2026)
+
+Between a phone and a laptop (`web/src/styles/tablet.css`):
+
+- **700 to 1199px:** the rail is a slim 88px column of icons with their names. Counts sit on the icon; "Needs you" and "Pinned" become dividers.
+- **820px and up:** My work shows the wheel with the task beside it. Messages has two panes from 700px.
+- **1100px and up:** the laptop layout, so a tablet on its side gets it, with the slim rail.
+- **Half folded:** where the browser reports the fold, the two panes meet at it.
+- **Folding while in use:** the layout follows without a reload, and unsent text stays. JavaScript must read sizes through `useIosPhone`, `useTwoPanes` or `useWide`, never once at load. The on-screen keyboard must not change the layout.
+- **Check it:** `UI_SIZES=890x626,744x1133,1180x820 npm run check:ui`, and the `fold` screen.
+
 ### Laptop layout (owner, 25 December 2026)
 
-From 1200px (`web/src/styles/laptop.css`; phones, tablets and the iPhone look are unchanged):
+From 1100px (`web/src/styles/laptop.css`; phones and the iPhone look are unchanged):
 
 - **Full width.** Pages have no maximum width. Pages made of sections use `two-up`: two across while each stays readable, and an odd one fills its row.
 - **Related pages beside the title.** `PageHeader` shows the pages of the same section as tabs (`lib/sections.ts`), at most four, then More. The menu on the left is unchanged.

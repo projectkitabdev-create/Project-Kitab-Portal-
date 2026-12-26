@@ -17,7 +17,7 @@ import { closeGap, coinToTray, onScreen, snapshotRows } from '../lib/motion';
 import { Notice } from '../components/Ui';
 import { OneTaskDrawer } from '../components/TaskPanel';
 import { IosList, type IosRow } from '../components/IosList';
-import { isIosPhone } from '../lib/ios';
+import { useIosPhone } from '../lib/ios';
 
 type Assignment = { assignment_id: string; ref: string | null; member_id: string; department_id: string; title: string; status: string; priority: string | null; due_date: string | null; assigned_at: string };
 type MyDrive = { drive_id: string; kind: string; title: string; starts_at: string; ends_at: string; status: string; department_id: string };
@@ -97,6 +97,7 @@ function coinDay(today: string, at: string) {
  * usual stamped slip plays instead.
  */
 export function HomePage() {
+  const ios = useIosPhone();
   const profile = useProfile();
   const { can } = useSession();
   const { byId } = useDepartments();
@@ -300,7 +301,7 @@ export function HomePage() {
             )}
             <div className="box-focus-act">
               <Link className="btn btn-primary" to={`/work?task=${encodeURIComponent(top.assignment_id)}`} aria-label={`${VERB[top.status]}: ${top.title}`}
-                onClick={isIosPhone() ? undefined : openFrom(top.assignment_id, 'focus')}>{VERB[top.status]}</Link>
+                onClick={ios ? undefined : openFrom(top.assignment_id, 'focus')}>{VERB[top.status]}</Link>
             </div>
           </section>
         ) : (
@@ -335,7 +336,7 @@ export function HomePage() {
         </section>
   );
 
-  if (isIosPhone()) {
+  if (ios) {
     const taskRow = (x: Assignment): IosRow => ({
       key: x.assignment_id, title: x.title, date: x.due_date, late: isLate(x), dot: departmentColour(byId, x.department_id),
       sub: isLate(x) ? whenText(today, x.due_date) : STATE[x.status].text, to: `/work?task=${encodeURIComponent(x.assignment_id)}`

@@ -156,7 +156,7 @@ function DepartmentBoard({ dept }: { dept: string }) {
         <section aria-labelledby="board-heading">
           <h2 id="board-heading" className="visually-hidden">Board</h2>
           {!leads && <p className="muted">You see your own tasks. Department leaders see the whole team’s.</p>}
-          <div className="board">
+          <div className="board" tabIndex={0} role="group" aria-label="Task board, by stage">
             {lanes.map((lane) => (
               <section key={lane.id} className={`lane lane-${lane.id}`} aria-labelledby={`lane-${lane.id}`}>
                 <header className="lane-head">
