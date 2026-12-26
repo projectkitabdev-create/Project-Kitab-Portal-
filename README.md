@@ -243,6 +243,16 @@ below are done, the Profile card says notifications are not switched on yet and 
 
 Running the setup script again needs `--rotate` and makes every device turn notifications on again.
 
+## Public donation page (one-off owner setup)
+
+`give.projectkitab.org` is this same site. Its contact form goes through the Edge Function
+`supabase/functions/give`, which checks Cloudflare Turnstile (free) before saving.
+
+1. Apply the migrations, then `npx.cmd supabase functions deploy give --no-verify-jwt` (visitors cannot sign in;
+   Turnstile and the database limits are the guard).
+2. Owner: create the Turnstile widget, set its secret as `TURNSTILE_SECRET` in the Supabase dashboard, and add
+   the custom domain to the Pages project. Details: `docs/departments/fundraising.md`.
+
 ## Calendar feed (one-off owner setup)
 
 Migration 20261214008700 gives each member a private calendar link (Profile → Your calendar) that

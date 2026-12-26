@@ -5,7 +5,9 @@
 (function () {
   var mine = location.hostname.indexOf('volunteer.') === 0;
   var tag = document.currentScript;
-  var files = ((tag && tag.getAttribute(mine ? 'data-volunteer' : 'data-portal')) || '').split(' ');
+  // The donation page loads its own small files, and never the portal's styles.
+  var give = location.hostname.indexOf('give.') === 0 || location.pathname === '/give-preview';
+  var files = give ? [] : ((tag && tag.getAttribute(mine ? 'data-volunteer' : 'data-portal')) || '').split(' ');
 
   /* For a few seconds after a deploy, the server can answer a new file with index.html, and the
      browser would keep that answer for a year. This fetches every file the page uses again, past
@@ -62,6 +64,7 @@
     l.href = files[i];
     document.head.appendChild(l);
   }
+  if (give) { document.documentElement.setAttribute('data-side', 'give'); document.title = 'Contribute to Project Kitab'; }
   if (!mine) return;
   var set = function (q, attr, value) { var e = document.querySelector(q); if (e) e.setAttribute(attr, value); };
   set('link[rel="manifest"]', 'href', '/volunteer.webmanifest');

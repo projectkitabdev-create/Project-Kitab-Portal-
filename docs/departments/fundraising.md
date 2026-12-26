@@ -133,7 +133,7 @@ pre-ticked monthly gifts. It must work on a slow phone, by keyboard and with a s
 
 ### Spec: the public page (release 4)
 
-**Status: awaiting the owner's sign-off (written 26 December 2026). Nothing in it is built.** Where it differs from the text
+**Status: signed off by the owner, 26 December 2026, with G1 to G3 as recommended. Part 4a is built.** Where it differs from the text
 above, this spec wins. The approved look is the clickable prototype (bookplate and Kipo, for iPhone, Android and desktop),
 kept in `plans/comps/give/` on the owner's computer.
 
@@ -224,6 +224,24 @@ learn whether a person has contributed before.
 
 **Needed from you before it opens:** the backup moved to a private repository, an approved privacy notice and refunds
 wording, the trust's registered name, address, contact person and office bearers, and for payments the items in gate C.
+
+#### How 4a works
+
+- **Where:** `web/src/give/` (its own small page; the portal's code and styles are not loaded). It opens on any
+  `give.` address, and as a preview at `/give-preview` on the portal for signed-in Fundraising people.
+- **States:** closed or contact only, set on Fundraising, **Public page**, by a Council member or Managing Trustee.
+  Contact only needs the desk open to real donors, the trust's name, address, contact email and a Turnstile site key.
+- **A question:** page, then the `give` Edge Function (Turnstile check), then `api.give_enquiry`, which only the
+  server role may call. It lands on **Enquiries**, unassigned, and leads are notified without the name.
+- **Limits:** 5 an hour from one address, 3 an hour from one email or phone, 200 a day. The address is kept only
+  as a scrambled value that changes daily, and for one day. Finished questions from non-donors older than 24
+  months are deleted when a new question arrives.
+- **Preview:** shows every screen, including contributing, and sends and saves nothing.
+
+**To open it** (owner): create a free Turnstile widget in Cloudflare for `give.projectkitab.org`; put its secret in
+Supabase, Edge Functions, Secrets, as `TURNSTILE_SECRET`; add `give.projectkitab.org` as a custom domain of the
+`kitab-portal` Pages project; then fill in the Public page tab, with the site key, and press **Open for contact**.
+The closed page needs only the domain.
 
 ## 5. How donors pay (F3)
 
