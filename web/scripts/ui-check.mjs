@@ -886,6 +886,8 @@ function arrivalInit(age, skipAfter) {
   })();`;
 }
 async function arrivalCheck(page, problems, mode) {
+  // On a slow machine the page can still be starting, with neither on screen yet. Never playing still fails below.
+  if (mode !== 'stale') await page.waitForFunction(() => window.__ar?.seen, null, { timeout: 8000 }).catch(() => {});
   // The placeholder (.ar-pre) holds the ground while the arrival's code loads.
   await page.waitForFunction(() => !document.querySelector('.ar, .ar-pre'), null, { timeout: 8000 }).catch(() => problems.push('the arrival never left the screen'));
   const ar = await page.evaluate(() => window.__ar);
