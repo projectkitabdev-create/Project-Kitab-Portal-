@@ -2,8 +2,10 @@
 // node make3d.cjs <web folder> still <out.png> [width] [samples] [full|head] [pose] [t]
 // node make3d.cjs <web folder> check <out.png>            every reaction at four moments, rough
 // node make3d.cjs <web folder> anim <out folder> [names]  one sheet of frames per reaction (webp)
+// node make3d.cjs <web folder> join <out folder> [a-b]    ten in-between frames per change of reaction
+// node make3d.cjs <web folder> joincheck <out.png> [a-b]  the same, small and rough
 const fs = require('fs'), path = require('path'); const [, , W, mode, out, ...a] = process.argv;
-const { chromium } = require('module').createRequire(path.resolve(W, 'package.json'))('playwright'); const poses = require('./poses.cjs');
+const { chromium } = require('module').createRequire(path.resolve(W, 'package.json'))('playwright'); const poses = require('./poses.cjs'), { between, pairs, FRAMES } = require('./between.cjs');
 const R = [0.56, 0.5, 0.34, 0.225], bz = (p, t) => { const s = 1 - t; return p[0] * s ** 3 + 3 * p[1] * s * s * t + 3 * p[2] * s * t * t + p[3] * t ** 3; };
 const turn = ([x, y, z], k) => [x * Math.cos(k) - y * Math.sin(k), x * Math.sin(k) + y * Math.cos(k), z];
 function rig(p) {
@@ -15,7 +17,10 @@ function rig(p) {
   return { uT: T, uBody: p.body, uHead: p.head, uEar: p.ear, uEye: p.eye, uBrow: p.brow, uArm: [...arm(-1, [-0.44, -1.17, 0], p.armL), ...arm(1, [0.7, -1.14, 0], p.armR)] };
 }
 const FULL = { v: [0.08, -0.74, 5.3, 0.1], a: 1.16 }, HEAD = { v: [0, 0.13, 3.75, 0.1], a: 1 }, MOVE = { v: [0.08, -0.52, 6.05, 0.1], a: 1.05, shadow: 1 };
-const job = (name, t, view, w, spp) => { const p = poses[name].at(t); return { ...view, jump: p.body[0], u: rig(p), w, h: Math.round(w / view.a), spp }; };
+const draw = (p, view, w, spp) => ({ ...view, jump: p.body[0], u: rig(p), w, h: Math.round(w / view.a), spp });
+const job = (name, t, view, w, spp) => draw(poses[name].at(t), view, w, spp);
+const joined = ([x, y], w, spp) => { const at = between(x, y); return Array.from({ length: FRAMES }, (_, i) => draw(at((i + 1) / (FRAMES + 1)), MOVE, w, spp)); };
+const wanted = (list) => (list ? list.split(',').map((n) => n.split('-')) : pairs);
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }); const p = await b.newPage(); p.on('console', (m) => /GL Driver/.test(m.text()) || console.log(m.text().slice(0, 600)));
   await p.evaluate((fsrc) => {
@@ -36,5 +41,7 @@ const job = (name, t, view, w, spp) => { const p = poses[name].at(t); return { .
   if (mode === 'check') await save(out, (a[0] ? a[0].split(',') : Object.keys(poses).filter((n) => n !== 'rest')).flatMap((n) => (+a[1] ? [0.3, 0.45] : [0.1, 0.35, 0.6, 0.85]).map((t) => job(n, t, MOVE, +a[1] || 230, 6))), 8 / (+a[1] ? 2 : 1));
   if (mode === 'anim') { fs.mkdirSync(out, { recursive: true }); for (const n of a[0] ? a[0].split(',') : Object.keys(poses).filter((k) => k !== 'rest')) { const N = Math.max(18, Math.round(poses[n].secs * 14 / 6) * 6); const jobs = Array.from({ length: N }, (_, i) => job(n, i / N, MOVE, 340, 20)); await save(path.join(out, n + '.webp'), jobs, 6, 'image/webp', 0.84);
     const mf = path.join(out, 'frames.json'), m = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf)) : {}; m[n] = { frames: N, secs: poses[n].secs, w: jobs[0].w, h: jobs[0].h }; fs.writeFileSync(mf, JSON.stringify(m, null, 1)); } }
+  if (mode === 'joincheck') await save(out, wanted(a[0]).flatMap((q) => [job(q[0], 0, MOVE, 170, 4), ...joined(q, 170, 4), job(q[1], 0, MOVE, 170, 4)]), FRAMES + 2);
+  if (mode === 'join') { fs.mkdirSync(out, { recursive: true }); for (const q of wanted(a[0])) await save(path.join(out, q.join('-') + '.webp'), joined(q, 340, 20), 5, 'image/webp', 0.78); }
   await b.close();
 })().catch((e) => { console.log(String(e).slice(0, 900)); process.exit(1); });

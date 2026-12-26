@@ -4,7 +4,8 @@
 /* the keyboard is up: the tabs make room */
 @media(max-width:899.98px){.typing .ask{padding-bottom:12px}.typing .tabs{transform:translateY(160%)!important}}
 .khead{position:relative;display:grid;justify-items:center;text-align:center;padding-bottom:6px}
-.kspr{width:min(210px,30vh);aspect-ratio:340/324;background-repeat:no-repeat}
+.kspr{width:min(210px,30vh);aspect-ratio:340/324}
+.kspr canvas{display:block;width:100%;height:100%}
 .kname h1{font-size:1.75rem;line-height:1.15;font-weight:700;letter-spacing:-.02em;outline:0}.kname p{color:var(--ink2);font-size:.9rem}
 .kcall{position:absolute!important;top:0;right:0;color:var(--ink)}.android .kcall{background:var(--sec);color:var(--onsec)}
 .ask.on .khead{grid-template-columns:auto 1fr;align-items:center;justify-items:start;text-align:left;gap:10px;padding-right:56px}

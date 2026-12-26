@@ -122,7 +122,7 @@ export function volunteerScenarios(OUT) {
   both('kipo', { ...me({}, [held(30)]), act: async ({ page, problems, tap, btn, title, see, gone, sent, shot }) => {
     await tap('Ask'); await title('Ask Kipo'); await see('Automated helper'); await page.waitForTimeout(700); await shot('first');
     if (await page.locator('.kintro .chip').count() !== 4) problems.push('the ready questions are wrong');
-    if (!(await page.locator('.kspr').evaluate((e) => getComputedStyle(e).backgroundImage)).includes('/kipo/hello.webp')) problems.push('Kipo does not say hello');
+    if (await page.locator('.kspr').getAttribute('data-at') !== 'hello') problems.push('Kipo does not say hello');
     await tap('What should I bring to a drive?'); await see('Bring a synthetic bottle.'); await see('From Synthetic guide');
     await tap('Yes'); await see('Glad it helped.');
     if (JSON.stringify(sent('kipo_vote').map((c) => c.body)) !== '[{"p_entry_id":"K1","p_helpful":true}]') problems.push('the vote sent ' + JSON.stringify(sent('kipo_vote')));
@@ -142,6 +142,39 @@ export function volunteerScenarios(OUT) {
     const box = await page.getByLabel('Ask Kipo a question').boundingBox(); const tabs = await page.locator('.tg').boundingBox();
     if (page.viewportSize().width < 900 && box.y + box.height > tabs.y) problems.push('the question box is under the tabs');
     if ((page.rpcCalls ?? []).some((c) => JSON.stringify(c.body ?? {}).includes('bleeding'))) problems.push('a private question left the phone');
+  } });
+  /* Every change of reaction must be a movement: no two pictures in a row may differ as much as a straight cut. */
+  both('kipo-moves', { ...me({}, [held(30)]), act: async ({ page, problems, tap, shot }) => {
+    await tap('Ask'); await page.waitForFunction(() => document.querySelector('.kspr')?.dataset.at === 'hello');
+    await page.evaluate(async () => {
+      const read = (src) => { const c = document.createElement('canvas'); c.width = 85; c.height = 81; const x = c.getContext('2d', { willReadFrequently: true }); return (s = src) => { x.clearRect(0, 0, 85, 81); x.drawImage(s, 0, 0, 85, 81); return x.getImageData(0, 0, 85, 81).data; }; };
+      const apart = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) n += Math.abs(a[i] - b[i]); return n / a.length; };
+      const still = async (f) => { const i = new Image(); i.src = `/kipo/still-${f}.webp`; await i.decode(); return read(i)(); };
+      const at = { idle: await still('idle'), listening: await still('listening'), thinking: await still('thinking'), sorry: await still('sorry'), celebrate: await still('celebrate') };
+      window.kipoCut = Math.min(apart(at.idle, at.listening), apart(at.thinking, at.sorry), apart(at.idle, at.celebrate));
+      const el = document.querySelector('.kspr'); const now = read(el.firstChild); let last = now(); window.kipoLog = [];
+      const step = () => { const next = now(); window.kipoLog.push([Math.round(performance.now()), el.dataset.at, el.dataset.face, Number(apart(last, next).toFixed(2))]); last = next; requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+    const until = (f) => page.waitForFunction((w) => document.querySelector('.kspr').dataset.at === w, f, { timeout: 8000 }).catch(() => problems.push('Kipo never got to ' + f));
+    const box = page.getByLabel('Ask Kipo a question');
+    await box.fill('kya'); await until('listening'); await page.waitForTimeout(500);
+    await box.fill(''); await page.waitForTimeout(260); await box.fill('kya lana hai'); await until('listening');   // turns round halfway
+    await page.keyboard.press('Enter'); await until('answering'); await page.waitForTimeout(500);
+    await tap('No'); await until('sorry'); await shot('sorry'); await until('idle');
+    await box.fill('someone is bleeding'); await page.waitForTimeout(700); await page.keyboard.press('Enter'); await until('serious');
+    const { log, cut } = await page.evaluate(() => ({ log: window.kipoLog, cut: window.kipoCut }));
+    const worst = [...log].sort((x, y) => y[3] - x[3])[0];
+    console.log(`    Kipo: a straight cut is ${cut.toFixed(1)}, his biggest step was ${worst[3]} (${worst[1]} to ${worst[2]}), ${log.length} pictures`);
+    if (worst[3] > cut * 0.6) problems.push(`Kipo jumps: ${JSON.stringify(worst)} against ${cut.toFixed(1)} for a cut`);
+    if (process.env.KIPO_LOG) console.log(log.filter((l) => l[3] > cut * 0.35).map(String).join('\n'));
+  } });
+  both('kipo-calm', { ...me({}, [held(30)]), act: async ({ page, problems, tap }) => {
+    const fetched = []; page.on('request', (r) => { if (/\/kipo\//.test(r.url())) fetched.push(new URL(r.url()).pathname); });
+    await page.emulateMedia({ reducedMotion: 'reduce' }); await tap('Ask');
+    const until = (f) => page.waitForFunction((w) => document.querySelector('.kspr')?.dataset.at === w, f, { timeout: 6000 }).catch(() => problems.push('Kipo never got to ' + f));
+    await until('hello'); await page.getByLabel('Ask Kipo a question').fill('someone is bleeding'); await page.keyboard.press('Enter'); await until('serious');
+    if (fetched.some((p) => !p.includes('/still-'))) problems.push('he moves with reduced motion: ' + fetched);
   } });
   both('kipo-empty', { make: () => { const s = server(volunteer(), [held(30)]); s.rpcs.kipo = () => ({ entries: [], contacts: [] }); return s; }, act: async ({ page, problems, tap, see, shot }) => {
     await tap('Ask'); await see('still preparing my answers'); await shot('first');
