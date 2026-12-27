@@ -264,7 +264,7 @@ const MESSAGES: Record<string, string> = {
   PHOTO_PATH_INVALID: 'The photo couldn’t be saved. Try again.',
   PHOTO_NOT_UPLOADED: 'The photo didn’t finish uploading. Try again.',
   TEAM_NOT_A_MANAGER: 'Only the Executive Council, the Managing Trustee and HR can change the team.',
-  TEAM_MEMBER_NOT_ACTIVE: 'Choose an active member.',
+  TEAM_MEMBER_NOT_ACTIVE: 'Choose an active or invited member.',
   TEAM_SEAT_NOT_FOUND: 'That seat is no longer on the team. Reload the page.',
   TEAM_SAME_HOLDER: 'That person already holds this seat.',
   TEAM_GROUP_INVALID: 'Choose the Executive Council, Integrated Operations or Department leads.',

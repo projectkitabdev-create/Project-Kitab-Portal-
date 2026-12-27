@@ -48,7 +48,10 @@ straight from the role records, means:
   permissions.
 - A change to someone's portal permissions never shows up in the tour by accident.
 
-Only a **current, active** member can hold a seat. If a seat holder is deactivated, their seat
+An **active** member can hold a seat, and so can someone who is **invited but has not signed in
+yet** (owner, 27 Dec 2026), so a busy leader is not missing from the page. A seat gives no access:
+their account stays invited until their own first sign-in. If a seat holder is deactivated or their
+invitation is cancelled, their seat
 shows "Seat open" on the page and is left out of the tour until a manager fills it.
 
 ## Managing the team
