@@ -133,6 +133,8 @@ count.
 
 ### Handbook shelf
 
+**Built (27 Dec 2026):** see docs/HANDBOOK.md.
+
 **Decided (7 Dec 2026):** wanted, with a visual, rewarding look. Proposal: documents as book spines on
 a shelf (matching the book-spine skyline); a spine gets a gold ribbon when read; "4 of 6 read"
 progress; required documents glow until acknowledged.

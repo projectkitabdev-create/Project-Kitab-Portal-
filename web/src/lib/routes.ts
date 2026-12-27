@@ -38,6 +38,7 @@ const LOADERS: Record<string, Loader> = {
   '/press': page(() => import('../pages/Press'), (m) => m.PressPage),
   '/search': page(() => import('../pages/Search'), (m) => m.SearchPage),
   '/library': page(() => import('../pages/Library'), (m) => m.LibraryPage),
+  '/handbook': page(() => import('../pages/Handbook'), (m) => m.HandbookPage),
   '/submissions': page(() => import('../pages/Submissions'), (m) => m.SubmissionsPage),
   '/meetings': page(() => import('../pages/Meetings'), (m) => m.MeetingsPage),
   '/calendar': page(() => import('../pages/Calendar'), (m) => m.CalendarPage),
