@@ -1,0 +1,63 @@
+/* Handbook shelf: books on planks. Every row is the same height, so one repeating background draws the planks. */
+.hb-progress { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin: var(--sp-3) 0 var(--sp-4); }
+.hb-progress p { margin: 0; }
+.hb-progress progress { appearance: none; flex: 1 1 160px; max-width: 320px; height: 8px; border: 0; border-radius: var(--radius-pill); overflow: hidden; background: var(--z5); }
+.hb-progress progress::-webkit-progress-bar { background: var(--z5); }
+.hb-progress progress::-webkit-progress-value { background: var(--gold); }
+.hb-progress progress::-moz-progress-bar { background: var(--gold); }
+
+.hb-shelf {
+  --row: 280px;
+  list-style: none; margin: 0; padding: 0 var(--sp-3);
+  display: grid; grid-template-columns: repeat(auto-fill, 60px); grid-auto-rows: var(--row); align-items: end; column-gap: 4px;
+  border-radius: var(--radius-lg); overflow: hidden;
+  background: repeating-linear-gradient(var(--z2) 0 calc(var(--row) - 10px), var(--z6) calc(var(--row) - 10px) calc(var(--row) - 8px), var(--z5) calc(var(--row) - 8px) var(--row));
+}
+.hb-shelf li { padding-bottom: 10px; }
+.hb-book {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 60px; padding: 30px 6px 14px; border: 0; border-radius: 4px 4px 1px 1px; cursor: pointer; overflow: hidden;
+  color: var(--z10); background: var(--cover);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.16), inset -6px 0 10px rgba(0, 0, 0, 0.24);
+  transition: transform 160ms var(--ease-out);
+}
+.hb-book[data-cover='0'] { --cover: #1f4a66; }
+.hb-book[data-cover='1'] { --cover: #17535c; }
+.hb-book[data-cover='2'] { --cover: #6d3a2e; }
+.hb-book[data-cover='3'] { --cover: #2f4f3a; }
+.hb-title {
+  writing-mode: vertical-rl; max-height: 100%; font-size: var(--fs-14); font-weight: 600; line-height: 1.25; text-align: left;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+}
+/* Still to read: a gold edge. Read: the ribbon. */
+.hb-book.is-waiting { box-shadow: inset 0 0 0 2px var(--gold), 0 0 14px rgba(245, 184, 0, 0.35); }
+.hb-book::before {
+  content: ''; position: absolute; top: 0; left: 50%; width: 14px; height: 26px; margin-left: -7px; background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); transform: translateY(-100%); transition: transform 280ms var(--ease-out);
+}
+.hb-book.is-read::before { transform: none; }
+.hb-book:active { transform: scale(0.98); }
+.hb-book:focus-visible { outline: 2px solid var(--z10); outline-offset: -4px; }
+@media (hover: hover) and (pointer: fine) { .hb-book:hover { transform: translateY(-6px); } .hb-book:active { transform: translateY(-3px); } }
+.hb-book[aria-expanded='true'] { transform: translateY(-10px); }
+.hb-key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-3) 0 0; }
+.hb-key-read { width: 10px; height: 16px; background: var(--gold); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); }
+.hb-key-wait { width: 12px; height: 16px; margin-left: var(--sp-3); border: 2px solid var(--gold); border-radius: 2px; }
+
+.hb-off { margin-top: var(--sp-5); }
+.hb-off summary, .hb-keeper summary { cursor: pointer; min-height: 44px; }
+.hb-off ul { list-style: none; margin: 0; padding: 0; }
+.hb-off li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.hb-off li > span { min-width: 0; overflow-wrap: anywhere; }
+
+.hb-open { display: grid; gap: var(--sp-4); align-content: start; justify-items: start; }
+.hb-open > * { margin: 0; max-width: 100%; }
+.hb-open .field { width: 100%; }
+.hb-open-head { display: flex; align-items: start; justify-content: space-between; gap: var(--sp-3); width: 100%; }
+.hb-open-head h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.hb-text { overflow-wrap: anywhere; }
+.hb-done { color: var(--gold-text); }
+.hb-keeper { width: 100%; padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+.hb-keeper p { margin: 0; }
+.hb-names { margin: 0 0 var(--sp-3); padding-left: var(--sp-5); columns: 2 140px; }
+@media (prefers-reduced-motion: reduce) { .hb-book, .hb-book::before { transition: none; } }

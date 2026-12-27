@@ -12,7 +12,7 @@ export const SECTIONS: string[][] = [
   ['/members', '/team', '/leaves', '/onboarding', '/kpis', '/internships'],
   ['/partners', '/fundraising', '/calendar', '/press'],
   ['/dashboard', '/council', '/reports', '/issues', '/workflows', '/records', '/administration'],
-  ['/profile', '/complaints', '/manual']
+  ['/profile', '/handbook', '/complaints', '/manual']
 ];
 export const TABS_SHOWN = 4;
 

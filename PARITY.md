@@ -159,3 +159,4 @@ Status key: ✅ done & tested · 🟡 tables only · ⬜ not started
 | 2026-12-25 | (New build only) A photo as each drive's thumbnail, compressed to WebP in the browser. The old build had only a link to the photo album | Migration 20270117000100 · Spec docs/VOLUNTEER-PORTAL.md |
 | 2026-12-26 | (New build only) Learn: teaching modules and pre-drive instructions for volunteers, written by one person and approved by another, chosen for a drive and read with no signal | Migration 20270121000100 · Spec docs/LEARN.md |
 | 2026-12-26 | (New build only) Public donation page, part 4a: give.projectkitab.org, closed or contact-only, Contact us behind a bot check and rate limits, preview for Fundraising people; screens say "contribution" | n/a | Built |
+| 2026-12-27 | (New build only) Handbook shelf: documents as books, a ribbon when read, must-read alerts, editions, and who has not read. The old build had none | Migration 20270123000100 · Spec docs/HANDBOOK.md | Built |
