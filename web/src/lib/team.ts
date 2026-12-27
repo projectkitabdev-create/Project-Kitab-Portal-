@@ -152,7 +152,9 @@ export async function clearTeamPhoto(memberId: string) {
 }
 
 // --------------------------------------------------------------- managing --
-export const teamCandidates = () => rpc<{ memberId: string; name: string }[]>('team_candidates');
+/** invited: they have an invitation but have not signed in yet. They can hold a seat all the same. */
+export interface Candidate { memberId: string; name: string; invited?: boolean }
+export const teamCandidates = () => rpc<Candidate[]>('team_candidates');
 export const addSeat = (group: TeamGroup, title: string, member: string, announce: boolean) =>
   rpc('team_add_seat', { p_group: group, p_title: title, p_member: member, p_announce: announce });
 export const replaceHolder = (seat: string, member: string, announce: boolean) =>

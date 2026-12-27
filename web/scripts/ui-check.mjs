@@ -3847,11 +3847,12 @@ const scenarios = [
     if (await page.locator('dialog.tm-focus[open]').count()) problems.push('Escape did not close the card');
   } },
   { name: 'team-manager', path: '/team', session: true, wait: 1500, rpcs: { meet_team: TEAM({ canManage: true }),
-      team_candidates: [{ memberId: 'PK-MBR-SYNTH13', name: 'Synthetic Newcomer' }, { memberId: 'PK-MBR-SYNTH12', name: 'Synthetic Organiser' }] },
+      team_candidates: [{ memberId: 'PK-MBR-SYNTH13', name: 'Synthetic Newcomer' }, { memberId: 'PK-MBR-SYNTH12', name: 'Synthetic Organiser', invited: true }] },
     act: async (page, problems) => {
     await page.getByRole('button', { name: 'Manage the team' }).click(); await page.waitForTimeout(500);
     const sheet = page.getByRole('dialog', { name: 'Manage the team' });
     if (!(await sheet.count())) { problems.push('the manager sheet did not open'); return; }
+    if (!(await sheet.locator('option', { hasText: 'Synthetic Organiser · PK-MBR-SYNTH12 · not signed in yet' }).count())) problems.push('an invited person is not marked in the picker');
     const form = sheet.locator('form.tm-form');
     await form.getByLabel('Group').selectOption('leads');
     await form.getByLabel('Role title').fill('Design lead');

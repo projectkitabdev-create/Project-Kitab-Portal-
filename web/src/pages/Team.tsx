@@ -7,7 +7,7 @@ import { reducedMotion } from '../lib/motion';
 import { useAction } from '../lib/data';
 import {
   addSeat, centreFaces, clearLines, clearTeamPhoto, GROUPS, groupName, loadTeam, monthYear, newIds, removePast, removeSeat, reorderSeats,
-  replaceHolder, saveTeamPhoto, setSeatTitle, teamCandidates, useTeam, useTeamPhotos, type Seat, type Team, type TeamGroup
+  replaceHolder, saveTeamPhoto, setSeatTitle, teamCandidates, useTeam, useTeamPhotos, type Candidate, type Seat, type Team, type TeamGroup
 } from '../lib/team';
 import '../styles/team.css';
 
@@ -146,7 +146,7 @@ function Focus({ seat, from, url, isNew, onClose }: { seat: Seat; from: HTMLElem
 function Manage({ team, photos, onClose }: { team: Team; photos: Record<string, string>; onClose: () => void }) {
   const reload = useCallback(async () => { await loadTeam(true); }, []);
   const { busy, notice, run } = useAction(reload);
-  const [people, setPeople] = useState<{ memberId: string; name: string }[]>([]);
+  const [people, setPeople] = useState<Candidate[]>([]);
   const [announce, setAnnounce] = useState(true);
   const [add, setAdd] = useState<{ group: TeamGroup; title: string; member: string }>({ group: 'leads', title: '', member: '' });
   useEffect(() => { teamCandidates().then(setPeople, () => setPeople([])); }, []);
@@ -190,7 +190,7 @@ function Manage({ team, photos, onClose }: { team: Team; photos: Record<string, 
         <label>Member
           <select value={add.member} required onChange={(e) => setAdd({ ...add, member: e.target.value })}>
             <option value="">Choose a member</option>
-            {people.map((p) => <option key={p.memberId} value={p.memberId}>{p.name} · {p.memberId}</option>)}
+            {people.map((p) => <option key={p.memberId} value={p.memberId}>{p.name} · {p.memberId}{p.invited ? ' · not signed in yet' : ''}</option>)}
           </select>
         </label>
         <button type="submit" className="btn btn-primary" disabled={busy}>{announce ? 'Add and announce' : 'Add quietly'}</button>
@@ -232,7 +232,7 @@ function Manage({ team, photos, onClose }: { team: Team; photos: Record<string, 
 }
 
 function SeatRow({ seat, url, people, busy, first, last, announce, run, onMove }: {
-  seat: Seat; url?: string; people: { memberId: string; name: string }[]; busy: boolean; first: boolean; last: boolean; announce: boolean;
+  seat: Seat; url?: string; people: Candidate[]; busy: boolean; first: boolean; last: boolean; announce: boolean;
   run: (action: () => Promise<unknown>, success: string) => Promise<boolean>; onMove: (by: number) => void;
 }) {
   const [title, setTitle] = useState(seat.title);
@@ -261,7 +261,7 @@ function SeatRow({ seat, url, people, busy, first, last, announce, run, onMove }
           <label>New holder
             <select value={next} required onChange={(e) => setNext(e.target.value)}>
               <option value="">Choose a member</option>
-              {people.filter((p) => p.memberId !== seat.memberId).map((p) => <option key={p.memberId} value={p.memberId}>{p.name} · {p.memberId}</option>)}
+              {people.filter((p) => p.memberId !== seat.memberId).map((p) => <option key={p.memberId} value={p.memberId}>{p.name} · {p.memberId}{p.invited ? ' · not signed in yet' : ''}</option>)}
             </select>
           </label>
           <button type="submit" className="btn btn-secondary" disabled={busy || !next}>{announce ? 'Replace and announce' : 'Replace quietly'}</button>
