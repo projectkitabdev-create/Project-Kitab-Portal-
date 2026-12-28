@@ -19,6 +19,7 @@ Without them the build still works and shows plain placeholders. Keep a copy som
 | `npm run dev` | Builds, then serves on http://localhost:4180 as Cloudflare would |
 | `npm test` | Builds against a made-up database and checks what every address answers |
 | `npm run build:release` | The real build. Stops if a photograph, a name or the database address is missing |
+| `node build.mjs --release --private` | A test copy for phones. Every page and photograph is locked; it opens only from an address ending in `?key=` and the text in `private/test-key.txt`. Delete that file and deploy again to make old links stop working |
 | `node scripts/check.mjs …` | Uses the site in Chrome like a visitor (see the top of the file) |
 
 The database address and public key come from `web/.env.production.local`, which only the main checkout has. The build stops

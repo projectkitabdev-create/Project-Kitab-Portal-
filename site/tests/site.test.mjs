@@ -33,6 +33,14 @@ test('older blogs are folded away but in the page', async () => { forget(); st.l
 test('the sitemap lists pages and blogs', async () => { forget(); const { r, t } = await get('/sitemap.xml'); assert.match(r.headers.get('content-type'), /xml/); for (const p of ['/donate', '/blog', '/blog/sample-blog', '/initiatives/nsids']) assert.ok(t.includes(`<loc>https://projectkitab.org${p}</loc>`), p); });
 test('it only answers reads', async () => { assert.equal((await get('/blog', { method: 'POST' })).r.status, 405); const h = await get('/blog', { method: 'HEAD' }); assert.equal(h.r.status, 200); assert.equal(h.t, ''); assert.equal((await get('/blog/')).r.headers.get('location'), '/blog'); });
 test('it is hidden from search engines until launch, and the key stays on the server', async () => { assert.match(dist('robots.txt'), /Disallow: \/\n/); assert.match((await get('/')).r.headers.get('x-robots-tag'), /noindex/); for (const f of fs.readdirSync(path.join(ROOT, 'dist/assets')).filter(f => /js|css/.test(f))) assert.ok(!dist('assets/' + f).includes('public-test-key'), f); assert.ok(!dist('index.html').includes('public-test-key')); });
+test('a private test copy opens only from its link', async () => {
+  const file = path.join(ROOT, 'private/test-key.txt'), had = fs.existsSync(file); execFileSync(process.execPath, ['build.mjs', '--private'], { cwd: ROOT, env: ENV }); const key = fs.readFileSync(file, 'utf8').trim(), go = await (await import('../scripts/serve.mjs')).site(), ask = (p, h) => go(new Request('https://test.example' + p, { headers: h }));
+  const pic = '/assets/' + fs.readdirSync(path.join(ROOT, 'dist/assets')).find(f => /webp$/.test(f));
+  try { for (const p of ['/', '/gallery', '/blog', '/robots.txt', '/sitemap.xml', pic, '/?key=wrong', '/?key=']) assert.equal((await ask(p)).status, 403, p); assert.equal((await ask('/', { cookie: 'kitab-test=wrong' })).status, 403);
+    const r = await ask('/gallery?key=' + key); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/gallery'); const c = r.headers.get('set-cookie'); assert.match(c, /HttpOnly; Secure; SameSite=Lax/); for (const p of ['/', '/gallery', '/blog', pic]) { const o = await ask(p, { cookie: c.split(';')[0] }); assert.equal(o.status, 200, p); assert.match(o.headers.get('cache-control'), /^private/); }
+    for (const f of ['_worker.js', 'index.html']) assert.ok(!dist(f).includes(key), f);
+  } finally { if (!had) fs.rmSync(file); }
+});
 test('a secret key stops the build, and a release needs every private file', () => {
   const fails = (args, env) => { try { execFileSync(process.execPath, ['build.mjs', ...args], { cwd: ROOT, env, stdio: 'pipe' }); return false; } catch (e) { return String(e.stderr); } };
   assert.match(fails([], { ...ENV, VITE_SUPABASE_ANON_KEY: 'sb_secret_x' }), /not the public key/); assert.match(fails(['--live'], ENV), /needs --release/);

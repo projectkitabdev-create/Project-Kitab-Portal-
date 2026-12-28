@@ -56,10 +56,20 @@ async function answer(request, env, ctx) {
   const { blogs } = await all(ctx);
   return page(shell({ title: b.title, about: b.summary, nav: '/blog', cover: isPhoto(b.cover) ? '/blog/photo/' + b.cover : null, article: b }, post(b, blogs), '/blog/' + b.address));
 }
+/* A test copy (build.mjs --private) answers only someone who has opened its private link, which leaves a cookie. */
+const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function locked(request) {
+  const u = new URL(request.url), key = u.searchParams.get('key'), had = (request.headers.get('cookie') || '').match(/(?:^|; )kitab-test=([\w-]+)/)?.[1];
+  if (key && await hash(key) === SITE.gate) { u.searchParams.delete('key'); return new Response(null, { status: 302, headers: { location: u.pathname + u.search, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'set-cookie': `kitab-test=${key}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax` } }); }
+  if (had && await hash(had) === SITE.gate) return null;
+  return new Response('This is a private test page. Please open it with the full link you were given.', { status: 403, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+}
 export default {
   async fetch(request, env, ctx) {
+    if (SITE.gate) { const no = await locked(request); if (no) return no; }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } });
     let r; try { r = await answer(request, env, ctx); } catch (e) { console.error(e); r = page(resting(), 503, 0); }
+    if (SITE.gate) { r = new Response(r.body, r); r.headers.set('cache-control', 'private, max-age=60'); }
     return request.method === 'HEAD' ? new Response(null, r) : r;
   }
 };

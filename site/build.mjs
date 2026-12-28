@@ -1,17 +1,21 @@
 /* Builds the website into dist/. No framework: the templates in src/ are plain functions that return HTML.
      node build.mjs             works anywhere; missing photographs become plain placeholders
      node build.mjs --release   for the real site: stops if a photograph, a name or the database address is missing
+     node build.mjs --private   with --release, a test copy that opens only from the link printed at the end
      node build.mjs --live      with --release, also lets search engines in. Only for the launch itself. */
-import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { pathToFileURL, fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import { createHash, randomBytes } from 'node:crypto'; import { pathToFileURL, fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(ROOT, ...p), DIST = at('dist'), OUT = at('dist/assets'), TMP = at('.build');
-const RELEASE = process.argv.includes('--release'), LIVE = process.argv.includes('--live'), lacks = [];
+const RELEASE = process.argv.includes('--release'), LIVE = process.argv.includes('--live'), PRIVATE = process.argv.includes('--private'), lacks = [];
 /* ---- settings: the database's address and its public key, the same two the portal uses ---- */
 const env = { ...process.env }; for (const f of [at('.env.production.local'), at('../web/.env.production.local')]) if (fs.existsSync(f)) for (const l of fs.readFileSync(f, 'utf8').split(/\r?\n/)) { const m = l.match(/^\s*(VITE_SUPABASE_(?:URL|ANON_KEY))\s*=\s*"?([^"\s]+)"?/); if (m) env[m[1]] ??= m[2]; }
 const db = (env.VITE_SUPABASE_URL || '').replace(/\/$/, ''), key = env.VITE_SUPABASE_ANON_KEY || ''; if (!db || !key) lacks.push('VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY');
 // The key must be the public one: a secret key here would open the whole database.
 if (/^sb_secret_/.test(key) || (key.split('.').length === 3 && JSON.parse(Buffer.from(key.split('.')[1], 'base64url')).role !== 'anon')) throw Error('VITE_SUPABASE_ANON_KEY is not the public key. Stopping.');
 if (LIVE && !RELEASE) throw Error('--live needs --release.');
+if (LIVE && PRIVATE) throw Error('Choose --live or --private, not both.');
+// The link's key is made once and kept in the private folder, so the link stays the same between test copies.
+const KEYFILE = at('private/test-key.txt'); let testKey = ''; if (PRIVATE) { if (!fs.existsSync(KEYFILE)) { fs.mkdirSync(at('private'), { recursive: true }); fs.writeFileSync(KEYFILE, randomBytes(18).toString('base64url')); } testKey = fs.readFileSync(KEYFILE, 'utf8').trim(); }
 for (const f of [...fs.readFileSync(at('photos.txt'), 'utf8').split(/\s+/).filter(Boolean).map(n => `private/photos/${n}.webp`), 'private/people.json']) if (!fs.existsSync(at(f))) lacks.push(f);
 if (RELEASE && lacks.length) { console.error('Not building a release. Missing:\n  ' + lacks.join('\n  ')); process.exit(1); }
 // Everything that can stop a build is checked above, before the last one is cleared away.
@@ -36,7 +40,7 @@ const FILES = { css: put('site.css', (await esbuild.transform(css, { loader: 'cs
 const js = await esbuild.build({ entryPoints: [at('src/client.js')], bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2022', outdir: OUT, entryNames: 'site-[hash]', chunkNames: '[name]-[hash]', metafile: true, legalComments: 'none', banner: { js: '/* The 3D uses three.js (MIT licence, threejs.org). */' }, absWorkingDir: ROOT });
 FILES.js = '/assets/' + path.basename(Object.entries(js.metafile.outputs).find(([, o]) => o.entryPoint?.endsWith('client.js'))[0]);
 const BOOT = "document.documentElement.classList.remove('flat')";
-const SITE = { origin: 'https://projectkitab.org', live: LIVE, db, key, boot: BOOT, bootHash: 'sha256-' + createHash('sha256').update(BOOT).digest('base64') };
+const SITE = { origin: 'https://projectkitab.org', live: LIVE, gate: testKey && createHash('sha256').update(testKey).digest('hex'), db, key, boot: BOOT, bootHash: 'sha256-' + createHash('sha256').update(BOOT).digest('base64') };
 
 /* ---- the server part, and every page that never changes ---- */
 const built = { name: 'built', setup(b) { b.onResolve({ filter: /^built:assets$/ }, () => ({ path: 'assets', namespace: 'built' })); b.onLoad({ filter: /.*/, namespace: 'built' }, () => ({ contents: JSON.stringify({ PHOTOS, FILES, PEOPLE, SITE }), loader: 'json' })); } };
@@ -51,8 +55,9 @@ const { 'content-type': _, ...always } = HEADERS;
 fs.writeFileSync(at('dist/_headers'), `/*\n${Object.entries(always).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n\n# Names under /assets change whenever the file does.\n/assets/*\n  cache-control: public, max-age=31536000, immutable\n`);
 // Addresses from the first site, so old links and search results still land somewhere.
 fs.writeFileSync(at('dist/_redirects'), ['/what-we-do /who-we-are', '/initiatives /#initiatives', '/initiatives/kitab-cup-season-1 /initiatives/kitab-cup', '/initiatives/kitab-cup-season-2 /initiatives/kitab-cup'].map(l => l + ' 301').join('\n') + '\n');
-fs.writeFileSync(at('dist/_routes.json'), JSON.stringify({ version: 1, include: ['/blog', '/blog/*', '/sitemap.xml'], exclude: BLOGS.map(b => '/blog/' + b.address) }, null, 2));
+fs.writeFileSync(at('dist/_routes.json'), JSON.stringify({ version: 1, include: PRIVATE ? ['/*'] : ['/blog', '/blog/*', '/sitemap.xml'], exclude: PRIVATE ? [] : BLOGS.map(b => '/blog/' + b.address) }, null, 2));
 fs.writeFileSync(at('dist/robots.txt'), LIVE ? `User-agent: *\nAllow: /\nSitemap: ${SITE.origin}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
 fs.rmSync(TMP, { recursive: true, force: true });
 const kb = f => Math.round(fs.statSync(at('dist', f)).size / 1024) + ' KB'; console.log(`Built ${Object.keys(PAGES).length} pages. Homepage ${kb('index.html')}, styles ${kb(FILES.css)}, page script ${kb(FILES.js)}, server ${kb('_worker.js')}.${LIVE ? ' Open to search engines.' : ' Hidden from search engines.'}`);
 if (lacks.length) console.log(`Not a release: ${lacks.length} private files or settings missing, so placeholders are used.`);
+if (PRIVATE) console.log('Private test copy: add ?key= and the text in private/test-key.txt to its address.');
