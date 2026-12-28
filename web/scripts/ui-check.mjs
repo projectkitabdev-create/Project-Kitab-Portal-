@@ -800,7 +800,7 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
 const measure = () => {
   const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
-  const bgOf = (el) => { const layers = []; let e = el; while (e) { const cs = getComputedStyle(e); const c = parse(cs.backgroundColor); if (cs.backgroundImage && cs.backgroundImage.includes('gradient')) { const g = cs.backgroundImage.match(/rgba?\([^)]+\)/); if (g) { layers.push(parse(g[0])); break; } } if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break; } e = e.parentElement; } let base = { r: 7, g: 23, b: 33 }; for (let i = layers.length - 1; i >= 0; i--) { const l = layers[i]; base = { r: l.r * l.a + base.r * (1 - l.a), g: l.g * l.a + base.g * (1 - l.a), b: l.b * l.a + base.b * (1 - l.a) }; } return base; };
+  const bgOf = (el) => { const layers = []; let e = el; while (e) { const cs = getComputedStyle(e); const c = parse(cs.backgroundColor); if (cs.backgroundImage && cs.backgroundImage.includes('gradient')) { const g = cs.backgroundImage.match(/rgba?\([^)]+\)/); if (g) { const top = parse(g[0]); layers.push(top); if (top.a >= 1) break; } } if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break; } e = e.parentElement; } let base = { r: 7, g: 23, b: 33 }; for (let i = layers.length - 1; i >= 0; i--) { const l = layers[i]; base = { r: l.r * l.a + base.r * (1 - l.a), g: l.g * l.a + base.g * (1 - l.a), b: l.b * l.a + base.b * (1 - l.a) }; } return base; };
   const hidden = (el) => el.closest('.visually-hidden') || el.closest('[aria-hidden="true"]');
   const textEls = [...document.querySelectorAll('body *')].filter((e) => !hidden(e) && e.getBoundingClientRect().width > 0 && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 0));
   const problems = [];
@@ -3734,6 +3734,29 @@ const scenarios = [
       const call = (page.rpcCalls ?? []).filter((c) => c.name === 'schedule_meeting').pop();
       if (call?.body.p_invitees?.[0] !== 'PK-MBR-SYNTH61') problems.push('scheduling sent ' + JSON.stringify(call?.body));
     } },
+  // Light mode: the switch in Profile and in the name menu, kept after a reload; Focus stays dark.
+  { name: 'light-mode', path: '/profile', session: true, wait: 1200, act: async (page, problems) => {
+    const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+    const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.getByRole('button', { name: 'Dark', exact: true }).click();
+    if (await theme() !== 'dark') problems.push('Dark did not give dark mode');
+    const dark = await ground();
+    await page.getByRole('button', { name: 'Light', exact: true }).click();
+    if (await theme() !== 'light' || (await ground()) === dark) problems.push('Light did not change the page');
+    if ((await page.evaluate(() => localStorage.getItem('pk-theme-choice'))) !== 'light') problems.push('the choice was not saved');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.getByRole('button', { name: 'Match device' }).click();
+    if (await theme() !== 'dark') problems.push('Match device ignored a dark device');
+    await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(200);
+    if (await theme() !== 'light') problems.push('Match device did not follow the device to light');
+    if (!process.env.UI_THEME) { await page.reload(); await page.waitForTimeout(1200); if (await theme() !== 'light') problems.push('the choice was lost on reload'); }
+    if (page.viewportSize().width >= 1100) {
+      await page.locator('.sidebar .user-chip').click(); await page.getByRole('button', { name: 'Dark mode' }).click();
+      if (await theme() !== 'dark') problems.push('the menu did not go back to dark');
+      await page.keyboard.press('Escape');
+    }
+    await page.getByRole('button', { name: 'Light', exact: true }).click(); await page.waitForTimeout(300);
+  } },
   { name: 'leaderboard', path: '/volunteering?view=board', session: true, wait: 1200,
     rpcs: {
       leaderboard: { month: '2026-12-01', people: 14, myHours: 6.5, optedOut: false, totalHours: 112, drives: 7, mine: { rank: 11, hours: 6.5 }, top: [
@@ -4610,6 +4633,7 @@ if (process.env.UI_PROTO) {
   await fakeRealtime(page);
   await mockBackend(page, { member: true, empty: [], roles: [], departments: [], tables: {}, rpcs: {}, stall: [], refuse: {} });
   await page.addInitScript((session) => localStorage.setItem('sb-uicheckmock-auth-token', JSON.stringify(session)), SESSION);
+  if (process.env.UI_THEME) await page.addInitScript((c) => { if (!localStorage.getItem('pk-theme-choice')) localStorage.setItem('pk-theme-choice', c); }, process.env.UI_THEME);
   await page.goto(BASE + '/');
   console.log('PROTOTYPE open. Close the window to stop.');
   await new Promise((done) => { page.on('close', done); real.on('disconnected', done); });
@@ -4627,6 +4651,8 @@ for (const { vp, s } of mine) {
   const live = s.make?.();
   const videoStart = Date.now();
   const page = await context.newPage();
+  // UI_THEME=light runs every screen in light mode.
+  if (process.env.UI_THEME) await page.addInitScript((c) => localStorage.setItem('pk-theme-choice', c), process.env.UI_THEME);
   const errors = [];
   if (VIDEO && s.guide) await page.addInitScript(GUIDE_INIT);
   page.on('pageerror', (e) => errors.push(e.message));

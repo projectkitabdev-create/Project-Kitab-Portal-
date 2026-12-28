@@ -1,4 +1,5 @@
-import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { isLight, onThemeChange, setThemeChoice } from '../lib/theme';
 import { usePresenceBeat } from '../lib/presence';
 import { KIND_LABEL, searchRecords, type RecordRow } from '../lib/records';
 import { Drawer } from './Drawer';
@@ -170,6 +171,12 @@ function NavMenu({ id, current, align, label, button, children }: {
       )}
     </div>
   );
+}
+
+/** One press swaps light and dark; Profile also has "Match device". */
+function ThemeButton({ className = 'menu-link', labelClass = 'menu-label' }: { className?: string; labelClass?: string }) {
+  const light = useSyncExternalStore(onThemeChange, isLight);
+  return <button type="button" className={className} onClick={() => setThemeChoice(light ? 'dark' : 'light')}><NavIcon name={light ? 'moon' : 'sun'} /><span className={labelClass}>{light ? 'Dark mode' : 'Light mode'}</span></button>;
 }
 
 function MenuLinks({ items, label }: { items: NavItem[]; label?: string }) {
@@ -474,6 +481,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <MenuLinks items={yourItems} label={GROUP_LABELS.you} />
             <div className="menu-foot">
               <button type="button" className="menu-link" onClick={() => setStatusOpen(true)}><NavIcon name="edit" /><span className="menu-label">Set your status</span></button>
+              <ThemeButton />
               <button type="button" className="menu-link" onClick={handleSignOut}><NavIcon name="signout" /><span className="menu-label">Sign out</span></button>
             </div>
           </NavMenu>
@@ -527,6 +535,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Launcher items={items} open={finderOpen} byKeys={finderByKeys} onClose={() => { setFinderOpen(false); setFinderByKeys(false); }} onRecord={setRecordRef}
         pins={pins} onTogglePin={togglePin} needs={needs} groupLabel={groupLabel}
         foot={<><button type="button" className="sidebar-action" onClick={() => { setFinderOpen(false); setPlayerOpen(true); }}><NavIcon name="focus" /><span className="nav-text">Music and videos</span></button>
+          <ThemeButton className="sidebar-action" labelClass="nav-text" />
           <button type="button" className="sidebar-action sign-out" onClick={handleSignOut}><NavIcon name="signout" /><span className="nav-text">Sign out</span></button></>} />
       {statusOpen && <Suspense fallback={null}><StatusDrawer onClose={() => setStatusOpen(false)} /></Suspense>}
       {recordRef && (

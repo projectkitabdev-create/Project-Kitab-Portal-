@@ -2,7 +2,7 @@
    The full menu took a third of these screens. Here it is a slim column of icons with their names. */
 @media (min-width: 700px) and (max-width: 1199.98px) {
   :root { --rail-w: calc(88px + env(safe-area-inset-left, 0px)); }
-  .shell { grid-template-columns: var(--rail-w) minmax(0, 1fr); box-shadow: inset var(--rail-w) 0 0 #0b2234; }
+  .shell { grid-template-columns: var(--rail-w) minmax(0, 1fr); box-shadow: inset var(--rail-w) 0 0 var(--night-0b2234, #0b2234); }
   .sidebar { gap: 10px; padding: max(14px, env(safe-area-inset-top, 0px)) 6px max(10px, env(safe-area-inset-bottom, 0px)) calc(6px + env(safe-area-inset-left, 0px)); }
   .sidebar-brand { display: grid; grid-template-columns: auto; justify-content: center; padding: 0; }
   .sidebar-brand img { width: 60px; height: 40px; object-fit: contain; }

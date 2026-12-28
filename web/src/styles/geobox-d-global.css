@@ -15,7 +15,7 @@
   --font-label: var(--font-sans);
   --font-mono: "Martian Mono Variable", ui-monospace, monospace;
   --font-hi: "Tiro Devanagari Hindi", serif;
-  --well: inset 0 3px 9px rgba(0, 0, 0, 0.65), inset 0 -1px 0 rgba(255, 255, 255, 0.07), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  --well: inset 0 3px 9px rgb(var(--shade, 0 0 0) / calc(0.65 * var(--shade-k, 1))), inset 0 -1px 0 rgba(255, 255, 255, 0.07), inset 0 0 0 1px rgb(var(--shade, 0 0 0) / calc(0.35 * var(--shade-k, 1)));
   --d-trk: -0.015em;
 }
 
@@ -53,19 +53,19 @@ h3 { font-stretch: 92% !important; font-weight: 700; }
 
 /* ---- The tin: rolled rims on lids, deeper compartments, raised tiles ---- */
 .lid { box-shadow: var(--raise), inset 0 0 0 2px rgba(255, 255, 255, 0.28), inset 0 0 0 5px rgba(11, 34, 52, 0.06), inset 0 -3px 0 rgba(11, 34, 52, 0.12); }
-.lid--navy { background: #05121b var(--tin); box-shadow: var(--raise), inset 0 0 0 2px rgba(255, 255, 255, 0.05), inset 0 0 0 5px #05121b, inset 0 0 0 6px rgba(255, 255, 255, 0.05); }
+.lid--navy { background: var(--night-05121b, #05121b) var(--tin); box-shadow: var(--raise), inset 0 0 0 2px rgba(255, 255, 255, 0.05), inset 0 0 0 5px var(--night-05121b, #05121b), inset 0 0 0 6px rgba(255, 255, 255, 0.05); }
 @media (min-width: 700px) { .lid { border-radius: 26px; } }
-.well { background: #0d2534; border-radius: 26px; }
+.well { background: var(--night-0d2534, #0d2534); border-radius: 26px; }
 .well h3 { position: relative; padding-top: 16px; font-family: var(--font-sans); font-stretch: 100% !important; }
-.well h3::before { content: ""; position: absolute; left: -8px; right: -8px; top: 0; height: 3px; border-radius: 2px; background: #071721; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06); }
+.well h3::before { content: ""; position: absolute; left: -8px; right: -8px; top: 0; height: 3px; border-radius: 2px; background: var(--night-071721, #071721); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06); }
 .well h3:first-of-type { padding-top: 0; }
 .well h3:first-of-type::before { display: none; }
-.tile { border-radius: 16px; background: linear-gradient(180deg, #1d4460, #173a52); box-shadow: var(--raise-sm), inset 0 1px 0 rgba(255, 255, 255, 0.09); }
-.tile .due { background: #143246; }
+.tile { border-radius: 16px; background: linear-gradient(180deg, var(--night-1d4460, #1d4460), var(--night-173a52, #173a52)); box-shadow: var(--raise-sm), inset 0 1px 0 rgba(255, 255, 255, 0.09); }
+.tile .due { background: var(--night-143246, #143246); }
 
 /* The coin tray: stamped sockets with dividers */
-.sockets { border-radius: 18px; background: #020a10; }
-.socket { box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.9), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 0 0 3px #0a1a25, 0 0 0 4px rgba(255, 255, 255, 0.04); }
+.sockets { border-radius: 18px; background: var(--night-020a10, #020a10); }
+.socket { box-shadow: inset 0 3px 7px rgb(var(--shade, 0 0 0) / calc(0.9 * var(--shade-k, 1))), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 0 0 3px var(--night-0a1a25, #0a1a25), 0 0 0 4px rgba(255, 255, 255, 0.04); }
 
 /* Buttons: pill, raised, Archivo */
 .btn { border-radius: 999px; font-family: var(--font-sans); font-weight: 700; }
@@ -78,8 +78,8 @@ h3 { font-stretch: 92% !important; font-weight: 700; }
   position: relative; display: flex; align-items: stretch; justify-content: space-between; gap: 32px;
   margin-bottom: 20px; padding: 32px; overflow: hidden;
   border-radius: 26px 26px 10px 10px;
-  background: linear-gradient(170deg, #12324a, #0b2234 70%);
-  box-shadow: var(--raise), inset 0 0 0 2px rgba(255, 255, 255, 0.06), inset 0 0 0 8px #0b2234, inset 0 0 0 9px rgba(255, 255, 255, 0.08);
+  background: linear-gradient(170deg, var(--night-12324a, #12324a), var(--night-0b2234, #0b2234) 70%);
+  box-shadow: var(--raise), inset 0 0 0 2px rgba(255, 255, 255, 0.06), inset 0 0 0 8px var(--night-0b2234, #0b2234), inset 0 0 0 9px rgba(255, 255, 255, 0.08);
 }
 .tin-head::before {
   content: ""; position: absolute; right: -60px; top: -50px; width: 340px; height: 340px; pointer-events: none;
@@ -87,7 +87,7 @@ h3 { font-stretch: 92% !important; font-weight: 700; }
 }
 .tin-head::after {
   content: ""; position: absolute; left: 12%; right: 12%; bottom: 0; height: 6px; border-radius: 3px 3px 0 0;
-  background: repeating-linear-gradient(90deg, #2f5670 0 46px, transparent 46px 56px);
+  background: repeating-linear-gradient(90deg, var(--night-2f5670, #2f5670) 0 46px, transparent 46px 56px);
 }
 .tin-head-txt { position: relative; min-width: 0; }
 .tin-head .box-hello { margin: 0 0 8px; color: var(--ink-muted); font-size: 15px; font-weight: 600; }
@@ -108,16 +108,16 @@ h3 { font-stretch: 92% !important; font-weight: 700; }
 .cbox:disabled { opacity: 0.55; cursor: default; }
 .cbox.late:not(:disabled) { background: color-mix(in srgb, var(--overdue) 16%, var(--z4)); box-shadow: inset 0 0 0 2px var(--overdue); }
 .cbox.late:not(:disabled) b, .cbox.late:not(:disabled) small { color: var(--st-late); }
-.cbox.sel { background: #f4f8fa; color: var(--gold-ink); box-shadow: var(--raise-sm); }
+.cbox.sel { background: var(--pill, #f4f8fa); color: var(--gold-ink); box-shadow: var(--raise-sm); }
 .cbox.sel b, .cbox.sel small { color: var(--gold-ink); }
-.cbox.sk { height: 86px; background: rgba(255, 255, 255, 0.06); box-shadow: none; }
+.cbox.sk { height: 86px; background: var(--night-tint-8, rgba(255, 255, 255, 0.06)); box-shadow: none; }
 @media (hover: hover) and (pointer: fine) { .cbox:not(:disabled):not(.sel):hover { background: var(--z5); } }
 @media (prefers-reduced-motion: reduce) { .cbox:active:not(:disabled) { transform: none; } }
 
 .sticker {
   position: relative; align-self: center; flex: none; display: grid; gap: 2px; min-width: 180px; padding: 16px 20px;
   background: #fbfaf4; color: #0b2234; border-radius: 6px; transform: rotate(1.2deg);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 8px 16px -8px rgba(0, 0, 0, 0.7); font-size: 14px; font-weight: 600;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 8px 16px -8px rgb(var(--shade, 0 0 0) / calc(0.7 * var(--shade-k, 1))); font-size: 14px; font-weight: 600;
 }
 .sticker::before { content: ""; position: absolute; left: 12px; right: 12px; top: 42px; border-top: 1px solid #c9d6dd; }
 .sticker .sname { font: 800 22px/1.15 var(--display); font-stretch: 80%; padding-bottom: 8px; }
@@ -142,8 +142,8 @@ h3 { font-stretch: 92% !important; font-weight: 700; }
 .box-focus-when .due { width: 56px; padding: 6px 0; border-radius: 12px; background: #fff8e1; box-shadow: var(--raise-sm), inset 0 0 0 2px rgba(11, 34, 52, 0.18); }
 .box-focus-when .due.is-late { background: #fff1ec; box-shadow: var(--raise-sm), inset 0 0 0 2px #c2410c; }
 .tile .ref { color: var(--ink-muted); }
-.tile .status-pill.st-todo, .tile .box-pill.st-todo { color: #c2d1da; }
-.tile .status-pill { color: #eaf2f6; }
+.tile .status-pill.st-todo, .tile .box-pill.st-todo { color: var(--night-ink-c2d1da, #c2d1da); }
+.tile .status-pill { color: var(--night-ink-eaf2f6, #eaf2f6); }
 
 /* ---- Drives: prototype D's compact card. On a laptop the plan and the buttons sit on the right,
    the date block is the department-coloured stamp, the capacity bar is a slim teal gauge. ---- */
@@ -169,19 +169,19 @@ h3 { font-stretch: 92% !important; font-weight: 700; }
 .rail-h { font: 600 14px/1.4 var(--font-mono); text-transform: none; letter-spacing: 0; }
 
 /* ---- Stat tiles (D's dashboard): label, then the figure, then the note; plain tins with a rim ---- */
-.page.box .stat { border-radius: 20px; padding: 20px; background: linear-gradient(180deg, #0f2a3c, #0b2234); box-shadow: var(--raise-sm), inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.page.box .stat { border-radius: 20px; padding: 20px; background: linear-gradient(180deg, var(--night-0f2a3c, #0f2a3c), var(--night-0b2234, #0b2234)); box-shadow: var(--raise-sm), inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 .page.box .stat .stat-n { order: 0; font: 800 36px/1 var(--display); font-stretch: 100%; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .page.box .stat .stat-label { order: -1; font-size: 14px; }
 .page.box .stat.is-alert { box-shadow: var(--raise-sm), inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 .page.box .stat.is-alert .stat-n { color: var(--st-late); }
 
 /* ---- View switches and filter chips: D's segmented control, a well with a white pill for the chosen one ---- */
-.view-switch { justify-self: start; align-self: start; width: fit-content; max-width: 100%; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-radius: 28px; background: #0d2534; box-shadow: var(--well); }
+.view-switch { justify-self: start; align-self: start; width: fit-content; max-width: 100%; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-radius: 28px; background: var(--night-0d2534, #0d2534); box-shadow: var(--well); }
 .page.box .view-switch .btn-secondary, .view-switch .btn-secondary { min-height: 40px; padding: 0 16px; border: 0; background: transparent; box-shadow: none; color: var(--ink-muted); }
-.page.box .view-switch .btn-secondary[aria-pressed="true"], .view-switch .btn-secondary[aria-pressed="true"] { background: #f4f8fa; color: #0b2234; box-shadow: var(--raise-sm); }
+.page.box .view-switch .btn-secondary[aria-pressed="true"], .view-switch .btn-secondary[aria-pressed="true"] { background: var(--pill, #f4f8fa); color: #0b2234; box-shadow: var(--raise-sm); }
 .view-switch .tick { display: none; }
-@media (hover: hover) and (pointer: fine) { .page.box .view-switch .btn-secondary:not([aria-pressed="true"]):hover { background: rgba(255, 255, 255, 0.06); color: var(--ink); } }
-.page.box .chip[aria-pressed="true"] { background: #f4f8fa; color: #0b2234; border-color: transparent; box-shadow: var(--raise-sm); }
+@media (hover: hover) and (pointer: fine) { .page.box .view-switch .btn-secondary:not([aria-pressed="true"]):hover { background: var(--night-tint-8, rgba(255, 255, 255, 0.06)); color: var(--ink); } }
+.page.box .chip[aria-pressed="true"] { background: var(--pill, #f4f8fa); color: #0b2234; border-color: transparent; box-shadow: var(--raise-sm); }
 .page.box .chip[aria-pressed="true"] .subtle { color: #445e6c; }
 
 /* ---- Rail brand: D's emblem and name ---- */

@@ -152,10 +152,10 @@ a[x-apple-data-detectors] { color: inherit !important; font: inherit !important;
    lift out again, then the next round starts. It is a loading state, not a page-load flourish, and
    it uses transform and opacity only. No glow: the coin's shadow is a short dark drop. */
 .box-loader { display: inline-flex; gap: 10px; margin: var(--sp-5) 0; padding: 9px 12px; border-radius: 999px;
-  background: var(--socket-strip); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
+  background: var(--socket-strip); box-shadow: inset 0 3px 8px rgb(var(--shade, 0 0 0) / calc(0.7 * var(--shade-k, 1))), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
 .bl-socket { position: relative; width: 30px; height: 30px; border-radius: 50%; background: var(--socket-hole);
-  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.06); }
-.bl-socket i { position: absolute; inset: 3px; border-radius: 50%; background: var(--coin-face); box-shadow: var(--coin-edge), 0 2px 3px rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 3px 6px rgb(var(--shade, 0 0 0) / calc(0.9 * var(--shade-k, 1))), 0 1px 0 rgba(255, 255, 255, 0.06); }
+.bl-socket i { position: absolute; inset: 3px; border-radius: 50%; background: var(--coin-face); box-shadow: var(--coin-edge), 0 2px 3px rgb(var(--shade, 0 0 0) / calc(0.6 * var(--shade-k, 1)));
   opacity: 0; animation: bl-coin 2.1s cubic-bezier(0.33, 0, 0.3, 1) infinite both; }
 .bl-socket:nth-child(2) i { animation-delay: 0.22s; }
 .bl-socket:nth-child(3) i { animation-delay: 0.44s; }
@@ -303,20 +303,20 @@ kbd { font: 700 var(--fs-12)/1 var(--font-sans); border: 1px solid var(--line-st
   .tabbar {
     position: fixed; z-index: 35; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
     inset: auto calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
-    height: var(--tabbar-height); padding: 6px; border-radius: 26px; background: #0b2234;
-    box-shadow: 0 14px 30px -12px rgba(3, 12, 20, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    height: var(--tabbar-height); padding: 6px; border-radius: 26px; background: var(--night-0b2234, #0b2234);
+    box-shadow: 0 14px 30px -12px rgb(var(--shade, 3 12 20) / calc(0.6 * var(--shade-k, 1))), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
   .tab {
     position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; border-radius: 20px;
-    background: transparent; border: 0; padding: 0; color: #b9cad3; text-decoration: none;
+    background: transparent; border: 0; padding: 0; color: var(--night-ink-b9cad3, #b9cad3); text-decoration: none;
     font: 700 var(--fs-12)/1 var(--font-sans); cursor: pointer;
     transition: background-color var(--t-quick) var(--ease-out), color var(--t-quick) var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) { .tab:hover { text-decoration: none; color: #ffffff; } }
   .tab .nav-icon { width: 22px; height: 22px; }
-  .tab[aria-expanded="true"] { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+  .tab[aria-expanded="true"] { color: #ffffff; background: var(--night-tint-8, rgba(255, 255, 255, 0.08)); }
   .tab[aria-current="page"] { color: var(--lid-ink); background: linear-gradient(180deg, #ffcd3a, #f5b800);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 12px -6px rgba(0, 0, 0, 0.7); }
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 12px -6px rgb(var(--shade, 0 0 0) / calc(0.7 * var(--shade-k, 1))); }
   .tab .badge { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; font-size: var(--fs-12); }
   .tab[aria-current="page"] .badge { background: var(--lid-ink); color: #ffffff; }
   /* The page is padded by the bar's height and its float, so the bar never covers the last tile. */
@@ -336,25 +336,25 @@ kbd { font: 700 var(--fs-12)/1 var(--font-sans); border: 1px solid var(--line-st
    link is a raised white pill; the find field is pressed in. No glow: shadows are black or navy. */
 @media (min-width: 700px) {
   /* The rail column is painted on the shell too, so a long page never shows ground under the sticky rail. */
-  .shell { grid-template-columns: 240px minmax(0, 1fr); box-shadow: inset 240px 0 0 #0b2234; }
+  .shell { grid-template-columns: 240px minmax(0, 1fr); box-shadow: inset 240px 0 0 var(--night-0b2234, #0b2234); }
   .sidebar {
     position: sticky; top: 0; z-index: 30; height: 100dvh; gap: 14px; padding: 18px 12px; overflow: visible;
-    background: #0b2234; border-right: 0; box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06);
-    --ink: #eaf2f6; --ink-2: #c4d3db; --ink-muted: #c4d3db; --ink-subtle: #a9bcc7;
-    --surface: #1a3d54; --surface-raised: #143246; --surface-hover: #1f4862; --surface-2: #143246; --surface-3: #1a3d54; --surface-sunken: #071a29;
-    --line: rgba(234, 242, 246, 0.08); --line-strong: rgba(234, 242, 246, 0.17);
-    --link: #5fc0d4; --teal: #5fc0d4; --teal-soft: rgba(95, 192, 212, 0.14); --gold-text: var(--gold); --gold-edge: var(--gold);
-    --focus-ring: 0 0 0 2px #0b2234, 0 0 0 4px #5fc0d4;
+    background: var(--night-0b2234, #0b2234); border-right: 0; box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06);
+    --ink: var(--night-ink-eaf2f6, #eaf2f6); --ink-2: var(--night-ink-c4d3db, #c4d3db); --ink-muted: var(--night-ink-c4d3db, #c4d3db); --ink-subtle: var(--night-ink-a9bcc7, #a9bcc7);
+    --surface: var(--night-1a3d54, #1a3d54); --surface-raised: var(--night-143246, #143246); --surface-hover: var(--night-1f4862, #1f4862); --surface-2: var(--night-143246, #143246); --surface-3: var(--night-1a3d54, #1a3d54); --surface-sunken: var(--night-071a29, #071a29);
+    --line: var(--night-tint-8, rgba(234, 242, 246, 0.08)); --line-strong: var(--night-tint-16, rgba(234, 242, 246, 0.17));
+    --link: var(--night-ink-5fc0d4, #5fc0d4); --teal: var(--night-ink-5fc0d4, #5fc0d4); --teal-soft: rgba(95, 192, 212, 0.14); --gold-text: var(--gold); --gold-edge: var(--gold);
+    --focus-ring: 0 0 0 2px var(--night-0b2234, #0b2234), 0 0 0 4px var(--night-ink-5fc0d4, #5fc0d4);
     color: var(--ink);
   }
   .sidebar-brand { padding: 0 var(--sp-2) var(--sp-3); border-bottom: 0; }
-  .sidebar .find-button { border: 0; border-radius: 12px; background: #071a29; box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55); color: var(--ink-subtle); }
+  .sidebar .find-button { border: 0; border-radius: 12px; background: var(--night-071a29, #071a29); box-shadow: inset 0 2px 5px rgb(var(--shade, 0 0 0) / calc(0.55 * var(--shade-k, 1))); color: var(--ink-subtle); }
   .sidebar .find-button kbd { margin-left: auto; }
   .rail-nav .nav-list { gap: 4px; }
   .rail-link { min-height: 48px; border-radius: 14px; color: var(--ink-muted); font-weight: 700; }
-  @media (hover: hover) and (pointer: fine) { .rail-link:not([aria-current="page"]):hover { background: rgba(255, 255, 255, 0.06); } }
-  .rail-link[aria-current="page"] { background: linear-gradient(180deg, #ffffff, #e3eaef); color: var(--lid-ink);
-    box-shadow: inset 0 1px 0 #ffffff, 0 1px 1px rgba(0, 0, 0, 0.4), 0 8px 16px -8px rgba(0, 0, 0, 0.8); }
+  @media (hover: hover) and (pointer: fine) { .rail-link:not([aria-current="page"]):hover { background: var(--night-tint-8, rgba(255, 255, 255, 0.06)); } }
+  .rail-link[aria-current="page"] { background: linear-gradient(180deg, var(--pill, #ffffff), var(--pill-2, #e3eaef)); color: var(--lid-ink);
+    box-shadow: inset 0 1px 0 #ffffff, 0 1px 1px rgb(var(--shade, 0 0 0) / calc(0.4 * var(--shade-k, 1))), 0 8px 16px -8px rgb(var(--shade, 0 0 0) / calc(0.8 * var(--shade-k, 1))); }
   .rail-link[aria-current="page"] .nav-icon { color: var(--lid-ink); }
   /* Draft C (9 Dec 2026): the links scroll inside the rail, so you stay at its foot. */
   .rail-nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; margin: 0 -6px; padding: 0 6px 6px; }
@@ -370,11 +370,11 @@ kbd { font: 700 var(--fs-12)/1 var(--font-sans); border: 1px solid var(--line-st
   .rail-foot { margin-top: auto; display: flex; align-items: center; gap: var(--sp-2); padding-top: 12px; border-top: 1px solid var(--line); }
   .rail-foot .menu { flex: 1; min-width: 0; align-self: auto; }
   .rail-foot .menu-button { width: 100%; min-height: 48px; padding: 4px 8px; border: 0; border-radius: 14px; justify-content: space-between; }
-  .rail-foot .menu-button.is-current, .rail-foot .menu-button[aria-expanded="true"] { background: rgba(255, 255, 255, 0.06); }
+  .rail-foot .menu-button.is-current, .rail-foot .menu-button[aria-expanded="true"] { background: var(--night-tint-8, rgba(255, 255, 255, 0.06)); }
   .rail-foot .user-chip { min-width: 0; }
   .rail-foot .user-chip .who { display: block; min-width: 0; }
   .rail-foot .who strong, .rail-foot .who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rail-foot .avatar { background: linear-gradient(180deg, #1f4862, #143246); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+  .rail-foot .avatar { background: linear-gradient(180deg, var(--night-1f4862, #1f4862), var(--night-143246, #143246)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1); }
   .menu-panel.is-up { top: auto; bottom: calc(100% + 8px); left: 0; width: 300px; max-height: min(70vh, 640px); overflow-y: auto; border-radius: 20px; border-color: var(--line-strong); }
   @starting-style { .menu-panel.is-up { opacity: 0; translate: 0 4px; } }
 }
@@ -409,7 +409,7 @@ kbd { font: 700 var(--fs-12)/1 var(--font-sans); border: 1px solid var(--line-st
   .launcher { transition: opacity var(--t-quick) var(--ease-out); }
   @starting-style { .launcher[open] { translate: none; opacity: 0; } }
 }
-.finder::backdrop { background: rgba(3, 10, 16, 0.6); }
+.finder::backdrop { background: var(--night-scrim-60, rgba(3, 10, 16, 0.6)); }
 .finder-field { display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-4); border-bottom: 1px solid var(--line); color: var(--ink-subtle); }
 .finder-field input[type=text] { border: 0; background: transparent; box-shadow: none; padding: 0; min-height: 52px; font-size: var(--fs-16); }
 .finder-field input[type=text]:focus-visible { box-shadow: none; background: transparent; }
@@ -474,7 +474,7 @@ a.card { color: inherit; text-decoration: none; }
   --c: var(--ink-muted);
   display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: var(--radius-pill);
   font-size: var(--fs-12); font-weight: 700; white-space: nowrap; line-height: 1;
-  color: var(--c); background: rgba(255, 255, 255, 0.04); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  color: var(--c); background: var(--night-tint-4, rgba(255, 255, 255, 0.04)); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
 }
 .status-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
 .st-todo { --c: var(--st-todo); }
@@ -797,11 +797,11 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .seal {
   position: relative; width: 112px; height: 112px; border-radius: var(--radius-md); border: 0; padding: 0; cursor: pointer;
   background: var(--gold); color: var(--action-ink);
-  box-shadow: 0 10px 28px rgba(2, 6, 14, 0.5);
+  box-shadow: 0 10px 28px rgb(var(--shade, 2 6 14) / calc(0.5 * var(--shade-k, 1)));
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
   transition: transform var(--t-base) var(--ease-spring), box-shadow var(--t-tap);
 }
-.seal:active { transform: translateY(2px) scale(0.96); box-shadow: 0 4px 12px rgba(2, 6, 14, 0.4); }
+.seal:active { transform: translateY(2px) scale(0.96); box-shadow: 0 4px 12px rgb(var(--shade, 2 6 14) / calc(0.4 * var(--shade-k, 1))); }
 .seal svg { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); transform: rotate(-90deg); }
 .seal-track { fill: none; stroke: rgba(28, 22, 0, 0.18); stroke-width: 6; }
 .seal-fill { fill: none; stroke: var(--kitab-navy); stroke-width: 6; stroke-linecap: round; }
@@ -873,7 +873,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wcard-meta { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); font-size: var(--fs-14); color: var(--ink-muted); font-weight: 600; }
 .wcard-flag { color: var(--warning); }
-.wcard.is-centered { background: var(--z5); color: var(--ink); border-color: var(--gold-edge); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }
+.wcard.is-centered { background: var(--z5); color: var(--ink); border-color: var(--gold-edge); box-shadow: 0 10px 28px rgb(var(--shade, 0 0 0) / calc(0.35 * var(--shade-k, 1))); }
 .wcard.is-centered .wcard-meta { color: var(--z10); }
 .wcard.is-centered { outline: 1px solid var(--gold); outline-offset: -2px; }
 @media (max-width: 599.98px) { .wcard-title { font-size: var(--fs-18); } .wcard-meta { font-size: var(--fs-12); } }
@@ -911,7 +911,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
   position: fixed; inset: 0 0 0 auto; width: min(680px, 92vw); max-width: none; height: 100dvh; max-height: none; margin: 0;
   padding: 0; border: 0; border-left: 1px solid var(--line); background: var(--ground); color: var(--ink); box-shadow: var(--shadow-float);
 }
-.task-drawer::backdrop { background: rgba(2, 10, 16, 0.6); }
+.task-drawer::backdrop { background: var(--night-scrim-60, rgba(2, 10, 16, 0.6)); }
 .task-drawer-body { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-5); }
 .task-drawer .drawer-close { justify-self: end; }
 
@@ -945,10 +945,10 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .focus-scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .focus-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4) 0; }
 .focus-back { color: var(--z9); }
-@media (hover: hover) and (pointer: fine) { .focus-back:hover { background: rgba(255, 255, 255, 0.08); } }
+@media (hover: hover) and (pointer: fine) { .focus-back:hover { background: var(--night-tint-8, rgba(255, 255, 255, 0.08)); } }
 .focus-title { margin: 0; font-size: var(--fs-18); font-family: var(--font-sans); font-weight: 700; color: var(--z9); }
 .focus-center { display: grid; place-items: center; align-content: center; gap: var(--sp-4); text-align: center; padding: 0 var(--sp-4); }
-.focus-task { margin: 0; font-size: var(--fs-14); padding: var(--sp-1) var(--sp-4); border-radius: var(--radius-pill); background: rgba(4, 11, 22, 0.7);
+.focus-task { margin: 0; font-size: var(--fs-14); padding: var(--sp-1) var(--sp-4); border-radius: var(--radius-pill); background: var(--night-scrim-70, rgba(4, 11, 22, 0.7));
   border: 1px solid var(--rule); max-width: min(560px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--z10); }
 .focus-task strong { color: var(--z10); }
 
@@ -957,22 +957,22 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
   filter: blur(18px); will-change: transform; }
 .dial svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .dial circle { fill: none; stroke-width: 5; }
-.dial-track { stroke: rgba(255, 255, 255, 0.12); }
+.dial-track { stroke: var(--night-tint-12, rgba(255, 255, 255, 0.12)); }
 .dial-value { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
 .dial-time { position: relative; font-family: var(--display); font-weight: 400; font-size: clamp(3.4rem, 14vw, 5.4rem); letter-spacing: 0;
-  font-variant-numeric: tabular-nums lining-nums; text-shadow: 0 2px 12px rgba(2, 6, 14, 0.6); }
+  font-variant-numeric: tabular-nums lining-nums; text-shadow: 0 2px 12px rgb(var(--shade, 2 6 14) / calc(0.6 * var(--shade-k, 1))); }
 .dial-mood { position: absolute; bottom: 25%; font-size: var(--fs-14); font-weight: 700; color: var(--z9); }
 
 .focus-controls { display: grid; justify-items: center; gap: var(--sp-3); padding: 0 var(--sp-4) var(--sp-5); }
-.focus-room .chip { --c: var(--accent); background: rgba(4, 11, 22, 0.72); border-color: var(--rule-strong); color: var(--z10); }
+.focus-room .chip { --c: var(--accent); background: var(--night-scrim-72, rgba(4, 11, 22, 0.72)); border-color: var(--rule-strong); color: var(--z10); }
 .focus-room .chip[aria-pressed="true"] { background: var(--z5); border-color: var(--teal); color: var(--z10); }
 .focus-room .chips { justify-content: center; }
 .focus-play {
   width: 84px; height: 84px; border-radius: var(--radius-md); border: 0; cursor: pointer; display: grid; place-items: center;
   background: var(--gold); color: var(--action-ink);
-  box-shadow: 0 12px 30px rgba(2, 6, 14, 0.5); transition: transform var(--t-base) var(--ease-spring), box-shadow var(--t-tap);
+  box-shadow: 0 12px 30px rgb(var(--shade, 2 6 14) / calc(0.5 * var(--shade-k, 1))); transition: transform var(--t-base) var(--ease-spring), box-shadow var(--t-tap);
 }
-.focus-play:active { transform: translateY(2px) scale(0.95); box-shadow: 0 4px 12px rgba(2, 6, 14, 0.4); }
+.focus-play:active { transform: translateY(2px) scale(0.95); box-shadow: 0 4px 12px rgb(var(--shade, 2 6 14) / calc(0.4 * var(--shade-k, 1))); }
 .focus-settings { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2) var(--sp-5); }
 .focus-volume { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); font-size: var(--fs-14); font-weight: 600; color: var(--z10); }
 .focus-volume input { width: 140px; accent-color: var(--accent); }
@@ -980,7 +980,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .focus-toggle input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
 .focus-note { margin: 0; font-size: var(--fs-12); color: var(--z9); text-align: center; max-width: 46ch; }
 
-.focus-done { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: var(--sp-4); background: rgba(3, 12, 21, 0.72); backdrop-filter: blur(6px);
+.focus-done { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: var(--sp-4); background: var(--night-scrim-72, rgba(3, 12, 21, 0.72)); backdrop-filter: blur(6px);
   animation: rise var(--t-base) var(--ease-out) both; }
 .focus-done-card { display: grid; justify-items: center; gap: var(--sp-2); text-align: center; max-width: 420px; padding: var(--sp-6) var(--sp-5);
   border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow-3); color: var(--ink); }
@@ -1094,7 +1094,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
   background: var(--surface-raised); color: var(--ink); font-weight: 800; }
 .stage.is-done .stage-dot { background: var(--z9); border-color: var(--z9); color: var(--z1); }
 .stage.is-current { color: var(--ink); font-weight: 800; }
-.stage.is-current .stage-dot { border-color: var(--gold-edge); box-shadow: 0 0 0 4px rgba(2, 6, 14, 0.5); }
+.stage.is-current .stage-dot { border-color: var(--gold-edge); box-shadow: 0 0 0 4px rgb(var(--shade, 2 6 14) / calc(0.5 * var(--shade-k, 1))); }
 .stage-label { overflow-wrap: anywhere; }
 .stage-hint { margin: 0; }
 .task-rule { margin: 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); background: var(--z2); font-weight: 600; }
@@ -1492,15 +1492,15 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
   color: var(--ink);
 }
 .nightlit {
-  --ink: #eaf2f6; --ink-muted: #c4d3db; --ink-subtle: #a9bcc7;
-  --surface: #1a3d54; --surface-raised: #143246; --surface-hover: #1f4862;
-  --surface-2: #143246; --surface-3: #1a3d54; --sheet: #1a3d54; --canvas: #0b2234;
-  --line: rgba(234, 242, 246, 0.08); --line-strong: rgba(234, 242, 246, 0.17); --rule: rgba(234, 242, 246, 0.08);
-  --link: #5fc0d4; --teal: #5fc0d4; --teal-soft: rgba(95, 192, 212, 0.12);
+  --ink: var(--night-ink-eaf2f6, #eaf2f6); --ink-muted: var(--night-ink-c4d3db, #c4d3db); --ink-subtle: var(--night-ink-a9bcc7, #a9bcc7);
+  --surface: var(--night-1a3d54, #1a3d54); --surface-raised: var(--night-143246, #143246); --surface-hover: var(--night-1f4862, #1f4862);
+  --surface-2: var(--night-143246, #143246); --surface-3: var(--night-1a3d54, #1a3d54); --sheet: var(--night-1a3d54, #1a3d54); --canvas: var(--night-0b2234, #0b2234);
+  --line: var(--night-tint-8, rgba(234, 242, 246, 0.08)); --line-strong: var(--night-tint-16, rgba(234, 242, 246, 0.17)); --rule: var(--night-tint-8, rgba(234, 242, 246, 0.08));
+  --link: var(--night-ink-5fc0d4, #5fc0d4); --teal: var(--night-ink-5fc0d4, #5fc0d4); --teal-soft: rgba(95, 192, 212, 0.12);
   --gold-text: var(--gold); --gold-edge: var(--gold);
   --st-todo: #9fb3bf; --st-doing: #7cc4f2; --st-review: #b7a6f5; --st-changes: #f7b267; --st-done: #8fd18a; --st-late: #ff9c8a;
-  --hi: rgba(255, 255, 255, 0.08);
-  --focus-ring: 0 0 0 2px #0b2234, 0 0 0 4px #5fc0d4;
+  --hi: var(--night-tint-8, rgba(255, 255, 255, 0.08));
+  --focus-ring: 0 0 0 2px var(--night-0b2234, #0b2234), 0 0 0 4px var(--night-ink-5fc0d4, #5fc0d4);
   color: var(--ink);
 }
 
@@ -1539,11 +1539,11 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 
 /* Week tray: a pressed-in strip of sockets; finished work sits in them as gold discs. */
 .sockets { list-style: none; margin: 0; padding: 14px; display: flex; gap: 8px; justify-content: space-between; min-width: 0; border-radius: 999px;
-  background: var(--socket-strip); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
+  background: var(--socket-strip); box-shadow: inset 0 3px 8px rgb(var(--shade, 0 0 0) / calc(0.7 * var(--shade-k, 1))), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
 .socket { position: relative; flex: 0 1 48px; min-width: 0; aspect-ratio: 1; border-radius: 50%;
-  background: var(--socket-hole); box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.06); }
+  background: var(--socket-hole); box-shadow: inset 0 3px 6px rgb(var(--shade, 0 0 0) / calc(0.9 * var(--shade-k, 1))), 0 1px 0 rgba(255, 255, 255, 0.06); }
 .disc { position: absolute; inset: 3px; border-radius: 50%; display: grid; place-items: center; color: var(--lid-ink);
-  background: var(--coin-face); box-shadow: var(--coin-edge), 0 2px 3px rgba(0, 0, 0, 0.6); }
+  background: var(--coin-face); box-shadow: var(--coin-edge), 0 2px 3px rgb(var(--shade, 0 0 0) / calc(0.6 * var(--shade-k, 1))); }
 .disc svg { width: 20px; height: 20px; }
 /* The ring that spreads when a coin lands: a solid line, never a blur. */
 .disc-ring { position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--lid-gold); opacity: 0; pointer-events: none; }
@@ -1551,7 +1551,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 
 /* The flying coin, in the fx layer outside React (lib/motion.ts coinToTray). */
 .coin-token { position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--lid-ink);
-  background: var(--coin-face); box-shadow: var(--coin-edge), 0 10px 18px -6px rgba(0, 0, 0, 0.55); }
+  background: var(--coin-face); box-shadow: var(--coin-edge), 0 10px 18px -6px rgb(var(--shade, 0 0 0) / calc(0.55 * var(--shade-k, 1))); }
 .coin-token svg { width: 19px; height: 19px; }
 .coin-ghost { position: fixed; margin: 0; pointer-events: none; }
 
@@ -1562,7 +1562,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
   box-shadow: inset 0 2px 5px rgba(10, 70, 90, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.45); }
 .dimple--has { background: var(--dimple-face); box-shadow: inset 0 1px 0 #ffffff, 0 1px 1px rgba(10, 60, 80, 0.25), 0 6px 10px -5px rgba(10, 60, 80, 0.55); cursor: pointer; }
 .dimple--today { box-shadow: inset 0 1px 0 #ffffff, 0 1px 1px rgba(10, 60, 80, 0.25), 0 6px 10px -5px rgba(10, 60, 80, 0.55), 0 0 0 2.5px var(--lid-ink); }
-.dimple--late { background: var(--overdue-face); font-size: 15px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4), 0 6px 10px -5px rgba(0, 0, 0, 0.6); cursor: pointer; }
+.dimple--late { background: var(--overdue-face); font-size: 15px; box-shadow: 0 1px 1px rgb(var(--shade, 0 0 0) / calc(0.4 * var(--shade-k, 1))), 0 6px 10px -5px rgb(var(--shade, 0 0 0) / calc(0.6 * var(--shade-k, 1))); cursor: pointer; }
 .dimple--has:active, .dimple--late:active { transform: translateY(1px); box-shadow: inset 0 2px 5px rgba(10, 70, 90, 0.35); }
 .dimple-day { font-size: var(--fs-12); font-weight: 700; color: var(--ink-muted); }
 .pips { display: flex; gap: 3px; min-height: 6px; }
@@ -1604,7 +1604,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .box-focus.is-clear p { margin: 0; color: var(--ink-muted); max-width: 44ch; }
 .box-focus-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .box-knob { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--lid-gold);
-  background: linear-gradient(180deg, #1a3d54, #0b2234); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 12px -6px rgba(0, 0, 0, 0.7); }
+  background: linear-gradient(180deg, var(--night-1a3d54, #1a3d54), var(--night-0b2234, #0b2234)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 12px -6px rgb(var(--shade, 0 0 0) / calc(0.7 * var(--shade-k, 1))); }
 .box-focus h2 { margin: 8px 0 0; font: 700 clamp(30px, 3.4vw, 44px)/1.02 var(--display); letter-spacing: -0.03em; overflow-wrap: anywhere; text-wrap: balance; }
 .box-focus-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: var(--fs-14); color: var(--ink-muted); }
 .box-flag { font-size: var(--fs-12); font-weight: 800; color: var(--gold-text); }
@@ -1620,8 +1620,8 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .box-focus .due { background: rgba(255, 255, 255, 0.92); }
 .box-focus .btn-primary { min-width: 170px; min-height: 52px; font-size: var(--fs-16, 1rem); border: 0; border-radius: 999px;
   background: linear-gradient(180deg, #ffcd3a, #f5b800); color: var(--lid-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 1px rgba(0, 0, 0, 0.5), 0 10px 18px -8px rgba(0, 0, 0, 0.8); }
-.box-focus .btn-primary:active { transform: translateY(1px); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45); }
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 1px rgb(var(--shade, 0 0 0) / calc(0.5 * var(--shade-k, 1))), 0 10px 18px -8px rgb(var(--shade, 0 0 0) / calc(0.8 * var(--shade-k, 1))); }
+.box-focus .btn-primary:active { transform: translateY(1px); box-shadow: inset 0 2px 6px rgb(var(--shade, 0 0 0) / calc(0.45 * var(--shade-k, 1))); }
 @media (hover: hover) and (pointer: fine) {
   .box-focus .btn-primary:hover { background: linear-gradient(180deg, #ffd75a, #ffc21a); }
 }
@@ -1629,8 +1629,8 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 /* The navy tray. */
 .box-tray { grid-area: tray; display: flex; flex-direction: column; gap: 16px; }
 .box-done { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.box-done li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 18px; background: #143246;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 1px rgba(0, 0, 0, 0.5); }
+.box-done li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 18px; background: var(--night-143246, #143246);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 1px rgb(var(--shade, 0 0 0) / calc(0.5 * var(--shade-k, 1))); }
 .box-done b { font-size: var(--fs-15); overflow-wrap: anywhere; }
 .box-done span { font-size: var(--fs-13); color: var(--ink-subtle); overflow-wrap: anywhere; }
 .box-more { margin-top: auto; font-weight: 700; font-size: var(--fs-14); align-self: flex-start; }
@@ -1641,7 +1641,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .box-days ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
 .box-days li { display: grid; justify-items: center; gap: 6px; }
 .box-days .dimple { min-width: 0; }
-.dimple.is-picked { background: var(--lid-ink); color: #ffffff; box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5); }
+.dimple.is-picked { background: var(--lid-ink); color: #ffffff; box-shadow: inset 0 2px 5px rgb(var(--shade, 0 0 0) / calc(0.5 * var(--shade-k, 1))); }
 .dimple:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* The well. */
@@ -1705,7 +1705,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .page.box .inbox-list { gap: 10px; padding: 14px; border: 0; border-radius: 28px; overflow: visible; background: var(--surface-2); box-shadow: var(--well); }
 .page.box .inbox-item { border-top: 0; }
 /* Unread (prototype D): the slab stays calm; a gold dot beside it and a bolder title mark it. */
-.inbox-item.is-unread, .page.box .inbox-item.is-unread { background: linear-gradient(180deg, #1d4460, #173a52); }
+.inbox-item.is-unread, .page.box .inbox-item.is-unread { background: linear-gradient(180deg, var(--night-1d4460, #1d4460), var(--night-173a52, #173a52)); }
 .page.box .inbox-item.is-unread::before { content: ""; position: absolute; left: -9px; top: 26px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
 .inbox-item.is-unread h2 { font-weight: 800; }
 @media (max-width: 699.98px) { .page.box .inbox-list { padding: 10px; border-radius: 24px; } }
@@ -1985,7 +1985,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 
 /* Held loading stage straight after a Google sign-in: the arrival's own ground colour, so the
    Lid off (styles/arrival.css) plays onto the same screen with no loading panel in between. */
-.ar-hold { position: fixed; inset: 0; background: #071721; }
+.ar-hold { position: fixed; inset: 0; background: var(--night-071721, #071721); }
 
 /* Reports: charts across months (components/ReportTrends.tsx). One series per chart, so one ink:
    the portal's teal line on the navy tile, 2px, with 8px points and a recessive baseline. */

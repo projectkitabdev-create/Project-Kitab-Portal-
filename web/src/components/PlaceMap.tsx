@@ -4,6 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '../styles/places-map.css';
 import { mapStyle } from '../lib/mapStyle';
+import { isLight } from '../lib/theme';
 import type { LatLng } from '../lib/places';
 
 /**
@@ -78,7 +79,7 @@ export default function PlaceMap({ label, pins = [], focus, full, pad = NO_PAD, 
     let m: GlMap;
     try {
       m = new GlMap({
-        container: box.current!, style: mapStyle(false), center: INDIA_CENTRE, zoom: 2,
+        container: box.current!, style: mapStyle(isLight()), center: INDIA_CENTRE, zoom: 2,
         minZoom: 0.5, maxZoom: 18, attributionControl: false,
         dragRotate: false, pitchWithRotate: false, touchPitch: false,
         // A small map inside a page leaves the wheel to the page.

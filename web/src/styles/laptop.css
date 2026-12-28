@@ -16,11 +16,11 @@
   .page-header > :last-child:not(div:first-child, .section-tabs, .lead) { margin-left: auto; }
   .page > .page-header + * { margin-top: 0; }
 
-  .section-tabs { display: flex; align-items: center; gap: 2px; padding: 4px; margin-top: 4px; border-radius: 999px; background: #071a29; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .55); }
+  .section-tabs { display: flex; align-items: center; gap: 2px; padding: 4px; margin-top: 4px; border-radius: 999px; background: var(--night-071a29, #071a29); box-shadow: inset 0 2px 5px rgb(var(--shade, 0 0 0) / calc(0.55 * var(--shade-k, 1))); }
   .section-tabs :is(a, .menu-button) { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 15px; border: 0; border-radius: 999px; background: none; box-shadow: none;
     color: var(--ink-muted); font: 700 var(--fs-14)/1 var(--font-sans); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color .12s ease, color .12s ease, scale .1s var(--ease-out); }
   .section-tabs :is(a, .menu-button):active { scale: .97; }
-  .section-tabs > a[aria-current="page"], .section-tabs .menu-button.is-current { background: linear-gradient(180deg, #fff, #e3eaef); color: var(--lid-ink); box-shadow: 0 2px 5px rgba(0, 0, 0, .5); }
+  .section-tabs > a[aria-current="page"], .section-tabs .menu-button.is-current { background: linear-gradient(180deg, var(--pill, #fff), var(--pill-2, #e3eaef)); color: var(--lid-ink); box-shadow: 0 2px 5px rgb(var(--shade, 0 0 0) / calc(0.5 * var(--shade-k, 1))); }
   .section-tabs .menu-panel { z-index: 40; }
 
   /* A record opens beside the page, which makes room for it. */
@@ -29,7 +29,7 @@
   /* On the Places map the open record says all its summary card does, and the card would cover the page tabs. */
   .shell-body:has(.task-drawer.is-beside[open]) .globe-card { display: none; }
 }
-@media (hover: hover) and (pointer: fine) { .section-tabs :is(a, .menu-button):not([aria-current="page"], .is-current):hover { color: var(--ink); background: rgba(255, 255, 255, .06); } }
+@media (hover: hover) and (pointer: fine) { .section-tabs :is(a, .menu-button):not([aria-current="page"], .is-current):hover { color: var(--ink); background: var(--night-tint-8, rgba(255, 255, 255, .06)); } }
 
 .day-slips { display: none; }
 @media (min-width: 1100px) {
@@ -58,7 +58,7 @@
   .box-days li > .dimple { justify-self: center; max-width: 44px; }
   .box-days .pips { display: none; }
   .day-slips { display: grid; gap: 6px; min-width: 0; }
-  .day-slip { display: block; padding: 7px 5px 7px 10px; border-radius: 9px; hyphens: auto; background-color: #f6fafb; color: #0b2234; font-size: 14px; font-weight: 700; font-stretch: 88%; line-height: 1.25; text-decoration: none; overflow-wrap: break-word;
+  .day-slip { display: block; padding: 7px 5px 7px 10px; border-radius: 9px; hyphens: auto; background-color: var(--pill, #f6fafb); color: #0b2234; font-size: 14px; font-weight: 700; font-stretch: 88%; line-height: 1.25; text-decoration: none; overflow-wrap: break-word;
     box-shadow: inset 5px 0 var(--c), 0 2px 5px rgba(10, 60, 80, .35); transition: scale .1s var(--ease-out); }
   .box-days ol { grid-template-columns: minmax(48px, .5fr) repeat(7, minmax(0, 1fr)); }
   .box-days .day-slip small { display: block; font-size: 14px; font-weight: 500; color: #3d5566; }
@@ -82,7 +82,7 @@
     .drives-desk .drv .dside { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; }
     .drives-desk .drv .dside > .actions { flex-direction: row; }
   }
-  .drives-map { height: clamp(260px, 36vh, 420px); border-radius: 26px; overflow: hidden; box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+  .drives-map { height: clamp(260px, 36vh, 420px); border-radius: 26px; overflow: hidden; box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); }
   .drives-map > * { height: 100%; }
 
   /* ---- Messages: the conversation, with who is in it alongside ---- */
@@ -91,7 +91,7 @@
   .main .msg-page:not(.has-thread) { grid-template-columns: clamp(270px, 21vw, 360px) minmax(0, 1fr); }
   .msg-list > .section-tabs { margin: 14px 14px 0; align-self: flex-start; }
   .msg-main > .msg-convo { flex: 1; min-width: 0; }
-  .msg-aside { flex: none; width: clamp(230px, 17vw, 300px); margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 14px; overflow-y: auto; scrollbar-width: thin; border-left: 1px solid rgba(255, 255, 255, .06); }
+  .msg-aside { flex: none; width: clamp(230px, 17vw, 300px); margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 14px; overflow-y: auto; scrollbar-width: thin; border-left: 1px solid var(--night-tint-8, rgba(255, 255, 255, .06)); }
   .msg-aside h3 { margin: 4px 6px; font: 800 17px/1.2 var(--font-display); }
   .msg-aside h3 span { color: var(--ink-subtle); font-size: var(--fs-13); }
   .msg-aside-pins { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

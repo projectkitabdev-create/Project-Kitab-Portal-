@@ -12,7 +12,7 @@
    controls and 12 for cards; flat (lines, not shadows); WCAG AA contrast (checked by
    `npm run check:ui`); hover and press change colour only.
    ========================================================================== */
-/* The portal is dark only (owner, 14 Dec 2026). [data-theme="dark"] is kept so Focus can say so. */
+/* Dark is the default. Light mode is styles/light.css (docs/LIGHT-MODE.md). Focus and sign-in say [data-theme="dark"] to stay dark. */
 :root, [data-theme="dark"] {
   color-scheme: dark;
 

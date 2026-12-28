@@ -1,11 +1,12 @@
 /* Runs before the first paint (CSP forbids inline scripts, so it is a file).
-   1. Theme: the portal is dark only (owner, 14 Dec 2026). Clears a choice saved by the old picker.
+   1. Theme: dark unless this device chose light or "match my device" (same rules as lib/theme.ts).
    2. Platform: iPhone/iPad or Android, so phone navigation can take that platform's look.
    3. Recovery from a bad cached page file (below). */
 (function () {
   var root = document.documentElement;
-  root.setAttribute('data-theme', 'dark');
-  try { localStorage.removeItem('pk-theme'); } catch (e) { /* storage blocked: nothing saved */ }
+  var light = false;
+  try { var c = localStorage.getItem('pk-theme-choice'); light = c === 'light' || (c === 'system' && matchMedia('(prefers-color-scheme: light)').matches); } catch (e) { /* storage blocked: dark */ }
+  root.setAttribute('data-theme', light ? 'light' : 'dark');
   var ua = navigator.userAgent;
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) root.setAttribute('data-platform', 'ios');
   else if (/Android/.test(ua)) root.setAttribute('data-platform', 'android');

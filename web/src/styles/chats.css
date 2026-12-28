@@ -7,7 +7,7 @@
 .msg-list-head .msg-find-btn { order: 1; }
 .msg-list-head .msg-new { order: 2; }
 .msg-new svg { width: 18px; height: 18px; }
-.msg-groups > .msg-seg { position: sticky; top: 0; z-index: 1; margin: 0 4px 10px; background: #071a29; border: 0; border-radius: 999px; box-shadow: var(--well); }
+.msg-groups > .msg-seg { position: sticky; top: 0; z-index: 1; margin: 0 4px 10px; background: var(--night-071a29, #071a29); border: 0; border-radius: 999px; box-shadow: var(--well); }
 .msg-groups > .msg-seg button { border-radius: 999px; min-height: 40px; }
 .msg-groups > .msg-seg button.is-on { background: var(--surface-3); color: var(--ink); box-shadow: var(--raise-sm); }
 .msg-seg.is-two { grid-template-columns: repeat(2, 1fr); }

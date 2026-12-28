@@ -12,7 +12,7 @@
 .rail-nav .need-link, .rail-nav .need-link[aria-current='page'] { min-height: 44px; background: none; box-shadow: none; font-weight: 600; }
 .rail-nav .need-link .nav-icon { color: inherit; opacity: .8; }
 .rail-nav .need-link .badge { background: none; color: var(--ink-muted); }
-.rail-nav .need-link[aria-current='page'] { background: var(--ink); color: #0b2234; }
+.rail-nav .need-link[aria-current='page'] { background: var(--pill, #eaf2f6); color: var(--lid-ink); }
 .rail-nav .need-link[aria-current='page'] .badge { color: #0b2234; }
 @media (hover: hover) and (pointer: fine) { .rail-nav .need-link:not([aria-current='page']):hover { background: var(--surface-2); } }
 

@@ -39,7 +39,7 @@ select:not([multiple]):not([size]) {
 @media (hover: hover) and (pointer: fine) {
   .search-list .sub-row:hover { background: var(--surface-raised); }
   .data-table tbody tr { transition: background-color .12s ease; }
-  .data-table tbody tr:hover { background: rgba(255, 255, 255, .04); }
+  .data-table tbody tr:hover { background: var(--night-tint-4, rgba(255, 255, 255, .04)); }
 }
 
 /* Phone: a row of filters stays one row and scrolls sideways, instead of breaking onto a second line. */

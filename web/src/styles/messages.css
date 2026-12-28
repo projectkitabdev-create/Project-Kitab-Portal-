@@ -126,7 +126,7 @@
 .msg-who { position: relative; display: inline-grid; justify-self: start; align-self: start; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .msg-dot { position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%; background: #3ecf6b; border: 2px solid var(--bg, #07131e); }
 .msg-ticks { font-size: var(--fs-12); letter-spacing: -0.2em; padding-right: 0.2em; color: var(--ink-subtle); }
-.msg-ticks.is-read { color: #5bb8ff; }
+.msg-ticks.is-read { color: var(--night-ink-5bb8ff, #5bb8ff); }
 .msg-typing { min-height: 1.2em; margin: 0 var(--sp-3); font-size: var(--fs-12); color: var(--ink-muted); font-style: italic; }
 .msg-card { display: grid; justify-items: center; gap: var(--sp-1); text-align: center; }
 .msg-card p { margin: 0; }
@@ -212,7 +212,7 @@
 }
 .msg-sheet[open] { animation: msg-sheet-in 180ms var(--ease-out); }
 @keyframes msg-sheet-in { from { opacity: 0; transform: scale(0.96); } }
-.msg-sheet::backdrop { background: rgba(2, 10, 16, 0.45); }
+.msg-sheet::backdrop { background: var(--night-scrim-45, rgba(2, 10, 16, 0.45)); }
 .msg-sheet-body { display: grid; gap: var(--sp-2); padding: var(--sp-3); }
 .msg-sheet-quote {
   margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-md); background: var(--surface-2); font-size: var(--fs-13);
@@ -305,14 +305,14 @@
 .member-av {
   flex: none; display: inline-grid; place-items: center; overflow: hidden; border-radius: 50%;
   background: var(--hue-solid); color: #071721; font-weight: 800; letter-spacing: 0.02em; line-height: 1;
-  box-shadow: inset 0 0 0 1px rgba(7, 23, 33, 0.18);
+  box-shadow: inset 0 0 0 1px rgb(var(--shade, 7 23 33) / calc(0.18 * var(--shade-k, 1)));
 }
 .member-av.has-photo { background: var(--surface-3); }
 .member-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 /* Conversation tiles: each department in its own colour; the other kinds in fixed ones. */
 .msg-tile { border-radius: 12px; }
-.msg-tile.is-dept { background: var(--hue-solid); color: #071721; box-shadow: inset 0 0 0 1px rgba(7, 23, 33, 0.18); }
+.msg-tile.is-dept { background: var(--hue-solid); color: #071721; box-shadow: inset 0 0 0 1px rgb(var(--shade, 7 23 33) / calc(0.18 * var(--shade-k, 1))); }
 .msg-tile.k-department:not(.is-dept), .msg-tile.k-group { background: oklch(0.72 0.11 240 / 0.22); color: oklch(0.84 0.1 240); }
 .msg-tile.k-division { background: oklch(0.72 0.13 300 / 0.22); color: oklch(0.84 0.11 300); }
 .msg-tile.k-campaign { background: oklch(0.74 0.14 30 / 0.22); color: oklch(0.84 0.12 30); }

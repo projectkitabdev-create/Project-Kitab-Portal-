@@ -1,17 +1,17 @@
 /* The player: a bar in the menu (laptops, tablets) or above the tab bar (phones), and the video window. */
-.pl-bar { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px; border-radius: 16px; background: #071a29; color: #eaf2f6; }
-.pl-play { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #1a3d54; color: #eaf2f6; cursor: pointer; transition: transform 140ms var(--ease-out); }
+.pl-bar { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px; border-radius: 16px; background: var(--night-071a29, #071a29); color: var(--night-ink-eaf2f6, #eaf2f6); }
+.pl-play { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--night-1a3d54, #1a3d54); color: var(--night-ink-eaf2f6, #eaf2f6); cursor: pointer; transition: transform 140ms var(--ease-out); }
 .pl-bar.is-playing .pl-play { background: var(--gold); color: #0b2234; }
 .pl-play:active, .pl-x:active { transform: scale(0.95); }
 .pl-play:disabled { opacity: 0.5; cursor: default; }
 .pl-open { flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .pl-open strong, .pl-open small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
 .pl-open strong { font-size: var(--fs-14); }
-.pl-open small { font-size: var(--fs-12); color: #a9bcc7; }
+.pl-open small { font-size: var(--fs-12); color: var(--night-ink-a9bcc7, #a9bcc7); }
 .pl-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; transition: transform 140ms var(--ease-out); }
 .pl-phone { display: none; }
 @media (max-width: 699.98px) {
-  .pl-phone { position: fixed; z-index: 34; display: flex; box-shadow: 0 12px 26px -12px rgba(3, 12, 20, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1); background: #0b2234; border-radius: 22px;
+  .pl-phone { position: fixed; z-index: 34; display: flex; box-shadow: 0 12px 26px -12px rgb(var(--shade, 3 12 20) / calc(0.7 * var(--shade-k, 1))), inset 0 1px 0 rgba(255, 255, 255, 0.1); background: var(--night-0b2234, #0b2234); border-radius: 22px;
     left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px));
     bottom: calc(var(--tabbar-height) + 18px + env(safe-area-inset-bottom, 0px)); }
   .shell:has(.pl-phone) .shell-body { padding-bottom: calc(var(--tabbar-height) + 88px + env(safe-area-inset-bottom, 0px)); }
@@ -25,8 +25,8 @@
 }
 .shell:has(.focus-room) :is(.pl-phone, .pl-video) { display: none; }
 
-.pl-video { position: fixed; z-index: 62; right: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); overflow: hidden; border-radius: 16px; background: #0b2234; color: #eaf2f6;
-  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(234, 242, 246, 0.17); transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+.pl-video { position: fixed; z-index: 62; right: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); overflow: hidden; border-radius: 16px; background: var(--night-0b2234, #0b2234); color: var(--night-ink-eaf2f6, #eaf2f6);
+  box-shadow: 0 18px 40px -14px rgb(var(--shade, 0 0 0) / calc(0.8 * var(--shade-k, 1))), 0 0 0 1px rgba(234, 242, 246, 0.17); transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
 @starting-style { .pl-video { opacity: 0; transform: scale(0.97); } }
 .pl-video.is-top { top: 16px; bottom: auto; }
 .pl-video video, .pl-video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
@@ -53,6 +53,6 @@
 .pl-row :is(strong, small) { display: block; overflow-wrap: anywhere; }
 .pl-row small { color: var(--ink-muted); font-size: var(--fs-13); }
 .pl-row[aria-current] strong { color: var(--gold-text); }
-@media (hover: hover) and (pointer: fine) { .pl-row:hover strong { text-decoration: underline; } .pl-x:hover { background: rgba(255, 255, 255, 0.08); } }
+@media (hover: hover) and (pointer: fine) { .pl-row:hover strong { text-decoration: underline; } .pl-x:hover { background: var(--night-tint-8, rgba(255, 255, 255, 0.08)); } }
 @media (prefers-reduced-motion: reduce) { .pl-video, .pl-play, .pl-x { transition: none; } }
 @media print { .pl-bar, .pl-video { display: none; } }
