@@ -3406,6 +3406,46 @@ const scenarios = [
       await page.getByRole('searchbox').fill('phonics');
       await page.screenshot({ path: join(OUT, 'library-shot-' + page.viewportSize().width + '.png'), fullPage: true });
     } },
+  { name: 'player', path: '/manual', session: true, wait: 1200,
+    rpcs: {
+      portal_videos: { canManage: true, videos: [{ videoId: 'VID-SYN1', title: 'Synthetic drive day in Pune with a rather long title', link: 'https://drive.google.com/file/d/1SyntheticFileId00/view' }] },
+      portal_video_add: { ok: true }, portal_video_remove: { ok: true }
+    },
+    act: async (page, problems) => {
+      const w = page.viewportSize().width; const phone = w < 700;
+      const shot = (n) => page.screenshot({ path: join(OUT, 'player-' + n + '-' + w + '.png') });
+      const open = async () => {
+        if (phone && !(await page.locator('.pl-phone').count())) { await page.locator('.tabbar').getByRole('button').click(); await page.getByRole('button', { name: 'Music and videos', exact: true }).last().click(); }
+        else await page.locator(phone ? '.pl-phone .pl-open' : '.pl-rail .pl-open').click();
+        await page.waitForTimeout(500);
+      };
+      await open();
+      await page.getByRole('button', { name: 'Still', exact: true }).click(); await page.waitForTimeout(300);
+      await shot('panel');
+      await page.getByText('Add a video').click();
+      await page.getByLabel('Title').fill('Synthetic video'); await page.getByLabel(/^YouTube or Google Drive link/).fill('https://example.org/x');
+      await page.getByRole('button', { name: 'Add the video' }).click();
+      if (!(await page.getByRole('alert').count())) problems.push('a link that is not a video is accepted');
+      await page.getByLabel(/^YouTube or Google Drive link/).fill('https://youtu.be/abcdefghijk');
+      await page.getByRole('button', { name: 'Add the video' }).click(); await page.waitForTimeout(400);
+      if (!(page.rpcCalls ?? []).some((c) => c.name === 'portal_video_add')) problems.push('the video was not sent');
+      await page.locator('.task-drawer .drawer-close').click(); await page.waitForTimeout(400);
+      const pausing = () => page.getByRole('button', { name: 'Pause the music' }).filter({ visible: true }).count();
+      if (!(await pausing())) problems.push('the bar does not show the music playing');
+      const go = (name) => (phone ? page.locator('.tabbar') : page.locator('.rail-nav')).getByRole('link', { name }).click();
+      await go(/^Messages/); await page.waitForTimeout(700); await go(/^Today/); await page.waitForTimeout(900);
+      if (!(await pausing())) problems.push('the music stops when the page changes');
+      await shot('music');
+      await open(); await page.getByRole('button', { name: /^Portal guide: Everyone/ }).click(); await page.waitForTimeout(500);
+      if (await pausing()) problems.push('the music plays over the video');
+      await page.evaluate(() => { document.querySelector('.pl-video video').dataset.same = '1'; });
+      await go(/^Messages/); await page.waitForTimeout(700); await go(/^Today/); await page.waitForTimeout(900);
+      if (!(await page.locator('.pl-video video[data-same]').count())) problems.push('the video restarts when the page changes');
+      await shot('video');
+      await page.getByRole('button', { name: 'Move the video to the bottom' }).click(); await page.waitForTimeout(300); await shot('video-low');
+      await page.getByRole('button', { name: 'Close the video' }).click();
+      if (await page.locator('.pl-video').count()) problems.push('the video window does not close');
+    } },
   { name: 'handbook', path: '/handbook', session: true, wait: 1200,
     rpcs: {
       handbook: { canManage: true, documents: [{"documentId":"HBK-1","title":"Code of conduct","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":true,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":"2026-12-22T10:00:00Z","readBefore":false,"readers":12,"activeMembers":75},{"documentId":"HBK-2","title":"Safeguarding children on a drive, step by step for all","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":true,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":null,"readBefore":false,"readers":12,"activeMembers":75},{"documentId":"HBK-3","title":"Volunteer guidelines","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":true,"edition":2,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":null,"readBefore":true,"readers":12,"activeMembers":75},{"documentId":"HBK-4","title":"Leave policy","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":true,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":"2026-12-22T10:00:00Z","readBefore":false,"readers":12,"activeMembers":75},{"documentId":"HBK-10","title":"Brand and logo guide","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":false,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":"2026-12-22T10:00:00Z","readBefore":false,"readers":12,"activeMembers":75},{"documentId":"HBK-11","title":"How we write","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":false,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":null,"readBefore":false,"readers":12,"activeMembers":75},{"documentId":"HBK-12","title":"Drive day checklist","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":false,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":null,"readBefore":false,"readers":12,"activeMembers":75},{"documentId":"HBK-13","title":"Working with schools","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":false,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":"2026-12-22T10:00:00Z","readBefore":false,"readers":12,"activeMembers":75},{"documentId":"HBK-14","title":"Social media rules","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":false,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":null,"readBefore":false,"readers":12,"activeMembers":75},{"documentId":"HBK-15","title":"Using the portal","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":false,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":null,"readBefore":false,"readers":12,"activeMembers":75},{"documentId":"HBK-16","title":"Reimbursements","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":false,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":"2026-12-22T10:00:00Z","readBefore":false,"readers":12,"activeMembers":75},{"documentId":"HBK-17","title":"Who to call","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":false,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":false,"readAt":null,"readBefore":false,"readers":12,"activeMembers":75},{"documentId":"HBK-9","title":"An old policy","summary":"A made-up summary of what this document covers.","link":"https://docs.google.com/document/d/1SyntheticDocumentIdForChecks000/edit","mustRead":false,"edition":1,"editionAt":"2026-12-20T10:00:00Z","retired":true,"readAt":null,"readBefore":false,"readers":12,"activeMembers":75}] },
@@ -4313,7 +4353,7 @@ const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_SIZES ? process.
 {
   const csp = (await readFile(new URL('../public/_headers', import.meta.url), 'utf8')).match(/Content-Security-Policy: (.*)/)?.[1] ?? '';
   const dir = (name) => (csp.match(new RegExp(`(?:^|; )${name} ([^;]*)`))?.[1] ?? '').split(' ');
-  const need = { 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co', 'https://tiles.openfreemap.org'], 'frame-src': ['https://docs.google.com', 'https://drive.google.com'] };
+  const need = { 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co', 'https://tiles.openfreemap.org'], 'frame-src': ['https://docs.google.com', 'https://drive.google.com', 'https://www.youtube-nocookie.com'] };
   const missing = Object.entries(need).flatMap(([d, vals]) => vals.filter((v) => !dir(d).includes(v)).map((v) => `${d} ${v}`));
   if (missing.length) { console.log(`FAIL _headers CSP is missing: ${missing.join(', ')} (member photos, map tiles or the Google viewer would not load)`); process.exit(1); }
   console.log('PASS _headers CSP allows member photos, map tiles and the Google viewer');

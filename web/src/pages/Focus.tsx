@@ -7,6 +7,7 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { reducedMotion } from '../lib/motion';
 import * as music from '../lib/music';
+import { stopPlayer } from '../lib/player';
 import { haptic, onSoundsChange, setSoundsOn, soundsOn } from '../lib/feedback';
 
 type Task = { assignment_id: string; title: string; department_id: string };
@@ -64,6 +65,8 @@ export function FocusPage() {
   const total = prefs.seconds;
   const savePrefs = (p: Prefs) => { setPrefs(p); try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* ignore */ } };
 
+  // The page has its own music, so the player on every page gives way to it.
+  useEffect(() => { stopPlayer(); music.setVolume(0.7); }, []);
   useEffect(() => { music.setMood(prefs.mood); }, [prefs.mood]);
   useEffect(() => onSoundsChange(setSounds), []);
 
@@ -135,11 +138,11 @@ export function FocusPage() {
       glowRef.current?.style.setProperty('transform', `scale(${(1 + amp * 0.35).toFixed(3)})`);
       const m = moodRef.current;
       const bg = g.createLinearGradient(0, 0, 0, h);
-      if (m === 'library') { bg.addColorStop(0, '#0f3f4d'); bg.addColorStop(1, '#061a2b'); }
+      if (m === 'library' || m === 'still') { bg.addColorStop(0, '#0f3f4d'); bg.addColorStop(1, '#061a2b'); }
       else if (m === 'monsoon') { bg.addColorStop(0, '#0b2f3b'); bg.addColorStop(1, '#04121e'); }
       else { bg.addColorStop(0, '#061a2b'); bg.addColorStop(1, '#030c15'); }
       g.fillStyle = bg; g.fillRect(0, 0, w, h);
-      if (m === 'library') {   // a reading lamp and dust in its light
+      if (m === 'library' || m === 'still') {   // a reading lamp and dust in its light
         const lamp = g.createRadialGradient(w / 2, -h * 0.1, 10, w / 2, h * 0.2, h * 0.9);
         lamp.addColorStop(0, `rgba(255,216,61,${0.22 + amp * 0.1})`); lamp.addColorStop(1, 'rgba(255,216,61,0)');
         g.fillStyle = lamp; g.fillRect(0, 0, w, h);

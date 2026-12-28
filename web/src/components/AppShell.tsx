@@ -11,6 +11,7 @@ import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSe
 import { useCanSeeFundraising } from '../lib/fundraising';
 import { NavIcon } from './NavIcon';
 import { IosNew } from './IosNew';
+import { PlayerBar, PlayerPanel, PlayerVideo } from './Player';
 import { useIosPhone } from '../lib/ios';
 import { useMyPhoto } from '../lib/card';
 import { OfflineBanner } from './OfflineBanner';
@@ -324,6 +325,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [finderOpen, setFinderOpen] = useState(false);
   const [finderByKeys, setFinderByKeys] = useState(false);
+  const [playerOpen, setPlayerOpen] = useState(false);
   const [recordRef, setRecordRef] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const items = useNavItems().filter((i) => i.show && i.menu !== false);
@@ -443,6 +445,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <NavIcon name="pin" /><span className="nav-text"><span className="nav-label">Pin a page</span></span>
           </button>
         </nav>
+        <PlayerBar place="rail" onOpen={() => setPlayerOpen(true)} />
         <div className="rail-foot">
           <NavMenu id="menu-you" align="up" current={onYourPage}
             button={<span className="user-chip"><span className="visually-hidden">Your menu: </span><Avatar name={profile.member.displayName} />
@@ -490,10 +493,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </button>
       </nav>
       {ios && <IosNew />}
+      <PlayerBar place="phone" onOpen={() => setPlayerOpen(true)} />
+      <PlayerVideo />
+      {playerOpen && <PlayerPanel onClose={() => setPlayerOpen(false)} />}
 
       <Launcher items={items} open={finderOpen} byKeys={finderByKeys} onClose={() => { setFinderOpen(false); setFinderByKeys(false); }} onRecord={setRecordRef}
         pins={pins} onTogglePin={togglePin} needs={needs} groupLabel={groupLabel}
-        foot={<><button type="button" className="sidebar-action sign-out" onClick={handleSignOut}><NavIcon name="signout" /><span className="nav-text">Sign out</span></button></>} />
+        foot={<><button type="button" className="sidebar-action" onClick={() => { setFinderOpen(false); setPlayerOpen(true); }}><NavIcon name="focus" /><span className="nav-text">Music and videos</span></button>
+          <button type="button" className="sidebar-action sign-out" onClick={handleSignOut}><NavIcon name="signout" /><span className="nav-text">Sign out</span></button></>} />
       {statusOpen && <Suspense fallback={null}><StatusDrawer onClose={() => setStatusOpen(false)} /></Suspense>}
       {recordRef && (
         <Drawer beside label={`Record ${recordRef}`} onClose={() => setRecordRef(null)}>
