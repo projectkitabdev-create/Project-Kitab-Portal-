@@ -3373,7 +3373,8 @@ const scenarios = [
       await page.screenshot({ path: join(OUT, 'message-alerts-toast-' + vw.width + '.png') });
       // Open goes to the conversation and clears the pop-up.
       await alerts.first().getByRole('button', { name: /^Open/ }).click(); await page.waitForTimeout(900);
-      if (!page.url().includes('/messages?c=announce')) problems.push('Open went to ' + page.url());
+      // A laptop opens it beside the page; anything smaller goes to Messages.
+      if (vw.width >= 1100 ? !(await page.locator('.chat-dock .msg-convo').count()) : !page.url().includes('/messages?c=announce')) problems.push('Open went to ' + page.url());
       if (await alerts.count()) problems.push('the pop-up stays after opening its conversation');
       // A message in the conversation the member is reading: no pop-up.
       page.realtimeInsert('messages', row('MSG-AL2', 'announce')); await page.waitForTimeout(700);
