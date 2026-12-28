@@ -71,6 +71,90 @@ const asPersona = (roleCode, extra = [], memberType = 'regular_member', departme
   capabilities: [...SELF.map((code) => ({ code, departmentId: null })), ...extra],
   unreadNotifications: 2
 });
+/** Made-up blogs for the Blog page. */
+function blogScenarios() {
+  const base = { blogId: 'BLG-SYNTH1', stage: 'draft', rev: 3, live: false, slugFixed: false, words: 12, nameShown: 'none', byline: 'Project Kitab', writer: 'Synthetic Writer', mine: true,
+    title: 'Why a football match can teach maths', summary: 'What a synthetic Saturday on the pitch showed us about counting, turns and fair play.', slug: 'why-a-football-match-can-teach-maths',
+    coverPath: 'BLG-SYNTH1/00000000-0000-0000-0000-00000000000a.webp', coverAlt: 'A synthetic orange square', showsPeople: 'none',
+    sources: [{ url: 'https://example.org/play', title: 'A synthetic study' }], ownExperience: false, showSources: true,
+    body: [{ t: 'p', c: [{ x: 'It starts with a whistle. ' }, { x: 'Everybody counts to eleven.', b: true }] }, { t: 'h', c: [{ x: 'Counting without a worksheet' }] },
+      { t: 'p', c: [{ x: 'Read ' }, { x: 'the synthetic study', a: 'https://example.org/play' }, { x: ' for the numbers.' }] },
+      { t: 'ul', c: [{ x: 'Two teams' }] }, { t: 'ul', c: [{ x: 'One ball' }] }, { t: 'q', c: [{ x: 'I did not know I was doing maths.' }] }],
+    updatedAt: '2026-12-27T10:00:00Z', publishAt: null, publishedAt: null, lastNote: null, lastNoteBy: null, consentAt: null, consentBy: null, consentNote: null,
+    canEdit: true, canSend: true, canTakeBack: false, canPublish: false, canCorrect: false, canTakeDown: false, canDrop: true,
+    history: [{ event: 'started', at: '2026-12-26T10:00:00Z', by: 'Synthetic Writer', note: null }] };
+  const row = (n, more) => ({ blogId: 'BLG-ROW' + n, stage: 'draft', live: false, title: 'Synthetic blog number ' + n, summary: '', cover: null, words: 640, writer: 'Synthetic Writer', mine: false,
+    updatedAt: '2026-12-27T10:00:00Z', sentAt: null, publishAt: null, publishedAt: null, corrected: false, sentBack: false, canDecide: false, ...more });
+  const said = (page, name) => (page.rpcCalls ?? []).filter((c) => c.name === name).map((c) => c.body);
+  return [
+    { name: 'blog', path: '/blog', session: true, wait: 1500, profile: PERSONAS.head, rpcs: { blog_desk: { canWrite: true, isHead: true, blogs: [
+      row(1, { stage: 'review', canDecide: true, cover: base.coverPath }), row(2, { mine: true, sentBack: true, title: 'A very long synthetic title that keeps going so that it wraps on a phone and still reads well next to its status' }),
+      row(3, { stage: 'scheduled', publishAt: '2027-01-04T04:30:00Z' }), row(4, { stage: 'published', live: true, publishedAt: '2026-12-20T04:30:00Z', cover: base.coverPath }), row(5, { stage: 'taken_down' })] },
+      blog_start: { ok: true, blogId: 'BLG-SYNTH1' }, blog_open: base }, act: async (page, problems) => {
+      const waiting = await page.getByRole('region', { name: 'Waiting for you' }).textContent();
+      if (!waiting.includes('Synthetic blog number 1') || !waiting.includes('In review')) problems.push('the blog to decide is not first: ' + waiting);
+      await page.getByRole('button', { name: 'Write a blog' }).click();
+      await page.getByLabel('What is it called?').fill('Synthetic new blog');
+      await page.getByRole('button', { name: 'Start writing' }).click();
+      await page.getByRole('textbox', { name: 'The blog', exact: true }).waitFor({ timeout: 5000 }).catch(() => problems.push('starting a blog does not open it'));
+      if (said(page, 'blog_start')[0]?.p_title !== 'Synthetic new blog') problems.push('starting sent ' + JSON.stringify(said(page, 'blog_start')));
+      await page.getByRole('button', { name: 'All blogs' }).click();
+      await page.getByRole('region', { name: 'Published' }).waitFor({ timeout: 5000 }).catch(() => problems.push('All blogs does not go back'));
+    } },
+    { name: 'blog-write', path: '/blog?blog=BLG-SYNTH1', session: true, wait: 1500, profile: PERSONAS.head, rpcs: { blog_open: base, blog_save: { ok: true, rev: 4, words: 20 }, blog_send: { ok: true, unused: [] } },
+      act: async (page, problems) => {
+        await page.route('**/storage/v1/object/blog-photos/**', (r) => { (page.photos ??= []).push(r.request().postDataBuffer()?.toString('latin1') ?? ''); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"Key":"x"}' }); });
+        const area = page.getByRole('textbox', { name: 'The blog', exact: true });
+        await page.screenshot({ path: join(OUT, 'blog-write-start-' + page.viewportSize().width + '.png'), fullPage: true });
+        await area.click(); await page.keyboard.press('Control+End'); await page.keyboard.press('Enter');
+        await page.keyboard.type('Typed at the end.');
+        // What Google Docs puts on the clipboard, with a script and a photo added.
+        await area.evaluate((el) => {
+          const d = new DataTransfer();
+          d.setData('text/html', '<meta charset="utf-8"><b style="font-weight:normal;" id="docs-internal-guid-1"><h2 dir="ltr"><span style="font-weight:700">Pasted heading</span></h2><p dir="ltr"><span style="font-weight:400">Plain and </span><span style="font-weight:700">bold</span><span style="font-weight:400"> with </span><a href="https://www.google.com/url?q=https://example.org/real&sa=D"><span>a link</span></a><a href="javascript:alert(1)">bad</a></p><ol><li><p><span>First</span></p></li><li><p><span>Second</span></p></li></ol><img src="https://example.org/x.png" onerror="window.hacked=1"><script>window.hacked=1</scr' + 'ipt></b>');
+          el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+        });
+        await page.getByText('Photos don’t come along when you paste').waitFor({ timeout: 3000 }).catch(() => problems.push('nothing says that pasted photos are left out'));
+        await page.getByLabel('Photo for the text').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') });
+        await page.getByLabel('Describe photo 1').fill('A synthetic pixel', { timeout: 5000 }).catch(() => problems.push('the added photo cannot be described'));
+        await page.getByText('Saved', { exact: true }).waitFor({ timeout: 8000 }).catch(() => problems.push('it never says Saved'));
+        const last = said(page, 'blog_save').at(-1)?.p_content;
+        const body = JSON.stringify(last?.body ?? []);
+        for (const want of ['{"t":"h","c":[{"x":"Pasted heading"}]}', '{"x":"bold","b":true}', '{"x":"a link","a":"https://example.org/real"}', '{"t":"ol","c":[{"x":"First"}]}', '{"t":"ol","c":[{"x":"Second"}]}', '{"t":"p","c":[{"x":"Typed at the end."}]}', '{"t":"q","c":[{"x":"I did not know I was doing maths."}]}', '"alt":"A synthetic pixel"', 'Everybody counts to eleven.'])
+          if (!body.includes(want)) problems.push('the saved text lost ' + want + ' in ' + body);
+        if (/script|javascript|example\.org\/x\.png/.test(body) || await page.evaluate(() => window.hacked)) problems.push('pasted code got through: ' + body);
+        if (!/RIFF[^]{4}WEBP/.test((page.photos ?? [])[0] ?? '')) problems.push('the photo was not uploaded as a small WebP');
+        await page.screenshot({ path: join(OUT, 'blog-write-full-' + page.viewportSize().width + '.png'), fullPage: true });
+        await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Preview' }).click();
+        const paper = (await page.getByRole('article').textContent()) ?? '';
+        if (!paper.includes('Pasted heading') || !paper.includes('A synthetic study')) problems.push('the preview is not what was written');
+        await page.screenshot({ path: join(OUT, 'blog-preview-' + page.viewportSize().width + '.png'), fullPage: true });
+        await page.getByRole('button', { name: 'Send for review' }).click();
+        await page.getByRole('checkbox', { name: /wrote this myself/ }).check();
+        await page.getByRole('dialog').getByRole('button', { name: 'Send for review' }).click();
+        await page.waitForTimeout(400);
+        const sent = said(page, 'blog_send')[0] ?? {};
+        if (sent.p_rev !== 4 || sent.p_wrote_it !== true) problems.push('sending sent ' + JSON.stringify(sent));
+      } },
+    { name: 'blog-publish', path: '/blog?blog=BLG-SYNTH1', session: true, wait: 1500, profile: PERSONAS.head, rpcs: {
+      blog_open: { ...base, stage: 'review', mine: false, showsPeople: 'children', canSend: false, canDrop: false, canTakeBack: true, canPublish: true }, blog_publish: { ok: true } }, act: async (page, problems) => {
+        await page.getByRole('button', { name: 'Publish', exact: true }).click();
+        const sheet = page.getByRole('dialog');
+        await sheet.getByRole('button', { name: 'Publish now' }).click();
+        if (said(page, 'blog_publish').length) problems.push('a blog that shows children went out without the permission');
+        await sheet.getByRole('checkbox', { name: /parent or guardian/ }).check();
+        await sheet.getByLabel('Where the permission is kept').fill('Synthetic folder');
+        await sheet.getByRole('radio', { name: 'At a set time' }).check();
+        await sheet.getByLabel('Date and time').fill('2027-03-01T10:00');
+        await page.screenshot({ path: join(OUT, 'blog-publish-form-' + page.viewportSize().width + '.png') });
+        await sheet.getByRole('button', { name: 'Schedule it' }).click();
+        await page.waitForTimeout(400);
+        const p = said(page, 'blog_publish')[0] ?? {};
+        if (p.p_at !== '2027-03-01T04:30:00.000Z' || p.p_people_agreed !== true || p.p_consent_note !== 'Synthetic folder' || p.p_rev !== 3) problems.push('publishing sent ' + JSON.stringify(p));
+      } }
+  ];
+}
+
 const PERSONAS = {
   volunteer: asPersona(null),
   head: asPersona('department_manager', [{ code: 'work.read.department', departmentId: 'content_writing' }, { code: 'work.assign.department', departmentId: 'content_writing' }], 'appointed_role', 'content_writing'),
@@ -1793,6 +1877,9 @@ const scenarios = [
     const log = (await page.getByRole('list', { name: 'Coverage log' }).textContent().catch(() => '')) ?? '';
     if (!log.includes('Synthetic Daily') || !log.includes('Negative')) problems.push('the coverage log does not show the outlet and its tone: ' + log.slice(0, 120));
   } },
+  // Website blogs (migration 20270125000100): writing with a paste from Google Docs, a photo, saving as
+  // it is typed and sending; a head publishing one that shows children; and the list.
+  ...blogScenarios(),
   // KPIs for ordinary members (migration 9300): a head marks and sets; a member adds a line of context.
   { name: 'member-kpis', path: '/kpis', session: true, wait: 1500, profile: PERSONAS.head, rpcs: {
     member_kpi_board: { period: '2026-12-01', eligible: false, canTemplates: false, markOpens: '2026-01-01', mine: [], totals: null,

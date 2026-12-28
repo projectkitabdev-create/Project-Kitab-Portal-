@@ -1,6 +1,7 @@
 # Website blog: write and publish from the portal
 
-Status: **waiting for the owner's sign-off** (spec written 28 Dec 2026). Nothing is built yet.
+Status: **signed off by the owner on 28 Dec 2026, with B1 to B4 as proposed.** The portal side is built
+(migration 20270125000100, the Blog page). The website's list and blog pages come with the new website.
 Builds on `content-writing.md` (the writing rules and targets) and the consent rule in
 `social-media-marketing.md`.
 
@@ -52,7 +53,7 @@ Nothing is deleted. Every step is recorded with who and when.
   portal will not publish without this. Changing a photo clears the confirmation.
 - **Adults in photos.** The writer or a head confirms they agreed.
 - **A head's own blog** is published by another Content Writing head. If there is no other, a board member
-  publishes it. The portal enforces this.
+  publishes it. The portal enforces this. The same holds for any blog while the department has no head.
 
 ## Who can do what
 | Who | Can |
@@ -95,8 +96,18 @@ Volunteers or partners sending in drafts, comments on single paragraphs, Hindi a
 categories, email newsletters, posting to LinkedIn or Instagram, and automatic volunteering hours. Hours
 are still claimed the usual way, with the blog's link as proof.
 
-## For the owner to settle
-| # | Question | Proposal |
+## As built
+- The text is stored as plain blocks (headings, lists, quotes, links, photos), never as web code. The
+  database checks it again, whatever the browser sends.
+- Photos keep their shape; nothing is cropped. They are in the private bucket `blog-photos`. The public can
+  open a photo only while a published version uses it.
+- The writer can change how their name shows at any time, and it changes on the website at once.
+- Permission for photos of children is asked for at every publish, because the words may have changed.
+- When the website's blog pages open, set `WEBSITE_HAS_BLOG` in `web/src/lib/blog.ts` to true, and add the
+  two existing stories.
+
+## Settled by the owner (28 Dec 2026)
+| # | Question | Decision |
 | --- | --- | --- |
 | B1 | Who publishes a head's own blog? | Another Content Writing head, or a board member if there is none |
 | B2 | Whose name shows? | The writer chooses each time; it starts as "Project Kitab" |

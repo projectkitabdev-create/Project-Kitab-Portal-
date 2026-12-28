@@ -44,6 +44,26 @@ function encodeHere(picture: ImageData, quality: number, worker: Worker): Promis
   });
 }
 
+/** A canvas as a small WebP: high quality first; lower only while the file is still heavy. */
+export async function smallWebp(canvas: HTMLCanvasElement, target: number, max: number): Promise<Blob> {
+  const ctx = canvas.getContext('2d');
+  let worker: Worker | null = null;
+  let best: Blob | null = null;
+  try {
+    for (const quality of [0.84, 0.76, 0.68, 0.6]) {
+      best = worker ? null : await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+      if (best?.type !== 'image/webp') {   // Safari answers with a PNG
+        if (!ctx) break;
+        worker ??= new Worker(new URL('./webpWorker.ts', import.meta.url), { type: 'module' });
+        best = await encodeHere(ctx.getImageData(0, 0, canvas.width, canvas.height), quality, worker);
+      }
+      if (best.size <= target) break;
+    }
+  } finally { worker?.terminate(); }
+  if (!best || best.size > max) throw new Error('PHOTO_COMPRESS_FAILED');
+  return best;
+}
+
 export async function prepareCover(file: File): Promise<Blob> {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('PHOTO_TYPE_INVALID');
   let bitmap: ImageBitmap;
@@ -60,21 +80,7 @@ export async function prepareCover(file: File): Promise<Blob> {
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(bitmap, (bitmap.width - w) / 2, (bitmap.height - h) / 2, w, h, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  let worker: Worker | null = null;
-  let best: Blob | null = null;
-  try {
-    // High quality first; lower only while the file is still heavy.
-    for (const quality of [0.84, 0.76, 0.68, 0.6]) {
-      best = worker ? null : await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
-      if (best?.type !== 'image/webp') {   // Safari answers with a PNG
-        worker ??= new Worker(new URL('./webpWorker.ts', import.meta.url), { type: 'module' });
-        best = await encodeHere(ctx.getImageData(0, 0, canvas.width, canvas.height), quality, worker);
-      }
-      if (best.size <= TARGET) break;
-    }
-  } finally { worker?.terminate(); }
-  if (!best || best.size > MAX) throw new Error('PHOTO_COMPRESS_FAILED');
-  return best;
+  return smallWebp(canvas, TARGET, MAX);
 }
 
 const record = (driveId: string, path: string | null) => rpc<{ previousPath: string | null }>('set_drive_cover', { p_drive_id: driveId, p_path: path });
