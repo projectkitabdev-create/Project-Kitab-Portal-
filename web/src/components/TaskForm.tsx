@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { humanize, rpc, useAction, formatDate, useLoad } from '../lib/data';
 import type { WorkflowTemplate } from '../lib/workflows';
 import { Field } from './Ui';
+import { PartRows, blankPart, type PartDraft } from './TaskParts';
 
 export type RosterRow = { member_id: string; display_name: string; member_type: string; tier: string | null; can_receive_work: boolean;
   /** The person's role in this department (migration 9500); Oversight links never reach the roster. */
@@ -37,12 +38,16 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
   const [priority, setPriority] = useState('normal');
   const [hours, setHours] = useState('');
   const [details, setDetails] = useState<Record<string, string>>({});
-  const [type, setType] = useState<'task' | 'todo'>('task');
+  const [type, setType] = useState<'task' | 'todo' | 'parts'>('task');
+  const [parts, setParts] = useState<PartDraft[]>(() => [blankPart(), blankPart()]);
   const [items, setItems] = useState('');
   const [frequency, setFrequency] = useState('');
   const [endsOn, setEndsOn] = useState('');
   const itemList = items.split('\n').map((x) => x.trim()).filter(Boolean);
   const todo = type === 'todo';
+  const split = type === 'parts';
+  const awayText = (id: string) => (Array.isArray(away.data) ? away.data : []).filter((l) => l.member_id === id)
+    .map((l) => ` · on leave ${formatDate(l.starts_on)} to ${formatDate(l.ends_on)}`).join('');
   const fields = template?.fields ?? [];
 
   async function submit(e: React.FormEvent) {
@@ -51,7 +56,11 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
     const common = { p_department_id: dept, p_title: title, p_description: description, p_due_date: due || null, p_priority: priority, p_details: filled };
     const people = assignees.length > 1 ? `${assignees.length} people` : 'one person';
     let ok: boolean;
-    if (frequency) {
+    if (split) {
+      ok = await action.run(() => rpc('assign_split_task', { ...common, p_parts: parts.map(({ assignee, title: t, description: d, dueDate, hours: h }) => ({
+        assignee, title: t, ...(d.trim() && { description: d }), ...(dueDate && { dueDate }), ...(h && { hours: Number(h) }) })) }),
+        `Task assigned in ${parts.length} parts.`);
+    } else if (frequency) {
       // Repeating: the first copy is issued now, the rest on the schedule.
       const every = FREQUENCIES.find((f) => f.value === frequency)?.label.toLowerCase();
       ok = await action.run(() => rpc('create_task_series', {
@@ -71,7 +80,7 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
         if (hours) for (const id of ids) if (id) await rpc('set_task_hours', { p_assignment_id: id, p_hours: Number(hours) });
       }, assignees.length > 1 ? `Task shared with ${assignees.length} people.` : 'Task assigned.');
     }
-    if (ok) { setAssignees([]); setTitle(''); setDescription(''); setDue(''); setHours(''); setDetails({}); setItems(''); setFrequency(''); setEndsOn(''); onDone?.(); }
+    if (ok) { setAssignees([]); setTitle(''); setDescription(''); setDue(''); setHours(''); setDetails({}); setItems(''); setFrequency(''); setEndsOn(''); setParts([blankPart(), blankPart()]); onDone?.(); }
   }
 
   return (
@@ -82,10 +91,11 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
         <form className="form" onSubmit={(e) => void submit(e)}>
           <fieldset className="checkbox-group task-type">
             <legend className="field-label">Task type</legend>
-            <label className="check-row"><input type="radio" name={`type-${dept}`} checked={!todo} onChange={() => setType('task')} /><span>One task</span></label>
+            <label className="check-row"><input type="radio" name={`type-${dept}`} checked={type === 'task'} onChange={() => setType('task')} /><span>One task</span></label>
             <label className="check-row"><input type="radio" name={`type-${dept}`} checked={todo} onChange={() => setType('todo')} /><span>To-do list (each item is its own task)</span></label>
+            <label className="check-row"><input type="radio" name={`type-${dept}`} checked={split} disabled={roster.length < 2} onChange={() => { setType('parts'); setFrequency(''); }} /><span>One task in parts (a different person on each; complete when every part is approved)</span></label>
           </fieldset>
-          <fieldset className="checkbox-group">
+          {!split && <fieldset className="checkbox-group">
             <legend className="field-label">{todo ? 'Members (each gets every item)' : 'Members (pick 2 or more to share it; each keeps their own progress)'}</legend>
             {roster.map((r) => (
               <label key={r.member_id} className="check-row">
@@ -97,8 +107,8 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
                 ))}</span>
               </label>
             ))}
-          </fieldset>
-          <Field label={todo ? 'List name' : 'Title'}><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} minLength={4} maxLength={160} required /></Field>
+          </fieldset>}
+          <Field label={todo ? 'List name' : 'Title'}><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} minLength={4} maxLength={split ? 80 : 160} required /></Field>
           {todo && (
             <Field label="Items" hint={`One per line, 2 to 25. ${itemList.length} so far.`}>
               <textarea value={items} onChange={(e) => setItems(e.target.value)} rows={5} required />
@@ -129,11 +139,11 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
             </div>
           )}
           <div className="form-row">
-            <Field label="Repeats">
+            {!split && <Field label="Repeats">
               <select value={frequency} onChange={(e) => setFrequency(e.target.value)}>
                 {FREQUENCIES.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
               </select>
-            </Field>
+            </Field>}
             <Field label={frequency ? 'First due date' : 'Due date (optional)'} hint={frequency ? 'Each next copy arrives the day after the last one was due.' : undefined}>
               <input type="date" value={due} onChange={(e) => setDue(e.target.value)} min={frequency ? indiaToday() : undefined} required={!!frequency} />
             </Field>
@@ -144,13 +154,14 @@ export function AssignTaskForm({ dept, roster, template, action, quiet = false, 
               </select>
             </Field>
           </div>
-          {!todo && !frequency && (
+          {split && <PartRows parts={parts} setParts={setParts} due={due} people={roster.map((r) => ({ member_id: r.member_id, label: r.display_name + awayText(r.member_id) }))} />}
+          {type === 'task' && !frequency && (
             <Field label="Volunteering hours (optional)" hint="Added when the reviewer signs the work off.">
               <input type="number" value={hours} onChange={(e) => setHours(e.target.value)} min={0.25} max={100} step={0.25} />
             </Field>
           )}
-          <button type="submit" className={`btn ${quiet ? 'btn-secondary' : 'btn-primary'}`} disabled={action.busy || assignees.length === 0 || (todo && (itemList.length < 2 || itemList.length > 25))}>
-            {(frequency ? 'Start repeating' : 'Assign') + (assignees.length > 1 ? ` to ${assignees.length} people` : '')}
+          <button type="submit" className={`btn ${quiet ? 'btn-secondary' : 'btn-primary'}`} disabled={action.busy || (!split && assignees.length === 0) || (todo && (itemList.length < 2 || itemList.length > 25))}>
+            {(frequency ? 'Start repeating' : split ? `Assign ${parts.length} parts` : 'Assign') + (!split && assignees.length > 1 ? ` to ${assignees.length} people` : '')}
           </button>
         </form>
       )}

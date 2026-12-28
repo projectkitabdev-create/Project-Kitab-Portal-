@@ -17,7 +17,7 @@ import { departmentRoleLabel } from '../lib/departmentRoles';
 /* The review queue and the team view of a department's Board. They were the Department management
    page until the owner folded it into the Board (12 Dec 2026). */
 
-type Assignment = { assignment_id: string; member_id: string; title: string; priority: string; status: string; due_date: string | null; hours?: number | null };
+type Assignment = { assignment_id: string; member_id: string; title: string; priority: string; status: string; due_date: string | null; hours?: number | null; split_ref?: string | null };
 type Submission = { submission_id: string; assignment_id: string; member_id: string; revision_number: number; note: string | null; evidence_url: string | null; submitted_at: string };
 type Action = ReturnType<typeof useAction>;
 
@@ -105,7 +105,7 @@ export function DepartmentReview({ dept, titleOf, nameOf, onChange }: {
 /** Every assignment (with Cancel for those who assign), who needs a follow-up, and the roster. */
 export function DepartmentTeam({ dept, roster, canAssign }: { dept: string; roster: RosterRow[]; canAssign: boolean }) {
   const { data, error, loading, reload } = useLoad(() => rows<Assignment>(supabase.from('work_assignments')
-    .select('assignment_id, member_id, title, priority, status, due_date, hours')
+    .select('assignment_id, member_id, title, priority, status, due_date, hours, split_ref')
     .eq('department_id', dept).order('assigned_at', { ascending: false }).range(0, 199)), [dept]);
   const action = useAction(reload);
   const library = useLoad(() => rpc<{ assignmentId: string; canEdit: boolean }[]>('work_library'), [], { cacheKey: false });
@@ -129,7 +129,7 @@ export function DepartmentTeam({ dept, roster, canAssign }: { dept: string; rost
           <DataTable caption="Department assignments" headers={['Title', 'Member', 'Status', 'Priority', 'Due', 'Hours', '']} empty="No assignments yet."
             rows={(data ?? []).map((a) => [a.title, nameOf(a.member_id), <Status value={a.status} />, humanize(a.priority), formatDate(a.due_date), a.hours ? Number(a.hours) : '—',
               canAssign && !['approved', 'cancelled'].includes(a.status) ? <div className="actions"><TaskHours assignmentId={a.assignment_id} title={a.title} hours={a.hours ?? null} action={action} /><MoveTask assignmentId={a.assignment_id} title={a.title} action={action}
-                people={roster.filter((r) => r.can_receive_work && r.member_id !== a.member_id)} /><CancelButton a={a} action={action} /></div>
+                people={roster.filter((r) => r.can_receive_work && r.member_id !== a.member_id)} />{!a.split_ref && <CancelButton a={a} action={action} />}</div>
               : a.status === 'approved' ? <ApprovedWork assignmentId={a.assignment_id} title={a.title} shared={shared.has(a.assignment_id)} canShare={canShare} onChange={() => void library.reload()} /> : ''])} />
         )}
       </section>
