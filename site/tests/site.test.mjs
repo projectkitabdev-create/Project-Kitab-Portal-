@@ -1,0 +1,39 @@
+/* Builds the site against a made-up database and checks what each address answers. */
+import test, { before } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import { DB, FULL, HOSTILE, MANY, PHOTO, cache, database } from './fixture.mjs';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), dist = f => fs.readFileSync(path.join(ROOT, 'dist', f), 'utf8'), ENV = { ...process.env, VITE_SUPABASE_URL: DB, VITE_SUPABASE_ANON_KEY: 'public-test-key' };
+let run, st, kept; const get = async (p, o) => { const r = await run(new Request('https://projectkitab.org' + p, o)); return { r, t: await r.text() }; };
+before(async () => { execFileSync(process.execPath, ['build.mjs'], { cwd: ROOT, env: ENV }); kept = cache(); st = database({ asked: [], down: false, list: [FULL], pages: { 'sample-blog': FULL, hostile: HOSTILE }, photo: 'webp' }); run = await (await import('../scripts/serve.mjs')).site(); });
+const forget = () => { kept.clear(); st.down = false; st.list = [FULL]; st.asked.length = 0; };
+
+test('every page has its own address, title and content', async () => {
+  const seen = new Set(); for (const p of ['/', '/who-we-are', '/gallery', '/get-involved', '/donate', '/initiatives/kitab-cup', '/initiatives/har-haath-mein-kitab', '/initiatives/nsids', '/initiatives/summer-program', '/blog/why-play-is-not-a-waste-of-time', '/blog/when-language-becomes-a-barrier-to-learning', '/blog']) {
+    const { r, t } = await get(p); assert.equal(r.status, 200, p); const title = t.match(/<title>(.*?)</)[1]; assert.ok(!seen.has(title), title); seen.add(title); assert.equal((t.match(/<h1/g) || []).length, 1, p); assert.ok(t.includes(`rel="canonical" href="https://projectkitab.org${p}"`), p); assert.ok(!/undefined|\[object|\$\{/.test(t), p); assert.match(r.headers.get('content-security-policy'), /script-src 'self' 'sha256-/); }
+});
+test('every link and picture on every page leads somewhere', async () => {
+  const pages = ['/'], done = new Set(); while (pages.length) { const p = pages.pop(); if (done.has(p)) continue; done.add(p); const { r, t } = await get(p); assert.equal(r.status, 200, p); if (!/html/.test(r.headers.get('content-type'))) continue;
+    for (const [, u] of t.matchAll(/(?:href|src)="(\/[^"]*)"/g)) { const [q, h] = u.split('#'); if (h) assert.ok((await get(q)).t.includes(`id="${h}"`), u); if (q.startsWith('/')) pages.push(q); } } assert.ok(done.size > 25);
+});
+test('old addresses still work', async () => { for (const [a, b] of [['/what-we-do', '/who-we-are'], ['/initiatives', '/#initiatives'], ['/initiatives/kitab-cup-season-2', '/initiatives/kitab-cup']]) { const { r } = await get(a); assert.equal(r.status, 301); assert.equal(r.headers.get('location'), b); } });
+test('a portal blog appears in the list, first, and once', async () => { forget(); st.list = [FULL, { ...FULL, address: 'why-play-is-not-a-waste-of-time', title: 'Copy' }]; const { t } = await get('/blog'); assert.ok(t.indexOf(FULL.title) < t.indexOf('Why play is not')); assert.ok(!t.includes('Copy')); assert.ok((await get('/blog/_latest')).t.startsWith('<a href="/blog/sample-blog">')); });
+test('a portal blog shows everything a writer can add', async () => {
+  forget(); const { r, t } = await get('/blog/sample-blog'); assert.equal(r.status, 200);
+  for (const x of ['<h2>Start with one moment</h2>', '<h3>Three things help</h3>', '<blockquote>One clear', '<ul><li>Short paragraphs.</li><li><em>Clear headings.</em></li></ul><ol><li>Write.</li><li>Send', '<strong>Then say', 'href="https://example.org/a?b=1&#38;c=2"', 'By Asha Sample', '29 December 2026', '2 min read', `/blog/photo/${PHOTO}" alt="A sample photo"`, '"@type":"BlogPosting"', `og:image" content="https://projectkitab.org/blog/photo/${PHOTO}"`]) assert.ok(t.includes(x), x);
+});
+test('nothing a writer types runs as code', async () => { forget(); st.list = [HOSTILE]; for (const p of ['/blog/hostile', '/blog', '/blog/_latest']) { const { t } = await get(p); assert.ok(!/<img src=x|<script>alert|javascript:|secret/.test(t), p); } });
+test('unknown, unpublished and malformed blogs are not found', async () => { forget(); for (const p of ['/blog/no-such-blog', '/blog/A%20B', '/blog/..%2f..%2fx', '/blog/%E0%A4%A', '/blog/photo/BLG-X/../../other.webp', '/blog/photo/other/' + PHOTO, '/nothing-here']) assert.equal((await get(p)).r.status, 404, p); });
+test('only a well-formed photo address reaches the storage', async () => { forget(); assert.equal((await get('/blog/photo/' + PHOTO)).t, 'webp'); st.asked.length = 0; await get('/blog/photo/BLG-A/../secret.webp'); await get('/blog/photo/x'); assert.deepEqual(st.asked, []); });
+test('answers are kept, and used while the database is down', async () => {
+  forget(); await get('/blog/sample-blog'); const n = st.asked.length; await get('/blog/sample-blog'); assert.equal(st.asked.length, n);
+  st.down = true; const real = Date.now; try { Date.now = () => real() + 4e5; const { r, t } = await get('/blog/sample-blog'); assert.equal(r.status, 200); assert.ok(t.includes(FULL.title)); const l = await get('/blog'); assert.equal(l.r.headers.get('x-blogs'), 'kept'); assert.ok(l.t.includes(FULL.title)); } finally { Date.now = real; }
+});
+test('with nothing kept, the list has the older stories and a blog says to try again', async () => { forget(); st.down = true; const l = await get('/blog'); assert.equal(l.r.status, 200); assert.ok(l.t.includes('Why play is not')); const b = await get('/blog/sample-blog'); assert.equal(b.r.status, 503); assert.equal(b.r.headers.get('cache-control'), 'no-store'); });
+test('a blog taken down stops showing after five minutes', async () => { forget(); await get('/blog/sample-blog'); const was = st.pages['sample-blog'], real = Date.now; try { st.pages['sample-blog'] = null; st.list = []; Date.now = () => real() + 301e3; assert.equal((await get('/blog/sample-blog')).r.status, 404); assert.ok(!(await get('/blog')).t.includes(FULL.title)); } finally { Date.now = real; st.pages['sample-blog'] = was; } });
+test('older blogs are folded away but in the page', async () => { forget(); st.list = MANY; const { t } = await get('/blog'); assert.equal((t.match(/<li><a href="\/blog\//g) || []).length, 31); assert.ok(t.indexOf('Show older blogs') < t.indexOf('Made-up blog number 1<')); });
+test('the sitemap lists pages and blogs', async () => { forget(); const { r, t } = await get('/sitemap.xml'); assert.match(r.headers.get('content-type'), /xml/); for (const p of ['/donate', '/blog', '/blog/sample-blog', '/initiatives/nsids']) assert.ok(t.includes(`<loc>https://projectkitab.org${p}</loc>`), p); });
+test('it only answers reads', async () => { assert.equal((await get('/blog', { method: 'POST' })).r.status, 405); const h = await get('/blog', { method: 'HEAD' }); assert.equal(h.r.status, 200); assert.equal(h.t, ''); assert.equal((await get('/blog/')).r.headers.get('location'), '/blog'); });
+test('it is hidden from search engines until launch, and the key stays on the server', async () => { assert.match(dist('robots.txt'), /Disallow: \/\n/); assert.match((await get('/')).r.headers.get('x-robots-tag'), /noindex/); for (const f of fs.readdirSync(path.join(ROOT, 'dist/assets')).filter(f => /js|css/.test(f))) assert.ok(!dist('assets/' + f).includes('public-test-key'), f); assert.ok(!dist('index.html').includes('public-test-key')); });
+test('a secret key stops the build, and a release needs every private file', () => {
+  const fails = (args, env) => { try { execFileSync(process.execPath, ['build.mjs', ...args], { cwd: ROOT, env, stdio: 'pipe' }); return false; } catch (e) { return String(e.stderr); } };
+  assert.match(fails([], { ...ENV, VITE_SUPABASE_ANON_KEY: 'sb_secret_x' }), /not the public key/); assert.match(fails(['--live'], ENV), /needs --release/);
+});

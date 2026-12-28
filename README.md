@@ -52,6 +52,7 @@
 | `tests/e2e/fixture.sql` | Synthetic departments and the five end-to-end personas (local stack only) |
 | `web/e2e/` | Playwright end-to-end specs and their setup script (§7, "End-to-end tests") |
 | `web/` | The website (React + Vite), hosted on Cloudflare Workers Static Assets. See `web/README.md` |
+| `site/` | The public website, projectkitab.org (not launched yet). See `site/README.md` |
 | `redirect/` | The old workers.dev address: a small Worker that redirects to https://portal.projectkitab.org. The portal itself is the Cloudflare Pages project `kitab-portal` (`npm run deploy`, which uses `wrangler` because `cf` cannot upload to Pages) |
 
 ## 2. Security model in one paragraph
