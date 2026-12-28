@@ -43,8 +43,8 @@ blogs only. Answers are kept for five minutes, so a new, corrected or taken-down
 can't be reached, answers up to a day old are used. Photos are passed through from the private bucket, which stops answering when
 a blog is taken down; browsers may keep one for five minutes. Text is escaped: nothing a writer types can run as code.
 
-**Team.** `/team` calls `api.team_for_volunteers()`, the same list as the volunteer portal's public page: people in a seat who have a
-team photo, by first name and role. It is managed only in the member portal. A change shows within about six minutes; browsers may
+**Team.** `/team` calls `api.team_for_website()`: people in a seat who have a team photo, by full name and role (owner, 29 Dec 2026).
+The volunteer portal's public page shows the same people by first name. It is managed only in the member portal. A change shows within about six minutes; browsers may
 keep a photo for five. Photos are asked for by seat, because the stored file's name contains a member ID.
 
 ## Keeping it light
