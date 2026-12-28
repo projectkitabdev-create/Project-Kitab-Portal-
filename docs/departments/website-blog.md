@@ -103,8 +103,9 @@ are still claimed the usual way, with the blog's link as proof.
   open a photo only while a published version uses it.
 - The writer can change how their name shows at any time, and it changes on the website at once.
 - Permission for photos of children is asked for at every publish, because the words may have changed.
-- When the website's blog pages open, set `WEBSITE_HAS_BLOG` in `web/src/lib/blog.ts` to true, and add the
-  two existing stories.
+- The website's list and blog pages are built in `site/` (28 Dec 2026) and wait for the launch. The two older stories are built
+  into the website with their own designs, so they don't need to be added in the portal.
+- When the website's blog pages open, set `WEBSITE_HAS_BLOG` in `web/src/lib/blog.ts` to true.
 
 ## Settled by the owner (28 Dec 2026)
 | # | Question | Decision |

@@ -169,3 +169,21 @@ jobs:
         env:
           UI_SIZES: 890x626,744x1133,1180x820
           UI_ONLY: home,work,messages,drives,inbox,members,library,places,places-pin,leaves,submissions,volunteering,meetings,calendar,workspace-actions
+
+  # The public website (site/): builds it with placeholders for the private photographs, against a made-up
+  # database, and checks what every address answers.
+  public-website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm test

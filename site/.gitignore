@@ -1,0 +1,8 @@
+dist/
+.build/
+node_modules/
+check-output/
+.env*
+# Photographs of children and the names of guests. This repository is public: never commit these.
+private/
+.wrangler/
