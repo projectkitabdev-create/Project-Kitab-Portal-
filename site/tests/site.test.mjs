@@ -12,7 +12,7 @@ test('every page has its own address, title and content', async () => {
 });
 test('every link and picture on every page leads somewhere', async () => {
   const pages = ['/'], done = new Set(); while (pages.length) { const p = pages.pop(); if (done.has(p)) continue; done.add(p); const { r, t } = await get(p); assert.equal(r.status, 200, p); if (!/html/.test(r.headers.get('content-type'))) continue;
-    for (const [, u] of t.matchAll(/(?:href|src)="(\/[^"]*)"/g)) { const [q, h] = u.split('#'); if (h) assert.ok((await get(q)).t.includes(`id="${h}"`), u); if (q.startsWith('/')) pages.push(q); } } assert.ok(done.size > 25);
+    for (const [, u] of t.matchAll(/(?:href|src)="(\/[^"]*)"/g)) { const [q, h] = u.split('#'); if (h) assert.ok((await get(q)).t.includes(`id="${h}"`), u); if (q.startsWith('/')) pages.push(q); } } for (const p of ['/', '/who-we-are', '/gallery', '/get-involved', '/donate', '/initiatives/nsids', '/initiatives/summer-program', '/blog/sample-blog']) assert.ok(done.has(p), p + ' is linked from somewhere');
 });
 test('old addresses still work', async () => { for (const [a, b] of [['/what-we-do', '/who-we-are'], ['/initiatives', '/#initiatives'], ['/initiatives/kitab-cup-season-2', '/initiatives/kitab-cup']]) { const { r } = await get(a); assert.equal(r.status, 301); assert.equal(r.headers.get('location'), b); } });
 test('a portal blog appears in the list, first, and once', async () => { forget(); st.list = [FULL, { ...FULL, address: 'why-play-is-not-a-waste-of-time', title: 'Copy' }]; const { t } = await get('/blog'); assert.ok(t.indexOf(FULL.title) < t.indexOf('Why play is not')); assert.ok(!t.includes('Copy')); assert.ok((await get('/blog/_latest')).t.startsWith('<a href="/blog/sample-blog">')); });
