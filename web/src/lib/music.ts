@@ -5,12 +5,12 @@
  * (browsers require that gesture too). Where Web Audio is missing, every call is a quiet no-op.
  */
 
-export type MoodId = 'library' | 'monsoon' | 'train';
+export type MoodId = 'still' | 'library' | 'monsoon' | 'train';
 type Mood = { label: string; bpm: number; stepsPerChord: number; cutoff: number; melodyP: number; swing: number; chords: number[][]; scale: number[] };
 
 let ctx: AudioContext | null = null;
 let master: GainNode, musicBus: GainNode, tone: BiquadFilterNode, reverb: ConvolverNode, analyser: AnalyserNode, uiBus: GainNode;
-let mood: MoodId = 'library';
+let mood: MoodId = 'still';
 let playing = false;
 let timer: number | null = null;
 let nextTime = 0;
@@ -26,6 +26,12 @@ const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
 // Each mood: tempo, chord progression (MIDI notes), a pentatonic scale for the melody, and a tone colour.
 const MOODS: Record<MoodId, Mood> = {
+  // Ambient: slow swells only, with no tune, beat or bass notes.
+  still: {
+    label: 'Still', bpm: 60, stepsPerChord: 64, cutoff: 1500, melodyP: 0, swing: 0,
+    chords: [[38, 50, 57, 62, 64], [36, 48, 55, 60, 64], [41, 48, 53, 60, 67], [43, 50, 55, 59, 62]],
+    scale: [74, 76, 78, 81, 83, 86, 88, 90]
+  },
   library: {
     label: 'Library', bpm: 60, stepsPerChord: 32, cutoff: 5200, melodyP: 0.22, swing: 0,
     chords: [[50, 57, 61, 64, 66], [47, 54, 57, 62, 66], [43, 50, 54, 59, 64], [45, 52, 55, 59, 64]],
@@ -91,17 +97,17 @@ function noise(c: AudioContext): AudioBuffer {
 function panner(c: AudioContext, x: number): StereoPannerNode { const p = c.createStereoPanner(); p.pan.value = x; return p; }
 
 // A soft pad: detuned triangles that breathe in and out across the chord.
-function pad(c: AudioContext, notes: number[], t: number, dur: number) {
+function pad(c: AudioContext, notes: number[], t: number, dur: number, swell = 2.6) {
   for (const n of notes) {
     for (const det of [-6, 5]) {
       const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = mtof(n); o.detune.value = det;
       const g = c.createGain();
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.022, t + 2.4);
+      g.gain.linearRampToValueAtTime(0.022, t + swell - 0.2);
       g.gain.setValueAtTime(0.022, t + dur - 0.2);
-      g.gain.linearRampToValueAtTime(0, t + dur + 2.8);
+      g.gain.linearRampToValueAtTime(0, t + dur + swell + 0.2);
       o.connect(g).connect(panner(c, det < 0 ? -0.3 : 0.3)).connect(musicBus);
-      o.start(t); o.stop(t + dur + 3);
+      o.start(t); o.stop(t + dur + swell + 0.4);
     }
   }
 }
@@ -172,6 +178,7 @@ function schedule(c: AudioContext, stepIdx: number, t: number) {
   const chord = m.chords[Math.floor(stepIdx / m.stepsPerChord) % m.chords.length];
   const inChord = stepIdx % m.stepsPerChord;
 
+  if (inChord === 0 && mood === 'still') { pad(c, chord, t, m.stepsPerChord * sixteenth, 7); return; }
   if (inChord === 0) {
     if (mood === 'train') { chord.slice(1).forEach((n, i) => keyNote(c, n, t + i * 0.02, 0.07 - i * 0.005, 2.2, true)); }
     else pad(c, chord.slice(1), t, m.stepsPerChord * sixteenth);
@@ -212,13 +219,21 @@ function tick() {
   }
 }
 
+/** Notes already sounding fade out with the old bus, so a long pad never runs into what plays next. */
+function newBus(c: AudioContext) {
+  const old = musicBus;
+  old.gain.cancelScheduledValues(c.currentTime);
+  old.gain.setTargetAtTime(0, c.currentTime, 0.25);
+  window.setTimeout(() => old.disconnect(), 1600);
+  musicBus = c.createGain(); musicBus.gain.value = 0; musicBus.connect(tone);
+}
+
 export function setMood(id: MoodId) {
   if (id === mood) return;
   mood = id;
   const c = ctx; if (!c) return;
   const now = c.currentTime;
-  musicBus.gain.cancelScheduledValues(now);
-  musicBus.gain.setTargetAtTime(0, now, 0.25);
+  newBus(c);
   tone.frequency.setTargetAtTime(MOODS[id].cutoff, now, 0.6);
   window.setTimeout(() => {
     step = 0; nextTime = c.currentTime + 0.05;
@@ -247,6 +262,7 @@ export function pause() {
   if (timer !== null) { window.clearInterval(timer); timer = null; }
   master.gain.cancelScheduledValues(c.currentTime);
   master.gain.setTargetAtTime(0, c.currentTime, 0.25);
+  newBus(c);
   stopRain(c);
 }
 

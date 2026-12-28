@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useProfile } from '../lib/session';
 import { inGroup, type RoleGroup } from '../lib/access';
+import { clipsFor } from '../lib/clips';
+import { openVideo } from '../lib/player';
 import { useNavItems } from '../components/AppShell';
 import type { ReactNode } from 'react';
 import { PageHeader } from '../components/Ui';
@@ -48,18 +50,6 @@ const SECTIONS: Section[] = [
   ] }
 ];
 
-/** Short walkthrough clips (captions only, made-up data). Each shows to the people it is for, like the sections below. */
-type Clip = { n: number; title: string; what: string; secs: number; groups?: RoleGroup[]; roles?: string[] };
-const CLIPS: Clip[] = [
-  { n: 1, title: 'Everyone', what: 'Home, the left rail, your work, messages and inbox.', secs: 30 },
-  { n: 2, title: 'Volunteers and tiers', what: 'Induction, your card, hours, drives, leave and complaints.', secs: 39 },
-  { n: 7, title: 'Messages', what: 'Polls, events, Meet links, mentions and channel rules.', secs: 31 },
-  { n: 3, title: 'Managers and directors', what: 'Assign and review work, requests, reports and drives.', secs: 33, groups: ['department_head'] },
-  { n: 4, title: 'HR', what: 'Members, inductions, conduct, leave and interns.', secs: 29, roles: ['hr_admin', 'department_hr'] },
-  { n: 5, title: 'Operations and Campaigns', what: 'Issues, campaigns and partners.', secs: 24, roles: ['integrated_operations', 'integrated_operations_director', 'campaigns_leadership'] },
-  { n: 6, title: 'Council and Managing Trustee', what: 'Votes, administration, dashboard and records.', secs: 26, groups: ['board'] }
-];
-
 /** The Manual's Overview tab (it was the Getting started page until 12 Dec 2026). */
 export function GuidePage({ tabs }: { tabs?: ReactNode }) {
   const profile = useProfile();
@@ -68,7 +58,7 @@ export function GuidePage({ tabs }: { tabs?: ReactNode }) {
   const mine = new Set(profile.roles.map((r) => r.roleCode));
   const sections = SECTIONS.filter((s) => (!s.roles && !s.groups) || s.roles?.some((r) => mine.has(r)) || s.groups?.some((g) => inGroup(profile, g))).map((s) => ({ ...s, steps: s.steps.filter((x) => visible.has(x.to)) })).filter((s) => s.steps.length > 0);
 
-  const clips = CLIPS.filter((c) => (!c.roles && !c.groups) || c.roles?.some((r) => mine.has(r)) || c.groups?.some((g) => inGroup(profile, g)));
+  const clips = clipsFor(profile);
 
   return (
     <div className="page box">
@@ -93,6 +83,8 @@ export function GuidePage({ tabs }: { tabs?: ReactNode }) {
                 aria-label={`Walkthrough: ${c.title}`} />
               <h3>{c.title} <span className="muted">· {c.secs} s</span></h3>
               <p className="muted">{c.what}</p>
+              <button type="button" className="btn btn-text" onClick={() => openVideo({ id: `guide-${c.n}`, title: `Portal guide: ${c.title}`, file: `/guides/part-${c.n}.mp4`, poster: `/guides/part-${c.n}.jpg` })}>
+                Keep watching as you move around<span className="visually-hidden">: {c.title}</span></button>
             </li>
           ))}
         </ul>
