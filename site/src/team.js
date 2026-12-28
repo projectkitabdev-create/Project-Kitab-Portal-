@@ -1,5 +1,5 @@
 /* Meet the team. Who is on it is decided in the member portal (docs/departments/meet-the-team.md): the database gives the
-   public everyone in a seat who has a team photo, by first name and role, and nothing more. Each person is shown as a
+   public everyone in a seat who has a team photo, by full name and role, and nothing more. Each person is shown as a
    book on our shelf. Text is escaped here. */
 import { C, im } from './pages.js';
 import { esc } from './blog.js';
@@ -17,7 +17,9 @@ export function frame(face) {
   return ` style="width:${pc(zoom)};height:${pc(zoom)};left:${pc(-within(x - seen / 2, 0, 1 - seen) * zoom)};top:${pc(-within(y - seen * MIDDLE, 0, 1 - seen) * zoom)}"`;
 }
 const CLOTH = [C.mari, C.rani, C.pea, C.navy, ['#58bcd1', '#0b2234']];
-const book = (p, i) => `<li style="--c:${CLOTH[i % 5][0]};--t:${CLOTH[i % 5][1]}"><div class="plate"><span aria-hidden="true">${esc([...p.name][0])}</span><img src="${p.photo}" alt=""${frame(p.face)} loading="lazy" decoding="async"></div><h3>${esc(p.name)}</h3><p>${esc(p.title)}</p></li>`;
+/* A long surname gets smaller type rather than breaking in the middle: --l is the letters in the longest word. */
+const longest = s => Math.min(40, Math.max(...s.split(/[\s-]+/).map(w => [...w].length)));
+const book = (p, i) => `<li style="--c:${CLOTH[i % 5][0]};--t:${CLOTH[i % 5][1]}"><div class="plate"><span aria-hidden="true">${esc([...p.name][0])}</span><img src="${p.photo}" alt=""${frame(p.face)} loading="lazy" decoding="async"></div><h3 style="--l:${longest(p.name)}">${esc(p.name)}</h3><p>${esc(p.title)}</p></li>`;
 /* As many to a row as leaves the last row fullest. */
 const across = n => n < 4 ? n : [5, 4].reduce((a, c) => (c - n % c) % c < (a - n % a) % a ? c : a);
 export const team = (all, down) => `<section class="form world s-shelf"><div class="pin"><div class="t t1"><h1 tabindex="-1">The people behind the books.</h1><p>Project Kitab is run by young people. Meet the ones who keep it moving.</p>${all.length ? '<div class="acts"><a class="btn" href="#team">Meet the team</a></div>' : ''}</div></div></section>`

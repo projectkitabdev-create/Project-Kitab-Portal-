@@ -44,7 +44,7 @@ async function passed(path) {
 /* A team photo, only while the person is on the public list. */
 async function portrait(name, ctx) {
   const m = /^([\w-]{3,40}-[0-9a-f]{8})$/.exec(name); if (!m) return null;
-  let got; try { got = await ask('team_for_volunteers', {}, ctx); } catch { return null; }
+  let got; try { got = await ask('team_for_website', {}, ctx); } catch { return null; }
   const p = people(got.data).find(p => p.photo.endsWith('/' + m[1])); if (!p) return null;
   return passed('team-photos/' + p.path);
 }
@@ -55,7 +55,7 @@ async function answer(request, env, ctx) {
   const path = new URL(request.url).pathname;
   if (path === '/sitemap.xml') { const { blogs } = await all(ctx); return page(sitemap(blogs), 200, FRESH, { 'content-type': 'application/xml; charset=utf-8' }); }
   if (path === '/team') {
-    let got, down = false; try { got = await ask('team_for_volunteers', {}, ctx); } catch { down = true; }
+    let got, down = false; try { got = await ask('team_for_website', {}, ctx); } catch { down = true; }
     return page(shell({ title: 'Meet the team', about: 'The young people who run Project Kitab.', nav: '/team', scene: 'shelf' }, team(people(got?.data), down), '/team'), down ? 503 : 200, down ? 0 : 60, down ? { 'retry-after': '300' } : got.old ? { 'x-team': 'kept' } : {});
   }
   if (path.startsWith('/team/photo/')) return await portrait(path.slice(12), ctx) || new Response(null, { status: 404 });
