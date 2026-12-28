@@ -1063,6 +1063,12 @@ const FUNDRAISING = (level) => {
     log_donor_interaction: { ok: true }, add_donor: { ok: true, donorId: 'DNR-1' }, assign_donor_enquiry: { ok: true }, add_fundraising_person: { ok: true }, partner_board: []
   };
 };
+// One task in three parts; WA-1 (the signed-in member's own) is the second.
+const SPLIT_SAMPLE = { splitRef: 'SP-SYN1', title: 'Annual magazine', description: 'One magazine for our supporters, made by three people.', due: SHIFT('2026-12-20'), state: 'open', parts: [
+  { assignmentId: 'WA-901', part: 1, title: 'Write the articles', memberId: 'PK-MBR-SYNTH61', who: 'Synthetic Volunteer A', status: 'approved', due: SHIFT('2026-12-10') },
+  { assignmentId: 'WA-1', part: 2, title: 'Draft the December newsletter pages', memberId: 'PK-MBR-SYNTH01', who: 'Synthetic Council Member', status: 'changes_requested', due: SHIFT('2026-12-12') },
+  { assignmentId: 'WA-903', part: 3, title: 'Design the cover and the page layouts', memberId: 'PK-MBR-SYNTH62', who: 'Synthetic Volunteer B', status: 'submitted', due: null }] };
+
 const scenarios = [
   // Signed out: the landing, in full motion and under reduced motion.
   { name: 'sign-in', path: '/', session: false, act: (page, problems) => signInLanding(page, problems, false) },
@@ -1555,6 +1561,49 @@ const scenarios = [
     if (await page.locator('.bcard', { hasText: 'Proofread the volunteer handbook' }).count()) problems.push('a Content Writing task shows on the PR board');
     await page.screenshot({ path: join(OUT, `workspace-pr-${page.viewportSize().width}.png`) });
   } },
+  // A task in parts: the Board shows each part's progress, and the form sends one person per part.
+  { name: 'task-parts', path: '/workspace', session: true, wait: 1200,
+    rpcs: { department_split_tasks: [SPLIT_SAMPLE], assign_split_task: { ok: true }, cancel_split_task: { ok: true } },
+    act: async (page, problems) => {
+      const w = page.viewportSize().width;
+      const last = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop()?.body;
+      const card = page.getByRole('region', { name: 'Tasks in parts' });
+      if (!(await card.getByText('1 of 3 parts approved. The task is complete when all 3 are.').count())) problems.push('the Board does not show the progress of a task in parts');
+      await card.scrollIntoViewIfNeeded(); await page.screenshot({ path: join(OUT, 'task-parts-board-' + w + '.png') });
+      await card.getByRole('button', { name: /^Cancel the whole task/ }).click();
+      await card.getByLabel('Reason (10+ characters)').fill('No longer needed this month');
+      await card.getByRole('button', { name: 'Cancel all open parts' }).click(); await page.waitForTimeout(400);
+      if (last('cancel_split_task')?.p_split_ref !== 'SP-SYN1') problems.push('cancel sent ' + JSON.stringify(last('cancel_split_task')));
+      await page.getByRole('button', { name: 'Assign a task' }).click(); await page.waitForTimeout(400);
+      const form = page.locator('dialog.task-drawer[open]');
+      await form.getByLabel(/^One task in parts/).check();
+      if (await form.getByLabel('Repeats').count()) problems.push('a task in parts offers to repeat');
+      await form.getByLabel('Title', { exact: true }).fill('Annual magazine');
+      await form.getByLabel('Description', { exact: true }).fill('One magazine made by three people.');
+      await form.getByLabel('Format').selectOption('Carousel copy');
+      const one = form.getByRole('group', { name: 'Part 1' }), two = form.getByRole('group', { name: 'Part 2' });
+      await one.getByLabel('What this part is').fill('Write the articles');
+      await one.getByLabel('Who does it').selectOption({ index: 1 });
+      const taken = await one.getByLabel('Who does it').inputValue();
+      if (await two.locator('option[value="' + taken + '"]').count()) problems.push('a person with a part is offered for another part');
+      await two.getByLabel('What this part is').fill('Design the pages');
+      await two.getByLabel('Who does it').selectOption({ index: 1 });
+      await two.getByLabel('Hours (optional)').fill('2.5');
+      await one.scrollIntoViewIfNeeded(); await page.screenshot({ path: join(OUT, 'task-parts-form-' + w + '.png') });
+      await form.getByRole('button', { name: 'Assign 2 parts' }).click(); await page.waitForTimeout(500);
+      const sent = last('assign_split_task');
+      if (sent?.p_title !== 'Annual magazine' || sent?.p_parts?.length !== 2 || sent.p_parts[0].assignee !== taken || sent.p_parts[1].hours !== 2.5 || 'hours' in sent.p_parts[0] || 'key' in sent.p_parts[0])
+        problems.push('the form sent ' + JSON.stringify(sent));
+      if (await form.count()) problems.push('the form stayed open after assigning');
+    } },
+  { name: 'task-part-open', path: '/work?task=WA-1', session: true, wait: 1200, rpcs: { split_task: SPLIT_SAMPLE },
+    tables: { work_assignments: TABLES.work_assignments.map((a) => (a.assignment_id === 'WA-1' ? { ...a, split_ref: 'SP-SYN1' } : a)) },
+    act: async (page, problems) => {
+      const whole = page.getByRole('region', { name: 'The whole task' });
+      if (!(await whole.getByText('Part 2 of 3 of “Annual magazine”').count())) problems.push('the part does not name the whole task');
+      if (!(await whole.getByText(/Synthetic Volunteer A · Approved/).count())) problems.push('the other parts are missing');
+      await whole.scrollIntoViewIfNeeded(); await page.screenshot({ path: join(OUT, 'task-parts-mine-' + page.viewportSize().width + '.png') });
+    } },
   // A task's stages: details, the department's rule, Next / Back moves, Start on a new task.
   { name: 'work-stages', path: '/work?task=WA-4', session: true, act: async (page, problems) => {
     const phone = page.viewportSize().width < 600;

@@ -13,6 +13,7 @@ import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
 import { departmentRoleLabel } from '../lib/departmentRoles';
 import { useIsOrgLead, useManagedDepartments } from '../lib/access';
 import { DepartmentReview, DepartmentTeam, RepeatingTasks } from '../components/DepartmentPanels';
+import { SplitTasks } from '../components/TaskParts';
 import { DepartmentMeeting } from '../components/GoogleCalendar';
 
 type Task = {
@@ -175,6 +176,7 @@ function DepartmentBoard({ dept }: { dept: string }) {
         <div className="workspace-side">
           <RecentlyFinished tasks={finished} nameOf={leads ? nameOf : null} />
           {leads && roster.length > 0 && <TeamLoad tasks={tasks} roster={roster} me={me} />}
+          {leads && <SplitTasks dept={dept} canAssign={canAssign} onChange={() => void reload()} version={tasks.map((t) => t.assignment_id + t.status).join()} />}
           {leads && <RepeatingTasks key={seriesKey} dept={dept} nameOf={nameOf} />}
         </div>
       </div>
