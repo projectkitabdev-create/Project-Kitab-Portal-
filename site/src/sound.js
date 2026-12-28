@@ -4,7 +4,9 @@
    swell and fade on loops of different lengths, so they drift against each other and never repeat. */
 export const Snd = (() => {
   const hz = m => 440 * 2 ** ((m - 69) / 12), rnd = (a, b) => a + Math.random() * (b - a);
-  let c, out, amb, bed, colour, fxBus, hiss, chalkG, on = false, night = false, timer, voices = [], tables = [];
+  let c, out, amb, bed, colour, fxBus, hiss, on = false, night = false, timer, voices = [], tables = [];
+
+  const weak = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
 
   /* A string-and-breath tone built in the frequency domain: every harmonic is smeared into a narrow band
      with random phase, which sounds like many players at once and loops without a seam. */
@@ -29,7 +31,7 @@ export const Snd = (() => {
     out = c.createGain(); comp.connect(out).connect(c.destination);
     hiss = c.createBuffer(1, c.sampleRate * 4, c.sampleRate); const h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1;
     // a large, dark room: the top dies away long before the bottom
-    const len = c.sampleRate * 7 | 0, ir = c.createBuffer(2, len, c.sampleRate);
+    const len = c.sampleRate * (weak ? 3 : 7) | 0, ir = c.createBuffer(2, len, c.sampleRate);
     for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < len; i++) { const t = i / len, a = .5 * (1 - t) ** 2 + .015; y += a * ((Math.random() * 2 - 1) - y); d[i] = y * Math.min(1, i / 2600) * (1 - t) ** 2.4; } }
     const room = c.createConvolver(); room.buffer = ir; const wet = c.createGain(); wet.gain.value = .85; const dry = c.createGain(); dry.gain.value = .42;
     bed = c.createGain(); bed.gain.value = .36; colour = c.createBiquadFilter(); colour.type = 'lowpass'; colour.Q.value = .3; colour.frequency.value = night ? 620 : 1150;
@@ -37,10 +39,9 @@ export const Snd = (() => {
     fxBus = c.createGain(); fxBus.gain.value = 2.5; fxBus.connect(comp); const fxRoom = c.createGain(); fxRoom.gain.value = .05; fxBus.connect(fxRoom).connect(room);
     // still air under everything, slowly breathing
     const w = c.createBufferSource(), wf = c.createBiquadFilter(), wg = c.createGain(), l = c.createOscillator(), lg = c.createGain(); w.buffer = hiss; w.loop = true; wf.type = 'lowpass'; wf.frequency.value = 340; wg.gain.value = .06; l.frequency.value = .043; lg.gain.value = .02; l.connect(lg).connect(wg.gain); w.connect(wf).connect(wg).connect(amb); w.start(); l.start();
-    const s = c.createBufferSource(), f = c.createBiquadFilter(); s.buffer = hiss; s.loop = true; f.type = 'bandpass'; f.frequency.value = 3100; f.Q.value = .9; chalkG = c.createGain(); chalkG.gain.value = 0; s.connect(f).connect(chalkG).connect(fxBus); s.start();
     tables = [];
   }
-  // The three tones take a moment to compute, so they are made one at a time while the page is idle.
+  // The three tones take a moment to compute, so they are made one at a time after the first tap.
   const more = () => { const k = tables.length; if (k < 3) tables.push(table(hz([38, 50, 62][k]), [1.5, 1.75, 2.1][k])); return tables.length < 3; };
   function cast() {
     while (more()); const t = c.currentTime;
@@ -84,18 +85,17 @@ export const Snd = (() => {
   return {
     get on() { return on; },
     toggle() {
-      if (!this.ready()) return false; if (!voices.length) { cast(); amb.gain.value = 0; }
+      if (!this.ready()) return false; if (!voices.length) { amb.gain.value = 0; const step = () => { if (tables.length < 3) { more(); setTimeout(step, 40); } else if (!voices.length) { cast(); if (on) pump(); } }; setTimeout(step, 80); }
       on = !on; clearTimeout(timer); const t = c.currentTime, g = out.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
       if (on) { // effects are there at once; the ambient bed takes eight seconds to arrive
         c.resume(); g.linearRampToValueAtTime(1, t + .15); const a = amb.gain, N = 64, up = new Float32Array(N); for (let i = 0; i < N; i++) up[i] = (i / (N - 1)) ** 2;
-        a.cancelScheduledValues(0); a.setValueAtTime(0, t); a.setValueCurveAtTime(up, t + .02, 8); pump();
+        a.cancelScheduledValues(0); a.setValueAtTime(0, t); a.setValueCurveAtTime(up, t + .02, 8); if (voices.length) pump();
       } else { g.linearRampToValueAtTime(0, t + .8); setTimeout(() => { if (!on) c.suspend(); }, 900); }
       return on;
     },
     ready() { if (!c) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; build(new A()); } return true; },
-    allowed() { return this.ready() && c.state === 'running'; }, warm() { return this.ready() && more(); }, level() { return amb.gain.value; },
+     level() { return amb.gain.value; },
     fx(k) { if (on && c.state === 'running') FX[k](c.currentTime + .005); },
-    chalk(speed) { if (!on) return; const t = c.currentTime, g = chalkG.gain; g.cancelScheduledValues(t); g.setTargetAtTime(Math.min(.2, .05 + speed * .011), t, .012); g.setTargetAtTime(0, t + .05, .03); },
     night(v) { night = v; if (c) colour.frequency.setTargetAtTime(v ? 620 : 1150, c.currentTime, 2.5); },
     hush(v) { if (c && on) v ? c.suspend() : c.resume(); },
     async test(secs, opt = {}) { night = !!opt.night; const o = new OfflineAudioContext(2, 44100 * secs, 44100), t0 = performance.now(); build(o); cast(); const ms = performance.now() - t0; out.gain.value = 1; if (opt.fx) FX[opt.fx](.05); else drift(secs); const r = await o.startRendering(); return { getChannelData: k => r.getChannelData(k), ms }; },

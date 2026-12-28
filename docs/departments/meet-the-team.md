@@ -137,3 +137,5 @@ Migration range **9100–9199**.
    Coming Soon page shows the photo, first name and role of everyone in a seat with a team photo;
    approved volunteers also see full names and "Ask me about". A team photo is therefore a public
    photo. Rules: docs/VOLUNTEER-PORTAL.md, Meet the team.
+6. **The public website (29 Dec 2026):** its Meet the team page (`/team`) shows the same people and details as the public
+   Coming Soon page, from the same function. See site/README.md, Team.

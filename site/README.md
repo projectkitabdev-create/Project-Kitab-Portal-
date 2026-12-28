@@ -1,7 +1,7 @@
 # The public website
 
-The new projectkitab.org: 11 built pages, plus blogs written on the portal's Blog page. **It is not launched.** There is no
-Cloudflare project for it yet, and builds tell search engines to stay away until `--live` is used.
+The new projectkitab.org: 11 built pages, plus blogs written on the portal's Blog page and the team from its Meet the team page.
+**It is not launched.** A locked test copy is at `kitab-website-test` on Cloudflare Pages, and builds tell search engines to stay away until `--live` is used.
 
 It is separate from `web/` (the portals and the donation page) and shares no code with it.
 
@@ -15,7 +15,7 @@ Without them the build still works and shows plain placeholders. Keep a copy som
 ## Commands (in `site/`)
 | Command | What it does |
 | --- | --- |
-| `npm ci` | Installs esbuild and three.js, the only two packages |
+| `npm ci` | Installs esbuild, three.js and sharp (which makes the smaller photographs), the only three packages |
 | `npm run dev` | Builds, then serves on http://localhost:4180 as Cloudflare would |
 | `npm test` | Builds against a made-up database and checks what every address answers |
 | `npm run build:release` | The real build. Stops if a photograph, a name or the database address is missing |
@@ -30,10 +30,12 @@ if the key is not the public one.
 | --- | --- |
 | `src/pages.js` | Every page's words and pictures, as plain functions that return HTML |
 | `src/blog.js` | The blog list, the design for a portal blog, and the two older stories |
+| `src/team.js` | Meet the team, from the member portal |
 | `src/shell.js` | Head, header and footer around every page |
-| `src/worker.js` | The only server part: `/blog`, portal blogs, their photos and the sitemap |
+| `src/worker.js` | The only server part: `/blog`, portal blogs, `/team`, their photos and the sitemap |
 | `src/client.js` | Moving between pages, sound, forms and the 3D |
-| `src/scene.js`, `src/forms.js` | The 15,000 books, and the shapes they build |
+| `src/scene.js` | The 15,000 books: how they look, move and are lit |
+| `src/forms.js`, `src/shapes.js`, `src/shaper.js` | The shapes they build, worked out on a thread of their own |
 | `build.mjs` | Puts it all in `dist/` |
 
 **Blogs.** The server part calls `api.blog_list()` and `api.blog_page(address)` with the public key, which can see published
@@ -41,11 +43,27 @@ blogs only. Answers are kept for five minutes, so a new, corrected or taken-down
 can't be reached, answers up to a day old are used. Photos are passed through from the private bucket, which stops answering when
 a blog is taken down; browsers may keep one for five minutes. Text is escaped: nothing a writer types can run as code.
 
+**Team.** `/team` calls `api.team_for_volunteers()`, the same list as the volunteer portal's public page: people in a seat who have a
+team photo, by first name and role. It is managed only in the member portal. A change shows within about six minutes; browsers may
+keep a photo for five. Photos are asked for by seat, because the stored file's name contains a member ID.
+
+## Keeping it light
+It has to run on old phones, so:
+- **3D only where it is seen.** Pages without a scene never fetch it. Frames are drawn only while something moves, at half rate while
+  idle, and not at all after 11 seconds alone. A few seconds out of sight, the scene gives its memory back.
+- **Sharpness is a budget** (`BUDGET` in `scene.js`), not a multiple of the screen, and it drops by itself if frames come late.
+- **Still pages instead of 3D** when the visitor is saving data, on 2G, has 1 GB of memory or no graphics card, or when even the smallest
+  3D stuttered on that device in the last week (`BOOT` in `build.mjs`, `giveUp` in `client.js`).
+- **Photographs come in widths** of 400, 800 and 1200 beside the original. Give `img()` the right `FIT` for where it sits.
+- **Fonts are cut down** to the characters and weights used. `deva.woff2` holds only the Hindi words on these pages: new Hindi or Marathi
+  words need it made again, or they fall back to the device's own font.
+- **Sound** is built on the first tap.
+
 **Old addresses.** Pages keep the first site's addresses where they had one; the rest are in `_redirects` (see `build.mjs`).
 
 ## Before launch
 1. The owner confirms parents' or guardians' permission for the children's photographs.
 2. Decide where Donate leads (it opens an email) and when volunteer sign-up opens.
-3. Create the Cloudflare Pages project, deploy a hidden build and try it on real phones.
+3. Try the test copy on real phones, then create the Cloudflare Pages project for the real address.
 4. Build with `node build.mjs --release --live`, deploy, and move the domain from GitHub Pages. Moving back is the way to undo it.
 5. Set `WEBSITE_HAS_BLOG` to true in `web/src/lib/blog.ts` and deploy the portal, so writers get the public link.

@@ -3,8 +3,8 @@ import { FILES, PHOTOS, SITE } from './assets.js';
 import { MAIL } from './pages.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const icon = (d, n = 24) => `<svg width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const NAV = [['/who-we-are', 'Who we are'], ['/#record', 'Our record'], ['/#initiatives', 'Initiatives'], ['/gallery', 'Gallery'], ['/blog', 'Blogs']];
-const FOOT = [...NAV.slice(0, 3), ['/#cities', 'Cities'], ...NAV.slice(3), ['/get-involved', 'Volunteer'], ['/donate', 'Donate'], ['https://www.instagram.com/project.kitab/', 'Instagram'], ['https://www.linkedin.com/company/project-kitab1/', 'LinkedIn'], ['mailto:' + MAIL, MAIL]];
+const NAV = [['/who-we-are', 'Who we are'], ['/team', 'Team'], ['/#record', 'Our record'], ['/#initiatives', 'Initiatives'], ['/gallery', 'Gallery'], ['/blog', 'Blogs']];
+const FOOT = [...NAV.slice(0, 4), ['/#cities', 'Cities'], ...NAV.slice(4), ['/get-involved', 'Volunteer'], ['/donate', 'Donate'], ['https://www.instagram.com/project.kitab/', 'Instagram'], ['https://www.linkedin.com/company/project-kitab1/', 'LinkedIn'], ['mailto:' + MAIL, MAIL]];
 const a = (u, t, x = '') => `<a href="${u}"${x}>${t}</a>`;
 
 /* page: { title, about, nav, scene, sky, home, cover, article }. `path` is null where the page has no address of its own (404). */
