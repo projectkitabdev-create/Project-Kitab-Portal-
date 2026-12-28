@@ -16,6 +16,7 @@ Builds on [MESSAGING.md](MESSAGING.md). Feature picks: owner, 16 Dec 2026.
 **Not picked:** custom emoji, voice notes, video and other file uploads, creating channels, private
 groups, GIF search, voice channels, channel categories, sub-channels, forum channels, mute timers, chat archive, temporary
 channels, read-only on demand, removing or timing out people, direct messages, video and voice calls.
+(Creating groups, private channels and direct messages were approved on 29 Dec 2026: see `MESSAGING-3.md`.)
 
 ## 2. How each works (proposed)
 

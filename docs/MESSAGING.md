@@ -10,7 +10,7 @@ written (CLAUDE.md, "Large features").
 
 | Date | Decision |
 |---|---|
-| 7 Dec 2026 | No direct (one-to-one) messages. WhatsApp covers those, with its own safeguards. |
+| 7 Dec 2026 | No direct (one-to-one) messages. WhatsApp covers those, with its own safeguards.  **Replaced on 29 Dec 2026: see `MESSAGING-3.md`.** |
 | 7 Dec 2026 | HR can open any conversation for audit, with a written reason that is itself logged. Audit reports are read by the Executive Council and no one else. |
 | 7 Dec 2026 | Messages are never hard-deleted. A hidden message is kept for HR. Edits keep the earlier text. |
 | 8 Dec 2026 | No end-to-end encryption. Messages are protected by TLS in transit, Supabase's encryption at rest, and row-level security. (End-to-end encryption would make the HR audit impossible.) |
@@ -56,7 +56,7 @@ From the prototype's rights panel. Higher rows include everything in lower tiers
 | Executive Council, Managing Trustee | Organisation announcements; read HR's audit reports | Open a conversation for audit |
 | Organisation leads (14 Dec 2026) | Read and post in every group listed above | Pin, hide or announce where only this puts them there |
 
-Nobody can send a direct message.
+Nobody can send a direct message. (Replaced on 29 Dec 2026: see `MESSAGING-3.md`.)
 
 ### Moderation
 

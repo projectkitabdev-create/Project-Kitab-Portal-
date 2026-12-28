@@ -103,7 +103,7 @@ export function AnnounceForm({ channelId, label, onClose, onPosted }: { channelI
 }
 
 /** "Flag to a manager" (migration 9400): for members who cannot hide. The moderators see who flagged. */
-export function FlagForm({ messageId, author, onClose, onFlagged }: { messageId: string; author: string; onClose: () => void; onFlagged: () => void }) {
+export function FlagForm({ messageId, author, onClose, onFlagged, isPrivate = false }: { messageId: string; author: string; isPrivate?: boolean; onClose: () => void; onFlagged: () => void }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,12 +119,13 @@ export function FlagForm({ messageId, author, onClose, onFlagged }: { messageId:
   return (
     <Drawer label={`Flag ${author}'s message`} onClose={onClose}>
       <form className="msg-details msg-form" onSubmit={flag}>
-        <div className="msg-details-head"><h2>Flag to a manager</h2><button type="button" className="btn btn-text" onClick={onClose}>Cancel</button></div>
-        <p className="msg-why">The message goes to this conversation's managers and HR, with your name and reason. Nobody else in the conversation is told.</p>
+        <div className="msg-details-head"><h2>{isPrivate ? 'Report to HR' : 'Flag to a manager'}</h2><button type="button" className="btn btn-text" onClick={onClose}>Cancel</button></div>
+        <p className="msg-why">{isPrivate ? 'HR gets this one message, your name and your reason, not the rest of the chat. Nobody in the chat is told.'
+          : 'The message goes to this conversation’s managers and HR, with your name and reason. Nobody else in the conversation is told.'}</p>
         {error && <p className="msg-error" role="alert">{error}</p>}
         <label className="field"><span className="field-label">What is wrong with it?</span>
           <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} required /></label>
-        <button type="submit" className="btn btn-primary" disabled={busy || reason.trim().length < 5}>Send to a manager</button>
+        <button type="submit" className="btn btn-primary" disabled={busy || reason.trim().length < 5}>{isPrivate ? 'Send to HR' : 'Send to a manager'}</button>
       </form>
     </Drawer>
   );

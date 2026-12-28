@@ -27,13 +27,15 @@ function indiaToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 }
 /** quiet: draw Assign as a secondary button when the page's one gold action is elsewhere. onDone: called after a task is assigned. */
-export function AssignTaskForm({ dept, roster, template, action, quiet = false, onDone }: {
+export function AssignTaskForm({ dept, roster, template, action, quiet = false, onDone, start }: {
   dept: string; roster: RosterRow[]; template: WorkflowTemplate | undefined; action: ReturnType<typeof useAction>; quiet?: boolean; onDone?: () => void;
+  /** Filled in to begin with: a message made into a task. */
+  start?: { title: string; description: string };
 }) {
   const away = useLoad(() => rpc<{ member_id: string; starts_on: string; ends_on: string }[]>('department_leave', { p_department_id: dept }), [dept], { cacheKey: false });
   const [assignees, setAssignees] = useState<string[]>([]);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState(start?.title ?? '');
+  const [description, setDescription] = useState(start?.description ?? '');
   const [due, setDue] = useState('');
   const [priority, setPriority] = useState('normal');
   const [hours, setHours] = useState('');

@@ -68,6 +68,7 @@ export function AuditView({ onBack }: { onBack: () => void }) {
                   <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} required /></label>
                 <button type="submit" className="btn btn-primary" disabled={busy || !channel || reason.trim().length < 10}>Open and record</button>
               </form>
+              <PrivateLookup onOpened={(id) => setAudit(id)} />
               <h3>Your audits</h3>
               {data.data.mine.length === 0 ? <p className="msg-hint">None yet.</p> : (
                 <ul className="msg-records">
@@ -85,6 +86,51 @@ export function AuditView({ onBack }: { onBack: () => void }) {
           )}
       </div>
     </div>
+  );
+}
+
+/** Private chats are not in the list above: HR names a member and gives the reason first (migration 20270128000100). */
+function PrivateLookup({ onOpened }: { onOpened: (auditId: string) => void }) {
+  const people = useLoad(() => rpc<{ people: { memberId: string; name: string }[] }>('chat_directory'), [], { cacheKey: false });
+  const [member, setMember] = useState('');
+  const [reason, setReason] = useState('');
+  const [found, setFound] = useState<AuditChannel[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (work: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true); setError(null);
+    try { await work(); } catch (err) { setError(messageFor(err)); }
+    setBusy(false);
+  };
+  return (
+    <details className="chat-lookup">
+      <summary>A member’s private chats</summary>
+      <form className="msg-form" onSubmit={(e) => {
+        e.preventDefault();
+        void run(async () => setFound(await rpc<AuditChannel[]>('audit_private_chats', { p_member: member, p_reason: reason.trim() })));
+      }}>
+        <p className="msg-why">Looking a member up is recorded with your reason. Opening a chat is recorded again.</p>
+        {error && <p className="msg-error" role="alert">{error}</p>}
+        <label className="field"><span className="field-label">Member</span>
+          <select value={member} onChange={(e) => { setMember(e.target.value); setFound(null); }} required>
+            <option value="">Choose one</option>
+            {(people.data?.people ?? []).map((p) => <option key={p.memberId} value={p.memberId}>{p.name}</option>)}
+          </select></label>
+        <label className="field"><span className="field-label">Why you are looking</span>
+          <textarea rows={3} value={reason} onChange={(e) => { setReason(e.target.value); setFound(null); }} maxLength={500} required /></label>
+        {!found && <button type="submit" className="btn btn-secondary" disabled={busy || !member || reason.trim().length < 10}>Look up and record</button>}
+      </form>
+      {found && (found.length === 0 ? <p className="msg-hint">No private chats with messages in them.</p> : (
+        <ul className="msg-records">
+          {found.map((c) => (
+            <li key={c.channelId}><b>{c.label}</b><span>{c.messages} {c.messages === 1 ? 'message' : 'messages'} · last {formatDateTime(c.lastAt)}</span>
+              <button type="button" className="btn btn-secondary" disabled={busy}
+                onClick={() => void run(async () => onOpened((await rpc<{ auditId: string }>('open_audit', { p_channel: c.channelId, p_reason: reason.trim() })).auditId))}>Open and record</button></li>
+          ))}
+        </ul>
+      ))}
+    </details>
   );
 }
 
@@ -198,7 +244,7 @@ export function ReportsView({ onBack }: { onBack: () => void }) {
 /** Flags sent to a conversation's managers and HR (migration 9400), one entry per message. */
 export type FlagQueue = {
   canReview: boolean;
-  messages: { messageId: string; channelId: string; channel: string; author: string; sentAt: string; title: string | null; text: string; hidden: boolean;
+  messages: { messageId: string; channelId: string; private?: boolean; channel: string; author: string; sentAt: string; title: string | null; text: string; hidden: boolean;
               flags: { flagId: string; by: string; reason: string; at: string }[] }[];
 };
 
@@ -236,7 +282,7 @@ export function FlagsView({ queue, onChanged, onOpen, onBack }: {
                   {m.flags.map((f) => <li key={f.flagId}><b>{f.by}</b>: {f.reason} <span className="subtle">{formatDateTime(f.at)}</span></li>)}
                 </ul>
                 <div className="msg-flag-actions">
-                  <button type="button" className="btn btn-text" onClick={() => onOpen(m.channelId)}>Open the conversation</button>
+                  {!m.private && <button type="button" className="btn btn-text" onClick={() => onOpen(m.channelId)}>Open the conversation</button>}
                   <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void close(m.messageId, 'kept')}>Keep it</button>
                   {m.hidden
                     ? <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void close(m.messageId, 'hidden')}>Close flag</button>

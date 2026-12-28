@@ -482,6 +482,13 @@ const RPCS = {
       { messageId: 'MSG-SYN2', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', badge: 'Tier 1', mine: false, text: 'Can someone bring the banner on Saturday? @Synthetic Head', hidden: false, mentionsMe: true, mentions: ['PK-MBR-SYNTH03'], edited: false, at: ISO(2), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] },
       { messageId: 'MSG-SYN3', authorId: 'PK-MBR-SYNTH62', author: 'Synthetic Volunteer B', badge: 'Tier 1', mine: false, text: null, hidden: true, mentionsMe: false, mentions: [], edited: false, at: ISO(1), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] }
     ] },
+  // Migration 20270128000100: private chats and groups.
+  chat_directory: { anyDepartment: false,
+    people: [{ memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', badge: 'Tier 1', departments: ['pr'], blocked: false },
+      { memberId: 'PK-MBR-SYNTH62', name: 'Synthetic Volunteer B', badge: 'Tier 1', departments: ['content_writing'], blocked: false }],
+    departments: [{ departmentId: 'pr', name: 'Public Relations', mine: true }, { departmentId: 'content_writing', name: 'Content Writing', mine: false }] },
+  start_direct_chat: { ok: true, channelId: 'dm:SYN1' }, create_group: { ok: true, channelId: 'chat:SYN1' }, channel_decisions: [], task_contact: null,
+  chat_details: { kind: 'direct', title: null, scope: 'everyone', closed: false, admin: false, canLeave: false, departments: [], people: [] },
   channel_people: [
     { memberId: 'PK-MBR-SYNTH03', name: 'Synthetic Head', badge: 'Head' },
     { memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', badge: 'Tier 1' },
@@ -2900,12 +2907,90 @@ const scenarios = [
     await page.getByRole('button', { name: 'Close thread' }).click(); await page.waitForTimeout(400);
     if (await page.locator('.msg-thread').count()) problems.push('Close thread does not close it');
     if (phone) {
-      await page.getByRole('button', { name: 'Back to conversations' }).click(); await page.waitForTimeout(300);
+      await page.getByRole('button', { name: 'Back to chats' }).click(); await page.waitForTimeout(300);
       if (!(await page.locator('.msg-row').first().isVisible())) problems.push('Back does not return to the list');
     }
     await page.screenshot({ path: join(OUT, 'messages-list-' + page.viewportSize().width + '.png') });
   } },
   // Messaging update, phase 1: formatting, quote reply, forward, delete, any emoji, drafts, pin to top.
+  // One list with private chats and groups; starting each; reporting; a message kept as a decision.
+  { name: 'chats', path: '/messages', session: true, wait: 1500, profile: PERSONAS.head, tables: { departments: DEPARTMENTS },
+    rpcs: {
+      my_channels: [
+        { channelId: 'dm:SYN1', withId: 'PK-MBR-SYNTH61', kind: 'direct', label: 'Synthetic Volunteer A', state: 'open', reason: '', canPost: true, notify: 'all', unread: 2, mentions: 0,
+          last: { author: 'Synthetic Volunteer A', mine: false, text: 'Chai after the drive?', at: ISO(1) } },
+        { channelId: 'chat:SYN1', withId: null, kind: 'custom', label: 'Book fair, both teams', state: 'open', reason: '', canPost: true, notify: 'all', unread: 1, mentions: 0,
+          last: { author: 'Synthetic Volunteer B', mine: false, text: 'Stall 14 is ours.', at: ISO(2) } },
+        { channelId: 'dep:DEP-SYN1', withId: null, kind: 'department', label: 'Synthetic Outreach', state: 'open', reason: '', canPost: true, notify: 'mentions', unread: 0, mentions: 0, last: null }],
+      channel_messages: { channelId: 'dm:SYN1', kind: 'direct', withId: 'PK-MBR-SYNTH61', iBlocked: false, label: 'Synthetic Volunteer A', state: 'open', canPost: true, canPin: true, reason: 'Only the two of you are here.', notify: 'all', lastReadAt: ISO(5), pins: [],
+        messages: [
+          { messageId: 'MSG-C1', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', badge: 'Tier 1', mine: false, text: 'Can you print twenty posters?', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(1), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] },
+          { messageId: 'MSG-C2', authorId: 'PK-MBR-SYNTH61', author: 'Synthetic Volunteer A', badge: 'Tier 1', mine: false, text: 'Chai after the drive?', hidden: false, mentionsMe: false, mentions: [], edited: false, at: ISO(1), canEdit: false, pinned: false, replies: 0, lastReplyAt: null, reactions: [] }] },
+      channel_people: [{ memberId: 'PK-MBR-SYNTH61', name: 'Synthetic Volunteer A', badge: 'Tier 1' }, { memberId: 'PK-MBR-SYNTH03', name: 'Synthetic Head', badge: 'Head' }],
+      flag_message: { ok: true }, toggle_decision: { ok: true, decision: true },
+      department_roster: [{ member_id: 'PK-MBR-SYNTH61', display_name: 'Synthetic Volunteer A', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true }]
+    }, act: async (page, problems) => {
+      const last = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
+      const rows = page.locator('.msg-groups .msg-row');
+      await page.screenshot({ path: join(OUT, 'chats-list-' + page.viewportSize().width + '.png') });
+      if ((await rows.count()) !== 2) problems.push('chats nobody has written in should fold away: ' + (await rows.count()) + ' rows');
+      if ((await page.locator('.msg-count.is-you').count()) !== 1) problems.push('only the private chat should carry a gold count');
+      await page.getByRole('button', { name: '1 chat with no messages' }).click(); await page.waitForTimeout(200);
+      if ((await rows.count()) !== 3) problems.push('the folded chats do not open');
+      await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'People' }).click(); await page.waitForTimeout(200);
+      if ((await rows.count()) !== 1) problems.push('People should show private chats only');
+      // A group across departments.
+      await page.getByRole('button', { name: 'New chat' }).click(); await page.waitForTimeout(500);
+      await page.getByRole('button', { name: 'Make a group' }).click(); await page.waitForTimeout(200);
+      const start = page.getByRole('button', { name: /Start the group/ });
+      if (!(await start.isDisabled())) problems.push('a group can start with nobody in it');
+      await page.getByLabel('Group name').fill('Book fair, both teams');
+      await page.getByRole('checkbox', { name: 'Content Writing', exact: true }).check();
+      if (!(await start.isDisabled())) problems.push('a head can bring in departments without their own');
+      await page.getByRole('checkbox', { name: 'Public Relations', exact: true }).check();
+      await page.getByRole('radio', { name: 'Directors and managers' }).click();
+      await page.locator('.chat-pick label').first().click();
+      await page.screenshot({ path: join(OUT, 'chats-group-' + page.viewportSize().width + '.png') });
+      await start.click(); await page.waitForTimeout(600);
+      const made = last('create_group')?.body;
+      if (made?.p_departments?.length !== 2 || made?.p_scope !== 'heads' || made?.p_members?.length !== 1) problems.push('the group was not sent as chosen: ' + JSON.stringify(made));
+      // A private chat: two messages in a row read as one, and no name on each.
+      if ((await page.locator('.msg.is-next').count()) !== 1) problems.push('messages in a row are not joined');
+      await page.locator('.msg').first().focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+      const sheet = page.locator('.msg-sheet');
+      if (await sheet.getByRole('button', { name: 'Flag to a manager' }).count()) problems.push('a private message offers a manager instead of HR');
+      await sheet.getByRole('button', { name: 'Keep as a decision' }).click(); await page.waitForTimeout(300);
+      if (last('toggle_decision')?.body?.p_message !== 'MSG-C1') problems.push('the decision was not kept');
+      await page.locator('.msg').first().focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+      await sheet.getByRole('button', { name: 'Make it a task' }).click(); await page.waitForTimeout(700);
+      const text = page.locator('.chat-task textarea').first();
+      if (!(await text.inputValue()).includes('print twenty posters')) problems.push('the task does not carry the message');
+      await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+      await page.locator('.msg').first().focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+      await sheet.getByRole('button', { name: 'Report to HR' }).click(); await page.waitForTimeout(500);
+      await page.getByLabel('What is wrong with it?').fill('Synthetic reason'); await page.getByRole('button', { name: 'Send to HR' }).click(); await page.waitForTimeout(500);
+      if (last('flag_message')?.body?.p_message !== 'MSG-C1') problems.push('the report was not sent');
+      // Block, behind a confirmation.
+      await page.locator('.msg-title').click(); await page.waitForTimeout(600);
+      await page.getByRole('button', { name: 'Block Synthetic Volunteer A' }).click();
+      if (last('set_member_block')) problems.push('blocking did not ask first');
+      await page.getByRole('button', { name: 'Block', exact: true }).click(); await page.waitForTimeout(500);
+      if (last('set_member_block')?.body?.p_blocked !== true) problems.push('the block was not sent');
+    } },
+  // Laptops: a chat beside another page, which stays usable.
+  { name: 'chat-dock', path: '/work', session: true, wait: 1500, tables: { departments: DEPARTMENTS }, act: async (page, problems) => {
+    const pill = page.locator('.chat-pill');
+    if (page.viewportSize().width < 1100) { if (await pill.isVisible()) problems.push('the chat button shows where there is no room beside the page'); return; }
+    await pill.click(); await page.waitForTimeout(900);
+    await page.locator('.chat-dock .msg-row').filter({ hasText: 'Synthetic Outreach' }).click(); await page.waitForTimeout(900);
+    if (!page.url().endsWith('/work')) problems.push('opening a chat left the page');
+    if (!((await page.locator('.chat-dock').textContent()) ?? '').includes('Posters are ready')) problems.push('the chat beside the page shows no messages');
+    const d = await page.locator('.chat-dock').boundingBox(), m = await page.locator('main > div').boundingBox();
+    if (d && m && m.x + m.width > d.x + 1) problems.push('the chat covers the page');
+    await page.getByRole('button', { name: 'Back to chats' }).click(); await page.waitForTimeout(300);
+    if (!(await page.locator('.chat-dock .msg-row').count())) problems.push('Back does not return to the list');
+    await page.locator('.chat-dock .msg-row').filter({ hasText: 'Synthetic Outreach' }).click(); await page.waitForTimeout(700);
+  } },
   { name: 'messages-phase1', path: '/messages?c=dep:DEP-SYN1', session: true, wait: 1500,
     tables: { departments: DEPARTMENTS, channels: [{ channel_id: 'dep:DEP-SYN1', department_id: 'pr', description: 'Synthetic outreach notes', icon: '📚' }], channel_settings: [] },
     rpcs: {
@@ -2991,7 +3076,7 @@ const scenarios = [
       if (!(await g.locator('.msg-link-row a').count())) problems.push('the gallery lists no link');
       await shot('gallery');
       await g.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300);
-      if (phone) { await page.getByRole('button', { name: 'Back to conversations' }).click(); await page.waitForTimeout(300); }
+      if (phone) { await page.getByRole('button', { name: 'Back to chats' }).click(); await page.waitForTimeout(300); }
       await page.getByRole('button', { name: 'Find messages' }).click(); await page.waitForTimeout(300);
       const d = page.getByRole('dialog', { name: 'Find messages' });
       await d.getByLabel('Search messages').fill('posters'); await d.getByRole('button', { name: 'Search' }).click(); await page.waitForTimeout(500);
@@ -3162,7 +3247,7 @@ const scenarios = [
       await page.locator('.msg-compose .msg-send').click(); await page.waitForTimeout(600);
       const si = lastCall('send_images'), one = si?.body.p_images?.[0];
       if (one?.width !== 1600 || one?.height !== 800 || !String(one?.path).startsWith('PK-MBR-SYNTH01/')) problems.push('send_images sent ' + JSON.stringify(si?.body));
-      if (phone) { await page.getByRole('button', { name: 'Back to conversations' }).click(); await page.waitForTimeout(300); }
+      if (phone) { await page.getByRole('button', { name: 'Back to chats' }).click(); await page.waitForTimeout(300); }
       if (!(await page.locator('.msg-pending .msg-pending-title').count())) problems.push('the waiting announcement is not on top of the list');
       await page.screenshot({ path: join(OUT, 'messages-pending-' + vw + '.png') });
     } },
@@ -3175,7 +3260,7 @@ const scenarios = [
         { messageId: 'MSG-A1', parentId: null, author: 'Synthetic Volunteer A', at: ISO(3), title: null, text: 'Synthetic words.', hidden: false, hiddenReason: null, image: null, edits: [{ text: 'Earlier synthetic words.', replacedAt: ISO(2) }] }] }
     }, act: async (page, problems) => {
       const lastCall = (n) => (page.rpcCalls ?? []).filter((c) => c.name === n).pop();
-      await page.locator('.msg-oversight select').selectOption('dep:DEP-SYN1');
+      await page.locator('.msg-oversight select:has(option[value="dep:DEP-SYN1"])').selectOption('dep:DEP-SYN1');
       await page.getByLabel('Why you are opening it').fill('A concern was raised about posts');
       await page.screenshot({ path: join(OUT, 'messages-audit-form-' + page.viewportSize().width + '.png') });
       await page.getByRole('button', { name: 'Open and record' }).click(); await page.waitForTimeout(600);
@@ -3316,7 +3401,7 @@ const scenarios = [
     } },
   { name: 'messages-empty', path: '/messages', session: true, wait: 1200, profile: PERSONAS.volunteer, rpcs: { my_channels: [] },
     act: async (page, problems) => {
-      if (!(await page.getByText('No conversations yet').count())) problems.push('an empty list has no empty state');
+      if (!(await page.getByText('No chats yet').count())) problems.push('an empty list has no empty state');
     } },
   // Migration 5400: conduct on a drive.
   { name: 'conduct', path: '/conduct', session: true, wait: 1500, act: async (page, problems) => {

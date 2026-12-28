@@ -139,3 +139,16 @@
   .drives-desk { grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); }
   .drives-desk .drow { gap: 8px 10px; }
 }
+
+/* Chat, one press away on every page (components/ChatDock.tsx). */
+.chat-pill { display: none; }
+@media (min-width: 1100px) {
+  .chat-pill { position: fixed; z-index: 20; right: 24px; bottom: 24px; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; background: var(--surface-3); box-shadow: var(--raise); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; transition: transform 160ms var(--ease-out); }
+  .chat-pill:active { transform: scale(0.97); }
+  .chat-pill svg { width: 20px; height: 20px; }
+  .chat-pill .msg-count { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--gold); color: var(--gold-ink); font-size: 0.875rem; }
+  /* Room under the last row, so the pill never sits on something you need. */
+  .main { padding-bottom: 88px; }
+  .shell-body:has(.is-beside[open]) .chat-pill { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .chat-pill { transition: none; } }

@@ -10,6 +10,8 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeBlog, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanSeeLearn, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { useCanSeeFundraising } from '../lib/fundraising';
 import { NavIcon } from './NavIcon';
+import { OPEN_CHAT, openChat, putDraft, type OpenChat } from '../lib/chatDock';
+import { useWide } from '../lib/useWide';
 import { IosNew } from './IosNew';
 import { PlayerBar, PlayerPanel, PlayerVideo } from './Player';
 import { useIosPhone } from '../lib/ios';
@@ -22,6 +24,7 @@ import { usePins } from '../lib/pins';
 import { SectionTabs, sectionOf, TABS_SHOWN } from '../lib/sections';
 // Loaded when asked for: it brings the Messages card with it.
 const StatusDrawer = lazy(() => import('./MessagePresence').then((m) => ({ default: m.StatusDrawer })));
+const ChatDock = lazy(() => import('./ChatDock'));
 
 export type NavGroup = 'today' | 'department' | 'you' | 'organisation';
 type NavItem = { to: string; label: string; hint: string; icon: string; group: NavGroup; badge?: number; show: boolean; menu?: false };
@@ -397,6 +400,22 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
   // The pages that belong with this one, beside its title (laptops only, by CSS).
   const related = sectionOf(location.pathname).map((to) => items.find((i) => i.to === to)).filter((i): i is NavItem => !!i);
+  // Chat beside the page (laptops); elsewhere the conversation opens on the Messages page.
+  const wide = useWide();
+  const onMessages = location.pathname === '/messages';
+  const navigate = useNavigate();
+  const [chat, setChat] = useState<{ channelId: string | null; nonce: number } | null>(null);
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const { channelId, draft } = (e as CustomEvent<OpenChat>).detail;
+      if (channelId && draft) putDraft(profile.member.memberId, channelId, draft);
+      if (wide && !onMessages) setChat({ channelId, nonce: Date.now() });
+      else navigate(channelId ? `/messages?c=${encodeURIComponent(channelId)}` : '/messages');
+    };
+    window.addEventListener(OPEN_CHAT, onOpen);
+    return () => window.removeEventListener(OPEN_CHAT, onOpen);
+  }, [wide, onMessages, navigate, profile.member.memberId]);
+  useEffect(() => { if (onMessages) setChat(null); }, [onMessages]);
   const inMore = related.length > TABS_SHOWN + 1 ? related.slice(TABS_SHOWN) : [];
   const moreHere = inMore.find((i) => location.pathname.startsWith(i.to));
   const sectionTabs = related.length > 1 ? (
@@ -481,6 +500,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="main" ref={mainRef} className="main" tabIndex={-1}>
           <div><SectionTabs.Provider value={sectionTabs}>{children}</SectionTabs.Provider></div>
         </main>
+        {!onMessages && wide && chat === null && (
+          <button type="button" className="chat-pill" aria-haspopup="dialog" onClick={() => openChat({ channelId: null })}>
+            <NavIcon name="messages" />Chat{msgs.unread > 0 && <span className="msg-count">{msgText}<span className="visually-hidden"> unread</span></span>}
+          </button>
+        )}
+        {chat && <Suspense fallback={null}><ChatDock key={chat.nonce} start={chat.channelId} onClose={() => setChat(null)} /></Suspense>}
         <footer className="site-footer"><span>Project Kitab ·</span><span className="tagline" lang="hi-Latn">har haath mein kitab</span></footer>
       </div>
 

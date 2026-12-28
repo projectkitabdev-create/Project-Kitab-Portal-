@@ -9,6 +9,7 @@ import { Drawer } from '../components/Drawer';
 import { NavIcon } from '../components/NavIcon';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import '../styles/messages.css';
+import '../styles/chats.css';
 import { haptic } from '../lib/feedback';
 import { useVisibleViewport } from '../lib/viewport';
 import { MemberAvatar } from '../components/MemberAvatar';
@@ -25,17 +26,19 @@ import { EventCard, EventForm, MeetJoin, PollCard, PollForm, RulesForm, Schedule
 import { formatMessage } from '../lib/messageFormat';
 import { CardItem, MessageInfo, OnlineCount, OnlineDot, Presence, Ticks, TypingLine, usePresence } from '../components/MessagePresence';
 import { seenText } from '../lib/presence';
+import { draftKey as draftKeyFor } from '../lib/chatDock';
 import { SectionTabs } from '../lib/sections';
 import { useWide } from '../lib/useWide';
+import { ChatSettings, Decisions, EmptyChats, MessageTask, NewChat, NotifyPrompt, useAssignableDepartments } from '../components/Chats';
 import { AuditView, FlagsView, ReportsView, type FlagQueue } from './MessageOversight';
 
 /** Shared profile photos for everyone in view (migration 7400), by member ID. */
 const Photos = createContext<Record<string, string>>({});
 
-type ChannelMeta = { departmentId: string | null; description: string; icon: string; pinned: boolean; rules: Rules };
+export type ChannelMeta = { departmentId: string | null; description: string; icon: string; pinned: boolean; rules: Rules };
 
 /** Department (for the colour), description, icon and the member's own pin, per conversation (RLS applies). */
-function useChannelMeta(version: number): Record<string, ChannelMeta> {
+export function useChannelMeta(version: number): Record<string, ChannelMeta> {
   const [map, setMap] = useState<Record<string, ChannelMeta>>({});
   useEffect(() => {
     let live = true;
@@ -56,11 +59,12 @@ function useChannelMeta(version: number): Record<string, ChannelMeta> {
 }
 
 /** Messaging (migrations 6000, 6100 and 8600 to 8640; spec docs/MESSAGING.md). */
-type Kind = 'announce' | 'department' | 'division' | 'campaign' | 'drive' | 'group';
+type Kind = 'announce' | 'department' | 'division' | 'campaign' | 'drive' | 'group' | 'direct' | 'custom';
+const isPrivate = (kind?: Kind) => kind === 'direct' || kind === 'custom';
 type Notify = 'all' | 'mentions' | 'none';
 export type Channel = {
   channelId: string; kind: Kind; label: string; state: 'open' | 'read_only'; reason: string; canPost: boolean; notify: Notify;
-  unread: number; mentions: number; last: { author: string; mine: boolean; text: string | null; at: string } | null;
+  withId?: string | null; unread: number; mentions: number; last: { author: string; mine: boolean; text: string | null; at: string } | null;
 };
 type Reaction = { emoji: string; count: number; mine: boolean };
 export type Message = {
@@ -71,6 +75,8 @@ export type Message = {
   image?: MessagePicture | null; hiddenReason?: string | null; removed?: boolean;
   images?: MessagePicture[]; sticker?: string | null; preview?: Preview | null;
   poll?: Poll | null; event?: ChatEvent | null;
+  /** Who kept this message as a decision. */
+  decision?: string | null;
   deleted?: boolean; canDelete?: boolean; forwarded?: boolean; quote?: { messageId: string; author: string; text: string | null } | null;
 };
 type Pin = { messageId: string; author: string; at: string; text: string | null; pinnedBy: string; pinnedAt: string };
@@ -78,6 +84,7 @@ export type Conversation = {
   channelId: string; label: string; state: 'open' | 'read_only'; canPost: boolean; canPin: boolean; reason: string; notify: Notify;
   lastReadAt: string | null; pins: Pin[]; messages: Message[];
   canAnnounce?: boolean; canModerate?: boolean; canShareImages?: boolean;
+  kind?: Kind; withId?: string | null; iBlocked?: boolean;
 };
 type Pending = { messageId: string; channelId: string; channel: string; title: string; text: string; author: string; at: string };
 type Thread = { channelId: string; label: string; canPost: boolean; canModerate?: boolean; canShareImages?: boolean; parent: Message; replies: Message[] };
@@ -96,11 +103,9 @@ function useGroups(): Person[] {
   return useMemo(() => [...ROLES, ...Object.values(byId).map((d) => ({ memberId: `dept:${d.department_id}`, name: d.name, badge: 'Everyone in this department here' }))], [byId]);
 }
 
-const GROUPS: [string, Kind[]][] = [
-  ['Announcements', ['announce']], ['Teams', ['department', 'group']], ['Divisions', ['division']],
-  ['Campaigns', ['campaign']], ['Drive days', ['drive']]
-];
-const ICON: Record<Kind, string> = { announce: 'megaphone', department: 'members', group: 'members', division: 'management', campaign: 'campaigns', drive: 'drives' };
+type Show = 'all' | 'people' | 'groups';
+const SHOWS: [Show, string][] = [['all', 'All'], ['people', 'People'], ['groups', 'Groups']];
+const ICON: Record<Kind, string> = { announce: 'megaphone', department: 'members', group: 'members', division: 'management', campaign: 'campaigns', drive: 'drives', direct: 'members', custom: 'members' };
 const NOTIFY: [Notify, string][] = [['all', 'Every message'], ['mentions', 'Mentions only'], ['none', 'Nothing']];
 /** The six quick reactions; the database accepts only these. */
 const EMOJI: [string, string][] = [['👍', 'Thumbs up'], ['❤️', 'Heart'], ['😂', 'Laughing'], ['🎉', 'Party'], ['🙏', 'Thank you'], ['👀', 'Looking']];
@@ -129,7 +134,7 @@ export function MessagesPage() {
   const canFlags = flags.data?.canReview ?? false;
   const flagCount = flags.data?.messages?.length ?? 0;
   const view = params.get('view') === 'audit' && isHr ? 'audit' : params.get('view') === 'reports' && isBoard ? 'reports'
-    : params.get('view') === 'flags' && canFlags ? 'flags' : null;
+    : (params.get('view') === 'flags' || params.get('c') === 'flags') && canFlags ? 'flags' : null;
   const open = view ? null : params.get('c');
   const thread = open ? params.get('t') : null;
   const list = useLoad(() => rpc<Channel[]>('my_channels'), [], { cacheKey: 'messages:list' });
@@ -140,6 +145,7 @@ export function MessagesPage() {
   const [metaVersion, setMetaVersion] = useState(0);
   const meta = useChannelMeta(metaVersion);
   const [finding, setFinding] = useState(false);
+  const [starting, setStarting] = useState(false);
   const sectionTabs = useContext(SectionTabs);
   const openHit = (h: Hit) => {
     setFinding(false);
@@ -181,6 +187,7 @@ export function MessagesPage() {
         {sectionTabs}
         <div className="msg-list-head">
           <h2>Messages</h2>
+          <button type="button" className="btn btn-primary msg-new" aria-label="New chat" onClick={() => setStarting(true)}><NavIcon name="plus" />New</button>
           <button type="button" className="msg-find-btn" aria-label="Find messages" title="Search, mentions and saved" onClick={() => setFinding(true)}><NavIcon name="search" /></button>
           {isHr && <button type="button" className="btn btn-text" onClick={() => setParams({ view: 'audit' })}>Audit</button>}
           {isBoard && <button type="button" className="btn btn-text" onClick={() => setParams({ view: 'reports' })}>Audit reports</button>}
@@ -188,6 +195,7 @@ export function MessagesPage() {
             Flags{flagCount > 0 && <span className="msg-count">{flagCount}<span className="visually-hidden"> waiting</span></span>}</button>}
         </div>
         {problem && <p className="msg-error" role="alert">{problem}</p>}
+        <NotifyPrompt />
         {Array.isArray(pending.data) && pending.data.length > 0 && (
           <ul className="msg-pending" aria-label="Announcements waiting for you">
             {pending.data.map((a) => (
@@ -210,55 +218,65 @@ export function MessagesPage() {
           : view === 'flags' ? <FlagsView queue={flags.data} onChanged={() => void flags.reload()} onOpen={(id) => choose(id)} onBack={() => choose(null)} />
           : open ? <ConversationView key={open} channelId={open} tick={tick} threadId={thread} onBack={() => choose(null)} onRead={onRead} onThread={openThread}
               meta={meta[open]} onMeta={() => setMetaVersion((v) => v + 1)} jumpTo={params.get('m')} onJumped={jumped} onOpenHit={openHit} />
-          : <div className="msg-pick"><EmptyState title="Choose a conversation">Your teams, campaigns and drive days are on the left. People join and leave them with their roles.</EmptyState></div>}
+          : <div className="msg-pick"><EmptyState title="Choose a chat">Or press New chat to write to someone.</EmptyState></div>}
       </section>
+      {starting && <NewChat onClose={() => setStarting(false)} onOpen={(id) => { setStarting(false); void reloadList(); choose(id); }} />}
       {finding && <FindDrawer onOpen={openHit} onClose={() => setFinding(false)} />}
       {open && thread && <ThreadPanel key={thread} messageId={thread} tick={tick} onClose={() => openThread(null)} />}
     </div>
   );
 }
 
-function ChannelList({ channels, open, onOpen, meta }: {
+/** Every chat in one list: pinned first, then newest. Chats nobody has written in fold away. */
+export function ChannelList({ channels, open, onOpen, meta }: {
   channels: Channel[]; open: string | null; onOpen: (id: string) => void; meta: Record<string, ChannelMeta>;
 }) {
   const hues = useDepartmentHues();
   const { byId } = useDepartments();
-  if (channels.length === 0) return <EmptyState title="No conversations yet">They appear when you join a department, a campaign or a drive.</EmptyState>;
+  const [show, setShow] = useState<Show>('all');
+  const [quiet, setQuiet] = useState(false);
+  const photos = useMemberPhotos(channels.flatMap((c) => (c.withId ? [c.withId] : [])));
+  if (channels.length === 0) return <EmptyChats />;
   const isPinned = (c: Channel) => !!meta[c.channelId]?.pinned;
-  const groups: [string, (c: Channel) => boolean][] = [
-    ['Pinned', isPinned],
-    ...GROUPS.map(([title, kinds]): [string, (c: Channel) => boolean] => [title, (c) => !isPinned(c) && kinds.includes(c.kind)])
-  ];
+  const kept = channels.filter((c) => show === 'all' || (c.kind === 'direct') === (show === 'people'));
+  const ordered = [...kept.filter(isPinned), ...kept.filter((c) => !isPinned(c))];
+  const live = ordered.filter((c) => c.last || isPinned(c) || c.channelId === open || isPrivate(c.kind));
+  const folded = live.length === 0 ? [] : ordered.filter((c) => !live.includes(c));
+  const row = (c: Channel) => {
+    const said = c.last ? (c.last.text ?? 'Message removed') : c.state === 'read_only' ? 'Closed' : 'No messages yet';
+    const who = !c.last ? '' : c.last.mine ? 'You: ' : c.kind === 'direct' ? '' : `${c.last.author.split(' ')[0]}: `;
+    // Gold only when a person is waiting on this member: a private message, or their name.
+    const waiting = c.kind === 'direct' || c.mentions > 0;
+    return (
+      <li key={c.channelId}>
+        <button type="button" className={`msg-row${c.channelId === open ? ' is-on' : ''}${c.unread ? ' is-unread' : ''}`}
+          aria-current={c.channelId === open ? 'true' : undefined} onClick={() => onOpen(c.channelId)}>
+          {c.kind === 'direct' && c.withId
+            ? <span className="msg-who"><MemberAvatar memberId={c.withId} name={c.label} photo={photos[c.withId]} /></span>
+            : <ChannelTile kind={c.kind} icon={meta[c.channelId]?.icon}
+                hue={meta[c.channelId]?.departmentId ? hues[meta[c.channelId].departmentId!] : undefined}
+                title={meta[c.channelId]?.departmentId ? departmentName(byId, meta[c.channelId].departmentId!) : undefined} />}
+          <span className="msg-row-main">
+            <span className="msg-row-top"><b>{c.label}</b>{isPinned(c) && <span className="msg-row-pin"><NavIcon name="pin" /><span className="visually-hidden">Pinned</span></span>}{c.last && <time>{when(c.last.at)}</time>}</span>
+            <span className="msg-row-sub">
+              <span>{who}{said}</span>
+              {c.unread > 0 && <span className={`msg-count${waiting ? ' is-you' : ''}`}>{c.mentions && c.kind !== 'direct' ? '@' : c.unread}<span className="visually-hidden"> unread</span></span>}
+            </span>
+          </span>
+        </button>
+      </li>
+    );
+  };
   return (
-    <nav className="msg-groups">
-      {groups.map(([title, match]) => {
-        const items = channels.filter(match);
-        if (items.length === 0) return null;
-        return (
-          <section key={title} className="msg-group">
-            <h3>{title}</h3>
-            <ul>
-              {items.map((c) => (
-                <li key={c.channelId}>
-                  <button type="button" className={`msg-row${c.channelId === open ? ' is-on' : ''}${c.unread ? ' is-unread' : ''}`}
-                    aria-current={c.channelId === open ? 'true' : undefined} onClick={() => onOpen(c.channelId)}>
-                    <ChannelTile kind={c.kind} icon={meta[c.channelId]?.icon}
-                      hue={meta[c.channelId]?.departmentId ? hues[meta[c.channelId].departmentId!] : undefined}
-                      title={meta[c.channelId]?.departmentId ? departmentName(byId, meta[c.channelId].departmentId!) : undefined} />
-                    <span className="msg-row-main">
-                      <span className="msg-row-top"><b>{c.label}</b>{c.last && <time>{when(c.last.at)}</time>}</span>
-                      <span className="msg-row-sub">
-                        <span>{c.last ? `${c.last.mine ? 'You' : c.last.author}: ${c.last.text ?? 'Message removed'}` : c.state === 'read_only' ? 'Read-only' : 'No messages yet'}</span>
-                        {c.unread > 0 && <span className={`msg-count${c.mentions ? ' is-mention' : ''}`}>{c.mentions ? '@' : c.unread}<span className="visually-hidden"> unread</span></span>}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+    <nav className="msg-groups" aria-label="Chats">
+      <div className="msg-seg" role="group" aria-label="Show">
+        {SHOWS.map(([v, l]) => <button key={v} type="button" aria-pressed={show === v} className={show === v ? 'is-on' : ''} onClick={() => setShow(v)}>{l}</button>)}
+      </div>
+      {ordered.length === 0 ? <p className="msg-empty">{show === 'people' ? 'No private chats yet. Press New chat to start one.' : 'No groups yet.'}</p> : (
+        <ul>{(live.length ? live : ordered).map(row)}{quiet && folded.map(row)}</ul>
+      )}
+      {folded.length > 0 && <button type="button" className="btn btn-text msg-quiet" aria-expanded={quiet} onClick={() => setQuiet((q) => !q)}>
+        {quiet ? 'Hide chats with no messages' : `${folded.length} ${folded.length === 1 ? 'chat' : 'chats'} with no messages`}</button>}
     </nav>
   );
 }
@@ -273,7 +291,7 @@ function ChannelTile({ kind, icon, hue, title }: { kind: Kind; icon?: string; hu
   );
 }
 
-type Ctx = { channelId: string; canPost: boolean; canPin: boolean; canModerate: boolean; open: boolean; inThread: boolean };
+type Ctx = { channelId: string; canPost: boolean; canPin: boolean; canModerate: boolean; open: boolean; inThread: boolean; kind?: Kind };
 
 /** Message actions shared by the conversation and the thread panel. */
 function useMessageActions(reload: () => void, onThread?: (id: string) => void) {
@@ -288,6 +306,10 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
   const [deleting, setDeleting] = useState<Message | null>(null);
   const [quoting, setQuoting] = useState<Message | null>(null);
   const [info, setInfo] = useState<Message | null>(null);
+  const [tasking, setTasking] = useState<Message | null>(null);
+  const [timing, setTiming] = useState<string | null>(null);
+  const [reportPrivate, setReportPrivate] = useState(false);
+  const canAssign = useAssignableDepartments().length > 0;
   // Which messages I have saved (my own rows only, by RLS); read when the sheet opens.
   const [saved, setSaved] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -307,8 +329,10 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
     gotIt: (m: Message) => void call('got_it', { p_message: m.messageId }),
     drawers: () => (
       <>
-        {flagging && <FlagForm messageId={flagging.messageId} author={flagging.author} onClose={() => setFlagging(null)}
-          onFlagged={() => setFlash('Sent to the managers of this conversation and HR.')} />}
+        {tasking && <MessageTask text={tasking.text ?? ''} author={tasking.author} onClose={() => setTasking(null)} onDone={() => { setTasking(null); setFlash('Task assigned. It is in their My work.'); }} />}
+        {timing && <EventForm channelId={timing} onClose={() => setTiming(null)} onSent={reload} />}
+        {flagging && <FlagForm isPrivate={reportPrivate} messageId={flagging.messageId} author={flagging.author} onClose={() => setFlagging(null)}
+          onFlagged={() => setFlash(reportPrivate ? 'Sent to HR.' : 'Sent to the managers of this conversation and HR.')} />}
         {hiding && <HideForm messageId={hiding.messageId} author={hiding.author} onClose={() => setHiding(null)} onHidden={reload} />}
         {info && <MessageInfo messageId={info.messageId} onClose={() => setInfo(null)} />}
         {readers && <ReadList messageId={readers.messageId} title={readers.title ?? ''} onClose={() => setReaders(null)} />}
@@ -344,6 +368,14 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
           {ctx.canPost && !m.hidden && !m.removed && (
             <li><button type="button" onClick={() => { setMenu(null); setQuoting(m); }}><NavIcon name="reply" />Reply</button></li>
           )}
+          {canAssign && m.text && !m.hidden && !m.removed && (
+            <li><button type="button" onClick={() => { setMenu(null); setTasking(m); }}><NavIcon name="work" />Make it a task</button></li>
+          )}
+          {!ctx.inThread && ctx.canPost && !m.hidden && !m.removed && (<>
+            <li><button type="button" onClick={() => { setMenu(null); setTiming(ctx.channelId); }}><NavIcon name="calendar" />Set a time</button></li>
+            <li><button type="button" onClick={() => { setMenu(null); void call('toggle_decision', { p_message: m.messageId }, m.decision ? 'No longer kept as a decision.' : 'Kept as a decision. Find it in this chat’s details.'); }}>
+              <NavIcon name="check" />{m.decision ? 'Not a decision' : 'Keep as a decision'}</button></li>
+          </>)}
           {!m.hidden && !m.removed && (
             <li><button type="button" onClick={() => { setMenu(null); setForwarding(m); }}><NavIcon name="next" />Forward</button></li>
           )}
@@ -383,8 +415,8 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
           {ctx.canModerate && !m.hidden && !m.removed && (
             <li><button type="button" onClick={() => { setMenu(null); setHiding(m); }}><NavIcon name="close" />Hide message</button></li>
           )}
-          {!ctx.canModerate && !m.mine && !m.hidden && !m.removed && (
-            <li><button type="button" onClick={() => { setMenu(null); setFlagging(m); }}><NavIcon name="flag" />Flag to a manager</button></li>
+          {(isPrivate(ctx.kind) || !ctx.canModerate) && !m.mine && !m.hidden && !m.removed && (
+            <li><button type="button" onClick={() => { setMenu(null); setReportPrivate(isPrivate(ctx.kind)); setFlagging(m); }}><NavIcon name="flag" />{isPrivate(ctx.kind) ? 'Report to HR' : 'Flag to a manager'}</button></li>
           )}
         </ul>
       </ActionSheet>
@@ -392,7 +424,9 @@ function useMessageActions(reload: () => void, onThread?: (id: string) => void) 
   };
 }
 
-function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread, meta, onMeta, jumpTo, onJumped, onOpenHit }: {
+export function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread, meta, onMeta, jumpTo, onJumped, onOpenHit, docked = false }: {
+  /** Beside another page: no second column, and Back is always there. */
+  docked?: boolean;
   channelId: string; tick: number; threadId: string | null; onBack: () => void; onRead: () => void; onThread: (id: string | null) => void;
   meta?: ChannelMeta; onMeta: () => void; jumpTo: string | null; onJumped: () => void; onOpenHit: (h: Hit) => void;
 }) {
@@ -468,17 +502,17 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
   if (!data) return <div className="msg-convo"><SkeletonList label="Loading messages" /></div>;
   const names = ['all', 'here', ...(people.data ?? []).map((p) => p.name), ...groupNames];
   const firstNew = data.messages.find((m) => !m.mine && readMark !== undefined && (readMark === null || m.at > readMark))?.messageId;
-  const ctx = { channelId, canPost: data.canPost, canPin: data.canPin, canModerate: !!data.canModerate, open: data.state === 'open', inThread: false };
+  const ctx = { channelId, canPost: data.canPost, canPin: data.canPin, canModerate: !!data.canModerate, open: data.state === 'open', inThread: false, kind: data.kind };
 
   return (
     <Presence channelId={channelId}>
     <Photos.Provider value={photos}>
     <div className="msg-convo">
       <header className="msg-head">
-        <button type="button" className="msg-back compact-only" onClick={onBack} aria-label="Back to conversations"><NavIcon name="back" /></button>
+        <button type="button" className={`msg-back${docked ? '' : ' compact-only'}`} onClick={onBack} aria-label="Back to chats"><NavIcon name="back" /></button>
         <button type="button" className="msg-title" onClick={() => setDetails(true)}>
           <b>{data.label}</b>
-          <span>{people.data ? `${people.data.length} ${people.data.length === 1 ? 'person' : 'people'}` : 'People'}<OnlineCount /> · details</span>
+          <span>{data.kind === 'direct' ? <SeenLine memberId={data.withId} /> : <>{people.data ? `${people.data.length} ${people.data.length === 1 ? 'person' : 'people'}` : 'People'}<OnlineCount /></>}</span>
         </button>
         {data.canAnnounce && (
           <button type="button" className="btn btn-secondary msg-announce-btn" onClick={() => setAnnouncing(true)}><NavIcon name="megaphone" />Announce</button>
@@ -492,7 +526,7 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
       )}
       {acts.flash && <p className="msg-flash" role="status">{acts.flash}<button type="button" aria-label="Dismiss" onClick={() => acts.setFlash(null)}><NavIcon name="close" /></button></p>}
       <div className="msg-scroll" ref={scroller}>
-        {data.messages.length === 0 && <p className="msg-empty">No messages yet. Say hello.</p>}
+        {data.messages.length === 0 && <p className="msg-empty">{data.kind === 'direct' ? `Only you and ${data.label} see this chat. HR can open it only with a written reason, which is recorded.` : 'No messages yet. Say hello.'}</p>}
         {data.messages.map((m, i) => {
           const prev = data.messages[i - 1];
           const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
@@ -500,7 +534,8 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
             <div key={m.messageId}>
               {m.messageId === firstNew ? <p className="msg-day is-new"><span>New</span></p>
                 : newDay ? <p className="msg-day"><span>{dayLabel(m.at)}</span></p> : null}
-              <MessageItem m={m} names={names} people={people.data ?? []} open={ctx.open} active={m.messageId === threadId}
+              <MessageItem m={m} names={names} people={people.data ?? []} open={ctx.open} pair={data.kind === 'direct'}
+                follows={!newDay && m.messageId !== firstNew && prev.authorId === m.authorId && !prev.title && !m.title && Date.parse(m.at) - Date.parse(prev.at) < 5 * 60e3} active={m.messageId === threadId}
                 editing={acts.editing === m.messageId} onStopEdit={() => acts.setEditing(null)} onSaved={reload} onError={acts.setFlash}
                 onMenu={() => acts.setMenu(m)} onReact={(e) => acts.react(m, e)}
                 onThread={ctx.canPost || m.replies > 0 ? () => onThread(m.messageId) : undefined}
@@ -514,7 +549,8 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
       <TypingLine />
       {data.canPost ? <Composer channelId={channelId} label={data.label} people={people.data ?? []} canShare={!!data.canShareImages} onSent={sent}
           quote={acts.quoting} onClearQuote={() => acts.setQuoting(null)} />
-        : <p className="msg-readonly">{data.state === 'read_only' ? 'This conversation is read-only now.' : channelId === 'announce' ? 'Only leadership posts here.' : 'Only some people can post here.'}</p>}
+        
+        : <p className="msg-readonly">{data.state === 'read_only' ? 'Nobody can write here any more.' : data.iBlocked ? `You blocked ${data.label}. Unblock them in this chat’s details.` : data.kind === 'direct' ? 'You can’t send messages in this chat.' : channelId === 'announce' ? 'Only leadership posts here.' : 'Only some people can post here.'}</p>}
       {acts.menu && acts.sheet(acts.menu, ctx)}
       {acts.drawers()}
       {announcing && <AnnounceForm channelId={channelId} label={data.label} onClose={() => setAnnouncing(false)} onPosted={reload} />}
@@ -539,19 +575,19 @@ function ConversationView({ channelId, tick, threadId, onBack, onRead, onThread,
       {gallery && <Gallery channelId={channelId} onClose={() => setGallery(false)} onOpen={(h) => { setGallery(false); onOpenHit(h); }} />}
       {details && (
         <Drawer beside label={`${data.label} details`} onClose={() => setDetails(false)}>
-          <Details convo={data} people={people.data ?? []} meta={meta} onClose={() => setDetails(false)} onChanged={() => { reload(); onMeta(); }}
+          <Details convo={data} onLeft={() => { setDetails(false); onBack(); onRead(); }} people={people.data ?? []} meta={meta} onClose={() => setDetails(false)} onChanged={() => { reload(); onMeta(); }}
             onDate={(date) => void goTo({ date })} onGallery={() => { setDetails(false); setGallery(true); }} />
         </Drawer>
       )}
     </div>
-    {wide && !threadId && !details && !pinsOpen && !gallery && <InThisChat people={people.data ?? []} pins={data.pins} onJump={jump} onDetails={() => setDetails(true)} />}
+    {wide && !docked && data.kind !== 'direct' && !threadId && !details && !pinsOpen && !gallery && <InThisChat channelId={channelId} version={convo.data} people={people.data ?? []} pins={data.pins} onJump={jump} onDetails={() => setDetails(true)} />}
     </Photos.Provider>
     </Presence>
   );
 }
 
 /** Laptops: who is in the conversation and what is pinned, beside it. */
-function InThisChat({ people, pins, onJump, onDetails }: { people: Person[]; pins: Pin[]; onJump: (id: string) => void; onDetails: () => void }) {
+function InThisChat({ channelId, version, people, pins, onJump, onDetails }: { channelId: string; version: unknown; people: Person[]; pins: Pin[]; onJump: (id: string) => void; onDetails: () => void }) {
   return (
     <aside className="msg-aside" aria-label="In this chat">
       <h3>In this chat <span>{people.length || ''}</span></h3>
@@ -560,9 +596,17 @@ function InThisChat({ people, pins, onJump, onDetails }: { people: Person[]; pin
         <h3>Pinned</h3>
         <ul className="msg-aside-pins">{pins.map((p) => <li key={p.messageId}><button type="button" onClick={() => onJump(p.messageId)}><b>{p.author}</b><span>{p.text ?? 'Message hidden by a manager.'}</span></button></li>)}</ul>
       </>}
+      <Decisions channelId={channelId} version={version} onJump={onJump} />
       <button type="button" className="btn btn-secondary" onClick={onDetails}>Settings and details</button>
     </aside>
   );
+}
+
+/** In a private chat the header says when the other person was last here. */
+function SeenLine({ memberId }: { memberId?: string | null }) {
+  const { here } = usePresence();
+  const h = memberId ? here.get(memberId) : undefined;
+  return <>{(h && [h.status, seenText(h.online, h.lastSeen)].filter(Boolean).join(' · ')) || 'Private chat'}</>;
 }
 
 function PeopleList({ people }: { people: Person[] }) {
@@ -641,7 +685,9 @@ function ThreadPanel({ messageId, tick, onClose }: { messageId: string; tick: nu
   );
 }
 
-function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSaved, onError, onMenu, onReact, onThread, onGotIt, onReaders, onReply, onJump, onAct }: {
+function MessageItem({ m, names, people, open, follows = false, pair = false, active, editing, onStopEdit, onSaved, onError, onMenu, onReact, onThread, onGotIt, onReaders, onReply, onJump, onAct }: {
+  /** follows: same person, minutes later. pair: a private chat, where names add nothing. */
+  follows?: boolean; pair?: boolean;
   m: Message; names: string[]; people: Person[]; open: boolean; active?: boolean; editing: boolean;
   onStopEdit: () => void; onSaved: () => void; onError: (text: string) => void;
   onMenu: () => void; onReact: (emoji: string) => void; onThread?: () => void; onGotIt: () => void; onReaders: () => void;
@@ -664,7 +710,7 @@ function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSa
   };
 
   return (
-    <article ref={row} id={`msg-${m.messageId}`} className={`msg${m.mine ? ' is-mine' : ''}${m.mentionsMe ? ' is-mention' : ''}${active ? ' is-active' : ''}`}
+    <article ref={row} id={`msg-${m.messageId}`} className={`msg${m.mine ? ' is-mine' : ''}${m.mentionsMe ? ' is-mention' : ''}${active ? ' is-active' : ''}${follows ? ' is-next' : ''}${pair ? ' is-pair' : ''}`}
       aria-label={`${m.author}, ${time(m.at)}`} tabIndex={0}
       onContextMenu={(e) => { if (editing) return; e.preventDefault(); cancelHold(); onMenu(); }}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget && !editing) { e.preventDefault(); onMenu(); } }}
@@ -691,7 +737,7 @@ function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSa
       </button>
       <div className="msg-b">
         <p className="msg-h">
-          <b>{m.mine ? `${m.author} (you)` : m.author}</b><span className="msg-tag">{m.badge}</span><time dateTime={m.at}>{time(m.at)}</time>
+          <b>{m.mine ? 'You' : m.author}</b><time dateTime={m.at}>{time(m.at)}</time>
           {m.edited && <span className="msg-edited">edited</span>}
           {m.mine && !m.hidden && !m.removed && <Ticks at={m.at} />}
           {m.pinned && <span className="msg-edited"><NavIcon name="pin" /><span className="visually-hidden">Pinned</span></span>}
@@ -716,6 +762,7 @@ function MessageItem({ m, names, people, open, active, editing, onStopEdit, onSa
               <DrivePreviews text={m.text ?? ''} />
             </>
           )}
+        {m.decision && <p className="msg-decision"><NavIcon name="check" />Decision</p>}
         {!m.removed && (m.images?.length || m.image) ? <Pictures images={m.images?.length ? m.images : [m.image!]} label={m.text && m.text !== 'Photo' ? m.text : `Picture from ${m.author}`} /> : null}
         {m.poll && !m.removed && <PollCard messageId={m.messageId} poll={m.poll} open={open} onAct={onAct} />}
         {m.event && !m.removed && <EventCard messageId={m.messageId} event={m.event} open={open} onAct={onAct} />}
@@ -818,7 +865,7 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
 }) {
   const me = useProfile().member.memberId;
   // Unsent text stays on this device, per member and conversation.
-  const draftKey = `kitab:draft:${me}:${parent ?? channelId}`;
+  const draftKey = draftKeyFor(me, parent ?? channelId);
   const [text, setText] = useState(() => { try { return localStorage.getItem(draftKey) ?? ''; } catch { return ''; } });
   useEffect(() => {
     try { if (text) localStorage.setItem(draftKey, text); else localStorage.removeItem(draftKey); } catch { /* storage is off */ }
@@ -945,13 +992,13 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
         <button type="button" className="msg-attach" aria-label="Stickers and more" title="Stickers and more" onClick={() => setMore('menu')}><NavIcon name="more" /></button>
         <button type="submit" className="msg-send" disabled={(!text.trim() && images.length === 0) || busy} aria-label={parent ? 'Send reply' : 'Send'}><NavIcon name="send" /></button>
       </div>
-      {!parent && <p className="msg-hint">Type @ to mention someone, or @all for everyone here. Enter sends; Shift+Enter adds a line. *bold*, _italic_, `code`; lines starting with a dash make a list. Paste a Google Drive link to share a document. Right-click or press and hold a message for more.</p>}
     </form>
       {more === 'menu' && (
         <Drawer label="Add to the conversation" onClose={() => setMore(null)}>
           <div className="msg-details">
             <div className="msg-details-head"><h2>Add</h2><button type="button" className="btn btn-text" onClick={() => setMore(null)}>Cancel</button></div>
             <ul className="msg-sheet-list">
+              <li><button type="button" onClick={() => { setMore(null); setText((t) => `${t}${t && !t.endsWith(' ') ? ' ' : ''}@`); field.current?.focus(); }}><span aria-hidden="true">@</span>Mention someone</button></li>
               <li><button type="button" onClick={() => { setMore(null); setStickers(true); }}><span aria-hidden="true">😊</span>Stickers</button></li>
               {!parent && (<>
               <li><button type="button" onClick={() => setMore('poll')}><NavIcon name="grid" />Poll</button></li>
@@ -972,7 +1019,8 @@ function Composer({ channelId, parent, label, people, canShare, onSent, quote, o
   );
 }
 
-function Details({ convo, people, meta, onClose, onChanged, onDate, onGallery }: {
+function Details({ convo, people, meta, onClose, onChanged, onDate, onGallery, onLeft }: {
+  onLeft: () => void;
   convo: Conversation; people: Person[]; meta?: ChannelMeta; onClose: () => void; onChanged: () => void; onDate: (date: string) => void; onGallery: () => void;
 }) {
   const action = useAction(onChanged);
@@ -994,6 +1042,7 @@ function Details({ convo, people, meta, onClose, onChanged, onDate, onGallery }:
       {meta?.description && <p className="msg-desc">{meta.icon && <span aria-hidden="true">{meta.icon} </span>}{meta.description}</p>}
       <p className="msg-why">{convo.reason}</p>
       <Notice notice={action.notice} />
+      {isPrivate(convo.kind) && <ChatSettings channelId={convo.channelId} withId={convo.withId} label={convo.label} iBlocked={!!convo.iBlocked} onChanged={onChanged} onLeft={onLeft} />}
       <button type="button" className="btn btn-secondary msg-pin-top" aria-pressed={!!meta?.pinned} disabled={action.busy}
         onClick={() => void action.run(() => rpc('set_channel_pinned', { p_channel: convo.channelId, p_pinned: !meta?.pinned }), meta?.pinned ? 'Unpinned.' : 'Pinned to the top.')}>
         <NavIcon name="pin" />{meta?.pinned ? 'Unpin from the top' : 'Pin to the top of your list'}
@@ -1013,11 +1062,11 @@ function Details({ convo, people, meta, onClose, onChanged, onDate, onGallery }:
               disabled={action.busy} onClick={() => void choose(v)}>{l}</button>
           ))}
         </div>
-        <p className="msg-hint">Announcements always reach you.</p>
+        {!isPrivate(convo.kind) && <p className="msg-hint">Announcements always reach you.</p>}
       </fieldset>
       <button type="button" className="btn btn-secondary msg-pin-top" onClick={() => openCard(myId)}>Set your status</button>
-      <h3>People <span>{people.length}</span></h3>
-      <PeopleList people={people} />
+      {convo.kind !== 'direct' && <><h3>People <span>{people.length}</span></h3>
+      <PeopleList people={people} /></>}
     </div>
   );
 }
