@@ -177,6 +177,29 @@ export const MANUAL: ManualSection[] = [
         ]
       },
       {
+        id: 'blog', title: 'Write a blog for the website',
+        page: { to: '/blog', label: 'Blog' },
+        what: 'Content Writing members write blogs for the website here. A Content Writing head reads each one before it is published.',
+        who: 'Members and heads of Content Writing. Social Media sees what is scheduled and published. The board can read everything.',
+        steps: [
+          'Open **Blog**, press **Write a blog** and give it a title. It saves as you type.',
+          'Write in the box, or paste from Google Docs. Add photos with **Photo**, and describe each one.',
+          'Add a summary, a cover photo, your sources and who the photos show. Press **Preview** to read it as a visitor would.',
+          'Press **Send for review**. If something is missing, it tells you what.',
+          'Heads: open it, then press **Publish** (now, or at a set time) or **Send back** with a note.',
+          'To fix a published blog, press **Correct it**. The published version stays until a head publishes the new one.'
+        ],
+        rules: [
+          'AI may help with an outline, never the writing.',
+          'Nobody publishes their own blog.',
+          'A blog that shows children needs a head to confirm the parents’ or guardians’ permission.'
+        ],
+        next: [
+          'The heads get an Inbox alert when you send it.',
+          'You are told when it is published, scheduled, sent back or taken down.'
+        ]
+      },
+      {
         id: 'requests', title: 'Ask another department for help',
         page: { to: '/requests', label: 'Requests' },
         what: 'Ask another department for copy, design, volunteers or a partner introduction here, not in a private message. Every request then has an owner, a date and a record.',

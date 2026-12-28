@@ -249,6 +249,13 @@ export function useCanSeePress(): boolean {
     || profile.roles.some((r) => r.roleCode === 'managing_trustee' || r.roleCode === 'executive_council');
 }
 
+/** Who sees the Blog page (api.blog_access): Content Writing and its heads, Social Media, and the board. */
+export function useCanSeeBlog(): boolean {
+  const profile = useProfile();
+  return profile.departments.some((d) => ['content_writing', 'social_media_marketing'].includes(d))
+    || groupDepartments(profile, 'department_head').includes('content_writing') || inGroup(profile, 'board');
+}
+
 /** KPIs page (migration 9300): ordinary members hold a set; department heads and directors, HR and
     the board work with them. The server decides what each one sees (api.member_kpi_board). */
 export function useCanSeeMemberKpis(): boolean {

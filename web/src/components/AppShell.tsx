@@ -7,7 +7,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanSeeLearn, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
+import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeBlog, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanSeeLearn, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { useCanSeeFundraising } from '../lib/fundraising';
 import { NavIcon } from './NavIcon';
 import { IosNew } from './IosNew';
@@ -56,6 +56,7 @@ export function useNavItems(): NavItem[] {
   const partners = useCanSeePartners();
   const fundraising = useCanSeeFundraising();
   const press = useCanSeePress();
+  const blog = useCanSeeBlog();
   const memberKpis = useCanSeeMemberKpis();
   const calendar = useCanSeeCalendar();
   const places = useCanSeePlaces();
@@ -93,6 +94,7 @@ export function useNavItems(): NavItem[] {
     { to: '/partners', label: 'Partners', hint: 'Schools, NGOs and colleges we work with', icon: 'partners', group: 'organisation', show: partners },
     { to: '/fundraising', label: 'Fundraising', hint: 'Donors, follow-ups and enquiries', icon: 'fundraising', group: 'organisation', show: fundraising },
     { to: '/press', label: 'Press', hint: 'Press releases and the coverage log', icon: 'press', group: 'organisation', show: press },
+    { to: '/blog', label: 'Blog', hint: 'Write and publish website blogs', icon: 'blog', group: 'department', show: blog },
     { to: '/places', label: 'Places', hint: 'Where we run drives, and the cities we are opening', icon: 'places', group: 'organisation', show: places },
     { to: '/issues', label: 'Issues', hint: 'The escalation ladder', icon: 'issues', group: 'organisation', show: issues },
     { to: '/members', label: 'Members', hint: 'Invite and review members', icon: 'members', group: 'organisation', show: members },

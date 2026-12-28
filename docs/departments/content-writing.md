@@ -32,6 +32,7 @@ set up on the Workflows page, its KPIs run in Reports, and press-release editing
 Brainstorm → Assign (owner, deadline, format, purpose) → Research → Draft → Review (accuracy,
 readability, voice) → Revise (loops) → Approved → **Hand-off**. A carousel goes to Graphic Design, a
 caption to Social Media, a blog to whoever runs the website. Published (link recorded).
+Heads publish blogs from the portal's Blog page (built 28 Dec 2026); see `website-blog.md`.
 
 ## Hand-offs
 - **To Graphic Design:** approved carousel or post copy, plus the alt text for each slide. Copy is final
