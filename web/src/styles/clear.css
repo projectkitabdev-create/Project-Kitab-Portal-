@@ -33,7 +33,7 @@
 .after-when.is-flag { color: var(--gold-text); font-weight: 650; }
 @media (hover: hover) and (pointer: fine) { .box-rest .after-row.after-row:hover { background: var(--surface-hover); } }
 .home .box-days.box-days ol { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: start; }
-.home .box-days.box-days li { min-height: 0; padding: 0; background: none; justify-items: center; }
+.home .box-days.box-days ol > li { min-height: 0; padding: 0; background: none; justify-items: center; }
 .home .box-days .pips { display: none; }
 .home .box-tray { gap: 12px; }
 @media (min-width: 700px) {
@@ -63,7 +63,11 @@
 .finder-group, .drive-month, .kpi-kind, .msg-ann-title span { text-transform: none; letter-spacing: 0; }
 .box-rest-head a { display: inline-flex; align-items: center; min-height: 44px; }
 .week-next { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.9375rem; }
-.week-next li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home .box-days.box-days .week-next li { display: block; min-height: 0; padding: 0; background: none; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-acts.workspace-acts { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .rail-nav .need-link:not([aria-current='page']) { color: var(--ink-muted); }
 .msg-text code { font-size: 0.875rem; }
+/* Tablets: seven days need the full width. */
+@media (min-width: 700px) and (max-width: 1099.98px) {
+  .bento.bento, .bento.bento:not(:has(.box-msgs)) { grid-template-areas: 'focus focus' 'days days' 'rest tray'; grid-template-rows: none; }
+}
