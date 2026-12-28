@@ -1,9 +1,10 @@
-/* The only part of the site that runs on a server (Cloudflare Pages, free plan): /blog, each portal blog, their photos,
+/* The only part of the site that runs on a server (Cloudflare Pages, free plan): /blog, each portal blog, /team, their photos,
    and the sitemap. _routes.json sends everything else straight to the built files.
-   It asks the portal's database with the public key, which can see published blogs and nothing else. Answers are kept
+   It asks the portal's database with the public key, which can see published blogs and the public team list, and nothing else. Answers are kept
    for five minutes, and used for up to a day more if the database cannot be reached. */
 import { SITE } from './assets.js';
 import { isAddress, isPhoto, list, post, tales, together, BLOGS } from './blog.js';
+import { people, team } from './team.js';
 import { missing, resting, shell } from './shell.js';
 import { PAGES } from './pages.js';
 
@@ -32,17 +33,32 @@ const all = async ctx => { try { const { data, old } = await ask('blog_list', {}
 
 /* Photos sit in a private bucket that answers only while a published blog uses them, so they are passed through here. */
 async function photo(path) {
-  if (!isPhoto(path) || !SITE.db) return null;
-  const r = await fetch(`${SITE.db}/storage/v1/object/authenticated/blog-photos/${path}`, { headers: { apikey: SITE.key, authorization: 'Bearer ' + SITE.key }, signal: AbortSignal.timeout(WAIT) }).catch(() => null);
-  if (!r?.ok || !/^image\/webp/.test(r.headers.get('content-type') || '')) return null;
-  return new Response(r.body, { headers: { 'content-type': 'image/webp', 'x-content-type-options': 'nosniff', 'cache-control': `public, max-age=${FRESH}` } });
+  return isPhoto(path) ? passed('blog-photos/' + path) : null;
+}
+async function passed(path) {
+  if (!SITE.db) return null;
+  const r = await fetch(`${SITE.db}/storage/v1/object/authenticated/${path}`, { headers: { apikey: SITE.key, authorization: 'Bearer ' + SITE.key }, signal: AbortSignal.timeout(WAIT) }).catch(() => null);
+  const type = /^image\/(webp|png|jpeg)/.exec(r?.headers.get('content-type') || '')?.[0]; if (!r?.ok || !type) return null;
+  return new Response(r.body, { headers: { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': `public, max-age=${FRESH}` } });
+}
+/* A team photo, only while the person is on the public list. */
+async function portrait(name, ctx) {
+  const m = /^([\w-]{3,40}-[0-9a-f]{8})$/.exec(name); if (!m) return null;
+  let got; try { got = await ask('team_for_volunteers', {}, ctx); } catch { return null; }
+  const p = people(got.data).find(p => p.photo.endsWith('/' + m[1])); if (!p) return null;
+  return passed('team-photos/' + p.path);
 }
 const xml = s => s.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const sitemap = blogs => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...Object.keys(PAGES).filter(p => !p.startsWith('/blog/')).map(p => [p]), ['/blog'], ...blogs.map(b => ['/blog/' + b.address, b.publishedAt])].map(([p, d]) => `<url><loc>${xml(SITE.origin + p)}</loc>${d ? `<lastmod>${xml(new Date(d).toISOString())}</lastmod>` : ''}</url>`).join('')}</urlset>\n`;
+const sitemap = blogs => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...Object.keys(PAGES).filter(p => !p.startsWith('/blog/')).map(p => [p]), ['/team'], ['/blog'], ...blogs.map(b => ['/blog/' + b.address, b.publishedAt])].map(([p, d]) => `<url><loc>${xml(SITE.origin + p)}</loc>${d ? `<lastmod>${xml(new Date(d).toISOString())}</lastmod>` : ''}</url>`).join('')}</urlset>\n`;
 
 async function answer(request, env, ctx) {
   const path = new URL(request.url).pathname;
   if (path === '/sitemap.xml') { const { blogs } = await all(ctx); return page(sitemap(blogs), 200, FRESH, { 'content-type': 'application/xml; charset=utf-8' }); }
+  if (path === '/team') {
+    let got, down = false; try { got = await ask('team_for_volunteers', {}, ctx); } catch { down = true; }
+    return page(shell({ title: 'Meet the team', about: 'The young people who run Project Kitab.', nav: '/team', scene: 'shelf' }, team(people(got?.data), down), '/team'), down ? 503 : 200, down ? 0 : 60, down ? { 'retry-after': '300' } : got.old ? { 'x-team': 'kept' } : {});
+  }
+  if (path.startsWith('/team/photo/')) return await portrait(path.slice(12), ctx) || new Response(null, { status: 404 });
   if (path !== '/blog' && !path.startsWith('/blog/')) return env.ASSETS.fetch(request);
   if (path !== '/' && path.endsWith('/')) return new Response(null, { status: 301, headers: { location: path.replace(/\/+$/, '') } });
   if (path === '/blog') { const { blogs, old } = await all(ctx); return page(shell({ title: 'Blog', about: 'Stories from our classrooms, football fields and communities, written by the people who show up.', nav: '/blog', scene: 'book' }, list(blogs), '/blog'), 200, 60, old ? { 'x-blogs': 'kept' } : {}); }

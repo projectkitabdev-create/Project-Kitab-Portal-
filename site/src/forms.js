@@ -122,5 +122,16 @@ function book(N) {
   const tone = [0, 3, 2, 2, 4, 0, 1, 3, 2, 4, 4, 0]; for (let k = 0, r = 4; r < 90 && L.length < N; k++, r += 1.5) { const n = Math.floor(TAU * r / 1.12); for (let i = 0; i < n && L.length < N; i++) { const t = i / n * TAU, x = Math.cos(t) * r * 1.16, z = Math.sin(t) * r; if (Math.abs(x) < W + 4.4 && Math.abs(z) < D + 4.2) continue; L.push([x, 0, z, Math.PI / 2 - t, 0, 0, tone[k % 12], 1]); } }
   return L;
 }
+/* The team: a tall bookcase, spines out, with a few books turned to show their covers. */
+function shelf() {
+  const L = [], S = 2.15, T = .26 * S, W = 41, high = 4.15, upright = (x, y, z, c, s, lean = 0) => L.push([x, y - .13 + .68 * s, z, 0, UP, Math.PI / 2 + lean, c, s]), tone = [0, 0, 2, 3, 1, 4, 2, 0, 3, 1, 1, 2, 4, 3];
+  for (let r = 0; r <= 6; r++) for (let i = 0; i <= 18; i++) for (const z of [-1.1, 1.1]) L.push([(i / 18 - .5) * W, r * high, z, Math.PI / 2, 0, 0, 4, 1.72]); // boards
+  for (let y = 0; y < 6 * high; y += .27 * 1.72) for (const m of [-1, 1]) for (const z of [-1.1, 1.1]) L.push([m * (W / 2 + .9), y, z, Math.PI / 2, 0, 0, 4, 1.72]); // sides
+  for (let r = 0; r < 6; r++) { const y = r * high + .46; let x = -W / 2 + .6, run = 0, c = tone[(r * 5) % 14], left = 3 + (r * 3) % 5; const shown = [(r * 7 + 5) % 26 + 4, (r * 11 + 19) % 30 + 14];
+    for (let i = 0; x < W / 2 - 1; i++) { if (shown.includes(i)) { x += 1.5; face(L, [x, y + 1.5, .9], [0, .16, 1], tone[(r + i) % 14], 2.1); x += 1.7; continue; } if (!left--) { c = tone[(r * 5 + ++run * 3) % 14]; left = 2 + Math.floor(rnd() * 6); if (rnd() < .2) x += .9; }
+      upright(x, y, .35 + rnd() * .25, c, S * (.93 + rnd() * .14)); x += T + .03; } }
+  for (let k = 0, r = 27; r < 58; k++, r += 1.62) { const n = Math.floor(TAU * r / 1.5); for (let i = 0; i < n && L.length < 1990; i++) { if (k % 4 === 3) break; const t = i / n * TAU; L.push([Math.cos(t) * r, 0, Math.sin(t) * r, Math.PI / 2 - t, 0, 0, tone[(k * 3) % 14], 1.3]); } }
+  return L;
+}
 export const TALE = ['crowd', 'schools', 'pencil', 'coins', 'tree'];
-export const FORMS = { crowd, schools, pencil, coins, tree, cup, drive, hall, bloom, doors, ask, ring, room, book };
+export const FORMS = { crowd, schools, pencil, coins, tree, cup, drive, hall, bloom, doors, ask, ring, room, book, shelf };

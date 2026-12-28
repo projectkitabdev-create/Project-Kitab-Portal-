@@ -1,7 +1,7 @@
 /* Serves dist/ the way Cloudflare Pages does: built files, clean addresses, redirects, and _worker.js for the blog.
    Used by `npm run dev` and by the checks. `db` can stand in for the portal's database. */
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL, fileURLToPath } from 'node:url';
-const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist'), TYPE = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', webp: 'image/webp', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2', txt: 'text/plain' };
+const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist'), TYPE = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', webp: 'image/webp', png: 'image/png', wav: 'audio/wav', svg: 'image/svg+xml', woff2: 'font/woff2', txt: 'text/plain' };
 export async function site() {
   const { default: worker } = await import(pathToFileURL(path.join(DIST, '_worker.js')) + '?' + Date.now()), routes = JSON.parse(fs.readFileSync(path.join(DIST, '_routes.json')));
   const moved = new Map(fs.readFileSync(path.join(DIST, '_redirects'), 'utf8').trim().split('\n').map(l => l.split(' '))), all = Object.fromEntries(fs.readFileSync(path.join(DIST, '_headers'), 'utf8').split('\n\n')[0].split('\n').slice(1).map(l => { const i = l.indexOf(': '); return [l.slice(2, i), l.slice(i + 2)]; }));
