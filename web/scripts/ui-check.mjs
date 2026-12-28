@@ -808,7 +808,9 @@ const measure = () => {
   textEls.forEach((e) => {
     const cs = getComputedStyle(e); const size = parseFloat(cs.fontSize); minFont = Math.min(minFont, size);
     const label = e.textContent.trim().slice(0, 40);
-    if (size < 12) problems.push(`text ${size}px: "${label}"`);
+    // The member portal keeps text at 14px or more (docs/CLEARER-PAGES.md); sign-in, the volunteer app and the donation page keep 12px.
+    const least = document.querySelector('.shell') && !e.closest('svg, .msg-tile, .tabbar, .id-card, .member-card, .intro, [class^="pi-"]') ? 14 : 12;
+    if (size < least) problems.push(`text ${size}px: "${label}"`);
     const fg = parse(cs.color); const bg = bgOf(e);
     const f = { r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a) };
     const ratio = (Math.max(lum(f), lum(bg)) + 0.05) / (Math.min(lum(f), lum(bg)) + 0.05);
@@ -883,8 +885,8 @@ async function homeHandIn(page, problems, calm) {
   let ids = phone ? 'WA-1,WA-3' : 'WA-4,WA-4';
   if (!phone) {
     // A low tile on a laptop: with the tray scrolled out of sight, the slip plays and no coin flies.
-    // Scroll the tile to the top first, so the tray (above it) is out of sight whatever the page height.
-    await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; document.querySelector('.box-rest [data-flip="WA-1"]')?.scrollIntoView({ block: 'start' }); });
+    // The tray sits beside the list, so move it away to stand for a window too short to show it.
+    await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; Object.assign(document.querySelector('.box-tray').style, { position: 'relative', top: '-4000px' }); document.querySelector('.box-rest [data-flip="WA-1"]')?.scrollIntoView({ block: 'start' }); });
     const third = await handIn('WA-1', TITLE['WA-1'], 'WA-3');
     if (third.coin !== second.coin || third.disc !== second.disc) problems.push('a coin played with the tray out of sight');
     if (!calm && third.slip < 1) problems.push('the slip did not play with the tray out of sight');
@@ -909,7 +911,7 @@ async function shellNav(page, problems, pinned, tag) {
     if (!bar || bar.x < 9 || vw.width - (bar.x + bar.width) < 9 || vw.height - (bar.y + bar.height) < 9) problems.push('the tab bar does not float 10px off the edges');
     const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.shell-body')).paddingBottom));
     if (bar && pad < bar.height + 10) problems.push(`the page is padded ${pad}px, so the tab bar covers the last tile`);
-    if (!(await page.locator('#rest-needs').isVisible())) problems.push('Today has no Needs you tiles');
+    if (!((await page.locator('.box-rest').textContent()) ?? '').includes('5 submissions to review')) problems.push('Today does not list what needs you');
     await page.locator('.tabbar button.tab').click(); await page.waitForTimeout(400);
     const sheet = page.locator('dialog.launcher[open]');
     if (!(await sheet.count())) { problems.push('All pages did not open'); return; }
@@ -1199,12 +1201,9 @@ const scenarios = [
     await g.say('Do this first.', 1300);
     await g.beat();
     await g.unspot();
-    await g.spot(page.locator('.counts'), 600);
-    await g.say('Late. This week. Later.', 1500);
+    await g.spot(page.locator('.box-rest'), 600);
+    await g.say('Then this, in order.', 1500);
     await g.unspot(100);
-    await g.press(page.locator('.cbox.late'), { after: 300 });
-    await g.say('Tap one to filter.', 1100);
-    await g.press(page.locator('.cbox.late'), { after: 200 });
     await g.beat();
     await g.hush();
     await g.chapter('Your pages', 'Always on the left', 1000);
@@ -1232,30 +1231,21 @@ const scenarios = [
   // page's only primary button, the bento areas, the week tray's sockets, the well, and a day filter.
   { name: 'home', path: '/', session: true, wait: 1200, act: async (page, problems) => {
     const summary = ((await page.locator('.home-summary').textContent()) ?? '').trim();
-    // What needs you is said once: in the rail here, so the header line and the Needs you rows leave it out.
-    if (summary !== '4 pieces are yours. Start with Proofread the volunteer handbook: it’s 17 days late.') problems.push(`the summary reads "${summary}"`);
-    if ((page.viewportSize()?.width ?? 1440) >= 700 && await page.locator('#rest-needs').isVisible()) problems.push('Home repeats the rail\'s Needs you on a laptop');
+    if (summary !== 'One thing is late. The rest can wait until it’s done.') problems.push(`the summary reads "${summary}"`);
     if (!/^(Morning|Afternoon|Evening|Up late), Synthetic\.$/.test(((await page.locator('main h1').textContent()) ?? '').trim())) problems.push('the title does not greet the member by name');
-    // Prototype D's count boxes: Late, This week, Later, With reviewers; pressing one filters the well.
-    const counts = (await page.locator('.counts .cbox b').allTextContents()).join(',');
-    if (counts !== '1,3,0,0') problems.push(`the count boxes read ${counts}, not 1,3,0,0`);
-    await page.locator('.cbox.late').click();
-    if (((await page.locator('#rest-heading').textContent()) ?? '').trim() !== 'Due: Late') problems.push('pressing Late does not filter the well');
-    await page.locator('.cbox.late').click();
-    const day = String(Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()).slice(8, 10)));
-    if (((await page.locator('.sticker .sdate b').textContent()) ?? '').trim() !== day) problems.push('the name sticker does not show today in India');
+    if (await page.locator('.counts, .sticker').count()) problems.push('the count boxes are still on Today');
     const focus = page.locator('.box-focus');
     const lid = (await focus.textContent()) ?? '';
     if (!lid.includes('TSK-0143') || !lid.includes('late')) problems.push('the gold lid does not hold the overdue task with its reference');
     if ((await focus.locator('.btn-primary').count()) !== 1) problems.push('the one thing to do does not carry the primary button');
     if ((await page.locator('.home .btn-primary').count()) !== 1) problems.push('Home has more than one primary button');
-    // The bento: four areas side by side on a laptop; one column on a phone, in the order focus, days, rest, tray.
+    // The bento: four areas side by side on a laptop; one column on a phone, in the order focus, rest, tray, days.
     const areas = await page.evaluate(() => ['.box-focus', '.box-days', '.box-rest', '.box-tray'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { q, x: Math.round(r.left), y: Math.round(r.top) }; }));
     if (page.viewportSize().width >= 700) {
       if (new Set(areas.map((a) => a.x)).size < 2) problems.push('the bento is not side by side');
     } else {
       const order = [...areas].sort((a, b) => a.y - b.y).map((a) => a.q).join(' ');
-      if (order !== '.box-focus .box-days .box-rest .box-tray' || new Set(areas.map((a) => a.x)).size !== 1) problems.push(`the phone column reads ${order}`);
+      if (order !== '.box-focus .box-rest .box-tray .box-days' || new Set(areas.map((a) => a.x)).size !== 1) problems.push(`the phone column reads ${order}`);
     }
     // The tray: five sockets, none clipped.
     const sockets = await page.evaluate(() => { const t = document.querySelector('.box-tray .sockets').getBoundingClientRect();
@@ -1264,8 +1254,9 @@ const scenarios = [
     // The well: the drive, the sent-back task with the reviewer's note, onboarding as a Due now tile.
     const well = (await page.locator('.box-rest').textContent()) ?? '';
     if (!well.includes('Reading circle at the community library') || !well.includes('Confirm you’re coming')) problems.push('the drive is missing from the well');
-    if (!well.includes('Reviewer: “Please add the event dates.”')) problems.push('the reviewer note is missing on the sent-back task');
-    if (!well.includes('Onboarding')) problems.push('onboarding is not a tile until HR signs it off');
+    if (!well.includes('Changes requested')) problems.push('the sent-back task does not say so');
+    if (!well.includes('5 submissions to review')) problems.push('what needs you is missing from the list');
+    if (!well.includes('Onboarding')) problems.push('onboarding is not in the list until HR signs it off');
     if (/This month|Recently credited|Your agenda/.test((await page.locator('main').textContent()) ?? '')) problems.push('the old desk is still on Home');
     // Pressing a day shows only that day in the well; Show everything brings the rest back.
     // Press the drive's day. The fixture's task dates are fixed while the drive is relative to now,
@@ -1487,7 +1478,7 @@ const scenarios = [
     if (!(await pick.count())) { problems.push('an org lead has no department picker'); return; }
     if ((await pick.locator('option').count()) !== 10) problems.push('the picker does not list every department');
     await pick.selectOption('synth_3'); await page.waitForTimeout(400);
-    if (!((await page.locator('h1').textContent()) ?? '').includes('Finance board')) problems.push('choosing a department did not open its board');
+    if (!((await page.locator('h1').textContent()) ?? '').includes('Finance')) problems.push('choosing a department did not open its board');
   } },
   { name: 'workspace-actions', path: '/workspace', session: true, act: async (page, problems) => {
     const phone = page.viewportSize().width < 600;
@@ -1502,7 +1493,7 @@ const scenarios = [
     const lanes = () => page.locator('.lane-head h3').evaluateAll((hs) => hs.map((h) => h.firstChild.textContent.trim()));
     const laneOf = (title) => page.locator('.lane').filter({ has: page.locator('.bcard-title', { hasText: title }) }).locator('.lane-head h3').first().evaluate((h) => h.firstChild.textContent.trim()).catch(() => 'missing');
     const want = ['Brainstorm', 'Research', 'Draft', 'Self-edit', 'With reviewer'];
-    if (!(await page.getByRole('heading', { level: 1, name: 'Content Writing board' }).count())) problems.push('the page title does not name the department');
+    if (!(await page.getByRole('heading', { level: 1, name: 'Content Writing', exact: true }).count())) problems.push('the page title does not name the department');
     if (!(await page.getByRole('region', { name: /Recently finished/ }).count())) problems.push('no Recently finished strip');
     if (await page.getByLabel('Description').count()) problems.push('the assign form sits on the board instead of in a dialog');
     if ((await lanes()).join('|') !== want.join('|')) problems.push(`Content Writing lanes are ${(await lanes()).join(', ')}`);

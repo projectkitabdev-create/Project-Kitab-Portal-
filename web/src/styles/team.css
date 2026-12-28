@@ -1,6 +1,6 @@
 /* Meet the team (pages/Team.tsx, components/team/*). Ported from the owner's pick, prototype
    1 · Lineup (plans/comps/meet), onto the portal's Geometry Box D tokens. */
-.tm-k { margin: 0; font: 500 12px/1.3 var(--font-mono); color: var(--ink-subtle); letter-spacing: .02em; }
+.tm-k { margin: 0; font: 500 14px/1.3 var(--font-mono); color: var(--ink-subtle); letter-spacing: .02em; }
 .tm-gold { color: var(--gold-text); }
 .tm-display { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 78%; line-height: .95; letter-spacing: -.01em; }
 
@@ -19,7 +19,7 @@
 
 .tm-new {
   position: absolute; top: 16px; right: 16px; z-index: 1; transform: rotate(4deg); background: var(--gold); color: var(--gold-ink);
-  font: 800 12px/1 var(--font-sans); letter-spacing: .04em; padding: 6px 8px; border-radius: 8px; box-shadow: var(--raise);
+  font: 800 14px/1 var(--font-sans); letter-spacing: .04em; padding: 6px 8px; border-radius: 8px; box-shadow: var(--raise);
 }
 
 /* ---------- The full card: the tour shows one per person; a tile opens into one ----------
@@ -31,7 +31,7 @@
   background: linear-gradient(170deg, #1c4560, #12324a 55%, #0d283c); box-shadow: var(--raise), inset 0 0 0 1px #2a5878;
 }
 .tm-portrait { position: relative; flex: none; display: grid; justify-items: center; gap: 6px; }
-.tm-nophoto { font: 500 11px/1 var(--font-mono); color: var(--ink-subtle); }
+.tm-nophoto { font: 500 14px/1 var(--font-mono); color: var(--ink-subtle); }
 .tm-body { display: grid; align-content: center; gap: 10px; min-width: 0; padding-right: 8px; }
 .tm-role { margin: 0; padding-right: 56px; }
 .tm-name { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 78%; font-size: clamp(34px, 4.2vw, 50px); line-height: .98; overflow-wrap: anywhere; text-wrap: balance; }
@@ -60,7 +60,7 @@ button.tm-tile:active { transform: scale(.98); }
 .tm-tile > span:last-child { min-width: 0; }
 .tm-tile b { display: block; font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; }
 .tm-tile small { display: block; color: var(--ink-muted); font-size: 14px; line-height: 1.3; margin-top: 3px; }
-.tm-tile small.tm-k { font-size: 12px; margin-top: 6px; color: var(--ink-subtle); }
+.tm-tile small.tm-k { font-size: 14px; margin-top: 6px; color: var(--ink-subtle); }
 .tm-tile.is-new { box-shadow: var(--raise), inset 0 0 0 2px var(--gold); }
 .tm-tile.is-open, .tm-tile.is-past { background: var(--z2); box-shadow: var(--well); }
 .tm-tile.is-open b { color: var(--ink-subtle); }
@@ -85,7 +85,7 @@ button.tm-tile:active { transform: scale(.98); }
 .tm-brand { display: flex; align-items: center; gap: 10px; }
 .tm-brand img { width: 36px; height: 36px; }
 .tm-brand b { display: block; font-weight: 800; font-stretch: 85%; font-size: 17px; line-height: 1; }
-.tm-brand small { display: block; font: 500 12px/1.2 var(--font-mono); color: var(--ink-subtle); margin-top: 3px; }
+.tm-brand small { display: block; font: 500 14px/1.2 var(--font-mono); color: var(--ink-subtle); margin-top: 3px; }
 .tm-dots { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; justify-content: center; }
 .tm-dots i { width: 8px; height: 8px; border-radius: 3px; background: var(--z5); transition: background-color 200ms ease, width 300ms var(--ease-out); }
 .tm-dots i.on { width: 22px; background: var(--gold); }
@@ -146,7 +146,7 @@ button.tm-tile:active { transform: scale(.98); }
 /* Scrolling moves the tour: a cue in the footer, and small up and down buttons for anyone who
    would rather press. */
 .tm-tour-foot .tm-k { text-align: left; flex: 1; }
-.tm-scroll-cue { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-muted); font: 500 13px/1.2 var(--font-mono); }
+.tm-scroll-cue { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-muted); font: 500 14px/1.2 var(--font-mono); }
 .tm-mouse { width: 18px; height: 28px; border: 2px solid var(--ink-subtle); border-radius: 10px; display: grid; justify-items: center; padding-top: 5px; }
 .tm-mouse i { width: 3px; height: 6px; border-radius: 2px; background: var(--gold); animation: tm-wheel 1.6s var(--ease-out) infinite; }
 @keyframes tm-wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(8px); opacity: 0; } 100% { transform: translateY(0); opacity: 0; } }

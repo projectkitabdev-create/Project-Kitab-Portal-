@@ -35,7 +35,7 @@ export function TeamPage() {
   if (!team) {
     return (
       <div className="page tm-page">
-        <PageHeader eyebrow="Organisation" title="Meet the team" />
+        <PageHeader title="Meet the team" />
         {error ? <ErrorState message={error} onRetry={() => { setError(''); loadTeam(true).catch(() => setError('The team could not be loaded.')); }} />
           : <SkeletonList label="Loading the team" />}
       </div>
@@ -44,7 +44,7 @@ export function TeamPage() {
   const people = new Set(team.seats.filter((s) => !s.open).map((s) => s.memberId)).size;
   return (
     <div className="page tm-page">
-      <PageHeader eyebrow="Organisation" title="Meet the team"
+      <PageHeader title="Meet the team"
         lead={people ? `The ${people} ${people === 1 ? 'person' : 'people'} who run Project Kitab. Open anyone to see what to ask them about.` : undefined}
         action={team.canManage ? <button type="button" className="btn btn-primary" onClick={() => setManaging(true)}>Manage the team</button> : undefined} />
       {!team.seats.length ? (

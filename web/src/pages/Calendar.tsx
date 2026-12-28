@@ -105,7 +105,7 @@ export function CalendarPage() {
 
   return (
     <div className="page page-wide box calendar">
-      <PageHeader eyebrow="Social Media Marketing" title="Content calendar"
+      <PageHeader title="Content calendar"
         action={c?.canPlan ? <button type="button" className="btn btn-primary" onClick={() => setPlanning(today)}>Plan a post</button> : undefined}
         lead="The next two weeks of posts: each with its job, its copy and design requests, a consent check when it shows people, and its results." />
       {!planning && !openId && <Notice notice={action.notice} />}

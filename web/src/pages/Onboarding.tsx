@@ -79,7 +79,7 @@ export function OnboardingPage() {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="Onboarding" title="Your First Chapter"
+      <PageHeader title="Your First Chapter"
         lead="Every member starts here. Read each page and collect a stamp for every required step. When your passport is full, HR reviews your induction." />
       {mine.length > 0 && (
         <ViewSwitch label="How to show your induction" value={view} onChange={chooseView}

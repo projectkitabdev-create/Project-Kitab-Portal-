@@ -41,7 +41,7 @@ export function ContributionPage({ tabs }: { tabs?: ReactNode }) {
 
   return (
     <div className="page page-wide contribution">
-      <PageHeader eyebrow="Your record" title="Volunteering"
+      <PageHeader title="Volunteering"
         lead="Everything of yours that has been approved: work, volunteering hours, drives, milestones and certificates. Download it for a CV, a reference or a certificate request."
         action={c ? <button type="button" className="btn btn-secondary" onClick={() => download(c)}>Download as CSV</button> : undefined} />
       {tabs}

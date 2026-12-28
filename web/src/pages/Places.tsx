@@ -143,7 +143,7 @@ export function PlacesPage() {
 
   return (
     <div className="page page-wide box places">
-      <PageHeader eyebrow="Places register" title="Places" action={addButton}
+      <PageHeader title="Places" action={addButton}
         lead={board
           ? 'Where we run drives, who looks after each site, and the cities we are opening.'
           : 'Where we run drives: each site’s area, its drive days and its Project Kitab POC. Find one near you.'} />

@@ -71,7 +71,7 @@ export function CouncilPage() {
   // Integrated Operations members come here only to vote on governance policy (migration 8300).
   if (!council) return (
     <div className="page box">
-      <PageHeader eyebrow="The organisation" title="Council" lead="Governance policy. Every Council voter and Integrated Operations member votes on a change." />
+      <PageHeader title="Council" lead="Governance policy. Every Council voter and Integrated Operations member votes on a change." />
       <Notice notice={action.notice} />
       <PolicySection d={d} me={me} voter={voter} policyVoter={policyVoter} action={action}
         nameOf={(id) => (id && d.members.find((m) => m.member_id === id)?.display_name) || 'a Council member'} />
@@ -80,7 +80,7 @@ export function CouncilPage() {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="The organisation" title="Council"
+      <PageHeader title="Council"
         lead="Governance policy, appointments and revocations, and Council resolutions. Every decision needs a written note and is audited."
         action={voter ? <button type="button" className="btn btn-primary" onClick={() => setForm('resolution')}>Raise a resolution</button> : undefined} />
       <Notice notice={action.notice} />

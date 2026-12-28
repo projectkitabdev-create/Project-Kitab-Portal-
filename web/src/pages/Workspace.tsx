@@ -5,7 +5,7 @@ import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
-import { detailPairs, useWorkflows, type Workflows } from '../lib/workflows';
+import { useWorkflows, type Workflows } from '../lib/workflows';
 import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { Drawer } from '../components/Drawer';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
@@ -46,8 +46,7 @@ export function WorkspacePage() {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow={mine.includes(dept) ? 'Your department' : 'Department'} title={dept ? `${departmentName(byId, dept)} board` : 'Board'}
-        lead="Every task moves through your department’s own stages, then to a reviewer. Open one of yours to move it along." />
+      <PageHeader title={dept ? departmentName(byId, dept) : 'Board'} />
       {depts.length > 8 ? (
         <div className="field ws-dept-pick">
           <label className="field-label" htmlFor="ws-dept">Department</label>
@@ -108,7 +107,6 @@ function DepartmentBoard({ dept }: { dept: string }) {
   const recent = Date.now() - DONE_DAYS * 86400e3;
   const finished = tasks.filter((t) => t.status === 'approved' && new Date(t.updated_at).getTime() >= recent)
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-  const active = tasks.filter((t) => ['assigned', 'in_progress', 'changes_requested'].includes(t.status)).length;
   const waiting = tasks.filter((t) => t.status === 'submitted').length;
   // Review and Team were the Department management page until 12 Dec 2026 (owner's page merges).
   const views: { value: View; label: string }[] = [{ value: 'board', label: 'Board' },
@@ -125,27 +123,18 @@ function DepartmentBoard({ dept }: { dept: string }) {
   return (
     <div className="workspace" style={{ '--c': colour } as CSSProperties}>
       <Notice notice={action.notice} />
-      <header className="workspace-hero">
-        <div>
-          <h2>{template?.name ?? 'General'} workflow</h2>
-          <p className="workspace-hero-dept">{departmentName(byId, dept)}</p>
-          {template?.description && <p>{template.description}</p>}
-        </div>
-        <p className="workspace-hero-count">
-          <span><b>{active}</b> {leads ? 'Being worked on' : 'Yours in progress'}</span>
-          <span><b>{waiting}</b> With a reviewer</span>
-        </p>
+
+      <DepartmentMeeting dept={dept} />
+
+      <div className="workspace-acts">
+        {views.length > 1 && <ViewSwitch label="Show" value={view} onChange={setView} options={views} />}
         {(canReview && waiting > 0) || canAssign ? (
           <div className="actions workspace-hero-actions">
             {canReview && waiting > 0 && view !== 'review' && <button type="button" className="btn btn-primary" onClick={() => setView('review')}>Review {waiting} {waiting === 1 ? 'submission' : 'submissions'}</button>}
             {canAssign && <button type="button" className={`btn ${canReview && waiting > 0 ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setAssigning(true)}>Assign a task</button>}
           </div>
         ) : null}
-      </header>
-
-      <DepartmentMeeting dept={dept} />
-
-      {views.length > 1 && <ViewSwitch label="Show" value={view} onChange={setView} options={views} />}
+      </div>
 
       {view === 'settings' ? <WorkflowChooser dept={dept} current={templateId} workflows={workflows} action={action} />
         : view === 'review' ? <DepartmentReview dept={dept} nameOf={nameOf} onChange={() => void reload()}
@@ -159,14 +148,13 @@ function DepartmentBoard({ dept }: { dept: string }) {
           {!leads && <p className="muted">You see your own tasks. Department leaders see the whole team’s.</p>}
           <div className="board" tabIndex={0} role="group" aria-label="Task board, by stage">
             {lanes.map((lane) => (
-              <section key={lane.id} className={`lane lane-${lane.id}`} aria-labelledby={`lane-${lane.id}`}>
+              <section key={lane.id} className={`lane lane-${lane.id}${lane.tasks.length ? '' : ' is-empty'}`} aria-labelledby={`lane-${lane.id}`}>
                 <header className="lane-head">
-                  <h3 id={`lane-${lane.id}`}>{lane.label} <span className="lane-count">{lane.tasks.length}</span></h3>
-                  {lane.hint && <p>{lane.hint}</p>}
+                  <h3 id={`lane-${lane.id}`}>{lane.label} {lane.tasks.length > 0 && <span className="lane-count">{lane.tasks.length}</span>}</h3>
                 </header>
-                {lane.tasks.length === 0 ? <p className="lane-empty">Nothing here</p> : (
+                {lane.tasks.length > 0 && (
                   <ul className="lane-cards">
-                    {lane.tasks.map((t) => <li key={t.assignment_id}><TaskCard t={t} mine={t.member_id === me} who={leads ? nameOf(t.member_id) : ''} workflows={workflows} /></li>)}
+                    {lane.tasks.map((t) => <li key={t.assignment_id}><TaskCard t={t} mine={t.member_id === me} who={leads ? nameOf(t.member_id) : ''} /></li>)}
                   </ul>
                 )}
               </section>
@@ -235,7 +223,7 @@ function buildLanes(tasks: Task[], templateId: string, wf: Workflows): Lane[] {
 }
 
 const OPEN = ['assigned', 'in_progress', 'changes_requested', 'submitted'];
-const BAR_DAYS = 14;
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Whole days from today to the due date (negative when late); null without a due date. */
 function daysLeft(due: string | null): number | null {
@@ -273,33 +261,20 @@ function TeamLoad({ tasks, roster, me }: { tasks: Task[]; roster: RosterRow[]; m
   );
 }
 
-function TaskCard({ t, mine, who, workflows }: { t: Task; mine: boolean; who: string; workflows: Workflows }) {
-  const details = detailPairs(workflows.templateOf(t.workflow_template_id), t.details).slice(0, 2);
-  const stage = workflows.stagesOf(t.workflow_template_id).find((s) => s.stage_id === t.stage_id);
+function TaskCard({ t, mine, who }: { t: Task; mine: boolean; who: string }) {
   const working = ['assigned', 'in_progress', 'changes_requested'].includes(t.status);
   const left = working ? daysLeft(t.due_date) : null;
   const late = left !== null && left < 0;
-  const leftText = left === null ? '' : left === 0 ? 'today' : late ? `${-left} d late` : `${left} d`;
   const cls = `bcard${mine ? ' bcard-mine press' : ''}${late ? ' is-late' : ''}`;
   const body = (
     <>
       <span className="bcard-title">{t.title}</span>
-      {details.length > 0 && <span className="bcard-tags">{details.map((d) => <span key={d.label} className="bcard-tag">{d.value}</span>)}</span>}
       <span className="bcard-meta">
         {who && <span>{who}</span>}
-        <span>{t.due_date ? `Due ${formatDate(t.due_date)}` : 'No due date'}</span>
-        {t.status === 'assigned' && <span>Not started</span>}
+        {working && <span className={late ? 'bcard-late' : undefined}>{late ? `${plural(-left!, 'day', 'days')} late` : left === 0 ? 'Due today' : t.due_date ? `Due ${formatDate(t.due_date)}` : ''}</span>}
         {t.status === 'changes_requested' && <span className="bcard-flag">Changes requested</span>}
-        {t.priority !== 'normal' && <span className="bcard-flag">{humanize(t.priority)} priority</span>}
-        {stage && t.status === 'submitted' && <span>From {stage.label}</span>}
+        {['high', 'urgent'].includes(t.priority) && <span className="bcard-flag">{humanize(t.priority)}</span>}
       </span>
-      {left !== null && (
-        <span className="bcard-foot">
-          {/* The bar is the time left, out of two weeks; a late task has none and is cross-hatched. */}
-          <span className="bcard-bar" aria-hidden="true"><i style={{ width: `${late ? 0 : Math.max(4, Math.min(100, (left / BAR_DAYS) * 100))}%` }} /></span>
-          <span className="bcard-left">{leftText}</span>
-        </span>
-      )}
     </>
   );
   return mine ? (

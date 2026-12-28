@@ -46,7 +46,7 @@ export function VolunteerPipeline() {
   return (
     <div className="page box">
       <Link className="btn btn-text" to="/drives">Back to all drives</Link>
-      <PageHeader eyebrow="Volunteer Management" title="Volunteer pipeline"
+      <PageHeader title="Volunteer pipeline"
         lead="Every new volunteer, from the first welcome to bringing a friend. Welcome them first, then ask how they heard about us and nudge anyone who has stopped coming." />
       {reader ? <><WelcomeList /><JourneyList /></>
         : <EmptyState title="Not for your role">The volunteer pipeline is for the Volunteer Management team, HR and the board.</EmptyState>}

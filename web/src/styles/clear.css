@@ -1,0 +1,69 @@
+/* Clearer pages (owner, 29 Dec 2026; docs/CLEARER-PAGES.md). One question first, one gold action,
+   no labels above titles, nothing under 14px, empty things fold away. Loaded last. */
+
+/* The browser's own small print and bare buttons are 12.5 and 13.3px. */
+:where(.shell) :where(small, button) { font-size: 0.875rem; }
+
+/* Titles are one size on every page. */
+.page.page .page-header h1, .page.page > h1:first-child, .page.page > header h1 { font-size: clamp(1.875rem, 1.6rem + 1vw, 2.375rem); line-height: 1.1; letter-spacing: -0.02em; }
+
+/* The menu: what needs you is a plain row with a count; a line parts it from the four main links. */
+.rail-nav .rail-part { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.rail-nav .need-link, .rail-nav .need-link[aria-current='page'] { min-height: 44px; background: none; box-shadow: none; font-weight: 600; }
+.rail-nav .need-link .nav-icon { color: inherit; opacity: .8; }
+.rail-nav .need-link .badge { background: none; color: var(--ink-muted); }
+.rail-nav .need-link[aria-current='page'] { background: var(--ink); color: #0b2234; }
+.rail-nav .need-link[aria-current='page'] .badge { color: #0b2234; }
+@media (hover: hover) and (pointer: fine) { .rail-nav .need-link:not([aria-current='page']):hover { background: var(--surface-2); } }
+
+/* Today */
+.page.home .home-head { display: block; margin-bottom: 20px; }
+.home-head .home-summary { margin: 8px 0 0; max-width: 60ch; color: var(--ink-muted); font-size: 1rem; }
+.home-head .home-summary b { color: var(--ink); }
+.home .box-focus.box-focus { min-height: 0; }
+.bento.bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'focus' 'rest' 'tray' 'days' 'msgs'; grid-template-rows: none; gap: 16px; }
+.bento.bento > .box-rest { max-height: none; overflow: visible; padding: 18px; background: var(--surface-2); border-radius: 24px; box-shadow: var(--raise); }
+.bento > .box-msgs { padding: 18px; background: var(--surface-2); border-radius: 24px; box-shadow: var(--raise); }
+.after-list { list-style: none; margin: 0; padding: 0; }
+.after-list > li + li { border-top: 1px solid var(--line); }
+.box-rest .after-row.after-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 10px 8px; border-radius: 12px; background: none; box-shadow: none; }
+.after-row b { min-width: 0; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
+.after-when { flex: none; max-width: 45%; text-align: right; font-size: 0.9375rem; color: var(--ink-muted); }
+.after-when.is-late { color: var(--st-late); font-weight: 650; }
+.after-when.is-flag { color: var(--gold-text); font-weight: 650; }
+@media (hover: hover) and (pointer: fine) { .box-rest .after-row.after-row:hover { background: var(--surface-hover); } }
+.home .box-days.box-days ol { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: start; }
+.home .box-days.box-days li { min-height: 0; padding: 0; background: none; justify-items: center; }
+.home .box-days .pips { display: none; }
+.home .box-tray { gap: 12px; }
+@media (min-width: 700px) {
+  .bento.bento { grid-template-columns: minmax(0, 5fr) minmax(260px, 3fr); grid-template-areas: 'focus days' 'rest msgs' 'rest tray'; grid-template-rows: auto auto 1fr; align-items: start; }
+  .bento.bento:not(:has(.box-msgs)) { grid-template-areas: 'focus days' 'rest tray'; grid-template-rows: auto 1fr; }
+  .bento.bento > :is(.box-focus, .box-days) { align-self: stretch; }
+}
+
+/* Board: a stage with no work folds to its name. */
+.workspace-acts { display: flex; justify-content: flex-start; }
+.workspace-acts .actions { margin: 0; }
+.workspace-acts:empty { display: none; }
+.bcard-late { color: var(--st-late); font-weight: 650; }
+@media (min-width: 700px) {
+  .workspace .board.board { display: flex; align-items: stretch; }
+  .board .lane { flex: 1 0 200px; min-width: 0; }
+  .board .lane.is-empty { flex: 0 0 52px; min-height: 180px; padding-inline: 0; }
+  .lane.is-empty .lane-head { padding: 0; height: 100%; }
+  .lane.is-empty .lane-head h3 { writing-mode: vertical-rl; justify-content: flex-start; margin: 0 auto; padding-top: 6px; font-weight: 600; color: var(--ink-muted); }
+}
+@media (max-width: 699.98px) { .board .lane.is-empty { padding-block: 10px; } .lane.is-empty .lane-head h3 { color: var(--ink-muted); font-weight: 600; } }
+
+/* Drives */
+.drv-join { margin: 28px 0 12px; font: 800 1.25rem/1.2 var(--font-display); }
+
+/* Labels in capitals read slower and compete with the title. */
+.finder-group, .drive-month, .kpi-kind, .msg-ann-title span { text-transform: none; letter-spacing: 0; }
+.box-rest-head a { display: inline-flex; align-items: center; min-height: 44px; }
+.week-next { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.9375rem; }
+.week-next li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-acts.workspace-acts { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.rail-nav .need-link:not([aria-current='page']) { color: var(--ink-muted); }
+.msg-text code { font-size: 0.875rem; }

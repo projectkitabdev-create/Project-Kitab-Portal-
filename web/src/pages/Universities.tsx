@@ -56,7 +56,7 @@ export function UniversityList() {
   return (
     <div className="page box">
       {back}
-      <PageHeader eyebrow="Volunteer Management" title="University partners"
+      <PageHeader title="University partners"
         lead="Partner colleges from the proposal stage, grouped by city, with the University POC who looks after each one. Contacts show once a college is launched." />
       <Notice notice={action.notice} />
       {loading && !data ? <SkeletonList label="Loading the colleges" /> : list.length === 0

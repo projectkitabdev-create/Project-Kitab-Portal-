@@ -28,7 +28,7 @@ export function LibraryPage() {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="Reuse" title="Work library" lead="Signed-off work from every department. Search it, open it, use it again." />
+      <PageHeader title="Work library" lead="Signed-off work from every department. Search it, open it, use it again." />
       <div className="lib-filters">
         <Field label="Search"><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Title, topic or person" /></Field>
         <Field label="Age group">

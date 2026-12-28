@@ -92,7 +92,7 @@ function Desk({ me }: { me: Me }) {
 
   return (
     <div className="page page-wide box partners fundraising">
-      <PageHeader eyebrow="Donors and follow-ups" title="Fundraising"
+      <PageHeader title="Fundraising"
         lead="Everyone who gives or might give, who looks after them, and what happens next."
         action={me.canAdd ? <button type="button" className="btn btn-primary" onClick={() => setOpen({ kind: 'add' })}>Add a donor</button> : undefined} />
       {!me.live && (

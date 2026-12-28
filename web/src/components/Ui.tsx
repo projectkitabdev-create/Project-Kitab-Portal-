@@ -9,13 +9,12 @@ import { SectionTabs } from '../lib/sections';
  * where you are, then the lead. An optional action sits at the right of the title; it is the
  * page's one gold button.
  */
-export function PageHeader({ eyebrow, title, lead, action }: { eyebrow: string; title: string; lead?: string; action?: ReactNode }) {
+export function PageHeader({ title, lead, action }: { title: string; lead?: string; action?: ReactNode }) {
   // Laptops: the related pages, beside the title.
   const tabs = useContext(SectionTabs);
   const text = (
     <>
       <h1>{title}</h1>
-      <p className="page-context">{eyebrow}</p>
       {lead && <p className="lead">{lead}</p>}
     </>
   );

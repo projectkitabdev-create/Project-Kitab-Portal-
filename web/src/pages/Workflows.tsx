@@ -58,7 +58,7 @@ export function WorkflowsPage() {
 
   return (
     <div className="page box two-up">
-      <PageHeader eyebrow="Workflows" title="Workflow builder"
+      <PageHeader title="Workflow builder"
         lead="Department managers and the roles above them design the stages a department’s tasks go through. A workflow takes effect only after both Human Resources and Integrated Operations approve it, so HR can update its policies first." />
       <Notice notice={action.notice} />
       {data && canPropose && (editing

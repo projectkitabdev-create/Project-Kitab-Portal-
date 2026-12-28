@@ -145,7 +145,7 @@ export function WorkPage() {
 
   return (
     <div className={`page box${desk ? ' work-desk' : ''}`}>
-      {ios ? <div className="ios-title"><h1>My work</h1></div> : <PageHeader eyebrow="My work" title="Pick what’s next"
+      {ios ? <div className="ios-title"><h1>My work</h1></div> : <PageHeader title="Pick what’s next"
         lead={desk ? 'Turn the wheel. The task opens beside it. Late work sits first.' : 'Turn the wheel, then open the one you want. Late work sits first.'} />}
       <Notice notice={action.notice} />
       <Side {...(desk ? { className: 'work-side' } : {})}>

@@ -98,7 +98,7 @@ function Hours({ tabs }: { tabs: ReactNode }) {
 
   return (
     <div className="page box two-up">
-      <PageHeader eyebrow="Your contribution" title="Volunteering"
+      <PageHeader title="Volunteering"
         lead="Log your volunteering, see your verified hours and milestones, and request your certificates."
         action={canLog ? <button type="button" className="btn btn-primary" onClick={() => setLogging(true)}>Log volunteering</button> : undefined} />
       {tabs}

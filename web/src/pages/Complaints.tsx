@@ -40,7 +40,7 @@ export function ComplaintsPage() {
 
   return (
     <div className="page box two-up">
-      <PageHeader eyebrow="In confidence" title="Complaints"
+      <PageHeader title="Complaints"
         action={!filing ? <button type="button" className="btn btn-primary" onClick={() => setFiling(true)}>File a complaint</button> : undefined}
         lead="Only HR reads a complaint. If it is about someone in HR, the Executive Council and the other HR members handle it instead, and the person named never sees it." />
       <Notice notice={action.notice} />

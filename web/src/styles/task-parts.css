@@ -9,7 +9,7 @@
 .split-bar.is-complete i { background: var(--st-done); }
 .split-parts { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .split-parts li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 10px; align-items: start; }
-.split-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(3, 16, 23, 0.5); font-size: 13px; font-weight: 800; }
+.split-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(3, 16, 23, 0.5); font-size: 14px; font-weight: 800; }
 .split-parts .is-approved .split-num { background: var(--st-done); color: #08222c; }
 .split-parts b, .split-parts span { overflow-wrap: anywhere; }
 .split-tasks { list-style: none; padding: 0; }

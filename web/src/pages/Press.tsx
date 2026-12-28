@@ -53,7 +53,7 @@ export function PressPage() {
 
   return (
     <div className="page page-wide box press">
-      <PageHeader eyebrow="Press releases and coverage" title="Press"
+      <PageHeader title="Press"
         action={data?.canWrite ? (
           <button type="button" className="btn btn-primary" onClick={() => setSheet(view === 'coverage' ? { kind: 'coverage' } : { kind: 'write', release: null })}>
             {view === 'coverage' ? 'Log coverage' : 'Write a release'}

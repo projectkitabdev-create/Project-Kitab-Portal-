@@ -62,7 +62,7 @@ export function GuidePage({ tabs }: { tabs?: ReactNode }) {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="Help" title="Portal manual"
+      <PageHeader title="Portal manual"
         lead="A short tour of the pages you can use. Each part opens the real page." />
       {tabs}
       {practice && (

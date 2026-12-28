@@ -54,7 +54,7 @@ export function InternshipsPage() {
 
   return (
     <div className="page box two-up">
-      <PageHeader eyebrow="People" title="Internships"
+      <PageHeader title="Internships"
         lead="Every intern has a supervisor who writes an honest report after at least a month. The intern reads it as soon as it is sent."
         action={hr && !opening ? <button type="button" className="btn btn-primary" onClick={() => setOpening({})}>Open an internship</button> : undefined} />
       <Notice notice={action.notice} />

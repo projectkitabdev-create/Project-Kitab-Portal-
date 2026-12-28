@@ -57,7 +57,7 @@ export function MemberKpisPage() {
 
   return (
     <div className="page page-wide reports member-kpis">
-      <PageHeader eyebrow="Member KPIs" title="KPIs"
+      <PageHeader title="KPIs"
         lead="Three to five goals a month, set by your department head and marked at month end. Nobody else sees yours, and nothing is ranked." />
 
       <div className="reports-bar">

@@ -32,7 +32,7 @@
 .jl.is-dawn .jl-kicker { color: #0a6b80; }
 
 .jl-head { position: absolute; left: 0; right: 0; top: calc(48px + env(safe-area-inset-top, 0px)); text-align: center; padding: 0 20px; }
-.jl-kicker { margin: 0; color: var(--jl-teal); font-size: 13px; font-weight: 800; }
+.jl-kicker { margin: 0; color: var(--jl-teal); font-size: 14px; font-weight: 800; }
 .jl-head h1:focus, .jl-head h1:focus-visible { outline: none; box-shadow: none; }
 .jl-head h1 { margin: 6px 0 0; font: 600 clamp(26px, 4vw, 40px)/1.1 var(--font-display); text-wrap: balance; outline: none; transition: color 1200ms var(--ease-out); }
 
@@ -48,9 +48,9 @@
 .jl-win { position: absolute; left: 50%; top: 30px; translate: -50% 0; width: 22px; height: 22px; border-radius: 3px; background: #10283a;
   transition: background-color 500ms var(--ease-out); }
 .jl-door { position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: 16px; height: 20px; border-radius: 8px 8px 0 0; background: #0a1b26; }
-.jl-name { display: grid; min-height: 38px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--jl-ink-2); text-align: center; line-height: 1.25;
+.jl-name { display: grid; min-height: 38px; margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--jl-ink-2); text-align: center; line-height: 1.25;
   max-width: 74px; overflow-wrap: anywhere; }
-.jl-name small { font-size: 12px; font-weight: 400; color: var(--jl-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 74px; }
+.jl-name small { font-size: 14px; font-weight: 400; color: var(--jl-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 74px; }
 /* A lit window is the one place this screen glows: it is the room's light, not decoration. */
 .jl-house.is-lit .jl-win { background: #ffd56a; box-shadow: 0 0 18px 4px rgba(255, 205, 90, .4); }
 .jl-house.is-you .jl-win { background: var(--jl-gold); }
@@ -70,11 +70,11 @@
   display: grid; gap: 12px; padding: 16px 18px; border-radius: 16px; background: var(--jl-surface); border: 1px solid var(--jl-line); }
 .jl-panel-head { display: flex; gap: 6px 12px; align-items: baseline; flex-wrap: wrap; }
 .jl-panel h2 { margin: 0; font: 600 20px/1.2 var(--font-display); }
-.jl-sub { margin: 0; color: var(--jl-ink-3); font-size: 13px; font-weight: 700; }
+.jl-sub { margin: 0; color: var(--jl-ink-3); font-size: 14px; font-weight: 700; }
 .jl-live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--jl-done); margin-right: 6px; }
 .jl-note { margin: 0; color: var(--jl-ink-2); }
 .jl-link { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 4px 4px 12px; border-radius: 10px; background: var(--jl-ground); border: 1px solid var(--jl-line-strong); }
-.jl-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 13px/1.4 var(--font-mono); color: var(--jl-ink-2); user-select: all; }
+.jl-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px/1.4 var(--font-mono); color: var(--jl-ink-2); user-select: all; }
 .jl-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .jl-n { color: var(--jl-ink-2); font-weight: 700; }
 .jl-n strong { font: 600 28px/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--jl-ink); margin-right: 4px; }

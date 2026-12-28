@@ -58,10 +58,10 @@
   .box-days li > .dimple { justify-self: center; max-width: 44px; }
   .box-days .pips { display: none; }
   .day-slips { display: grid; gap: 6px; min-width: 0; }
-  .day-slip { display: block; padding: 7px 5px 7px 10px; border-radius: 9px; hyphens: auto; background-color: #f6fafb; color: #0b2234; font-size: 12.5px; font-weight: 700; font-stretch: 88%; line-height: 1.25; text-decoration: none; overflow-wrap: break-word;
+  .day-slip { display: block; padding: 7px 5px 7px 10px; border-radius: 9px; hyphens: auto; background-color: #f6fafb; color: #0b2234; font-size: 14px; font-weight: 700; font-stretch: 88%; line-height: 1.25; text-decoration: none; overflow-wrap: break-word;
     box-shadow: inset 5px 0 var(--c), 0 2px 5px rgba(10, 60, 80, .35); transition: scale .1s var(--ease-out); }
   .box-days ol { grid-template-columns: minmax(48px, .5fr) repeat(7, minmax(0, 1fr)); }
-  .box-days .day-slip small { display: block; font-size: 12px; font-weight: 500; color: #3d5566; }
+  .box-days .day-slip small { display: block; font-size: 14px; font-weight: 500; color: #3d5566; }
   .day-slip:active { scale: .97; }
   .box-msgs { grid-area: msgs; min-width: 0; }
   .box-msgs ul { list-style: none; margin: 0; padding: 0; }
@@ -135,7 +135,7 @@
   .workspace .board { grid-auto-columns: minmax(176px, 1fr); }
   .box-days ol { gap: 5px; }
   .box-days li { padding: 8px 4px; }
-  .day-slip { padding: 6px 3px 6px 9px; font-size: 12px; font-stretch: 78%; }
+  .day-slip { padding: 6px 3px 6px 9px; font-size: 14px; font-stretch: 78%; }
   .drives-desk { grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); }
   .drives-desk .drow { gap: 8px 10px; }
 }

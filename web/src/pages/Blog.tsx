@@ -55,7 +55,7 @@ function BlogList({ onOpen }: { onOpen: (id: string) => void }) {
   );
   return (
     <div className="page page-wide box blog">
-      <PageHeader eyebrow="Website blogs" title="Blog" lead="Content Writing members write, and a head publishes."
+      <PageHeader title="Blog" lead="Content Writing members write, and a head publishes."
         action={d?.canWrite && !starting ? <button type="button" className="btn btn-primary" onClick={() => setStarting(true)}>Write a blog</button> : undefined} />
       {!WEBSITE_HAS_BLOG && <p className="blog-note">The new website isn’t open yet. Published blogs wait here and will show on it when it opens.</p>}
       <Notice notice={action.notice} />

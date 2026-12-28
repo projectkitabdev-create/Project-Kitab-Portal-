@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { WhatsNew } from '../components/WhatsNew';
 import { useNeeds, type Need } from '../lib/needs';
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -195,25 +194,18 @@ export function HomePage() {
 
   // The next seven days, plus Late. Pressing a day shows only that day in the well (decision 6).
   const [pick, setPick] = useState<string | null>(null);
-  const lateLines = lines.filter((l) => l.late);
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i));
   const onDay = (iso: string) => lines.filter((l) => !l.late && l.date === iso);
-  const dueThisWeek = lines.filter((l) => !l.late && l.date !== null && daysFrom(today, l.date) >= 0 && daysFrom(today, l.date) <= 6).length;
-  // The four count boxes in the head filter the well too: Late, This week, Later, With reviewers.
   const weekLines = lines.filter((l) => !l.late && l.date !== null && daysFrom(today, l.date) >= 0 && daysFrom(today, l.date) <= 6);
-  const laterLines = lines.filter((l) => !l.late && (l.date === null || daysFrom(today, l.date) > 6));
-  const reviewLines: Line[] = waiting.map((x) => ({ kind: 'task', key: x.assignment_id, date: x.due_date, late: false, x }));
-  const picked = pick === 'late' ? lateLines : pick === 'week' ? weekLines : pick === 'later' ? laterLines
-    : pick === 'review' ? reviewLines : pick ? onDay(pick) : null;
+  const dueThisWeek = weekLines.length;
+  const picked = pick ? onDay(pick) : null;
 
   // The well: everything except the one on the gold lid, as Due now, This week and Later.
   const rest = (picked ?? lines).filter((l) => !(l.kind === 'task' && l.x === top));
+  // One list, in the order to do it. What is more than a week away folds under Later.
   const daysTo = (l: Line) => (l.date ? daysFrom(today, l.date) : 99);
-  const groups = [
-    { id: 'now', title: 'Due now', lines: rest.filter((l) => l.late || daysTo(l) <= 1) },
-    { id: 'week', title: 'This week', lines: rest.filter((l) => !l.late && daysTo(l) > 1 && daysTo(l) <= 7) },
-    { id: 'later', title: 'Later', lines: rest.filter((l) => !l.late && daysTo(l) > 7) }
-  ];
+  const soon = picked ? rest : rest.filter((l) => l.late || daysTo(l) <= 7);
+  const later = picked ? [] : rest.filter((l) => !soon.includes(l));
 
   // One sentence on what needs attention; overdue in bold.
   const summary: ReactNode = !seesWork ? 'Your role has no assigned work. Your Inbox has what is addressed to you.'
@@ -259,27 +251,15 @@ export function HomePage() {
     return { total: required.length, done: required.length - left.length, next: left[0]?.title ?? null };
   })();
 
-  // One short line, whatever the number of departments: the primary one first, then a count.
-  const primary = profile.member.primaryDepartmentId;
-  const depts = [...profile.departments].sort((x, y) => Number(y === primary) - Number(x === primary));
-  const deptLine = depts.length <= 2 ? depts.map((d) => departmentName(byId, d)).join(', ')
-    : `${departmentName(byId, depts[0])} and ${depts.length - 1} other departments`;
   const ready = !!data;
   const dept = (id: string) => <span className="dept" style={{ '--c': departmentColour(byId, id) } as CSSProperties}>{departmentName(byId, id)}</span>;
-  const pickLabel = pick === 'late' ? 'Late' : pick === 'week' ? 'This week' : pick === 'later' ? 'Later' : pick === 'review' ? 'With your reviewers'
-    : pick ? fmt(pick, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
-  const restTitle = !picked ? 'Your other open work' : pick === 'week' || pick === 'later' || pick === 'review' ? pickLabel : `Due: ${pickLabel}`;
+  const pickLabel = pick ? fmt(pick, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 
-  // Prototype D's personal head: one sentence on where to start, four count boxes, and a name sticker.
-  const lead: ReactNode = !ready ? ' ' : top
-    ? <>{plural(lines.length, 'piece is', 'pieces are')} yours. Start with <b>{top.title}</b>: {isLate(top) ? `it’s ${whenText(today, top.due_date)}`
-      : top.status === 'changes_requested' ? 'your reviewer asked for changes' : whenText(today, top.due_date).toLowerCase()}.</>
-    : summary;
-  const count = (k: string, n: number, label: string, sub: string, cls = '') => (
-    <button type="button" className={`cbox ${cls}${pick === k ? ' sel' : ''}`} aria-pressed={pick === k} disabled={!n && pick !== k}
-      onClick={() => setPick(pick === k ? null : k)}><b>{n}</b><span>{label}</span><small>{sub}</small></button>
-  );
-  const memberRef = profile.member.memberId.startsWith('PK-') ? profile.member.memberId : null;
+  // One sentence under the greeting. The gold card says what the first thing is.
+  const lead: ReactNode = !ready ? ' ' : !top ? summary
+    : overdue.length > 1 ? <><b>{overdue.length} tasks are late.</b> Start with the first.</>
+    : overdue.length === 1 ? 'One thing is late. The rest can wait until it’s done.'
+    : sentBack.length ? 'Your reviewer asked for changes.' : 'Nothing is late. Here is what’s next.';
   const hello = greeting(now.hour).replace(/^Good /, '').replace(/^./, (ch) => ch.toUpperCase());
 
   const goldLid = top ? (
@@ -317,24 +297,24 @@ export function HomePage() {
   const daysLid = (
         <section className="lid lid--teal daylit box-days" aria-labelledby="days-heading">
           <div className="box-lid-head">
-            <h2 id="days-heading">Next seven days</h2>
-            <span>{plural(dueThisWeek, 'thing', 'things')} due</span>
+            <h2 id="days-heading">This week</h2>
           </div>
           <ol>
-            <DayCell label="Late" num={lateLines.length ? String(lateLines.length) : '–'} n={lateLines.length} late
-              name={`Late: ${plural(lateLines.length, 'item', 'items')} overdue`} pressed={pick === 'late'} onPick={() => setPick(pick === 'late' ? null : 'late')} />
             {week.map((iso, i) => {
               const n = onDay(iso).length;
               const wd = i === 0 ? 'Today' : fmt(iso, { weekday: 'short' });
-              return <DayCell key={iso} slips={onDay(iso).map((l) => l.kind === 'task'
-                  ? <Link key={l.key} className="day-slip" to={`/work?task=${encodeURIComponent(l.key)}`} onClick={openFrom(l.key, 'tile')} style={{ '--c': departmentColour(byId, l.x.department_id) } as CSSProperties}>{l.x.title}</Link>
-                  : <Link key={l.key} className="day-slip" to="/drives" style={{ '--c': departmentColour(byId, l.d.department_id) } as CSSProperties}>{l.d.title}<small>{indiaClock(l.d.starts_at)}</small></Link>)} label={wd} num={String(+iso.slice(8, 10))} n={n} today={i === 0}
+              return <DayCell key={iso} label={wd} num={String(+iso.slice(8, 10))} n={n} today={i === 0}
                 name={`${i === 0 ? 'Today' : fmt(iso, { weekday: 'long' })} ${+iso.slice(8, 10)}: ${n ? `${plural(n, 'item', 'items')} due` : 'nothing due'}`}
                 pressed={pick === iso} onPick={() => setPick(pick === iso ? null : iso)} />;
             })}
           </ol>
+          {weekLines.length > 0 && (
+            <ul className="week-next">{weekLines.slice(0, 3).map((l) => <li key={l.key}><b>{daysFrom(today, l.date!) === 0 ? 'Today' : fmt(l.date!, { weekday: 'short' })}</b> {l.kind === 'task' ? l.x.title : l.d.title}</li>)}</ul>
+          )}
         </section>
   );
+
+  const line = (l: Line) => <li key={l.key} data-flip={l.key}><Row l={l} today={today} onOpen={openFrom(l.key, 'tile')} /></li>;
 
   if (ios) {
     const taskRow = (x: Assignment): IosRow => ({
@@ -355,7 +335,6 @@ export function HomePage() {
           <h1 id="welcome-heading" data-bar="Today">{hello}, {firstName(profile.member.displayName)}.</h1>
         </header>
         <div className="ios-lids">{goldLid}{seesWork && daysLid}</div>
-        <WhatsNew />
         {ready && <>
           {rest.length > 0 && <section aria-label={picked ? pickLabel : 'Then'}><h2 className="ios-head">{picked ? pickLabel : 'Then'}</h2><IosList rows={rest.map(row)} /></section>}
           {picked && !rest.length && <p className="ios-empty">Nothing else is due that day.</p>}
@@ -368,31 +347,11 @@ export function HomePage() {
 
   return (
     <div className="page page-wide home">
-      <header className="tin-head">
-        <div className="tin-head-txt">
-          <p className="box-hello">{fmt(today, { weekday: 'short', day: 'numeric', month: 'short' })}{deptLine ? <span className="box-depts"> · {deptLine}</span> : null}</p>
-          <h1 id="welcome-heading">{hello}, {firstName(profile.member.displayName)}.</h1>
-          <p className="home-summary">{lead}</p>
-          {seesWork && (
-            <div className="counts" role="group" aria-label="Your work at a glance" aria-busy={!ready}>
-              {ready ? <>
-                {count('late', lateLines.length, 'Late', lateLines.length ? 'Start here' : 'Nothing late', 'late')}
-                {count('week', weekLines.length, 'This week', 'Due in 7 days')}
-                {count('later', laterLines.length, 'Later', 'After next week')}
-                {count('review', waiting.length, 'With reviewers', 'Waiting on them')}
-              </> : [0, 1, 2, 3].map((i) => <span key={i} className="cbox sk" />)}
-            </div>
-          )}
-        </div>
-        <div className="sticker" aria-hidden="true">
-          <span className="sname">{profile.member.displayName}</span>
-          <span>{[primary ? departmentName(byId, primary) : null, memberRef].filter(Boolean).join(' · ')}</span>
-          <span className="sdate"><b>{+today.slice(8, 10)}</b> {fmt(today, { weekday: 'short', month: 'short' })}</span>
-        </div>
+      <header className="page-header home-head">
+        <h1 id="welcome-heading">{hello}, {firstName(profile.member.displayName)}.</h1>
+        <p className="home-summary">{lead}</p>
         <p className="visually-hidden">Today is {longToday(today)}.</p>
       </header>
-
-      <WhatsNew />
 
       <div className="bento">
         {/* The gold lid: the one thing to do now. */}
@@ -401,7 +360,7 @@ export function HomePage() {
         {/* The navy tray: what was handed in this week, as coins in sockets. */}
         <section className="lid lid--navy nightlit box-tray" aria-labelledby="tray-heading">
           <div className="box-lid-head">
-            <h2 id="tray-heading">This week</h2>
+            <h2 id="tray-heading">Handed in</h2>
             <span>{coins.length} done{coins.length > SOCKETS ? ` · ${coins.length - SOCKETS} more` : ''}</span>
           </div>
           <ol className="sockets" aria-label={`${plural(coins.length, 'thing', 'things')} finished in the last seven days`}>
@@ -425,7 +384,7 @@ export function HomePage() {
         {/* The well: everything else, as tiles. */}
         <section ref={wellRef} className="well box-rest" aria-labelledby="rest-heading">
           <div className="box-rest-head">
-            <h2 id="rest-heading">{restTitle}</h2>
+            <h2 id="rest-heading">{picked ? pickLabel : 'After that'}</h2>
             {picked ? <button type="button" className="btn btn-text btn-sm" onClick={() => setPick(null)}>Show everything</button>
               : seesWork && <Link to="/work">All my work ({open.length})</Link>}
           </div>
@@ -438,44 +397,27 @@ export function HomePage() {
             </div>
           )}
           {!ready ? <p className="box-empty">Loading your work…</p> : <>
-            {needs.length > 0 && !picked && (
-              <section aria-labelledby="rest-needs" className="box-needs compact-only">
-                <h3 id="rest-needs">Needs you</h3>
-                <ul className="box-tiles">
-                  {needs.map((x) => <li key={x.key}><NeedTile x={x} /></li>)}
-                </ul>
-              </section>
+            <ul className="after-list">
+              {soon.filter((l) => l.late).map(line)}
+              {!picked && needs.map((x) => <li key={x.key}><NeedRow x={x} /></li>)}
+              {onb && !picked && (
+                <li><Link className="tile after-row" to="/onboarding"><b>{onb.next ? `Onboarding: ${onb.next}` : 'Onboarding'}</b><span className="after-when">{onb.next ? `${onb.done} of ${onb.total} done` : 'With HR'}</span></Link></li>
+              )}
+              {soon.filter((l) => !l.late).map(line)}
+            </ul>
+            {soon.length === 0 && !(!picked && (needs.length > 0 || onb)) && (
+              <p className="box-empty">{picked ? 'Nothing else is due that day.' : top ? 'Nothing else this week.' : 'Nothing is waiting.'}</p>
             )}
-            {groups.map((g) => {
-              // Onboarding is a Due now tile until HR signs it off.
-              const withOnb = g.id === 'now' && !!onb && !picked;
-              return (g.lines.length > 0 || withOnb) && (
-                <section key={g.id} aria-labelledby={`rest-${g.id}`}>
-                  <h3 id={`rest-${g.id}`}>{g.title}</h3>
-                  <ul className="box-tiles">
-                    {withOnb && onb && (
-                      <li><Link className="tile" to="/onboarding">
-                        <span className="due"><b>{onb.done}</b><span>of {onb.total}</span></span>
-                        <span className="box-t"><b>Onboarding</b><span className="box-sub">{onb.next ? `Next: ${onb.next}` : 'Waiting for HR to sign it off.'}</span></span>
-                        <span className={`status-pill box-pill ${onb.next ? 'st-doing' : 'st-review'}`}>{onb.next ? 'In progress' : 'With HR'}</span>{ICON.chev}
-                      </Link></li>
-                    )}
-                    {g.lines.map((l) => <li key={l.key} data-flip={l.key}><Tile l={l} today={today} dept={dept} onOpen={openFrom(l.key, 'tile')}
-                      note={l.kind === 'task' && l.x.status === 'changes_requested' ? latestSub(l.x.assignment_id)?.review_note ?? null : null} /></li>)}
-                  </ul>
-                </section>
-              );
-            })}
-            {groups.every((g) => g.lines.length === 0) && !(onb && !picked) && (
-              <p className="box-empty">{picked ? (top && picked.some((l) => l.kind === 'task' && l.x === top) ? 'Nothing else. The gold lid has it.' : 'Nothing else is due that day.') : top ? 'Nothing else. The gold lid has all of it.' : 'Nothing else is waiting for you.'}</p>
+            {later.length > 0 && (
+              <details className="box-fold">
+                <summary>Later ({later.length})</summary>
+                <ul className="after-list">{later.map(line)}</ul>
+              </details>
             )}
             {waiting.length > 0 && !picked && (
               <details className="box-fold">
                 <summary>With your reviewer ({waiting.length})</summary>
-                <ul className="box-tiles">
-                  {waiting.map((x) => <li key={x.assignment_id} data-flip={x.assignment_id}><Tile l={{ kind: 'task', key: x.assignment_id, date: x.due_date, late: false, x }} today={today} dept={dept} note={null}
-                    onOpen={openFrom(x.assignment_id, 'tile')} /></li>)}
-                </ul>
+                <ul className="after-list">{waiting.map((x) => line({ kind: 'task', key: x.assignment_id, date: x.due_date, late: false, x }))}</ul>
               </details>
             )}
           </>}
@@ -514,14 +456,13 @@ function LatestMessagesList() {
   );
 }
 
-/** One kind of thing waiting on you, as a tile: the count, what it is, and how long the oldest has waited. */
-function NeedTile({ x }: { x: Need }) {
+/** One kind of thing waiting on you: what to do, and how long the oldest has waited. */
+function NeedRow({ x }: { x: Need }) {
   const days = x.oldestAt ? Math.floor((Date.now() - Date.parse(x.oldestAt)) / 864e5) : 0;
   return (
-    <Link className="tile tile-need" to={x.to}>
-      <span className="due"><b>{x.count > 99 ? '99+' : x.count}</b><span>waiting</span></span>
-      <span className="box-t"><b>{x.label}</b><span className="box-sub">{x.reason}{days >= 2 ? ` · the oldest for ${days} days` : ''}</span></span>
-      {ICON.chev}
+    <Link className="tile after-row" to={x.to}>
+      <b>{x.reason.replace(/^./, (c) => c.toUpperCase())}</b>
+      {days >= 2 && <span className="after-when">Waiting {days} days</span>}
     </Link>
   );
 }
@@ -553,49 +494,35 @@ function TaskState({ x, today, late }: { x: Assignment; today: string; late: boo
 }
 
 /** One day on the teal lid. A day with something due is a button that shows only that day in the well. */
-function DayCell({ label, num, n, name, today, late, pressed, onPick, slips }: {
-  /** Laptops: what is due that day, written out under its number. */
-  slips?: ReactNode;
-  label: string; num: string; n: number; name: string; today?: boolean; late?: boolean; pressed: boolean; onPick: () => void;
+function DayCell({ label, num, n, name, today, pressed, onPick }: {
+  label: string; num: string; n: number; name: string; today?: boolean; pressed: boolean; onPick: () => void;
 }) {
-  const cls = `dimple${late && n ? ' dimple--late' : n ? ' dimple--has' : ''}${today ? ' dimple--today' : ''}${pressed ? ' is-picked' : ''}`;
+  const cls = `dimple${n ? ' dimple--has' : ''}${today ? ' dimple--today' : ''}${pressed ? ' is-picked' : ''}`;
   return (
     <li>
       <span className="dimple-day" aria-hidden="true">{label}</span>
       {n ? <button type="button" className={cls} aria-pressed={pressed} aria-label={name} onClick={onPick}>{num}</button>
         : <span className={cls} role="img" aria-label={name}>{num}</span>}
       <span className="pips" aria-hidden="true">{Array.from({ length: Math.min(n, 3) }, (_, i) => <i key={i} />)}</span>
-      {slips && <div className="day-slips">{slips}</div>}
     </li>
   );
 }
 
-/** One record in the well: a single raised control that opens the work (in the drawer) or the drive. */
-function Tile({ l, today, dept, note, onOpen }: { l: Line; today: string; dept: (id: string) => ReactNode; note: string | null; onOpen: (e: MouseEvent) => void }) {
+/** One line of the list: the task (in the drawer) or the drive, and the one fact that decides when to do it. */
+function Row({ l, today, onOpen }: { l: Line; today: string; onOpen: (e: MouseEvent) => void }) {
   if (l.kind === 'drive') {
-    const d = l.d;
-    const confirmNow = !l.confirmed && Date.parse(d.starts_at) - Date.now() <= 48 * 3600e3;
-    const word = confirmNow ? 'Confirm you’re coming' : l.confirmed ? 'Going, confirmed' : 'Going';
+    const confirmNow = !l.confirmed && Date.parse(l.d.starts_at) - Date.now() <= 48 * 3600e3;
     return (
-      <Link className="tile" to="/drives">
-        <DueSlip date={l.date} today={today} late={false} />
-        <span className="box-t"><b>{d.title}</b>
-          <span className="box-sub">{dept(d.department_id)}<span>{d.kind === 'event' ? 'Event' : 'Drive'} · {indiaClock(d.starts_at)} to {indiaClock(d.ends_at)}</span>
-            <span className={`status-pill box-pill-inline ${confirmNow ? 'st-changes' : 'st-doing'}`}>{word}</span></span></span>
-        <span className={`status-pill box-pill ${confirmNow ? 'st-changes' : 'st-doing'}`}>{word}</span>{ICON.chev}
+      <Link className="tile after-row" to="/drives">
+        <b>{l.d.title}</b><span className={`after-when${confirmNow ? ' is-flag' : ''}`}>{confirmNow ? 'Confirm you’re coming' : `${whenText(today, l.date)}, ${indiaClock(l.d.starts_at)}`}</span>
       </Link>
     );
   }
   const x = l.x;
+  const back = x.status === 'changes_requested';
   return (
-    <Link className="tile" to={`/work?task=${encodeURIComponent(x.assignment_id)}`} onClick={onOpen}>
-      <DueSlip date={x.due_date} today={today} late={l.late} />
-      <span className="box-t"><b>{x.title}</b>
-        <span className="box-sub">{x.ref && <span className="ref">{x.ref}</span>}{dept(x.department_id)}
-          {x.priority === 'high' && <span className="box-flag">High priority</span>}
-          <span className="box-pill-inline"><TaskState x={x} today={today} late={l.late} /></span></span>
-        {note && <span className="box-tile-note">Reviewer: “{note}”</span>}</span>
-      <span className="box-pill"><TaskState x={x} today={today} late={l.late} /></span>{ICON.chev}
+    <Link className="tile after-row" to={`/work?task=${encodeURIComponent(x.assignment_id)}`} onClick={onOpen}>
+      <b>{x.title}</b><span className={`after-when${l.late ? ' is-late' : back ? ' is-flag' : ''}`}>{l.late ? whenText(today, x.due_date) : back ? 'Changes requested' : x.due_date ? `Due ${whenText(today, x.due_date).replace(/^To/, 'to')}` : 'No date'}</span>
     </Link>
   );
 }

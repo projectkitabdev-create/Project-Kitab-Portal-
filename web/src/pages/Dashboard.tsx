@@ -65,7 +65,7 @@ function Overview({ tabs }: { tabs: ReactNode }) {
 
   return (
     <div className="page box dashboard">
-      <PageHeader eyebrow="The organisation" title="Dashboard"
+      <PageHeader title="Dashboard"
         lead="Every department in numbers: people, work, volunteering, drives, requests and campaigns. It names nobody; open a department's own pages to follow something up."
         action={joint ? <Link className="btn btn-secondary" to="/joint-onboarding">Start joint onboarding</Link> : undefined} />
       {tabs}
