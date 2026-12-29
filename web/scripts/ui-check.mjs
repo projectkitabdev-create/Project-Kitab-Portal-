@@ -4680,6 +4680,20 @@ const scenarios = [
       if (body.p_caption !== 'Books for everyone.' || body.p_send_time !== '10:30' || body.p_accounts?.length !== 0) problems.push(`details sent ${JSON.stringify(body)}`);
       await dialog.getByRole('button', { name: 'Set up the post' }).click();
     } },
+    // Someone who leads Campaigns, not Social Media: a campaign post is theirs to approve once copy and design are settled.
+    { ...calendar, name: 'calendar-approve', rpcs: { ...calendar.rpcs, approve_content_post: { ok: true, queued: true },
+      content_calendar_context: { ...calendar.rpcs.content_calendar_context, canLead: false, campaignsOnly: true, canConnect: false, connection: null },
+      content_calendar: calendar.rpcs.content_calendar.map((p) => (p.post_id === 'CAL-4' ? { ...p, status: 'planned', is_mine: false, owner_name: 'Synthetic Manager', owner_member_id: 'PK-MBR-SYNTH07', sends: p.sends.map((s) => ({ ...s, status: 'chosen', dueAt: null })) }
+        : p.post_id === 'CAL-1' ? { ...p, pillar: 'campaigns' } : { ...p, can_edit: false, can_approve: false })) }, act: async (page, problems) => {
+      let dialog = await open(page, /Synthetic drive recap/);
+      if (!(await dialog.getByRole('button', { name: 'Approve' }).isDisabled())) problems.push('a post still waiting for its design can be approved');
+      await dialog.locator('.drawer-close').click();
+      dialog = await open(page, /Synthetic campaign launch/);
+      const approve = dialog.getByRole('button', { name: 'Approve' });
+      if (await approve.isDisabled()) problems.push('a campaign post that is ready cannot be approved');
+      else { await approve.click(); await page.waitForTimeout(300); }
+      if (said(page, 'approve_content_post')[0]?.p_post_id !== 'CAL-4') problems.push('approving sent nothing');
+    } },
     { ...calendar, name: 'calendar-reel', act: async (page, problems) => {
       const clip = await readFile(new URL('./fixtures/clip.webm', import.meta.url));   // Chromium here has no MP4 decoder; it reads the bytes, not the name
       let sent = null;
