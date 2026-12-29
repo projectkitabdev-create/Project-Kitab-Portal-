@@ -4651,7 +4651,7 @@ const nestedCards = () => {
     const edge = ['Top', 'Right', 'Bottom', 'Left'].every((s) => c['border' + s + 'Style'] !== 'none' && num(c['border' + s + 'Width']) && alpha(c['border' + s + 'Color']) > 0.02);
     const yes = b.width >= 140 && b.height >= 52 && num(c.borderTopLeftRadius) >= 6 && num(c.opacity) > 0.05 && c.visibility !== 'hidden'
       && (alpha(c.backgroundColor) > 0.02 || c.backgroundImage !== 'none' || (c.boxShadow !== 'none' && el !== document.activeElement) || edge)
-      && !el.matches('td, th') && !el.closest('button, input, select, textarea, label, svg, img, video, iframe, canvas, .maplibregl-map, .msg-b, .btn, .btn-primary, .btn-secondary, [role="tablist"], [role="menu"], [role="switch"], .menu-link, .ring, [class*="lp-"], .pi-mock, .pi-nav, .share-preview, .pseg, .plan-seg, .view-switch, .section-tabs, .msg-seg, .idc-tilt, .member-av');
+      && !el.matches('td, th') && !el.closest('button, input, select, textarea, label, svg, img, video, iframe, canvas, .maplibregl-map, .msg-b, .btn, .btn-primary, .btn-secondary, [role="tablist"], [role="menu"], [role="switch"], .menu-link, .ring, .msg-field, [class*="lp-"], .pi-mock, .pi-nav, .share-preview, .pseg, .plan-seg, .view-switch, .section-tabs, .msg-seg, .idc-tilt, .member-av');
     seen.set(el, yes); return yes;
   };
   const name = (el) => el.tagName.toLowerCase() + [...el.classList].map((k) => '.' + k).join('');
