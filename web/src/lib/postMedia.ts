@@ -41,6 +41,51 @@ export async function uploadPicture(memberId: string, picture: PostPicture): Pro
   return path;
 }
 
+export const VIDEO_MAX = 50 * 1024 * 1024;   // the most the free Supabase plan takes in one file
+export const isVideo = (path: string) => /\.(mp4|mov)$/.test(path);
+
+/** What this device can tell about a video, or null when it cannot open it (some iPhone videos on Windows). */
+export function readVideo(url: string): Promise<{ seconds: number; width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const v = document.createElement('video');
+    const done = (r: { seconds: number; width: number; height: number } | null) => { clearTimeout(timer); v.removeAttribute('src'); v.load(); resolve(r); };
+    const timer = setTimeout(() => done(null), 8000);
+    v.preload = 'metadata'; v.muted = true;
+    v.onloadedmetadata = () => done(Number.isFinite(v.duration) ? { seconds: v.duration, width: v.videoWidth, height: v.videoHeight } : null);
+    v.onerror = () => done(null);
+    v.src = url;
+  });
+}
+
+/** Uploads a video as it is, telling how far it has got (0 to 1). */
+export async function uploadVideo(memberId: string, file: File, onProgress: (share: number) => void, signal: AbortSignal): Promise<string> {
+  const type = file.type === 'video/quicktime' || /\.mov$/i.test(file.name) ? 'mov' : 'mp4';
+  if (type === 'mp4' && file.type !== 'video/mp4') throw new Error('VIDEO_TYPE_INVALID');
+  if (file.size > VIDEO_MAX) throw new Error('VIDEO_TOO_LARGE');
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error('VIDEO_UPLOAD_FAILED');
+  const token = data.session.access_token;
+  const path = `${memberId}/${crypto.randomUUID()}.${type}`;
+  await new Promise<void>((resolve, reject) => {
+    const x = new XMLHttpRequest();   // fetch cannot say how much has been sent
+    x.open('POST', `${import.meta.env.VITE_SUPABASE_URL as string}/storage/v1/object/${BUCKET}/${path}`);
+    x.setRequestHeader('Authorization', `Bearer ${token}`);
+    x.setRequestHeader('apikey', import.meta.env.VITE_SUPABASE_ANON_KEY as string);
+    x.setRequestHeader('Content-Type', type === 'mov' ? 'video/quicktime' : 'video/mp4');
+    x.setRequestHeader('x-upsert', 'false');
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    x.onload = () => {
+      if (x.status >= 200 && x.status < 300) resolve();
+      else reject(new Error(/row-level security/i.test(x.responseText) ? 'VIDEO_NO_ROOM' : 'VIDEO_UPLOAD_FAILED'));
+    };
+    x.onerror = () => reject(new Error('VIDEO_UPLOAD_FAILED'));
+    x.onabort = () => reject(new Error('VIDEO_STOPPED'));
+    signal.addEventListener('abort', () => x.abort());
+    x.send(file);
+  });
+  return path;
+}
+
 const links = new Map<string, { url: string; at: number }>();
 
 /** A signed link to a picture, reused for 50 minutes (it lasts an hour). */

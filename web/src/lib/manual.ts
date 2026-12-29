@@ -604,7 +604,7 @@ export const MANUAL: ManualSection[] = [
         steps: [
           'On **Content calendar**, press **Plan a post** and give its date, platform, pillar and job. Campaigns members plan campaign posts.',
           'Send copy and design briefs from the post, or link a request already sent.',
-          'Under **What goes out**, add the caption, pictures, time and accounts, and the portal posts it for you.',
+          'Under **What goes out**, add the caption, pictures or one video, time and accounts, and the portal posts it for you. A video (MP4 or MOV, up to 50 MB) goes out as a Reel on Instagram.',
           'If the post shows people, press **Confirm consent** before it is scheduled.',
           'The SMM Lead presses **Approve** (Campaigns leadership can for campaign posts). The portal sends it at its time and adds the link. For a post you put up yourself, press **Mark as published** with its link. Results at 7 days fill in by themselves for posts the portal sent; add them for the others.',
           'Press **Stats** to see reach, reactions, comments, shares and saves for each post and account.',

@@ -1,7 +1,7 @@
 // Checks supabase/functions/social-post/buffer.ts against a pretend Buffer: what it sends, and above all
 // that anything unclear after a post was handed over is "unsure" and never tried twice. No network.
 // Node reads the TypeScript file as it is (22.18 or later).
-import { checkPost, listAccounts, NO_INSIGHTS, readStats, sendPost } from '../../supabase/functions/social-post/buffer.ts';
+import { checkPost, listAccounts, NO_INSIGHTS, readStats, sendPost, uploadVideo } from '../../supabase/functions/social-post/buffer.ts';
 
 let failed = 0;
 const ok = (condition, label) => { if (!condition) failed++; console.log(`${condition ? 'PASS' : 'FAIL'} ${label}`); };
@@ -68,6 +68,36 @@ ok((await once('a caption Buffer refuses', refused('InvalidInputError', 'Text is
   ok(r.outcome === 'failed' && /assets:write/.test(r.problem) && c.posts() === 0, 'a key without picture permission says so');
   const d = pretend({ post: made });
   ok((await sendPost(d.f, 'k', send, async () => null, noWait)).outcome === 'failed' && d.calls.length === 0, 'a missing picture posts nothing');
+}
+{
+  const reel = { ...send, pictures: [{ path: 'PK-1/v.mp4', alt: 'Children reading', kind: 'video', coverMs: 2500 }] };
+  const b = pretend({ post: made });
+  const r = await sendPost(b.f, 'k', reel, read, noWait, async () => 'vid-1');
+  const input = b.calls[0].body.variables.input;
+  ok(r.outcome === 'handed' && input.metadata.instagram.type === 'reel' && input.metadata.instagram.shouldShareToFeed === true, 'a video goes to Instagram as a Reel, shown on the page too');
+  ok(input.assets.length === 1 && input.assets[0].video.id === 'vid-1' && input.assets[0].video.metadata.thumbnailOffset === 2500, 'with its chosen cover');
+  const l = pretend({ post: made });
+  await sendPost(l.f, 'k', { ...reel, service: 'linkedin' }, read, noWait, async () => 'vid-1');
+  const li = l.calls[0].body.variables.input;
+  ok(li.assets[0].video.id === 'vid-1' && !li.assets[0].video.metadata && !li.metadata, 'LinkedIn gets a plain video, with no cover setting it does not know');
+  const gone = pretend({ post: made });
+  ok((await sendPost(gone.f, 'k', reel, read, noWait, async () => null)).outcome === 'failed' && gone.posts() === 0, 'a missing video posts nothing');
+  const down = pretend({ post: made });
+  ok((await sendPost(down.f, 'k', reel, read, noWait, async () => { throw new TypeError('network'); })).outcome === 'retry' && down.posts() === 0, 'a video that cannot be handed over posts nothing and is tried again');
+
+  const asset = (status) => reply(200, { data: { assets: { edges: [{ node: { id: 'vid-1', status } }] } } });
+  const up = (file, post) => { const p = pretend({ file: () => file, post }); return [p, uploadVideo(p.f, 'k', 'org-1', 'v.mp4', 'https://example.org/v', noWait).catch((e) => e)]; };
+  const [p1, id1] = up(reply(200, { id: 'vid-1', status: 'ready' }));
+  ok((await id1) === 'vid-1' && p1.calls[0].url === 'https://uploads.buffer.com/uploads/url' && JSON.parse(p1.calls[0].body).metadata.organizationId === 'org-1', 'Buffer fetches the video from the link');
+  let n = 0;
+  const [, id2] = up(reply(202, { id: 'vid-1', status: 'processing' }), () => asset(++n < 3 ? 'processing' : 'ready'));
+  ok((await id2) === 'vid-1' && n === 3, 'a slow video is waited for');
+  const [, slow] = up(reply(202, { id: 'vid-1', status: 'processing' }), () => asset('processing'));
+  ok((await slow).outcome === 'retry', 'a very slow one is tried again later');
+  const [, bad] = up(reply(202, { id: 'vid-1', status: 'processing' }), () => asset('failed'));
+  ok((await bad).outcome === 'failed' && /MP4/.test((await bad).message), 'a broken video says what to do');
+  const [, no] = up(reply(422, { error: 'x' }));
+  ok((await no).outcome === 'failed', 'a video Buffer refuses is not tried again');
 }
 const check = async (post, last = false) => checkPost(pretend({ post }).f, 'k', 'buf-1', last);
 const state = (p) => () => reply(200, { data: { post: p } });

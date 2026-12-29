@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatDate, rpc, type useAction } from '../lib/data';
 import { useProfile } from '../lib/session';
-import { preparePicture, uploadPicture, usePictureUrl } from '../lib/postMedia';
+import { isVideo, preparePicture, readVideo, uploadPicture, uploadVideo, usePictureUrl } from '../lib/postMedia';
 import { messageFor } from '../lib/errors';
 import { Field } from './Ui';
 
@@ -11,7 +11,7 @@ import { Field } from './Ui';
  */
 export type Account = { id: string; name: string; service: string; on: boolean; disconnected: boolean };
 export type PostSend = { id: string; accountId: string; name: string; service: string; status: string; dueAt: string | null; url: string | null; problem: string | null };
-export type Picture = { path: string; alt: string };
+export type Picture = { path: string; alt: string; kind?: 'picture' | 'video'; coverMs?: number | null };
 export type Connection = { askedAt: string | null; checkedAt: string | null; problem: string | null };
 type Action = ReturnType<typeof useAction>;
 type Sendable = {
@@ -44,6 +44,28 @@ function Thumb({ path, alt }: { path: string; alt: string }) {
   return url ? <img className="post-thumb" src={url} alt={alt || 'New picture'} /> : <span className="post-thumb" aria-hidden="true" />;
 }
 
+/** Plays a post's video. Picking a cover is offered while the post is being set up. */
+function Video({ path, alt, coverMs, onCover }: { path: string; alt: string; coverMs?: number | null; onCover?: (ms: number) => void }) {
+  const url = usePictureUrl(path);
+  const video = useRef<HTMLVideoElement>(null);
+  const [broken, setBroken] = useState(false);
+  const [start] = useState((coverMs ?? 0) / 1000 || 0.1);   // fixed, so choosing a cover does not reload the video
+  if (broken) return <p className="muted">This device cannot play the video. It can still be sent.</p>;
+  return (
+    <div className="post-video">
+      {url
+        ? <video ref={video} src={`${url}#t=${start}`} controls playsInline preload="metadata" aria-label={alt || 'New video'} onError={() => setBroken(true)} />
+        : <span className="post-video-wait" aria-hidden="true" />}
+      {onCover && url && (
+        <>
+          <button type="button" className="btn btn-secondary" onClick={() => { video.current?.pause(); onCover(Math.round((video.current?.currentTime ?? 0) * 1000)); }}>Use this moment as the cover</button>
+          <p className="field-hint">{typeof coverMs === 'number' ? `Cover: ${(coverMs / 1000).toFixed(1)} seconds in.` : 'Stop the video where you like. Without a choice, Instagram uses the start.'}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function SendDetails({ p, accounts, edit, action }: { p: Sendable; accounts: Account[]; edit: boolean; action: Action }) {
   const [open, setOpen] = useState(false);
   if (open && edit) return <SendForm p={p} accounts={accounts} action={action} onDone={() => setOpen(false)} />;
@@ -51,11 +73,11 @@ export function SendDetails({ p, accounts, edit, action }: { p: Sendable; accoun
   return (
     <>
       {nothing
-        ? <p className="muted">{edit ? 'Add the caption, pictures and accounts, and the portal posts it for you at the time you choose.' : 'Not set to go out from the portal.'}</p>
+        ? <p className="muted">{edit ? 'Add the caption, pictures or a video, and accounts, and the portal posts it for you at the time you choose.' : 'Not set to go out from the portal.'}</p>
         : (
           <>
             {p.caption && <p className="post-caption">{p.caption}</p>}
-            {p.pictures.length > 0 && <div className="post-thumbs">{p.pictures.map((x) => <Thumb key={x.path} path={x.path} alt={x.alt} />)}</div>}
+            {p.pictures.length > 0 && <div className="post-thumbs">{p.pictures.map((x) => (isVideo(x.path) ? <Video key={x.path} path={x.path} alt={x.alt} coverMs={x.coverMs} /> : <Thumb key={x.path} path={x.path} alt={x.alt} />))}</div>}
             {p.send_time && p.status === 'planned' && <p className="muted">Planned for {formatDate(p.planned_on)} at {p.send_time}, India time.</p>}
             {p.sends.length > 0 && <ul className="post-sends">{p.sends.map((s) => <SendRow key={s.id} s={s} open={edit || p.status === 'scheduled'} action={action} />)}</ul>}
           </>
@@ -99,6 +121,11 @@ function SendForm({ p, accounts, action, onDone }: { p: Sendable; accounts: Acco
   const [uploading, setUploading] = useState(false);
   const [problem, setProblem] = useState('');
   const input = useRef<HTMLInputElement>(null);
+  const videoInput = useRef<HTMLInputElement>(null);
+  const [share, setShare] = useState<number | null>(null);
+  const stop = useRef<AbortController | null>(null);
+  useEffect(() => () => stop.current?.abort(), []);
+  const hasVideo = pictures.some((x) => isVideo(x.path));
   const services = usable.filter((a) => chosen.includes(a.id)).map((a) => a.service);
   const limit = Math.min(3000, ...services.map((s) => LIMITS[s] ?? 3000));
   const needsPicture = services.includes('instagram') && pictures.length === 0;
@@ -122,18 +149,39 @@ function SendForm({ p, accounts, action, onDone }: { p: Sendable; accounts: Acco
     }
   };
 
+  const addVideo = async (file: File | undefined) => {
+    if (!file) return;
+    setProblem(''); setShare(0);
+    const local = URL.createObjectURL(file);
+    const stopper = new AbortController();
+    stop.current = stopper;
+    try {
+      const about = await readVideo(local);
+      if (stopper.signal.aborted) return;
+      if (about && (about.seconds < 3 || about.seconds > 900)) throw new Error('VIDEO_LENGTH_INVALID');
+      const path = await uploadVideo(me, file, setShare, stopper.signal);
+      setPictures([{ path, alt: '', kind: 'video', coverMs: null, odd: !!about && about.width / about.height > 0.65 }]);
+    } catch (e) {
+      if (!stopper.signal.aborted) setProblem(messageFor(e));
+    } finally {
+      URL.revokeObjectURL(local);
+      setShare(null);
+      if (videoInput.current) videoInput.current.value = '';
+    }
+  };
+
   return (
     <form className="form" onSubmit={async (e) => {
       e.preventDefault();
       const ok = await action.run(() => rpc('save_content_details', {
-        p_post_id: p.post_id, p_caption: caption, p_send_time: time || null, p_accounts: chosen, p_pictures: pictures.map(({ path, alt }) => ({ path, alt }))
+        p_post_id: p.post_id, p_caption: caption, p_send_time: time || null, p_accounts: chosen, p_pictures: pictures.map(({ path, alt, coverMs }) => (isVideo(path) ? { path, alt, coverMs: coverMs ?? null } : { path, alt }))
       }), 'Saved. It goes out once the post is approved.');
       if (ok) onDone();
     }}>
       <fieldset className="cal-shows">
         <legend>Where it goes</legend>
         {usable.length === 0
-          ? <p className="field-hint">No account is connected yet. The board connects them on this page. You can still save the caption and pictures.</p>
+          ? <p className="field-hint">No account is connected yet. The board connects them on this page. You can still save the caption, pictures or video.</p>
           : usable.map((a) => (
             <label key={a.id} className="check">
               <input type="checkbox" checked={chosen.includes(a.id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, a.id] : chosen.filter((x) => x !== a.id))} />
@@ -148,7 +196,15 @@ function SendForm({ p, accounts, action, onDone }: { p: Sendable; accounts: Acco
         <input type="time" value={time} onChange={(e) => setTime(e.target.value)} required={chosen.length > 0} />
       </Field>
       <div className="post-pictures">
-        {pictures.map((x, i) => (
+        {pictures.map((x, i) => (isVideo(x.path) ? (
+          <div key={x.path} className="post-reel">
+            <Video path={x.path} alt={x.alt} coverMs={x.coverMs} onCover={(coverMs) => setPictures([{ ...x, coverMs }])} />
+            <Field label="What the video shows" hint={x.odd ? 'This is not an upright video. Reels look best at 9:16, like a phone held upright.' : 'For the person who approves it.'}>
+              <input type="text" value={x.alt} minLength={4} maxLength={400} required onChange={(e) => setPictures([{ ...x, alt: e.target.value }])} />
+            </Field>
+            <button type="button" className="btn btn-text" onClick={() => setPictures([])}>Remove the video</button>
+          </div>
+        ) : (
           <div key={x.path} className="post-picture">
             <Thumb path={x.path} alt={x.alt} />
             <div>
@@ -162,20 +218,34 @@ function SendForm({ p, accounts, action, onDone }: { p: Sendable; accounts: Acco
               </div>
             </div>
           </div>
-        ))}
-        {pictures.length < 10 && (
+        )))}
+        {!hasVideo && share === null && pictures.length < 10 && (
           <>
             <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple className="visually-hidden" tabIndex={-1} aria-label="Choose pictures"
               onChange={(e) => void add(e.target.files)} />
             <button type="button" className="btn btn-secondary" disabled={uploading} onClick={() => input.current?.click()}>{uploading ? 'Adding…' : 'Add pictures'}</button>
           </>
         )}
+        {pictures.length === 0 && share === null && !uploading && (
+          <>
+            <input ref={videoInput} type="file" accept="video/mp4,video/quicktime" className="visually-hidden" tabIndex={-1} aria-label="Choose a video"
+              onChange={(e) => void addVideo(e.target.files?.[0])} />
+            <button type="button" className="btn btn-secondary" onClick={() => videoInput.current?.click()}>Add a video (Reel)</button>
+            <p className="field-hint">MP4 or MOV, up to 50 MB. It goes out as a Reel on Instagram and a video on LinkedIn.</p>
+          </>
+        )}
+        {share !== null && (
+          <div className="post-upload">
+            <label>Uploading the video: {Math.round(share * 100)}%<progress max={1} value={share} /></label>
+            <button type="button" className="btn btn-text" onClick={() => stop.current?.abort()}>Stop</button>
+          </div>
+        )}
         {problem && <p className="notice notice-error" role="alert">{problem}</p>}
-        {needsPicture && <p className="muted">Instagram needs at least one picture.</p>}
-        {newPictures && p.shows_people !== 'none' && p.consent_confirmed && <p className="muted">New pictures mean consent must be confirmed again.</p>}
+        {needsPicture && <p className="muted">Instagram needs a picture or a video.</p>}
+        {newPictures && p.shows_people !== 'none' && p.consent_confirmed && <p className="muted">New pictures or a new video mean consent must be confirmed again.</p>}
       </div>
       <div className="actions">
-        <button type="submit" className="btn btn-primary" disabled={action.busy || uploading || needsPicture}>Save</button>
+        <button type="submit" className="btn btn-primary" disabled={action.busy || uploading || share !== null || needsPicture}>Save</button>
         <button type="button" className="btn btn-text" onClick={onDone}>Cancel</button>
       </div>
     </form>

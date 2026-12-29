@@ -2,7 +2,7 @@
 
 **Status: steps 1 and 2 built 29 Dec 2026** (migration `20270130000100_social_connectors.sql`, Edge Function
 `social-post`). The owner made the Buffer account and connected Instagram; LinkedIn follows. Not yet tried against
-the real Buffer: that needs the key. Stats are built too (migration `20270130000200_social_stats.sql`). Videos are not.
+the real Buffer: that needs the key. Stats are built too (migration `20270130000200_social_stats.sql`), and videos (`20270130000400_social_videos.sql`).
 
 The owner asked for social media connections that serve two whole divisions: Campaigns, and
 Multimedia and Visual Communications (Social Media Marketing, Graphic Design, Content Writing).
@@ -68,6 +68,18 @@ changed; it is sent back first, and that is possible only until sending starts.
 - A post more than six hours late is held back for a person to decide.
 - Tests: `tests/99_social_connectors.sql`, and `npm run check:social` in `web/` runs the sender against a pretend Buffer.
 
+## Videos and Reels
+- A post carries either pictures or one video, uploaded in the portal. It goes out as a Reel on Instagram (shown on the
+  page too) and as a video post on LinkedIn.
+- MP4 or MOV, up to 50 MB: the most the free Supabase plan takes in one file. 3 seconds to 15 minutes. The form says when
+  a video is not upright.
+- The member can stop the video at a moment and use it as the Instagram cover.
+- At most ten videos wait at once, because the free plan stores 1 GB in all. Each is deleted after its post is out.
+- A new video clears the consent check, like a new picture.
+- Buffer fetches the file itself from a private link that ends after 15 minutes. If Buffer is still fetching it after
+  about a minute and a half, nothing has been posted and the portal tries again, three times at most.
+- Not included: Instagram's own music, stickers and collaborators. Add music before uploading.
+
 ## Stats
 - **Content calendar, Stats:** totals and every post the portal sent, for 30 days, 90 days or a year, by account. The same
   numbers show on each published post. Everyone who can open the calendar sees them.
@@ -83,7 +95,7 @@ changed; it is sent back first, and that is possible only until sending starts.
 1. Campaigns joins the calendar, with campaign posts and approvals. **Built.**
 2. Connected accounts, and sending pictures and text to Instagram and LinkedIn. Links come back by themselves. **Built.**
 3. Stats, and results that fill in by themselves. **Built.**
-4. Videos. **Not built.**
+4. Videos and Reels. **Built.**
 
 ## Going live
 1. Merge, apply the migration, deploy the portal.
