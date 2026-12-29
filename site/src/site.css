@@ -211,6 +211,6 @@ main>section.team{padding:var(--air) var(--pad);color-scheme:light}.team h2{marg
 .faces .top{gap:22px;margin-bottom:36px}.wall{margin-bottom:0;padding-bottom:clamp(8px,.9vw,16px)}.pair{gap:56px;margin-top:36px}.pair .btn:last-child{margin-top:0}.tales .top,.blogs h2,.team h2,.shots h2{margin-bottom:32px}.tales .top{gap:22px}.tales .two{gap:44px}
 main>section.say{padding:calc(var(--air) + 12px) var(--pad)}.nextone{min-height:0;aspect-ratio:1}.nextone span{padding:28px var(--pad)}
 footer{padding:var(--air) var(--pad) calc(36px + env(safe-area-inset-bottom))}}
-@media (max-width:620px){.menu,#sound{background:none}.menu{margin-right:-11px}.head{gap:4px;padding-top:calc(14px + env(safe-area-inset-top))}
+@media (max-width:620px){.read{padding:0 var(--pad)}.menu,#sound{background:none}.menu{margin-right:-11px}.head{gap:4px;padding-top:calc(14px + env(safe-area-inset-top))}
 .side h2{font-size:clamp(25px,7.7vw,40px)}.deva{font-size:13.8vw}footer>div{margin-top:20px;padding-top:20px;gap:24px}footer nav{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;width:100%}footer nav a{padding:10px 0}footer nav a:last-child{grid-column:1/-1}}
 #meter{position:fixed;left:8px;bottom:8px;z-index:99;margin:0;padding:8px 10px;border-radius:8px;background:#000c;color:#fff;font:600 13px/1.45 ui-monospace,monospace;pointer-events:none}
