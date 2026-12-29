@@ -50,14 +50,20 @@ keep a photo for five. Photos are asked for by seat, because the stored file's n
 ## Keeping it light
 It has to run on old phones, so:
 - **3D only where it is seen.** Pages without a scene never fetch it. Frames are drawn only while something moves, at half rate while
-  idle, and not at all after 11 seconds alone. A few seconds out of sight, the scene gives its memory back.
-- **Sharpness is a budget** (`BUDGET` in `scene.js`), not a multiple of the screen, and it drops by itself if frames come late.
+  idle, and not at all after 11 seconds alone (5 on phones). On phones the shadows are redrawn every second frame. A few seconds out of sight, the scene gives its memory back.
+- **Sharpness is a budget** (`BUDGET` in `scene.js`), not a multiple of the screen, and it drops by itself if frames come late. How
+  often the screen can draw is measured first, so a phone saving its battery is not mistaken for a weak one.
 - **Still pages instead of 3D** when the visitor is saving data, on 2G, has 1 GB of memory or no graphics card, or when even the smallest
   3D stuttered on that device in the last week (`BOOT` in `build.mjs`, `giveUp` in `client.js`).
 - **Photographs come in widths** of 400, 800 and 1200 beside the original. Give `img()` the right `FIT` for where it sits.
 - **Fonts are cut down** to the characters and weights used. `deva.woff2` holds only the Hindi words on these pages: new Hindi or Marathi
   words need it made again, or they fall back to the device's own font.
-- **Sound** is built on the first tap.
+- **Sound** is built on the first tap, with a shorter echo on phones.
+- **No blend modes** in `site.css`: Safari may paint them slowly over large areas. The cloth is a see-through picture of its shadows instead (`build.mjs`).
+- **Phone browser bars.** Pinned scenes are `--lv` tall (bars away) and `--bar` is how much the bars cover now. Never measure a scene by
+  `innerHeight`: it jumps when the bars slide.
+- **Slow on some device?** On a test copy, add `#meter` to the address there. It shows frames a second and the longest wait. It is not in
+  the real build.
 
 **Old addresses.** Pages keep the first site's addresses where they had one; the rest are in `_redirects` (see `build.mjs`).
 

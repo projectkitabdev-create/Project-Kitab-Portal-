@@ -9,15 +9,19 @@ const mem = { get: k => { try { return localStorage.getItem(k); } catch { return
 const cv = $('#gl'), head = $('.head'), LEAD = .09, STEP = (1 - LEAD) / 5; let told = -1, W = null, town = -1, townT = 0, scene = '';
 let page, isHome, form; // the page on show, whether it is the homepage, and the shape its books take
 let rec, s5, deeds, tally, open, land, last, s1, s2, s3, cols, wall, nm, save, TXT; // parts of the homepage, while it is on show
-const part = el => { const r = el.getBoundingClientRect(); return [r.top < innerHeight && r.bottom > 0, clamp(-r.top / Math.max(1, r.height - innerHeight)), r]; };
-const show = (el, v, y = 0) => { el.style.opacity = v; el.style.transform = y ? `translateY(${y}px)` : ''; el.style.visibility = v < .02 ? 'hidden' : ''; };
+/* A pinned scene is as tall as the screen with the browser's bars away. Scrolling is measured against that, not
+   innerHeight, which jumps every time a phone's bars slide in or out. */
+let full = innerHeight; const measure = () => { full = cv.clientHeight || innerHeight; };
+const part = el => { const r = el.getBoundingClientRect(); return [r.top < full && r.bottom > 0, clamp(-r.top / Math.max(1, r.height - full)), r]; };
+// Styles are written only when they change: most frames, most of the words are standing still.
+const was = new WeakMap(), show = (el, v, y = 0) => { const k = v.toFixed(3) + ' ' + y.toFixed(1); if (was.get(el) === k) return; was.set(el, k); el.style.opacity = v; el.style.transform = y ? `translateY(${y}px)` : ''; el.style.visibility = v < .02 ? 'hidden' : ''; };
 const ease2 = x => x * x * (3 - 2 * x);
 const press = (all, one) => all.forEach(o => o.setAttribute('aria-pressed', o === one));
 /* Buttons that finish the sentence on the sign-up link: "Sign up to teach". */
 const choose = (all, link, then) => all.forEach(b => b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; press(all, on && b); link.textContent = 'Sign up ' + (on ? b.dataset.say : 'to volunteer'); then(on ? b.textContent : ''); });
 function homepage() {
   rec = $('#record'); s5 = $('#s5'); deeds = $$('.deed'); tally = $$('#tally button'); open = $('.open'); land = $('.land'); last = $('.last'); s1 = $('#s1'); s2 = $('#s2'); s3 = $('#s3'); cols = $$('.col'); wall = $('#wall'); nm = $('#nm'); save = $('#save'); TXT = $('#city').textContent; told = town = -1;
-  tally.forEach((b, i) => b.onclick = () => { fx('tap'); const h = rec.offsetHeight - innerHeight; scrollTo({ top: rec.offsetTop + h * (LEAD + STEP * (i + (i === 4 ? .5 : .26))), behavior: 'instant' }); });
+  tally.forEach((b, i) => b.onclick = () => { fx('tap'); const h = rec.offsetHeight - full; scrollTo({ top: rec.offsetTop + h * (LEAD + STEP * (i + (i === 4 ? .5 : .26))), behavior: 'instant' }); });
   const towns = $$('#towns button'); towns.forEach((b, i) => b.onclick = () => { const on = town !== i; W && (W.st.from = town < 0 ? 'map' : 'city' + town); town = on ? i : -1; townT = calm ? 1 : 0; press(towns, on && b); $('#city').textContent = on ? b.dataset.say : TXT; fx('book'); });
   choose($$('#roles button'), $('#signup'), () => fx('tap')); book();
   // The two newest blogs, if the portal has any newer than the ones built into the page.
@@ -53,18 +57,18 @@ function readInner() {
 }
 /* Drawing. A frame is made only while something is moving: all of them during a scroll or a change of shape, half of them
    while the scene idles, and none once the page has been left alone. poke() starts it again. */
-let run = 0, poked = 0, drew = 0, busy = false, seen = 0, slow = 0, awful = 0, up = false, bed = 0;
-const REST = calm ? 400 : 11000, weak = matchMedia('(pointer:coarse)').matches || innerWidth < 700 || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
+let run = 0, poked = 0, beat = 16.7, drew = 0, busy = false, seen = 0, slow = 0, awful = 0, up = false, bed = 0, took = 0;
+const weak = matchMedia('(pointer:coarse)').matches || innerWidth < 700 || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4, REST = calm ? 400 : weak ? 5000 : 11000;
 const poke = () => { poked = performance.now(); if (!run && W && up) run = requestAnimationFrame(loop); };
 function loop(t) {
   run = 0; if (!W || leaving) return; const gap = t - drew, age = t - poked, go = () => { run = requestAnimationFrame(loop); };
   if (gap < (busy || age < 500 ? 10.5 : 30)) return go();
-  const dt = Math.min(.05, Math.max(0, gap) / 1000), wake = calm ? 0 : 1 - ramp(age, REST - 2500, REST), [on, jump, still] = isHome ? read(dt) : readInner(), turned = inside && turnRoom(dt, wake); cv.style.visibility = on ? '' : 'hidden'; const all = busy; drew = t;
+  const dt = Math.min(.1, Math.max(0, gap) / 1000), wake = calm ? 0 : 1 - ramp(age, REST - 2500, REST), [on, jump, still] = isHome ? read(dt) : readInner(), turned = inside && turnRoom(dt, wake); cv.style.visibility = on ? '' : 'hidden'; const all = busy; drew = t;
   // Out of sight for a few seconds: let go of the big pictures.
   if (!on) { busy = false; seen = slow = awful = 0; bed ||= setTimeout(() => { bed = 0; W && W.sleep(); }, 3000); return; } if (bed) { clearTimeout(bed); bed = 0; }
-  busy = W.frame(dt, jump || calm, wake) || still || turned;
+  const t0 = METER && performance.now(); busy = W.frame(dt, jump || calm, wake) || still || turned; if (METER) took = took * .9 + (performance.now() - t0) * .1;
   // Weaker graphics, judged on two dozen frames in a row once things are under way: first give up sharpness. If even the smallest picture stutters, show the still pages, and remember it for a week.
-  if (gap < 500) { if (++seen > 12) { slow += gap > (all ? 23 : 48); awful += gap > (all ? 70 : 95); } if (seen === 36) { const [s, a] = [slow, awful]; seen = slow = awful = 0; if (s > 12 && !W.lighter() && a > 16) return giveUp(); } } else seen = slow = awful = 0;
+  if (gap < 500) { if (++seen > 12) { slow += gap > (all ? Math.max(23, beat * 1.4) : Math.max(48, beat * 1.5)); awful += gap > (all ? 70 : 95); } if (seen === 36) { const [s, a] = [slow, awful]; seen = slow = awful = 0; if (s > 12 && !W.lighter() && a > 16) return giveUp(); } } else seen = slow = awful = 0;
   if (busy || age < REST) go();
 }
 function giveUp() { mem.set('pk-still', Date.now()); try { history.replaceState({ y: scrollY }, ''); } catch { } W.end(); W = null; location.reload(); }
@@ -77,14 +81,16 @@ const shape = k => new Promise((ok, no) => {
 });
 /* The 3D is the heaviest part, so it is fetched after the page can be read, and only on pages that have some. */
 let starting = false;
+/* How often this screen can draw at all. A phone saving its battery draws half as often, which is not the 3D's fault. */
+const pulse = () => new Promise(ok => { const g = []; let was = 0; setTimeout(ok, 700); requestAnimationFrame(function tick(t) { if (was) g.push(t - was); was = t; if (g.length < 12) return requestAnimationFrame(tick); beat = clamp(g.sort((a, b) => a - b)[4], 6, 34); ok(); }); });
 async function start() {
-  if (W || starting || document.documentElement.classList.contains('flat')) return; starting = true;
+  if (W || starting || document.documentElement.classList.contains('flat')) return; starting = true; await pulse();
   try { const [{ rangoliScene: make }, base] = await Promise.all([import('./scene.js'), shape(''), document.fonts.load('40px Tiro', 'अ').catch(() => { })]);
     W = make(cv, base, { phone: matchMedia('(pointer:coarse)').matches || innerWidth < 700, light: weak, tiny: (navigator.deviceMemory || 8) <= 2, calm, shape, changed: poke, name: mem.get('pk-name') || '' });
   } catch (e) { console.info('No 3D here, showing stills.', e.message); flat(); return; }
   if (calm) W.settle(); await W.warm(); up = true; if (W) enter();
 }
-let wide = innerWidth; addEventListener('resize', () => { if (W && (innerWidth !== wide || !weak)) { wide = innerWidth; W.resize(); } poke(); });
+let wide = innerWidth; addEventListener('resize', () => { measure(); if (W && (innerWidth !== wide || !weak)) { wide = innerWidth; W.resize(); } poke(); });
 addEventListener('pointermove', e => { if (W && e.pointerType === 'mouse') { W.pointer(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); poke(); } }, { passive: true }); document.documentElement.addEventListener('mouseleave', () => { if (W) { W.away(); poke(); } });
 for (const k of ['scroll', 'pointerdown', 'keydown', 'input', 'click']) addEventListener(k, poke, { passive: true }); document.addEventListener('visibilitychange', poke);
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (W) { W = null; flat(); } });
@@ -109,6 +115,12 @@ const sb = $('#sound'), FIRST = ['pointerup', 'touchend', 'mousedown', 'keydown'
 const begin = e => { if (e && e.target.closest?.('#sound')) return; FIRST.forEach(t => removeEventListener(t, begin, true)); if (!Snd.on) Snd.toggle(); label(); };
 sb.onclick = () => { FIRST.forEach(t => removeEventListener(t, begin, true)); mem.set('pk-sound', Snd.toggle() ? 'on' : 'off'); label(); }; label();
 if (mem.get('pk-sound') !== 'off') { FIRST.forEach(t => addEventListener(t, begin, true)); /* Some browsers let sound start by itself on a site someone comes back to. Playing a moment of silence asks. */ if (!weak && mem.get('pk-been')) setTimeout(() => { if (!Snd.on) new Audio(QUIET).play().then(() => { if (!Snd.on) begin(); }).catch(() => { }); }, 4500); }
+
+/* ---------- test copies only: add #meter to the address to see how the site is running on this device ---------- */
+if (METER && (location.hash === '#meter' || sessionStorage.meter)) {
+  sessionStorage.meter = 1; const box = document.body.appendChild(document.createElement('pre')); box.id = 'meter'; let n = 0, worst = 0, last = 0, since = 0, low = 1e9;
+  requestAnimationFrame(function tick(t) { if (last) { n++; worst = Math.max(worst, t - last); } else since = t; last = t; if (t - since > 1000) { const f = Math.round(n * 1000 / (t - since)); low = Math.min(low, f); const i = W && W.info(); box.textContent = `${f} a second, lowest ${low}\nlongest wait ${Math.round(worst)} ms\n${i ? '3D ' + (i.asleep ? 'resting' : i.size) + ', drawing took ' + took.toFixed(1) + ' ms' : document.documentElement.classList.contains('flat') ? 'still pictures' : '3D loading'}\nscreen ${Math.round(1000 / beat)} a second, ${innerWidth}x${innerHeight} of ${full}`; n = worst = 0; since = t; } requestAnimationFrame(tick); });
+}
 
 /* ---------- moving between pages ---------- */
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -157,7 +169,7 @@ function gift() {
   all.forEach((b, i) => b.onclick = () => { pick = i; all.forEach((o, k) => o.setAttribute('aria-pressed', k === i)); mail(); fx('tap'); });
   n.oninput = () => { mem.set('pk-name', n.value); W && W.name(n.value.trim()); mail(); fx('pen'); }; n.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); n.blur(); fx('stamp'); } };
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(MAIL); note.textContent = 'Address copied: ' + MAIL; } catch { note.textContent = 'Write to us at ' + MAIL; } fx('tap'); };
-  $('#gift').onsubmit = e => e.preventDefault(); $('#skip').onclick = () => { const w = $('.world', page); if (!W) return $('#gift').scrollIntoView(); scrollTo({ top: w.offsetTop + w.offsetHeight - innerHeight, behavior: 'instant' }); $('#gifts button').focus({ preventScroll: true }); };
+  $('#gift').onsubmit = e => e.preventDefault(); $('#skip').onclick = () => { const w = $('.world', page); if (!W) return $('#gift').scrollIntoView(); scrollTo({ top: w.offsetTop + w.offsetHeight - full, behavior: 'instant' }); $('#gifts button').focus({ preventScroll: true }); };
 }
 /* Gallery: drag the room round, or open any photograph on its own. */
 const shots = () => $$('[data-shot] img'), view = $('#view'); let yaw = 0, spin = 0, aim = null, held = null, idle = true, at = 0, back = null;
@@ -177,7 +189,7 @@ const letGo = e => { if (!held || e.pointerId !== held.id) return; const tap = h
 cv.addEventListener('pointerup', letGo); cv.addEventListener('pointercancel', letGo);
 $('.prev', view).onclick = () => showShot(at - 1); $('.nxt', view).onclick = () => showShot(at + 1); $('.shut', view).onclick = () => view.close(); view.onclick = e => { if (e.target === view) view.close(); }; view.onclose = () => back?.focus?.({ preventScroll: true });
 view.onkeydown = e => { if (e.key === 'ArrowLeft') showShot(at - 1); if (e.key === 'ArrowRight') showShot(at + 1); };
-const partWay = f => { const w = $('.world', page); scrollTo({ top: w.offsetTop + (w.offsetHeight - innerHeight) * f, behavior: calm ? 'instant' : 'smooth' }); };
+const partWay = f => { const w = $('.world', page); scrollTo({ top: w.offsetTop + (w.offsetHeight - full) * f, behavior: calm ? 'instant' : 'smooth' }); };
 function gallery() {
   yaw = spin = 0; aim = null; idle = true; const by = d => () => { if (!W) return; idle = false; poke(); spin = 0; aim = (Math.round((aim ?? yaw) / W.step) + d) * W.step; fx('tap'); };
   $('#left').onclick = by(-1); $('#right').onclick = by(1); $('#step').onclick = () => partWay(.66); $$('[data-shot]').forEach(b => b.onclick = () => { fx('tap'); showShot(+b.dataset.shot); });
@@ -188,5 +200,5 @@ function involved() {
   $('#step').onclick = () => W ? partWay(.8) : $('#place').scrollIntoView();
   choose($$('#bring button'), $('#join'), what => { brought = what; if (what && W) W.name(what); fx(what ? 'stamp' : 'tap'); });
 }
-arrive(); const landed = history.state?.y; if (landed) scrollTo({ top: landed, behavior: 'instant' }); addEventListener('pagehide', () => { try { history.replaceState({ y: scrollY }, ''); } catch { } });
+measure(); arrive(); const landed = history.state?.y; if (landed) scrollTo({ top: landed, behavior: 'instant' }); addEventListener('pagehide', () => { try { history.replaceState({ y: scrollY }, ''); } catch { } });
 mem.set('pk-been', 1);
