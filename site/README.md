@@ -46,6 +46,9 @@ a blog is taken down; browsers may keep one for five minutes. Text is escaped: n
 **Team.** `/team` calls `api.team_for_website()`: people in a seat who have a team photo, by full name and role (owner, 29 Dec 2026).
 The volunteer portal's public page shows the same people by first name. It is managed only in the member portal. A change shows within about six minutes; browsers may
 keep a photo for five. Photos are asked for by seat, because the stored file's name contains a member ID.
+People stand by department, read from their role: "Director of Content Writing" goes under Content Writing. A role that names no
+department goes under Executive Council, Campaigns or "More of the team" (`belongs` in `team.js`). The last shelf always has a blank
+book for a volunteer.
 
 ## Keeping it light
 It has to run on old phones, so:
