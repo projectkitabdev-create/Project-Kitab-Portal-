@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { rpc } from '../lib/data';
 import { useSession } from '../lib/session';
 import { messageFeedback } from '../lib/feedback';
+import { dockedChat, openChat } from '../lib/chatDock';
 import { NavIcon } from './NavIcon';
 
 /** What api.message_alert (migration 6800) says about one new message, or null: no pop-up. */
@@ -40,6 +41,7 @@ export function MessageAlerts() {
   const lastChime = useRef(0);
 
   const lookingAt = useCallback((a: Alert) => {
+    if (!a.threadId && dockedChat() === a.channelId) return true;
     const { pathname, search } = where.current;
     if (pathname !== '/messages') return false;
     const q = new URLSearchParams(search);
@@ -76,9 +78,9 @@ export function MessageAlerts() {
   const close = useCallback((key: number) => setShown((list) => list.filter((s) => s.key !== key)), []);
   const open = useCallback((a: Shown) => {
     close(a.key);
-    const q = new URLSearchParams({ c: a.channelId });
-    if (a.threadId) q.set('t', a.threadId);
-    navigate(`/messages?${q.toString()}`);
+    // A thread needs the Messages page; anything else opens without leaving this one.
+    if (a.threadId) navigate(`/messages?${new URLSearchParams({ c: a.channelId, t: a.threadId }).toString()}`);
+    else openChat({ channelId: a.channelId });
   }, [close, navigate]);
 
   return (

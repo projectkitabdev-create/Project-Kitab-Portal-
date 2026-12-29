@@ -16,6 +16,7 @@ import { Drawer } from './Drawer';
 import { detailPairs, useWorkflows, type WorkflowStage, type Workflows } from '../lib/workflows';
 import { DriveLink } from './DriveLink';
 import { AskForTime } from './TaskTools';
+import { AskAbout } from './AskAbout';
 import { PartOf } from './TaskParts';
 
 export type Assignment = {
@@ -154,6 +155,7 @@ export function TaskPanel({ a, deptName, colour, submissions, workflows, canStar
             Focus on this task, with music
           </Link>
         )}
+        <AskAbout assignmentId={a.assignment_id} title={a.title} />
         {a.due_date && ['assigned', 'in_progress', 'changes_requested'].includes(a.status) && <AskForTime assignmentId={a.assignment_id} due={a.due_date} />}
         {startable && (
           <div className="actions">
