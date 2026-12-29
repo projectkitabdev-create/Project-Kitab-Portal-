@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { onThemeChange, setThemeChoice, themeChoice } from '../lib/theme';
 import { QuietSetting } from '../components/QuietSetting';
 import { setSoundEnabled, soundEnabled } from '../lib/sound';
 import { useProfile } from '../lib/session';
@@ -268,6 +269,7 @@ export function ProfilePage() {
         <PushSetting />
         <QuietSetting />
         <VibrationSetting />
+        <ThemeSetting />
         <SoundSetting />
         <DevicesSetting />
       </div>
@@ -300,6 +302,21 @@ function TeamLines({ memberId }: { memberId: string }) {
         </Field>
         <button type="submit" className="btn btn-primary" disabled={busy}>Save</button>
       </form>
+    </section>
+  );
+}
+
+/** Dark, light or the device's own setting, kept per device. */
+function ThemeSetting() {
+  const choice = useSyncExternalStore(onThemeChange, themeChoice);
+  return (
+    <section className="card" aria-labelledby="theme-heading">
+      <h2 id="theme-heading">Light or dark</h2>
+      <p className="meta">Saved on this device only.</p>
+      <div className="plan-seg" role="group" aria-labelledby="theme-heading">
+        {([['dark', 'Dark'], ['light', 'Light'], ['system', 'Match device']] as const).map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={choice === k} onClick={() => setThemeChoice(k)}>{label}</button>))}
+      </div>
     </section>
   );
 }

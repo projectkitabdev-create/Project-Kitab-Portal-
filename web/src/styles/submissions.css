@@ -7,7 +7,7 @@
 .sub-head h2 { margin: 0; font-size: var(--fs-16); overflow-wrap: anywhere; }
 .sub-head p { margin: 0; }
 .sub-state { padding: var(--sp-1) var(--sp-3); border: 1px solid var(--line); border-radius: 999px; font-size: var(--fs-13); white-space: nowrap; }
-.sub-state.is-late { border-color: currentColor; color: var(--danger, #e8766a); font-weight: 700; }
+.sub-state.is-late { border-color: currentColor; color: var(--danger, var(--night-ink-e8766a, #e8766a)); font-weight: 700; }
 .sub-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--sp-2) 0 0; }
 .sub-row summary { cursor: pointer; min-height: 32px; }
 .vol-contact { display: grid; gap: var(--sp-1); margin: 0; }

@@ -160,7 +160,7 @@ export function Landing({ busy, onSignIn, notice, farewell, continueAs }: Props)
   };
 
   return (
-    <div className="lp" ref={root}>
+    <div className="lp" data-theme="dark" ref={root}>
       <header className="lp-top" ref={topBar}>
         <span className="lp-brand"><img src="/brand/emblem.png" alt="" width={34} height={34} /><span><b>Project Kitab</b><small>Member portal</small></span></span>
         <span className="lp-hint">Here to get on with it?</span>

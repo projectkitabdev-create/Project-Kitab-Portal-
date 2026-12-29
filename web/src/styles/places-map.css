@@ -55,4 +55,4 @@
 /* The point being chosen: a drop with its tip on the spot. */
 .pm-pick { width: 32px; height: 40px; cursor: grab; }
 .pm-pick::after { content: ''; position: absolute; left: 4px; top: 8px; width: 24px; height: 24px; border-radius: 50% 50% 50% 0; rotate: -45deg;
-  background: #c4362b; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .55); box-sizing: border-box; }
+  background: #c4362b; border: 3px solid #fff; box-shadow: 0 1px 4px rgb(var(--shade, 0 0 0) / calc(0.55 * var(--shade-k, 1))); box-sizing: border-box; }

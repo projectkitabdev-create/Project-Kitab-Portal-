@@ -9,10 +9,10 @@
   --hue-solid: oklch(0.8 0.12 var(--h));
   --s: 56px; width: var(--s); height: var(--s); flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
   background: var(--hue-solid); color: #10202c; font-weight: 800; font-stretch: 85%; font-size: calc(var(--s) * .36); line-height: 1;
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18), inset 0 2px 0 rgba(255, 255, 255, .35), 0 6px 14px -6px rgba(0, 0, 0, .8);
+  box-shadow: inset 0 -3px 0 rgb(var(--shade, 0 0 0) / calc(0.18 * var(--shade-k, 1))), inset 0 2px 0 rgba(255, 255, 255, .35), 0 6px 14px -6px rgb(var(--shade, 0 0 0) / calc(0.8 * var(--shade-k, 1)));
   user-select: none;
 }
-.tm-av.has-photo { background: var(--z2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--hue-solid) 70%, transparent), 0 6px 14px -6px rgba(0, 0, 0, .8); }
+.tm-av.has-photo { background: var(--z2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--hue-solid) 70%, transparent), 0 6px 14px -6px rgb(var(--shade, 0 0 0) / calc(0.8 * var(--shade-k, 1))); }
 .tm-av img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
 .tm-av.is-portrait { border-radius: 28px; }
 .tm-av-open { background: transparent; box-shadow: inset 0 0 0 2px var(--line-strong); }
@@ -28,7 +28,7 @@
 .tm-card {
   position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 26px; align-items: center;
   border-radius: 30px; padding: 24px;
-  background: linear-gradient(170deg, #1c4560, #12324a 55%, #0d283c); box-shadow: var(--raise), inset 0 0 0 1px #2a5878;
+  background: linear-gradient(170deg, var(--night-1c4560, #1c4560), var(--night-12324a, #12324a) 55%, var(--night-0d283c, #0d283c)); box-shadow: var(--raise), inset 0 0 0 1px var(--night-2a5878, #2a5878);
 }
 .tm-portrait { position: relative; flex: none; display: grid; justify-items: center; gap: 6px; }
 .tm-nophoto { font: 500 14px/1 var(--font-mono); color: var(--ink-subtle); }
@@ -52,7 +52,7 @@
 .tm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
 .tm-tile {
   position: relative; display: flex; gap: 14px; align-items: center; width: 100%; min-height: 88px; text-align: left; border: 0; padding: 16px; border-radius: 22px;
-  color: var(--ink); font: inherit; background: #173a52 linear-gradient(180deg, #1d4460, #173a52); box-shadow: var(--raise);
+  color: var(--ink); font: inherit; background: var(--night-173a52, #173a52) linear-gradient(180deg, var(--night-1d4460, #1d4460), var(--night-173a52, #173a52)); box-shadow: var(--raise);
 }
 button.tm-tile { cursor: pointer; transition: transform 160ms var(--ease-out), box-shadow 160ms ease; touch-action: manipulation; }
 button.tm-tile:active { transform: scale(.98); }
@@ -69,7 +69,7 @@ button.tm-tile:active { transform: scale(.98); }
 /* A tile opens into its card. */
 .tm-focus { border: 0; padding: 16px; background: transparent; max-width: none; max-height: none; width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden auto; }
 .tm-focus:not([open]) { display: none; }
-.tm-focus::backdrop { background: rgba(2, 8, 12, .62); }
+.tm-focus::backdrop { background: var(--night-scrim-62, rgba(2, 8, 12, .62)); }
 .tm-focus-box { position: relative; width: min(560px, 100%); color: var(--ink); }
 .tm-close {
   position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer; z-index: 2;

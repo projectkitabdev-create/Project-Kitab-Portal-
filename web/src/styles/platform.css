@@ -17,8 +17,8 @@
   :root[data-platform="ios"] {
     --glass-tint: color-mix(in srgb, var(--rail) 70%, transparent);
     --glass-tint-thick: color-mix(in srgb, var(--ground) 84%, transparent);
-    --glass-edge: rgba(255, 255, 255, 0.14);
-    --glass-lens: rgba(255, 255, 255, 0.1);
+    --glass-edge: var(--night-tint-16, rgba(255, 255, 255, 0.14));
+    --glass-lens: var(--night-tint-12, rgba(255, 255, 255, 0.1));
     --glass-blur: blur(20px) saturate(180%);
     --glass-blur-thick: blur(32px) saturate(170%);
     --tab-float: 10px;
@@ -37,7 +37,7 @@
     -webkit-backdrop-filter: var(--glass-blur-thick); backdrop-filter: var(--glass-blur-thick);
     border-radius: 0 28px 28px 0;
   }
-  [data-platform="ios"] .scrim { background: rgba(3, 10, 16, 0.36); }
+  [data-platform="ios"] .scrim { background: var(--night-scrim-36, rgba(3, 10, 16, 0.36)); }
 
   /* Tab bar: a full capsule set low and concentric with the screen's own rounded corners, as iOS
      places its floating tab bar. On a phone with a home bar the bar's corner (32px) plus its gap to
@@ -68,7 +68,7 @@
   }
   [data-platform="ios"] .topbar .icon-button, [data-platform="ios"] .topbar .user-chip {
     border: 0; border-radius: 999px; background: var(--glass-lens);
-    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 6px 16px -8px rgba(0, 0, 0, 0.7);
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 6px 16px -8px rgb(var(--shade, 0 0 0) / calc(0.7 * var(--shade-k, 1)));
     transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
   }
   [data-platform="ios"] .topbar .icon-button { width: 44px; height: 44px; }
@@ -87,9 +87,9 @@
 
   /* Tab bar: a glass capsule with a lens that slides to the page you are on, and a round + beside it. */
   [data-platform="ios"] .tabbar, [data-platform="ios"] .ios-plus {
-    background: linear-gradient(180deg, rgba(150, 200, 225, 0.16), rgba(150, 200, 225, 0.05)), rgba(9, 30, 45, 0.55);
+    background: linear-gradient(180deg, var(--night-tint-16, rgba(150, 200, 225, 0.16)), var(--night-tint-4, rgba(150, 200, 225, 0.05))), var(--night-glass, rgba(9, 30, 45, 0.55));
     -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 32px -8px rgb(var(--shade, 0 0 0) / calc(0.6 * var(--shade-k, 1)));
   }
   [data-platform="ios"] .tabbar {
     left: calc(14px + env(safe-area-inset-left, 0px)); right: calc(88px + env(safe-area-inset-right, 0px));
@@ -104,16 +104,16 @@
   [data-platform="ios"] .ios-plus:active { transform: scale(0.94); }
   [data-platform="ios"] .tabbar::before {
     content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 4); border-radius: 27px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    background: linear-gradient(180deg, var(--night-tint-20, rgba(255, 255, 255, 0.2)), var(--night-tint-8, rgba(255, 255, 255, 0.08))); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
     opacity: 0; transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
   }
   [data-platform="ios"] .tabbar:has(> .tab[aria-current="page"])::before { opacity: 1; }
   [data-platform="ios"] .tabbar:has(> .tab:nth-child(2)[aria-current="page"])::before { transform: translateX(100%); }
   [data-platform="ios"] .tabbar:has(> .tab:nth-child(3)[aria-current="page"])::before { transform: translateX(200%); }
   [data-platform="ios"] .tabbar:has(> .tab:nth-child(4)[aria-current="page"])::before { transform: translateX(300%); }
-  [data-platform="ios"] .tab { gap: 2px; border-radius: 27px; font-size: var(--fs-12); color: #c4d3db; background: none; transition: color 0.2s ease, transform 0.2s cubic-bezier(0.32, 0.72, 0, 1); }
+  [data-platform="ios"] .tab { gap: 2px; border-radius: 27px; font-size: var(--fs-12); color: var(--night-ink-c4d3db, #c4d3db); background: none; transition: color 0.2s ease, transform 0.2s cubic-bezier(0.32, 0.72, 0, 1); }
   [data-platform="ios"] .tab .nav-icon { width: 23px; height: 23px; }
-  [data-platform="ios"] .tab[aria-current="page"] { color: var(--gold); background: none; box-shadow: none; }
+  [data-platform="ios"] .tab[aria-current="page"] { color: var(--gold-text); background: none; box-shadow: none; }
   [data-platform="ios"] .tab[aria-current="page"] .badge { background: var(--gold); color: #0b2234; }
   [data-platform="ios"] .tab:active { transform: scale(0.92); }
 
@@ -177,7 +177,7 @@
 
 /* Solid where glass is unwanted or unsupported, and still where motion is. */
 @media (max-width: 699.98px) and (prefers-reduced-transparency: reduce), (max-width: 699.98px) and (prefers-contrast: more) {
-  [data-platform="ios"] .tabbar, [data-platform="ios"] .ios-plus { background: #0b2234; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  [data-platform="ios"] .tabbar, [data-platform="ios"] .ios-plus { background: var(--night-0b2234, #0b2234); -webkit-backdrop-filter: none; backdrop-filter: none; }
   [data-platform="ios"] .launcher { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {

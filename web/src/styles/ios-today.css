@@ -22,19 +22,19 @@
 .page .ios-title h1 { margin: 0; font-size: 2.625rem; font-weight: 850; line-height: 1.02; color: var(--ink); }
 .home .ios-lids { display: grid; gap: 12px; margin-top: 16px; }
 
-.ios-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 14px 0; padding: 2px; border-radius: 999px; background: var(--z0); box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.55); }
-.ios-seg i { position: absolute; top: 2px; bottom: 2px; left: 2px; border-radius: 999px; background: #f4f8fa; transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
+.ios-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 14px 0; padding: 2px; border-radius: 999px; background: var(--z0); box-shadow: inset 0 2px 7px rgb(var(--shade, 0 0 0) / calc(0.55 * var(--shade-k, 1))); }
+.ios-seg i { position: absolute; top: 2px; bottom: 2px; left: 2px; border-radius: 999px; background: var(--pill, #f4f8fa); transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
 .ios-seg button { position: relative; min-height: 38px; border: 0; background: none; font: 700 var(--fs-14)/1 var(--font-sans); color: var(--ink-muted); cursor: pointer; }
 .ios-seg button[aria-pressed="true"] { color: #0b2234; }
 
 .ios-plus { display: none; }
 .ios-sheet { position: fixed; inset: auto 8px 8px; width: auto; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 38px; color: var(--ink); background: rgba(11, 34, 52, 0.9);
-  -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 32px -8px rgba(0, 0, 0, 0.6); transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
-.ios-sheet::backdrop { background: rgba(3, 12, 20, 0.45); }
+  -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 12px 32px -8px rgb(var(--shade, 0 0 0) / calc(0.6 * var(--shade-k, 1))); transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
+.ios-sheet::backdrop { background: var(--night-scrim-45, rgba(3, 12, 20, 0.45)); }
 .ios-sheet[open] { animation: ios-rise 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
 .ios-sheet-in { padding: 0 10px calc(8px + env(safe-area-inset-bottom, 0px) / 2); }
 .ios-sheet-in ul { margin: 0; padding: 0; list-style: none; }
-.ios-sheet-in .ios-slip { border: 0; background: rgba(255, 255, 255, 0.1); color: var(--gold); }
+.ios-sheet-in .ios-slip { border: 0; background: var(--night-tint-12, rgba(255, 255, 255, 0.1)); color: var(--gold); }
 .ios-grab { padding: 8px 0 12px; touch-action: none; }
 .ios-grab span { display: block; width: 36px; height: 5px; margin: 0 auto; border-radius: 3px; background: rgba(255, 255, 255, 0.35); }
 @keyframes ios-rise { from { transform: translateY(115%); } }
@@ -64,4 +64,4 @@
 /* The lids are placed by name in the bento; here they simply stack. */
 .home .ios-lids > * { grid-area: auto; min-height: 0; }
 .ios-lids .box-days ol { margin-top: 0; }
-[data-platform="ios"] .ios-submit { background: linear-gradient(180deg, rgba(150, 200, 225, 0.16), rgba(150, 200, 225, 0.05)), rgba(9, 30, 45, 0.55); -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 12px 32px -8px rgba(0, 0, 0, 0.6); }
+[data-platform="ios"] .ios-submit { background: linear-gradient(180deg, var(--night-tint-16, rgba(150, 200, 225, 0.16)), var(--night-tint-4, rgba(150, 200, 225, 0.05))), var(--night-glass, rgba(9, 30, 45, 0.55)); -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 12px 32px -8px rgb(var(--shade, 0 0 0) / calc(0.6 * var(--shade-k, 1))); }

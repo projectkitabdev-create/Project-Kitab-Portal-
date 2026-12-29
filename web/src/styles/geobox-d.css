@@ -4,7 +4,7 @@
    ========================================================================== */
 
 /* ---- Drives: navy lids. The drive you're going to gets a gold edge and a gold date. ---- */
-.page.box .drive { gap: var(--sp-5); padding: var(--sp-5); border: 0; border-radius: 30px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .drive { gap: var(--sp-5); padding: var(--sp-5); border: 0; border-radius: 30px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); }
 .page.box .drive.is-going { box-shadow: var(--raise), inset 0 0 0 2px var(--gold); }
 .page.box .drive.is-cancelled { background: var(--surface-2); box-shadow: var(--well); }
 .page.box .drive-date { width: 74px; height: auto; padding: 10px 0; border: 0; border-radius: 18px; background: var(--surface-2); box-shadow: var(--well); color: var(--ink-muted); }
@@ -24,7 +24,7 @@
 .drive-plan-label { margin: 0; font-weight: 700; color: var(--ink-muted); }
 .plan-seg { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--surface-2); box-shadow: var(--well); }
 .plan-seg button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-muted); font: 700 var(--fs-14)/1 var(--font-sans); cursor: pointer; touch-action: manipulation; transition: background-color var(--t-quick) var(--ease-out), color var(--t-quick) var(--ease-out); }
-.plan-seg button[aria-pressed="true"] { background: #f4f8fa; color: #0b2234; box-shadow: var(--raise-sm); }
+.plan-seg button[aria-pressed="true"] { background: var(--pill, #f4f8fa); color: #0b2234; box-shadow: var(--raise-sm); }
 .plan-seg button:disabled:not([aria-pressed="true"]) { opacity: 0.55; cursor: default; }
 .plan-seg button:active:not(:disabled) { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) { .plan-seg button:not([aria-pressed="true"]):not(:disabled):hover { color: var(--ink); } }
@@ -40,7 +40,7 @@
 /* ---- Stat lids (Volunteering, Dashboard and every page with a .stats row): navy lids with a big
    figure above its label; the first figure is the headline and sits on a gold lid. ---- */
 .page.box .stats { gap: var(--sp-4); }
-.page.box .stat { display: grid; align-content: start; gap: 6px; padding: 20px 22px; border-radius: 26px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .stat { display: grid; align-content: start; gap: 6px; padding: 20px 22px; border-radius: 26px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); }
 .page.box .stat .stat-n { order: -1; font: 800 clamp(30px, 3vw, 40px)/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
 .page.box .stat .stat-label { font-weight: 700; font-size: var(--fs-14); color: var(--ink); }
 .page.box .stat .stat-hint { color: var(--ink-muted); }
@@ -60,13 +60,13 @@
 .focus-room .dial-time { font: 800 clamp(3.4rem, 9vw, 6.5rem)/1 var(--display); letter-spacing: -0.03em; }
 /* Music: a pill bar along the bottom */
 .focus-room .chips[aria-label="Music"] { order: 9; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; gap: 4px; padding: 5px; border-radius: 999px;
-  background: rgba(3, 12, 21, 0.72); box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.05); scrollbar-width: none; }
+  background: var(--night-scrim-72, rgba(3, 12, 21, 0.72)); box-shadow: inset 0 2px 7px rgb(var(--shade, 0 0 0) / calc(0.55 * var(--shade-k, 1))), inset 0 -1px 0 rgba(255, 255, 255, 0.05); scrollbar-width: none; }
 .focus-room .chips[aria-label="Music"] .chip { flex: none; border: 0; border-radius: 999px; background: transparent; }
-.focus-room .chips[aria-label="Music"] .chip[aria-pressed="true"] { background: #f4f8fa; color: #0b2234; box-shadow: var(--raise-sm); }
+.focus-room .chips[aria-label="Music"] .chip[aria-pressed="true"] { background: var(--pill, #f4f8fa); color: #0b2234; box-shadow: var(--raise-sm); }
 .focus-room .focus-controls { display: flex; flex-direction: column; align-items: center; }
 
 /* ---- Messages: the conversation fills the screen as one raised lid. ---- */
-.msg-page { border: 0; border-radius: 28px; box-shadow: var(--raise), inset 0 0 0 1px #10293a; background: var(--lid-navy); }
+.msg-page { border: 0; border-radius: 28px; box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); background: var(--lid-navy); }
 
 /* ---- Dashboard: on-time ring and open work by department ---- */
 .dash-charts { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: var(--sp-4); margin-bottom: var(--sp-4); }
@@ -101,14 +101,14 @@
 .goal-meter i { position: absolute; inset: 0; border-radius: inherit; background: var(--teal); transform-origin: left; }
 .goal-meter.is-good i { background: var(--st-done); } .goal-meter.is-short i { background: var(--overdue); }
 .goal-meter b { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ink); }
-.page.box .kpi-tile { border: 0; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .kpi-tile { border: 0; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); }
 .page.box .kpi-tile.is-met { box-shadow: var(--raise), inset 0 0 0 2px color-mix(in srgb, var(--st-done) 70%, transparent); }
 .page.box .kpi-tile.is-missed { box-shadow: var(--raise), inset 0 0 0 2px color-mix(in srgb, var(--overdue) 70%, transparent); }
 
 /* ---- Workflows: a workstation. The form on the left, the preview pinned on a lid beside it;
    the stages read as one track a task moves along. ---- */
 .wf-desk { display: grid; gap: var(--sp-5); }
-.wf-desk .wf-builder-preview { border: 0; padding: 18px 20px; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.wf-desk .wf-builder-preview { border: 0; padding: 18px 20px; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); }
 @media (min-width: 1000px) {
   .wf-desk { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); align-items: start; }
   .wf-desk .wf-builder-preview { position: sticky; top: var(--sp-4); }
@@ -126,9 +126,9 @@
 
 /* ---- Onboarding: the Kitab Passport. The book is a navy passport lid with a ruled page;
    the stamps are round, and a collected stamp is gold, pressed in at an angle. ---- */
-.page.box .book { border: 0; border-radius: 26px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
-.page.box .book-page { background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgb(255 255 255 / 0.035) 31px 32px); }
-.page.box .book-spine { background: linear-gradient(var(--c) 0 14px, var(--gold) 14px 16px, #061520 16px); }
+.page.box .book { border: 0; border-radius: 26px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); }
+.page.box .book-page { background-image: repeating-linear-gradient(0deg, transparent 0 31px, var(--night-tint-4, rgb(255 255 255 / 0.035)) 31px 32px); }
+.page.box .book-spine { background: linear-gradient(var(--c) 0 14px, var(--gold) 14px 16px, var(--night-061520, #061520) 16px); }
 .page.box .book-nav { background: transparent; border-top: 1px dashed var(--line-strong); }
 .page.box .stamp-slot { width: 52px; height: 52px; border-radius: 50%; font-variant-numeric: tabular-nums; }
 .page.box .stamp-slot.is-done { background: var(--gold); border: 0; color: var(--gold-ink); box-shadow: var(--raise-sm); }
@@ -171,7 +171,7 @@
 .org-chart { margin-bottom: var(--sp-5); }
 .org-chart > h2 { margin: 0 0 var(--sp-3); }
 .org-divs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--sp-4); align-items: start; }
-.org-div { padding: 18px 20px; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.org-div { padding: 18px 20px; border-radius: 24px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); }
 .org-div h3 { margin: 0 0 var(--sp-3); display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-18); }
 .org-div h3 span { font-size: var(--fs-13); font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .org-div ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
@@ -181,7 +181,7 @@
 /* ---- Joint onboarding: the three steps as numbered cards; the session sits on a gold lid. ---- */
 .page.box .joint-card { background: transparent; box-shadow: none; padding: 0; }
 .page.box .joint-steps { list-style: none; margin: var(--sp-3) 0 var(--sp-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-3); counter-reset: js; }
-.page.box .joint-steps li { counter-increment: js; display: grid; gap: var(--sp-2); align-content: start; padding: 18px 20px; border-radius: 22px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px #10293a; line-height: 1.5; }
+.page.box .joint-steps li { counter-increment: js; display: grid; gap: var(--sp-2); align-content: start; padding: 18px 20px; border-radius: 22px; background: var(--lid-navy-face); box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); line-height: 1.5; }
 .page.box .joint-steps li::before { content: counter(js); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--gold-ink); font: 800 16px/1 var(--display); box-shadow: var(--raise-sm); }
 .page.box .joint-card > .muted, .page.box .joint-actions { padding: 0 4px; }
 .page.box .joint-card { max-width: none; }
@@ -204,7 +204,7 @@
 /* ---- Places: rows as raised tiles; the map sits in a lid. ---- */
 .page.box .place-row { border: 0; border-radius: 16px; background: var(--surface-2); box-shadow: var(--raise-sm); transition: transform var(--t-quick) var(--ease-out); }
 .page.box .place-row:active { transform: scale(0.985); }
-.page.box .place-map, .page.box .places-map { border-radius: 24px; overflow: hidden; box-shadow: var(--raise), inset 0 0 0 1px #10293a; }
+.page.box .place-map, .page.box .places-map { border-radius: 24px; overflow: hidden; box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); }
 .ring-key .k-rest::before { background: var(--teal); }
 .cal-side .stat-hint { white-space: normal; }
 .page.box .drive-date { align-self: start; min-height: 0; aspect-ratio: auto; }
