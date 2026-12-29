@@ -87,3 +87,10 @@
 .shell .main .msg-groups > .btn-text { margin-inline: 0; }
 .shell .main .item-head > :is(div, span):not(:first-child) > :not(.btn) + .btn-text,
 .shell .main .item-head > :not(:first-child, .btn) + .btn-text { margin-inline-start: 2px; }
+
+/* Content calendar: fewer days in a row when an open post takes the room, and Add stays inside its day. */
+@media (min-width: 761px) {
+  .cal-main { container-type: inline-size; }
+  @container (max-width: 860px) { .cal-days { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); } }
+}
+.page.box .cal-day .cal-add { margin-inline: 0; }

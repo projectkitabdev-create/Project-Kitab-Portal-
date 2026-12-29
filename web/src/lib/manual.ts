@@ -600,12 +600,14 @@ export const MANUAL: ManualSection[] = [
         id: 'calendar-campaigns', title: 'Content calendar and campaigns',
         page: { to: '/calendar', label: 'Content calendar' },
         what: 'The content calendar holds the next two weeks of posts. Campaigns hold milestones and the deliverables departments owe them.',
-        who: 'Social Media Marketing, Content Writing and Graphic Design for the calendar; campaign leads for campaigns.',
+        who: 'Social Media Marketing, Content Writing, Graphic Design and Campaigns for the calendar; campaign leads for campaigns.',
         steps: [
-          'On **Content calendar**, the SMM Lead presses **Plan a post** and gives its date, platform, pillar and job.',
+          'On **Content calendar**, press **Plan a post** and give its date, platform, pillar and job. Campaigns members plan campaign posts.',
           'Send copy and design briefs from the post, or link a request already sent.',
+          'Under **What goes out**, add the caption, pictures, time and accounts, and the portal posts it for you.',
           'If the post shows people, press **Confirm consent** before it is scheduled.',
-          'The SMM Lead presses **Approve**, then **Mark as published** with the live link, and adds results at 7 days.',
+          'The SMM Lead presses **Approve** (Campaigns leadership can for campaign posts). The portal sends it at its time and adds the link. For a post you put up yourself, press **Mark as published** with its link. Results at 7 days fill in by themselves for posts the portal sent; add them for the others.',
+          'Press **Stats** to see reach, reactions, comments, shares and saves for each post and account.',
           'On **Campaigns**, press **New campaign**, then add milestones and department deliverables.'
         ],
         rules: [

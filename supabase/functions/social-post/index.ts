@@ -1,0 +1,111 @@
+// Supabase Edge Function "social-post" (Deno).
+//
+// Sends approved posts from the content calendar to Instagram and LinkedIn through the organisation's
+// Buffer account. Called only by the database (app.social_wake, migration 20270130000100) through pg_net,
+// with the header X-Push-Secret and the body {"task": "work"} or {"task": "accounts"}.
+//   work      claims what is due (api.social_claim), sends it, asks what became of earlier posts, and
+//             deletes pictures no open post needs. Also reads the daily stats of posts already out.
+//   accounts  reads the list of connected accounts for the board.
+//
+// Secrets:
+//   BUFFER_API_KEY      typed in by the owner: Supabase dashboard, Edge Functions, Secrets. The key needs
+//                       to read the account, create posts, read and write assets (pictures), and read insights (stats).
+//   PUSH_SHARED_SECRET  already set for send-push; this function shares it.
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
+//
+// Deploy: npx.cmd supabase functions deploy social-post --no-verify-jwt
+// (no JWT: the caller is the database, which proves itself with the shared secret instead).
+
+import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { checkPost, listAccounts, NO_INSIGHTS, type Outcome, readStats, sendPost, type Send } from './buffer.ts';
+
+const NO_KEY = 'No Buffer key has been added in Supabase yet.';
+
+/** Compares two strings in time that does not depend on where they differ. */
+function sameSecret(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0 && x.length > 0;
+}
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return json(405, { error: 'method' });
+  const expected = Deno.env.get('PUSH_SHARED_SECRET') ?? '';
+  if (!expected || !sameSecret(req.headers.get('X-Push-Secret') ?? '', expected)) return json(401, { error: 'secret' });
+  const task = await req.json().then((b) => b?.task, () => null);
+  if (task !== 'work' && task !== 'accounts') return json(400, { error: 'task' });
+
+  const key = (Deno.env.get('BUFFER_API_KEY') ?? '').trim();
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const api = db.schema('api');
+
+  if (task === 'accounts') {
+    let accounts = null;
+    let problem: string | null = null;
+    if (!key) problem = NO_KEY;
+    else {
+      try { accounts = await listAccounts(fetch, key); }
+      catch (e) { problem = e instanceof Error ? e.message : String(e); }
+    }
+    const { error } = await api.rpc('social_save_accounts', { p_accounts: accounts, p_problem: problem });
+    return error ? json(500, { error: 'save' }) : json(200, { ok: true });
+  }
+
+  const { data: work, error } = await api.rpc('social_claim');
+  if (error) { console.error('claim failed', error.message); return json(500, { error: 'claim' }); }
+
+  const report = async (sendId: string, r: Outcome) => {
+    if (r.outcome === 'later') return;
+    const row = { p_send_id: sendId, p_outcome: r.outcome, p_buffer_post_id: r.postId ?? null, p_url: r.url ?? null, p_problem: r.problem ?? null };
+    // A lost report would leave the send "handing", which turns into "unsure" and never into a second post.
+    for (let i = 0; i < 3; i++) {
+      const { error: e } = await api.rpc('social_result', row);
+      if (!e) return;
+      console.error('result not saved', sendId, r.outcome, e.message);
+      await new Promise((done) => setTimeout(done, 1000));
+    }
+  };
+
+  // One at a time: stats are never urgent, and sending must not run into Buffer's limits because of them.
+  const stats = async () => {
+    const { data: due } = await api.rpc('social_claim_stats');
+    for (const s of (due ?? []) as { sendId: string; bufferPostId: string }[]) {
+      try {
+        const r = await readStats(fetch, key, s.bufferPostId);
+        if (r) await api.rpc('social_save_stats', { p_send_id: s.sendId, p_stats: r.stats, p_read_at: r.readAt });
+      } catch (e) {
+        if (e instanceof Error && e.message === NO_INSIGHTS) { await api.rpc('social_note_problem', { p_problem: NO_INSIGHTS }); return; }
+        console.error('stats not saved', s.sendId, String(e));
+      }
+    }
+  };
+
+  const run = async () => {
+    const files = db.storage.from('post-media');
+    const read = async (path: string) => {
+      const { data } = await files.download(path);
+      return data ? new Uint8Array(await data.arrayBuffer()) : null;
+    };
+    await Promise.all((work.sends as Send[]).map(async (s) =>
+      report(s.sendId, key ? await sendPost(fetch, key, s, read) : { outcome: 'failed', problem: NO_KEY })));
+    if (key) {
+      await Promise.all((work.checks as { sendId: string; bufferPostId: string; last: boolean }[]).map(async (c) =>
+        report(c.sendId, await checkPost(fetch, key, c.bufferPostId, c.last))));
+    }
+    if (work.unused.length) await files.remove(work.unused);
+    if (key) await stats();
+  };
+  // Answer the database at once (it waits five seconds) and carry on in the background.
+  // deno-lint-ignore no-explicit-any
+  const edge = (globalThis as any).EdgeRuntime;
+  if (edge?.waitUntil) edge.waitUntil(run().catch((e) => console.error('run failed', String(e))));
+  else await run();
+  return json(200, { sends: work.sends.length, checks: work.checks.length });
+});

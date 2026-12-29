@@ -2183,9 +2183,17 @@ const scenarios = [
       copy_request_id: null, copy_status: null, copy_needed_by: null, copy_not_needed: false, design_request_id: null, design_status: null,
       design_needed_by: null, design_not_needed: false, consent_confirmed: false, consent_note: null, consent_link: null, consent_by_name: null,
       post_url: null, published_at: null, dropped_reason: null, reach: null, saves: null, shares: null, profile_visits: null, form_clicks: null,
-      results_note: null, results_recorded_at: null, week_locked: false, slipped: false, results_due: false };
+      results_note: null, results_recorded_at: null, week_locked: false, slipped: false, results_due: false,
+      can_approve: true, team: 'social_media_marketing', campaign_id: null, campaign_title: null, caption: null, send_time: null, sends: [], pictures: [] };
+    const send = { id: 'SND-1', accountId: 'SOC-1', name: 'Synthetic Instagram', service: 'instagram', status: 'queued', dueAt: ISO(-48), url: null, problem: null };
     return {
       content_calendar: [
+        { ...base, post_id: 'CAL-4', planned_on: day(4), platform: 'instagram', pillar: 'campaigns', goal: 'announce', title: 'Synthetic campaign launch', shows_people: 'none',
+          status: 'scheduled', copy_not_needed: true, design_not_needed: true, team: 'campaigns', campaign_id: 'cmp_1', campaign_title: 'Synthetic winter drive',
+          caption: 'Books for everyone.\n\nJoin us this winter.', send_time: '10:00', sends: [send, { ...send, id: 'SND-2', accountId: 'SOC-2', name: 'Synthetic LinkedIn', service: 'linkedin' }] },
+        { ...base, post_id: 'CAL-5', planned_on: day(1), platform: 'instagram', pillar: 'impact', goal: 'thank', title: 'Synthetic thank you', shows_people: 'none',
+          status: 'scheduled', copy_not_needed: true, design_not_needed: true, caption: 'Thank you.', send_time: '09:00',
+          sends: [{ ...send, id: 'SND-3', status: 'unsure', problem: 'The portal lost contact while sending. Look at the account before trying again.' }] },
         { ...base, post_id: 'CAL-1', planned_on: day(2), platform: 'instagram', pillar: 'impact', goal: 'recruit', title: 'Synthetic drive recap',
           shows_people: 'children', status: 'planned', copy_request_id: 'REQ-71', copy_status: 'delivered', copy_needed_by: day(1),
           design_request_id: 'REQ-72', design_status: 'accepted', design_needed_by: day(1) },
@@ -2196,10 +2204,20 @@ const scenarios = [
           shows_people: 'none', status: 'published', copy_not_needed: true, design_not_needed: true, post_url: 'https://example.org/p/3',
           published_at: ISO(240), results_due: true }
       ],
-      content_calendar_context: { ok: true, canPlan: true, canLead: true, today: day(0), lockedWeeks: [],
+      content_calendar_context: { ok: true, canPlan: true, canLead: true, today: day(0), lockedWeeks: [], campaignsOnly: false, canConnect: true,
+        campaigns: [{ id: 'cmp_1', title: 'Synthetic winter drive' }], connection: { askedAt: null, checkedAt: ISO(5), problem: null },
+        accounts: [{ id: 'SOC-1', name: 'Synthetic Instagram', service: 'instagram', on: true, disconnected: false },
+                   { id: 'SOC-2', name: 'Synthetic LinkedIn', service: 'linkedin', on: false, disconnected: false }],
         owners: [{ member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member' }, { member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager' }],
-        linkable: [{ request_id: 'REQ-77', kind: 'copy', title: 'Copy: synthetic caption', status: 'sent', needed_by: day(4) }] },
-      plan_content_post: { ok: true, postId: 'CAL-9' }
+        linkable: [{ request_id: 'REQ-77', kind: 'copy', team: 'social_media_marketing', title: 'Copy: synthetic caption', status: 'sent', needed_by: day(4) }] },
+      plan_content_post: { ok: true, postId: 'CAL-9' }, content_stats: { ok: true, posts: [
+        { sendId: 'SND-8', postId: 'CAL-3', title: 'Synthetic education map', pillar: 'learn', accountId: 'SOC-1', account: 'Synthetic Instagram', service: 'instagram', sentAt: ISO(240),
+          url: 'https://example.org/p/3', readAt: ISO(20), stats: { reach: 1240, reactions: 86, comments: 9, shares: 12, saves: 31, engagementRate: 11.13 } },
+        { sendId: 'SND-9', postId: 'CAL-OLD', title: 'Synthetic volunteers wanted', pillar: 'join', accountId: 'SOC-2', account: 'Synthetic LinkedIn', service: 'linkedin', sentAt: ISO(400),
+          url: 'https://example.org/l/9', readAt: ISO(20), stats: { reach: 2310, impressions: 3400, reactions: 40, comments: 3, shares: 5, clicks: 77, engagementRate: 3.7 } },
+        { sendId: 'SND-10', postId: 'CAL-NEW', title: 'Synthetic fresh post', pillar: 'join', accountId: 'SOC-2', account: 'Synthetic LinkedIn', service: 'linkedin', sentAt: ISO(3),
+          url: null, readAt: null, stats: {} }] },
+      save_content_details: { ok: true }, retry_content_send: { ok: true }, switch_social_account: { ok: true }
     };
   })(), act: async (page, problems) => {
     if (!(await page.locator('.stat.is-alert').count())) problems.push('consent to confirm is not flagged in the summary');
@@ -4619,6 +4637,74 @@ const scenarios = [
   } },
   { name: 'not-found', path: '/does-not-exist', session: true }
 ];
+
+// The content calendar again, stopped at the parts that send posts (docs/departments/social-connectors.md).
+{
+  const calendar = scenarios.find((s) => s.name === 'calendar');
+  const said = (page, name) => (page.rpcCalls ?? []).filter((c) => c.name === name).map((c) => c.body);
+  const open = async (page, title) => {
+    await page.getByRole('button', { name: title }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 3000 });
+    return dialog;
+  };
+  scenarios.push(
+    { ...calendar, name: 'calendar-queued', act: async (page, problems) => {
+      const dialog = await open(page, /Synthetic campaign launch/);
+      const text = (await dialog.textContent()) ?? '';
+      if (!text.includes('Synthetic winter drive') || !text.includes('Goes out') || !text.includes('the portal sends it')) problems.push(`queued post wrong: ${text.slice(0, 300)}`);
+      if (await dialog.getByRole('button', { name: 'Mark as published' }).count()) problems.push('a post on its way asks for a link');
+    } },
+    { ...calendar, name: 'calendar-unsure', act: async (page, problems) => {
+      const dialog = await open(page, /Synthetic thank you/);
+      if (await dialog.getByRole('button', { name: /send again|Try again/ }).count()) problems.push('an unsure post can be sent again without looking first');
+      if (await dialog.getByRole('button', { name: /Drop this post|Send back/ }).count()) problems.push('a post that may be out can be dropped or sent back');
+      await dialog.getByRole('button', { name: 'Sort this out' }).click();
+      await dialog.getByRole('button', { name: /It is not there/ }).click();
+      await page.waitForTimeout(300);
+      const body = said(page, 'retry_content_send')[0] ?? {};
+      if (body.p_send_id !== 'SND-3' || body.p_not_posted !== true) problems.push(`trying again sent ${JSON.stringify(body)}`);
+    } },
+    { ...calendar, name: 'calendar-details', act: async (page, problems) => {
+      const dialog = await open(page, /Synthetic drive recap/);
+      await dialog.getByRole('button', { name: 'Set up the post' }).click();
+      if (await dialog.getByLabel(/Synthetic LinkedIn/).count()) problems.push('an account that is off is offered');
+      await dialog.getByLabel(/Synthetic Instagram/).check();
+      await dialog.getByRole('textbox', { name: 'Caption' }).fill('Books for everyone.');
+      await dialog.getByLabel('Time').fill('10:30');
+      if (!(await dialog.getByRole('button', { name: 'Save' }).isDisabled())) problems.push('an Instagram post can be saved without a picture');
+      await dialog.getByLabel(/Synthetic Instagram/).uncheck();
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await page.waitForTimeout(300);
+      const body = said(page, 'save_content_details')[0] ?? {};
+      if (body.p_caption !== 'Books for everyone.' || body.p_send_time !== '10:30' || body.p_accounts?.length !== 0) problems.push(`details sent ${JSON.stringify(body)}`);
+      await dialog.getByRole('button', { name: 'Set up the post' }).click();
+    } },
+    { ...calendar, name: 'calendar-stats', act: async (page, problems) => {
+      await page.getByRole('button', { name: 'Stats', exact: true }).click();
+      const totals = page.getByLabel('Totals');
+      await totals.waitFor({ timeout: 3000 });
+      const text = (await totals.textContent()) ?? '';
+      if (!text.includes('3,550') || !text.includes('126')) problems.push(`totals wrong: ${text}`);
+      await page.getByLabel('Order').selectOption('reach');
+      const first = (await page.getByRole('list', { name: 'Posts' }).locator('li').first().textContent()) ?? '';
+      if (!first.includes('Synthetic volunteers wanted')) problems.push(`most reach is not first: ${first.slice(0, 80)}`);
+      await page.getByLabel('Account').selectOption('SOC-1');
+      if ((await page.getByRole('list', { name: 'Posts' }).locator('li').count()) !== 1) problems.push('one account shows other posts');
+      await page.getByLabel('Account').selectOption('');
+      await page.getByLabel('Period').selectOption('90');
+      await page.waitForTimeout(300);
+      if (!said(page, 'content_stats').some((b) => b.p_days === 90)) problems.push('the period is not asked for');
+    } },
+    { ...calendar, name: 'calendar-accounts', act: async (page, problems) => {
+      const dialog = await open(page, 'Connected accounts');
+      await dialog.getByRole('button', { name: 'Switch on Synthetic LinkedIn' }).click();
+      await page.waitForTimeout(300);
+      const body = said(page, 'switch_social_account')[0] ?? {};
+      if (body.p_account_id !== 'SOC-2' || body.p_on !== true) problems.push(`switching sent ${JSON.stringify(body)}`);
+    } }
+  );
+}
 // UI_PHONE=1: a low-end Android phone (360px, CPU slowed 4x, Slow 4G). Each screen reports how long
 // it took to show its title; over PHONE_BUDGET_MS fails the screen.
 const PHONE = process.env.UI_PHONE === '1';

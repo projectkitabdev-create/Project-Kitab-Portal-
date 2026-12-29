@@ -276,10 +276,11 @@ export function useCanAddPartners(): boolean {
 export const CONTENT_DEPARTMENTS = ['social_media_marketing', 'content_writing', 'graphic_design'];
 
 /** Content calendar (feature H): members and heads of Social Media Marketing, Content Writing and
-    Graphic Design, and the board. Same rule as app.content_reader(). */
+    Graphic Design, Campaigns members and leadership, and the board. See app.content_reader(). */
 export function useCanSeeCalendar(): boolean {
   const profile = useProfile();
-  return inGroup(profile, 'board') || profile.departments.some((d) => CONTENT_DEPARTMENTS.includes(d))
+  return inGroup(profile, 'board') || profile.departments.some((d) => d === 'campaigns' || CONTENT_DEPARTMENTS.includes(d))
+    || profile.roles.some((r) => r.roleCode === 'campaigns_leadership')
     || groupDepartments(profile, 'department_head').some((d) => CONTENT_DEPARTMENTS.includes(d));
 }
 
