@@ -23,3 +23,7 @@
 .insights-count { font: 800 24px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
 .insights-form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; padding-top: 16px; border-top: 1px solid var(--line); }
 .page.insights .stat-hint { white-space: normal; }
+@media (min-width: 1100px) { .insights-account { grid-column: 1 / -1; } }
+.insights-account > .btn { justify-self: start; }
+.insights-account h2 .muted { font: 400 16px/1.4 var(--font-body); letter-spacing: 0; }
+.insights-caption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

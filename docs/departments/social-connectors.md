@@ -86,7 +86,7 @@ changed; it is sent back first, and that is possible only until sending starts.
   once a day; the portal reads Buffer once a day for each post, for 30 days, and keeps the last numbers for good.
 - After 7 days the post's reach, saves and shares fill in by themselves unless a member already typed them. Profile visits
   and form clicks are still typed.
-- Not included: posts made outside the portal.
+- Posts made outside the portal come from Meta, for Instagram only (below).
 - Needs Buffer's insights permission on the key. Only a personal API key can have it. Without it, sending still works and
   the board is told on Connected accounts.
 
@@ -100,13 +100,32 @@ Asked for by the owner, 29 Dec 2026: one page to see and track all social number
   reach by theme, campaign or account; every post's numbers. For 30 days, 90 days or a year. It replaces the calendar's Stats tab.
 - **Each day's numbers are kept** from 30 Dec 2026, when the first post is read. If a network lowers a number, the rise back is
   not counted twice.
-- **Followers** are typed in by Social Media Marketing, Campaigns or the board, because Buffer does not give them.
+- **Followers** are typed in by Social Media Marketing, Campaigns or the board, because Buffer does not give them. Once
+  Instagram is connected to Meta, its count fills in by itself.
 - Tests: `tests/99_social_insights.sql`, and `insights` in the screen check.
 
-**Next, if the owner says yes: Instagram directly from Meta.** Business Suite itself cannot be connected, but Meta's Instagram
-API gives the same account's follower total, daily reach, views, profile views and every post, including those made outside the
-portal. It is free, needs no Facebook Page and no app review for an account the organisation owns. The owner makes a Meta
-developer app and a token in its dashboard; tokens last 60 days and can be renewed by the portal. LinkedIn stays as it is.
+## Instagram from Meta
+Asked for by the owner, 30 Dec 2026 ("maybe we could connect it to the meta business suite"). Business Suite has no way in for
+other programs; Meta's Instagram API reads the same account. It is free, and needs no Facebook Page and no app review for an
+account the organisation owns.
+
+- **Once a day, about 3 pm:** the follower total, what the whole account reached each day (reach, views, profile visits, taps on
+  the website link), and every post, those made outside the portal included. Stories count in the account's days but are not
+  listed. The first run reads the past 30 days and up to 200 posts, 60 an hour.
+- **It only reads.** The portal's code has nothing that can post, reply or change the account through Meta. Sending stays with Buffer.
+- A post the portal sent is listed once, with Buffer's numbers. An outside post shows its caption and "Made outside the portal";
+  it has no theme or campaign.
+- Days are Instagram's own, which start at midnight in California.
+- **The token.** The owner types the first one into the function's secrets as `INSTAGRAM_TOKEN`. Meta ends a token after 60 days,
+  so the function renews it every week and keeps the renewed one encrypted in Supabase Vault, which only the service role can
+  read. The website never sees it. A token typed anew always wins. If Meta refuses it, the page says so.
+- Who sees it: the readers of Social insights. Only the board can connect it or ask again.
+- Tests: `tests/99_instagram_insights.sql`, `web/scripts/instagram-check.mjs` (a pretend Meta) and `insights-instagram` in the
+  screen check.
+
+**Going live:** merge, apply the migration, deploy the portal; the owner makes the Meta app and token, adds the secret, deploys
+the function (`npx.cmd supabase functions deploy social-post --no-verify-jwt`); a board member opens Social insights and presses
+**Connect Instagram insights**. **To stop it:** delete the secret, and remove the app under Instagram's Apps and websites.
 
 ## Order of work
 1. Campaigns joins the calendar, with campaign posts and approvals. **Built.**
@@ -114,7 +133,7 @@ developer app and a token in its dashboard; tokens last 60 days and can be renew
 3. Stats, and results that fill in by themselves. **Built.**
 4. Videos and Reels. **Built.**
 5. Social insights page. **Built.**
-6. Instagram insights directly from Meta. Not started.
+6. Instagram insights directly from Meta. **Built.** Not yet tried against the real Meta.
 
 ## Going live
 1. Merge, apply the migration, deploy the portal.
