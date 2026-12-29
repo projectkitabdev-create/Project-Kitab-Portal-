@@ -6,17 +6,22 @@
 // after createPost was sent is "unsure", and only a person can try that again.
 
 export type Outcome = { outcome: 'handed' | 'retry' | 'failed' | 'unsure' | 'sent' | 'waiting' | 'later'; postId?: string; url?: string; problem?: string };
-export type Send = { sendId: string; channelId: string; orgId: string; service: string; text: string; pictures: { path: string; alt: string }[] };
+export type Send = { sendId: string; channelId: string; orgId: string; service: string; text: string; pictures: Media[] };
+export type Media = { path: string; alt: string; kind?: 'picture' | 'video'; coverMs?: number | null };
 export type Account = { channelId: string; orgId: string; service: string; name: string; disconnected: boolean };
 type Fetch = typeof fetch;
 
 const API = 'https://api.buffer.com';
 const UPLOADS = 'https://uploads.buffer.com/uploads';
+/** How long one send may wait for Buffer to fetch a video: the function itself lives 150 seconds. */
+const VIDEO_WAITS = [5000, 10000, 15000, 20000];
 
 export const PROBLEMS = {
   key: 'Buffer refused the key. The board needs to check it in Supabase.',
   busy: 'Buffer is busy or could not be reached.',
   picture: 'Buffer did not accept a picture.',
+  video: 'Buffer could not use the video. Save it again as an MP4 and add it to the post.',
+  slow: 'Buffer was still fetching the video.',
   lost: 'Buffer did not answer clearly. Look at the account before trying again.'
 };
 
@@ -91,16 +96,53 @@ async function upload(f: Fetch, key: string, orgId: string, name: string, bytes:
   return id;
 }
 
+/**
+ * Buffer fetches the video itself from a private link that soon ends, so it never passes through this
+ * function. Returns its id there once it is ready. Nothing is posted by this.
+ */
+export async function uploadVideo(f: Fetch, key: string, orgId: string, name: string, url: string, pause: (ms: number) => Promise<void>): Promise<string> {
+  const res = await f(`${UPLOADS}/url`, {
+    method: 'POST', signal: AbortSignal.timeout(50000),
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'wait=40' },
+    body: JSON.stringify({ url, metadata: { filename: name, organizationId: orgId } })
+  });
+  if (res.status === 401 || res.status === 403) throw new Refused('failed', 'The Buffer key may not upload videos. It needs assets:read and assets:write.');
+  if (res.status === 429 || res.status >= 500) throw new Refused('retry', PROBLEMS.busy);
+  if (!res.ok) throw new Refused('failed', PROBLEMS.video);
+  const body = await res.json().catch(() => null);
+  const id = body?.id;
+  if (typeof id !== 'string' || !id) throw new Refused('retry', PROBLEMS.busy);
+  let status = body.status;
+  for (const wait of VIDEO_WAITS) {
+    if (status !== 'processing') break;
+    await pause(wait);
+    const d = await ask(f, key, 'query Assets($input: AssetsInput!) { assets(input: $input) { edges { node { id status } } } }',
+      { input: { organizationId: orgId, ids: [id] } });
+    // deno-lint-ignore no-explicit-any
+    status = d.assets?.edges?.find((e: any) => e?.node?.id === id)?.node?.status ?? 'processing';
+  }
+  if (status === 'failed') throw new Refused('failed', PROBLEMS.video);
+  if (status === 'processing') throw new Refused('retry', PROBLEMS.slow);
+  return id;
+}
+
 const CREATE = `mutation Send($input: CreatePostInput!) { createPost(input: $input) {
   ... on PostActionSuccess { post { id } }
   ... on MutationError { __typename message } } }`;
 
-/** Uploads the pictures, then posts now. `read` returns a picture's bytes. */
+/** Uploads the pictures or video, then posts now. `read` returns a picture's bytes; `video` gives Buffer a video and returns its id. */
 export async function sendPost(f: Fetch, key: string, s: Send, read: (path: string) => Promise<Uint8Array | null>,
-                               pause: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<Outcome> {
+                               pause: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+                               video?: (s: Send, path: string) => Promise<string | null>): Promise<Outcome> {
   const assets: unknown[] = [];
   try {
     for (const p of s.pictures) {
+      if (p.kind === 'video') {
+        const id = video ? await video(s, p.path) : null;
+        if (!id) return { outcome: 'failed', problem: 'The video is missing. Send the post back and add it again.' };
+        assets.push({ video: { id, ...(typeof p.coverMs === 'number' && s.service === 'instagram' ? { metadata: { thumbnailOffset: p.coverMs } } : {}) } });
+        continue;
+      }
       const bytes = await read(p.path);
       if (!bytes) return { outcome: 'failed', problem: 'A picture is missing. Send the post back and add it again.' };
       const id = await upload(f, key, s.orgId, p.path.split('/').pop() ?? 'picture.jpg', bytes);
@@ -115,7 +157,7 @@ export async function sendPost(f: Fetch, key: string, s: Send, read: (path: stri
     channelId: s.channelId, text: s.text, schedulingType: 'automatic', mode: 'shareNow', needsApproval: false, source: 'kitab-portal'
   };
   if (assets.length) input.assets = assets;
-  if (s.service === 'instagram') input.metadata = { instagram: { type: 'post', shouldShareToFeed: true } };
+  if (s.service === 'instagram') input.metadata = { instagram: { type: s.pictures.some((p) => p.kind === 'video') ? 'reel' : 'post', shouldShareToFeed: true } };
 
   for (let attempt = 0; ; attempt++) {
     try {

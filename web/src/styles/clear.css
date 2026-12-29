@@ -118,3 +118,14 @@
 .stats-total dd { font: 800 28px/1.1 var(--font-display); }
 .stats-list li { gap: 6px; }
 .stats-list .stats-title { text-align: start; white-space: normal; font-size: 16px; }
+
+/* A video on a post. */
+.post-video { display: grid; gap: 8px; justify-items: start; max-width: 100%; }
+.post-video video, .post-video-wait { display: block; width: auto; max-width: 100%; height: 320px; border-radius: 12px; background: #000; }
+.post-video-wait { width: 180px; background: var(--surface-3); }
+.post-video p { margin: 0; }
+.post-reel { display: grid; gap: 12px; justify-items: start; width: 100%; }
+.post-reel > .field { width: 100%; }
+.post-upload { display: grid; gap: 4px; justify-items: start; width: 100%; }
+.post-upload label { display: grid; gap: 8px; width: 100%; font-variant-numeric: tabular-nums; }
+.post-upload progress { width: 100%; height: 8px; accent-color: var(--accent, #f5b800); }

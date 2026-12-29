@@ -4680,6 +4680,40 @@ const scenarios = [
       if (body.p_caption !== 'Books for everyone.' || body.p_send_time !== '10:30' || body.p_accounts?.length !== 0) problems.push(`details sent ${JSON.stringify(body)}`);
       await dialog.getByRole('button', { name: 'Set up the post' }).click();
     } },
+    { ...calendar, name: 'calendar-reel', act: async (page, problems) => {
+      const clip = await readFile(new URL('./fixtures/clip.webm', import.meta.url));   // Chromium here has no MP4 decoder; it reads the bytes, not the name
+      let sent = null;
+      await page.route('**/storage/v1/object/post-media/**', async (r) => {
+        sent = { type: r.request().headers()['content-type'], url: r.request().url(), auth: r.request().headers().authorization };
+        return r.fulfill({ status: 200, contentType: 'application/json', body: '{"Key":"x"}' });
+      });
+      await page.route('**/storage/v1/object/sign/post-media/**', (r) => (r.request().method() === 'POST' ? r.fallback() : r.fulfill({ status: 200, contentType: 'video/webm', body: clip })));
+      const dialog = await open(page, /Synthetic drive recap/);
+      await dialog.getByRole('button', { name: 'Set up the post' }).click();
+      await dialog.getByLabel(/Synthetic Instagram/).check();
+      await dialog.getByLabel('Time').fill('10:30');
+      const pick = dialog.getByLabel('Choose a video');
+      await pick.setInputFiles({ name: 'notes.webm', mimeType: 'video/webm', buffer: clip });
+      await dialog.getByText('Choose an MP4 or MOV video.').waitFor({ timeout: 10000 }).catch(() => problems.push('a wrong kind of video is not refused'));
+      await pick.setInputFiles({ name: 'reel.mp4', mimeType: 'video/mp4', buffer: clip });
+      const cover = dialog.getByRole('button', { name: 'Use this moment as the cover' });
+      await cover.waitFor({ timeout: 10000 });
+      if (sent?.type !== 'video/mp4' || !/\.mp4$/.test(sent.url) || !/^Bearer /.test(sent.auth ?? '')) problems.push(`upload wrong: ${JSON.stringify({ ...sent, auth: !!sent?.auth })}`);
+      if (await dialog.getByRole('button', { name: 'Add pictures' }).count()) problems.push('pictures can be added beside a video');
+      // A pretend answer cannot be moved through as real storage can, so the playing position is set by hand.
+      await dialog.locator('.post-video video').evaluate((v) => Object.defineProperty(v, 'currentTime', { value: 2 }));
+      await cover.click();
+      await dialog.getByLabel('What the video shows').fill('Books being packed');
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await page.waitForTimeout(300);
+      const p = said(page, 'save_content_details')[0]?.p_pictures?.[0] ?? {};
+      if (!/\.mp4$/.test(p.path ?? '') || p.alt !== 'Books being packed' || Math.abs((p.coverMs ?? 0) - 2000) > 100) problems.push(`video sent ${JSON.stringify(p)}`);
+      // Left open on a chosen video, for the picture.
+      await dialog.getByRole('button', { name: 'Set up the post' }).click();
+      await dialog.getByLabel('Choose a video').setInputFiles({ name: 'reel.mp4', mimeType: 'video/mp4', buffer: clip });
+      await dialog.locator('.post-video video').scrollIntoViewIfNeeded({ timeout: 10000 });
+      await page.waitForTimeout(500);
+    } },
     { ...calendar, name: 'calendar-stats', act: async (page, problems) => {
       await page.getByRole('button', { name: 'Stats', exact: true }).click();
       const totals = page.getByLabel('Totals');
@@ -4717,7 +4751,7 @@ const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_SIZES ? process.
 {
   const csp = (await readFile(new URL('../public/_headers', import.meta.url), 'utf8')).match(/Content-Security-Policy: (.*)/)?.[1] ?? '';
   const dir = (name) => (csp.match(new RegExp(`(?:^|; )${name} ([^;]*)`))?.[1] ?? '').split(' ');
-  const need = { 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co', 'https://tiles.openfreemap.org'], 'frame-src': ['https://docs.google.com', 'https://drive.google.com', 'https://www.youtube-nocookie.com'] };
+  const need = { 'media-src': ['blob:', 'https://*.supabase.co'], 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co', 'https://tiles.openfreemap.org'], 'frame-src': ['https://docs.google.com', 'https://drive.google.com', 'https://www.youtube-nocookie.com'] };
   const missing = Object.entries(need).flatMap(([d, vals]) => vals.filter((v) => !dir(d).includes(v)).map((v) => `${d} ${v}`));
   if (missing.length) { console.log(`FAIL _headers CSP is missing: ${missing.join(', ')} (member photos, map tiles or the Google viewer would not load)`); process.exit(1); }
   console.log('PASS _headers CSP allows member photos, map tiles and the Google viewer');

@@ -9,7 +9,7 @@
 //
 // Secrets:
 //   BUFFER_API_KEY      typed in by the owner: Supabase dashboard, Edge Functions, Secrets. The key needs
-//                       to read the account, create posts, read and write assets (pictures), and read insights (stats).
+//                       to read the account, create posts, read and write assets (pictures, videos), and read insights (stats).
 //   PUSH_SHARED_SECRET  already set for send-push; this function shares it.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 //
@@ -17,7 +17,7 @@
 // (no JWT: the caller is the database, which proves itself with the shared secret instead).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { checkPost, listAccounts, NO_INSIGHTS, type Outcome, readStats, sendPost, type Send } from './buffer.ts';
+import { checkPost, listAccounts, NO_INSIGHTS, type Outcome, readStats, sendPost, type Send, uploadVideo } from './buffer.ts';
 
 const NO_KEY = 'No Buffer key has been added in Supabase yet.';
 
@@ -93,8 +93,21 @@ Deno.serve(async (req) => {
       const { data } = await files.download(path);
       return data ? new Uint8Array(await data.arrayBuffer()) : null;
     };
+    // A video for two accounts is given to Buffer once.
+    const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+    const videos = new Map<string, Promise<string | null>>();
+    const video = (s: Send, path: string) => {
+      const id = `${s.orgId}|${path}`;
+      if (!videos.has(id)) {
+        videos.set(id, (async () => {
+          const { data } = await files.createSignedUrl(path, 900);
+          return data?.signedUrl ? await uploadVideo(fetch, key, s.orgId, path.split('/').pop()!, data.signedUrl, pause) : null;
+        })());
+      }
+      return videos.get(id)!;
+    };
     await Promise.all((work.sends as Send[]).map(async (s) =>
-      report(s.sendId, key ? await sendPost(fetch, key, s, read) : { outcome: 'failed', problem: NO_KEY })));
+      report(s.sendId, key ? await sendPost(fetch, key, s, read, pause, video) : { outcome: 'failed', problem: NO_KEY })));
     if (key) {
       await Promise.all((work.checks as { sendId: string; bufferPostId: string; last: boolean }[]).map(async (c) =>
         report(c.sendId, await checkPost(fetch, key, c.bufferPostId, c.last))));
