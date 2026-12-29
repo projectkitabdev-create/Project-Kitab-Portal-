@@ -117,7 +117,7 @@ export function PageTabs({ tabs, label = 'Show' }: { tabs: { value: string; labe
     if (v === tabs[0].value) next.delete('view'); else next.set('view', v);
     setParams(next, { replace: true });
   };
-  return <ViewSwitch label={label} value={value} options={tabs} onChange={choose} />;
+  return <div className="page-tabs"><ViewSwitch label={label} value={value} options={tabs} onChange={choose} /></div>;
 }
 
 /** The tab a page shows: ?view= when it names one of the tabs, else the first. */

@@ -59,11 +59,11 @@ export function WorkflowsPage() {
   return (
     <div className="page box two-up">
       <PageHeader title="Workflow builder"
-        lead="Department managers and the roles above them design the stages a department’s tasks go through. A workflow takes effect only after both Human Resources and Integrated Operations approve it, so HR can update its policies first." />
+        lead="Department managers and the roles above them design the stages a department’s tasks go through. A workflow takes effect only after both Human Resources and Integrated Operations approve it, so HR can update its policies first."
+        action={data && canPropose && !editing ? <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Design a workflow</button> : undefined} />
       <Notice notice={action.notice} />
-      {data && canPropose && (editing
-        ? <Builder data={data} proposal={editing === 'new' ? null : editing} action={action} onDone={() => setEditing(null)} />
-        : <div className="actions"><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Design a workflow</button></div>)}
+      {data && canPropose && editing && (
+        <Builder data={data} proposal={editing === 'new' ? null : editing} action={action} onDone={() => setEditing(null)} />)}
       {data && !canPropose && !approver && all.length === 0 && (
         <EmptyState title="Nothing to see yet">Department managers and directors design workflows here. You’ll see your department’s once it’s approved, on the Workspace page.</EmptyState>
       )}
