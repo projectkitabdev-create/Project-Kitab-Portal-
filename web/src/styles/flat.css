@@ -1,0 +1,98 @@
+/* One surface (owner, 29 Dec 2026): no card sits inside another card. What is inside a card is set
+   apart by space and a hairline. Where the inner things are the cards (tasks on the board, tasks on
+   the wheel), the box around them goes instead. Loaded last; `node scripts/ui-check.mjs` fails a
+   screen that nests cards (nestedCards). */
+
+/* Dark cards had a second rim drawn inside the first, which read as a card in a card. */
+.shell .lid--navy { box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); }
+
+/* ---- Messages: one card, the list and the chat split by a hairline ---- */
+@media (min-width: 900px) {
+  .shell .main .msg-page:not(.is-dock) {
+    gap: 0; border: 0; border-radius: 28px; overflow: hidden;
+    background: var(--night-05121b, #05121b) var(--tin); box-shadow: var(--raise), inset 0 0 0 1px var(--night-10293a, #10293a); }
+  .shell .main .msg-page:not(.is-dock) > :is(.msg-list, .msg-main, .msg-thread, aside) { border-radius: 0; background: none; box-shadow: none; }
+  .shell .main .msg-page:not(.is-dock) > * + :is(.msg-main, .msg-thread, aside) { border-left: 1px solid var(--line); }
+  .shell .main .msg-page .msg-head { background: none; }
+}
+.shell .msg-page .chat-notify { margin: 0 14px; padding: 10px 0 12px; border-radius: 0; border-bottom: 1px solid var(--line); background: none; box-shadow: none; }
+.shell .msg-page .chat-notify + .msg-groups { padding-top: 12px; }
+.shell .msg-page .card.state { border: 0; background: none; box-shadow: none; }
+.shell .msg-page .msg-why { padding: 0 0 12px; border-radius: 0; background: none; }
+.shell .msg-page .msg-flag { padding: 16px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.shell .msg-page .msg-pending li { margin-inline: 14px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+
+/* ---- Rows: one line each, a hairline between ---- */
+.shell .main :is(.box-done li, .mem-row, .org-div li, .drow, .drive-step .register-row, .work-done .tile, .card > .item-list > .res-tin, .task-drawer li.card) {
+  border: 0; border-radius: 0; background: none; box-shadow: none; padding-inline: 0; }
+.shell .main :is(.box-done, .mem-rows, .org-div ul, .drow-list, .work-done-list, .card > .item-list) { gap: 0; }
+.shell .main :is(.box-done li + li, .mem-row + .mem-row, .org-div li + li, .drow-list > * + *, .drive-step .register-row, .work-done-list li + li, .card > .item-list > .res-tin + .res-tin, .task-drawer li.card + li.card) { border-top: 1px solid var(--line); }
+.shell .main .drive-step .register-row { padding-block: 14px; }
+.shell .main .task-drawer li.card + li.card { margin-top: 0; }
+.shell .main .card > .item-list > .res-tin { padding-block: 8px 18px; }
+
+/* Tables inside a card. A table on the page itself keeps its row slabs: nothing is around them. */
+.shell .main :is(.card, .lid, .well) .table-wrap { border: 0; border-radius: 0; background: none; padding: 0; }
+@media (min-width: 700px) {
+  .shell .main :is(.card, .lid, .well) .data-table { border-collapse: collapse; margin-top: 0; }
+  .shell .main :is(.card, .lid, .well) .data-table :is(th, td) { padding-inline: 12px; }
+  .shell .main :is(.card, .lid, .well) .data-table :is(th, td):first-child { padding-left: 0; }
+  .shell .main :is(.card, .lid, .well) .data-table :is(th, td):last-child { padding-right: 0; }
+  .shell .main :is(.card, .lid, .well) .data-table th { padding-bottom: 10px; }
+  .shell .main :is(.card, .lid, .well) .data-table tbody td { border-radius: 0; border-top: 1px solid var(--line); background: none; }
+}
+.shell .main :is(.card, .lid, .well) .data-table tbody tr { border-radius: 0; background: none; box-shadow: none; }
+@media (max-width: 699.98px) {
+  .shell .main :is(.card, .lid, .well) .data-table tbody tr { margin: 0; padding: 12px 0; border-top: 1px solid var(--line); }
+  .shell .main :is(.card, .lid, .well) .data-table td { padding-inline: 0; }
+}
+
+/* ---- Today ---- */
+.shell .main .box-tray .sockets { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.shell .main .box-tray .socket { box-shadow: inset 0 0 0 1px var(--line); }
+.shell .main .box-tray .socket:is(.is-full, .is-on, .has-coin) { box-shadow: none; }
+.shell .main .box-moment { margin: 0; padding: 10px 6px 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+.shell .main .box-focus .box-note { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+
+/* ---- My work: the wheel turns on the page; a task's facts are plain text ---- */
+.shell .main .wheel-wrap { border: 0; border-radius: 0; background: none; box-shadow: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent); mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent); }
+.shell .main .wheel-wrap::before, .shell .main .wheel-wrap::after { content: none; }
+.shell .task-details div { padding: 0; border: 0; border-radius: 0; background: none; }
+.shell .task-rule { padding: 0; border: 0; border-radius: 0; background: none; }
+
+/* ---- Board: the tasks are the cards, so a stage is a heading over them ---- */
+.shell .main .board .lane { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.shell .main .board .lane-head { padding: 0 0 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+@media (min-width: 700px) {
+  .shell .main .board .lane.is-empty { border-inline: 1px solid var(--line); }
+  .shell .main .board .lane.is-empty .lane-head { border: 0; }
+}
+
+/* ---- Blocks inside a card ---- */
+.shell .main .card :is(.vote-seats, .checkbox-group, .notice-info, .card.state) { padding-inline: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.shell .main .card .notice-info { padding-block: 0; color: var(--ink-muted); }
+.shell .main .card .checkbox-group legend { padding: 0; }
+.shell .main .card .vote-seats { padding-block: 0; }
+.shell .main .card .mplayer { padding: 16px 0; border-block: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+.shell .main .card .kpi-tile { padding: 16px 0 4px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+.shell .main .card .kpi-grid { column-gap: 28px; }
+.shell .main .register-row .internship-report { padding: 16px 0 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.shell .main .issue .wf-preview-stages li { padding: 4px 0; border-radius: 0; background: none; box-shadow: none; }
+.shell .main :is(.drv, .drive-step, .card, .lid) .drive-brief-card { padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.panel .notice-info { padding: 0; border: 0; background: none; }
+.shell .main .card .quote { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.shell .main .internship-report .stars svg:not(.is-on) { fill: var(--ink-subtle); opacity: 0.55; }
+
+/* Tables in a drive's step follow the table rule above. */
+.shell .main .drive-step .data-table tbody :is(tr, td) { border-radius: 0; background: none; box-shadow: none; }
+.shell .main .drive-step .data-table tbody tr { border-top: 1px solid var(--line); }
+@media (max-width: 699.98px) { .shell .main .drive-step .data-table tbody tr { margin: 0; padding: 12px 0; } .shell .main .drive-step .data-table td { padding-inline: 0; } }
+
+/* Phone: the chat list lies on the page. */
+@media (max-width: 899.98px) { .shell .main .msg-page:not(.has-open) { border: 0; background: none; box-shadow: none; } }
+
+/* An error or a confirmation inside a card keeps its colour, not its box. */
+.shell .main :is(.card, .lid, .well, .settings-group, .drive-step, .register-row, .issue, .drv) :is(.notice-error, .notice-ok) { padding: 0; border: 0; border-radius: 0; background: none; }
+.shell .main .settings-group > .notice-error { margin: 0; padding: 12px 16px; }
+.shell .main .register-row .conduct-reply { padding: 0; border-radius: 0; background: none; }
