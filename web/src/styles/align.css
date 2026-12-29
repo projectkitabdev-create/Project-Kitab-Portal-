@@ -1,0 +1,89 @@
+/* One set of edges (owner, 29 Dec 2026: nothing awkwardly aligned). Loads after flat.css.
+   Rules: text starts on its card's or page's text edge; a title, its tabs and its button share
+   a middle; cards in one row start level; lists keep equal space above and below. */
+
+/* ---- Text buttons: the words sit on the edge, the press area reaches past them ---- */
+.shell .main .btn-text:not(.dcover-tools *, .msg-gallery *, .msg-link-row *) { padding-inline: 10px; margin-inline: -10px; }
+.shell .main :is(.actions, .press-actions, .item-actions, .drow-more):has(> .btn-text) { column-gap: 20px; }
+.shell .main .guide-videos .btn-text { justify-self: start; }
+
+/* ---- Lists of cards: the list's own gap spaces them, never a second margin ---- */
+.shell .main :is(ul, ol).sub-list > .card + .card,
+.shell .main .guide-videos li.card + li.card { margin-top: 0; }
+
+/* ---- A date slip beside its text: twelve empty rows used to pad the card's foot ---- */
+.shell .main .issue.has-slip { row-gap: 0; }
+.shell .main .issue.has-slip > :not(.wslip, .issue-head) { margin-top: 8px; }
+.shell .main .issue-meta .ref-button { min-height: 0; padding-block: 0; vertical-align: baseline; position: relative; }
+.shell .main .issue-meta .ref-button::after { content: ""; position: absolute; inset: -10px 0; }
+
+/* ---- Small rows: the picture, the words and the button share a middle ---- */
+.msg-person { align-items: center; }
+.shell .main .mtg-head { align-items: center; }
+.shell .main .sub-head > .sub-state { margin-top: -4px; }
+.shell .main .dplan { justify-items: start; }
+.shell .main .kpi-head { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.shell .main .kpi-head > * { grid-column: 1 / -1; }
+.shell .main .kpi-head > .kpi-kind { grid-column: 1; min-height: 26px; display: flex; align-items: center; }
+.shell .main .kpi-head > .status-pill { grid-column: 2; grid-row: 1; }
+
+/* ---- Today: separators stop where the words stop ---- */
+.shell .main .bento > .box-rest { padding-inline: 26px; }
+.shell .main .box-rest .box-rest-head { padding-inline: 0; }
+.shell .main .box-rest .after-row.after-row { padding-inline: 0; }
+.shell .main .box-moment { padding-inline: 0; }
+
+@media (min-width: 700px) {
+  /* A table outside a card starts on the page's edge, like its heading. */
+  .page.box .table-wrap { padding-inline: 0; }
+  .page.home .home-head { align-items: center; }
+}
+@media (max-width: 699.98px) { .shell .main .bento > .box-rest { padding-inline: 18px; } }
+
+@media (min-width: 1100px) {
+  /* ---- Page top: title, tabs and button on one middle line; the summary under them ---- */
+  .page-header { align-items: center; }
+  .page-header .section-tabs { margin-top: 0; }
+  .page.page .page-header :is(.lead, h1 ~ p:not(.page-context)) { max-width: none; }
+  /* A record open beside the page: the button moves next to the summary instead of a line of its own. */
+  .page:has(dialog.is-beside[open]) .page-header:has(.section-tabs) > :last-child:not(.section-tabs, .lead, div:first-child) { order: 6; }
+  .page.page:has(dialog.is-beside[open]) .page-header:has(.section-tabs) .lead { flex: 1 1 50%; }
+
+  /* Three numbers share the row; the fourth place is not left empty. */
+  .page.box .stats:not(.stats-3, .stats-5):has(> .stat:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* ---- Review list, two across: both start level and never touch ---- */
+  .shell .main .workspace .item-list { column-gap: 32px; }
+  .shell .main .workspace .item-list > .item:not(.card) { border-top: 1px solid var(--line); padding-top: 16px; }
+}
+
+/* ---- Second pass ---- */
+.shell .main .workspace > :empty { position: absolute; }
+.shell .main :is(span, p) + .btn-text { margin-inline-start: 0; }
+.shell .main .place-record > .btn-text { justify-self: start; }
+.drawer-close + * { margin-top: 12px; }
+.shell .main .kpi-tile { grid-auto-rows: max-content; }
+
+@media (min-width: 1100px) {
+  /* Every card keeps its words 24px in, so cards beside each other agree. */
+  .page.box :is(.issue, .register-row:not(.drive-step *), .org-div, .item-list > .card) { padding-inline: 24px; }
+  .page.box .stats > .stat { padding-inline: 24px; }
+}
+
+@media (max-width: 699.98px) {
+  /* Tabs that need two lines, and page buttons, fill each line evenly. */
+  .shell .main .view-switch { display: flex; width: 100%; }
+  .shell .main .view-switch .btn { flex: 1 1 auto; }
+  .shell .main .page-header-action > .actions > .btn { flex: 1 1 auto; }
+  /* An odd last number takes the whole line. */
+  .page.box .stats > .stat:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; }
+}
+
+/* ---- Cramped spots: a control never touches the words above or below it ---- */
+.shell .main .msg-status-form { display: grid; gap: 16px; justify-items: start; }
+.shell .main .msg-status-form > .field { width: 100%; }
+.shell .main .card :is(p, ul) + .table-wrap { margin-top: 16px; }
+.shell .main .profile-card .actions + p { margin-top: 8px; }
+.shell .main .msg-groups > .btn-text { margin-inline: 0; }
+.shell .main .item-head > :is(div, span):not(:first-child) > :not(.btn) + .btn-text,
+.shell .main .item-head > :not(:first-child, .btn) + .btn-text { margin-inline-start: 2px; }

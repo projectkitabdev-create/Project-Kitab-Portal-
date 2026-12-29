@@ -143,7 +143,7 @@ function MeetingSheet({ id, departments, onClose, onChanged }: { id: string; dep
           : (
             <>
               <Notice notice={action.notice} />
-              <p>{when(m.startsAt)} · {m.department ?? 'Organisation'}{m.place && ` · ${m.place}`} · <Status value={m.status} /></p>
+              <p>{when(m.startsAt)} · {m.department ?? 'Organisation'}{m.place && ` · ${m.place}`} <Status value={m.status} /></p>
               {m.meetUrl && m.status === 'scheduled' && <a className="btn btn-primary" href={m.meetUrl} target="_blank" rel="noopener noreferrer">Join the Meet call</a>}
               {m.agenda && <><h3>Agenda</h3><p className="mtg-text">{m.agenda}</p></>}
               <h3>Invited</h3>
