@@ -6,12 +6,12 @@ export const Snd = (() => {
   const hz = m => 440 * 2 ** ((m - 69) / 12), rnd = (a, b) => a + Math.random() * (b - a);
   let c, out, amb, bed, colour, fxBus, hiss, on = false, night = false, timer, voices = [], tables = [];
 
-  const weak = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
+  const weak = matchMedia('(pointer:coarse)').matches || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
 
   /* A string-and-breath tone built in the frequency domain: every harmonic is smeared into a narrow band
      with random phase, which sounds like many players at once and loops without a seam. */
   function table(f0, bright) {
-    const N = 1 << 17, re = new Float32Array(N), im = new Float32Array(N), sr = c.sampleRate;
+    const N = weak ? 1 << 16 : 1 << 17, re = new Float32Array(N), im = new Float32Array(N), sr = c.sampleRate;
     for (let h = 1; h < 26; h++) {
       const f = f0 * h; if (f > 5000) break;
       const amp = h ** -bright * (h % 2 ? 1 : .62), w = f * .0045 + .1, mid = f * N / sr, sp = w * N / sr;
@@ -31,7 +31,7 @@ export const Snd = (() => {
     out = c.createGain(); comp.connect(out).connect(c.destination);
     hiss = c.createBuffer(1, c.sampleRate * 4, c.sampleRate); const h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1;
     // a large, dark room: the top dies away long before the bottom
-    const len = c.sampleRate * (weak ? 3 : 7) | 0, ir = c.createBuffer(2, len, c.sampleRate);
+    const len = c.sampleRate * (weak ? 2.2 : 7) | 0, ir = c.createBuffer(2, len, c.sampleRate);
     for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let y = 0; for (let i = 0; i < len; i++) { const t = i / len, a = .5 * (1 - t) ** 2 + .015; y += a * ((Math.random() * 2 - 1) - y); d[i] = y * Math.min(1, i / 2600) * (1 - t) ** 2.4; } }
     const room = c.createConvolver(); room.buffer = ir; const wet = c.createGain(); wet.gain.value = .85; const dry = c.createGain(); dry.gain.value = .42;
     bed = c.createGain(); bed.gain.value = .36; colour = c.createBiquadFilter(); colour.type = 'lowpass'; colour.Q.value = .3; colour.frequency.value = night ? 620 : 1150;
@@ -55,7 +55,7 @@ export const Snd = (() => {
       const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = T.buf; s.loop = true; s.playbackRate.value = hz(m) / T.f0 * (1 + side * .0011); p.pan.value = side * .7;
       const N = 48, a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = v * Math.sin(i / (N - 1) * Math.PI / 2) ** 2; const z = a.slice().reverse(); z[N - 1] = 0;
       g.gain.setValueAtTime(0, t); g.gain.setValueCurveAtTime(a, t + .01, up); g.gain.setValueCurveAtTime(z, t + up + .05, dur - up);
-      s.connect(g).connect(p).connect(bed); s.start(t, Math.random() * 2.5); s.stop(t + dur + .2);
+      s.connect(g).connect(p).connect(bed); s.start(t, Math.random() * T.buf.duration * .9); s.stop(t + dur + .2);
     }
   }
   function drift(until) { for (const v of voices) while (v.next < until) { const dur = v.loop * rnd(.82, 1.02); swell(night ? v.n : v.d, v.next, dur, v.v * rnd(.8, 1), v.first); v.first = false; v.next += v.loop * rnd(.6, .76); } }
