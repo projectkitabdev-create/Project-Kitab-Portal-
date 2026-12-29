@@ -513,3 +513,6 @@ Snappy and quiet. Hover changes colour only, in 120ms. On restyled surfaces a pr
 - Don't add glow: no coloured or blurred light around anything.
 - Don't tint a card that is not a lid, and don't use coral for anything but overdue.
 - Don't set body text, labels or buttons in the display face.
+
+## One surface (29 Dec 2026)
+No card sits inside another card. What is inside a card is set apart by space and a hairline (`web/src/styles/flat.css`). Where the inner things are the cards (tasks on the board and on the wheel), the box around them goes. Chat bubbles, controls, fields and the member card are not cards. `nestedCards` in `web/scripts/ui-check.mjs` fails a member portal screen that breaks this.

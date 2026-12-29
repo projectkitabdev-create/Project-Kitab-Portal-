@@ -4639,6 +4639,32 @@ if (process.env.UI_PROTO) {
   await new Promise((done) => { page.on('close', done); real.on('disconnected', done); });
   process.exit(0);
 }
+// A card inside a card: a painted, rounded block (not a control, a photo or a chat bubble) that sits
+// inside another one. One surface is enough; what is inside it is set apart by space and hairlines.
+const nestedCards = () => {
+  const num = (v) => parseFloat(v) || 0;
+  const alpha = (c) => { const m = /^rgba?\(([^)]+)\)/.exec(c); if (!m) return c === 'transparent' ? 0 : 1; const p = m[1].split(/[ ,/]+/); return p.length > 3 ? num(p[3]) : 1; };
+  const seen = new Map();
+  const isCard = (el) => {
+    if (seen.has(el)) return seen.get(el);
+    const c = getComputedStyle(el), b = el.getBoundingClientRect();
+    const edge = ['Top', 'Right', 'Bottom', 'Left'].every((s) => c['border' + s + 'Style'] !== 'none' && num(c['border' + s + 'Width']) && alpha(c['border' + s + 'Color']) > 0.02);
+    const yes = b.width >= 140 && b.height >= 52 && num(c.borderTopLeftRadius) >= 6 && num(c.opacity) > 0.05 && c.visibility !== 'hidden'
+      && (alpha(c.backgroundColor) > 0.02 || c.backgroundImage !== 'none' || (c.boxShadow !== 'none' && el !== document.activeElement) || edge)
+      && !el.matches('td, th') && !el.closest('button, input, select, textarea, label, svg, img, video, iframe, canvas, .maplibregl-map, .msg-b, .btn, .btn-primary, .btn-secondary, [role="tablist"], [role="menu"], [role="switch"], .menu-link, .ring, .msg-field, [class*="lp-"], .pi-mock, .pi-nav, .share-preview, .pseg, .plan-seg, .view-switch, .section-tabs, .msg-seg, .idc-tilt, .member-av');
+    seen.set(el, yes); return yes;
+  };
+  const name = (el) => el.tagName.toLowerCase() + [...el.classList].map((k) => '.' + k).join('');
+  const out = {};
+  for (const el of document.querySelectorAll('body *')) {
+    if (!isCard(el) || el.matches('dialog')) continue;
+    let up = el.parentElement; while (up && up !== document.body && !isCard(up)) up = up.matches('dialog') ? null : up.parentElement;
+    if (!up || up === document.body) continue;
+    const k = name(up) + ' > ' + name(el); const b = el.getBoundingClientRect(), c = getComputedStyle(el);
+    (out[k] ??= { n: 0, size: Math.round(b.width) + 'x' + Math.round(b.height), bg: c.backgroundColor, line: c.borderTopWidth, shadow: c.boxShadow !== 'none', text: (el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40) }).n += 1;
+  }
+  return out;
+};
 const browser = await chromium.launch();
 let failures = 0;
 for (const { vp, s } of mine) {
@@ -4698,8 +4724,15 @@ for (const { vp, s } of mine) {
   if (s.act) { try { await s.act(page, acted, live); } catch (e) { acted.push(`interaction failed: ${e.message.split('\n')[0]}`); } }
   // Forms opened by an interaction animate in too; measure them at rest.
   if (s.act) await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
+  // UI_NESTED=<dir> only lists cards inside cards, for every screen, and checks nothing else.
+  if (process.env.UI_NESTED) {
+    await writeFile(join(process.env.UI_NESTED, `${s.name}-${vp.w}${SHOT_SUFFIX}.json`), JSON.stringify(await page.evaluate(nestedCards)));
+    if (process.env.UI_NESTED_SHOTS) await page.screenshot({ path: join(process.env.UI_NESTED, `${s.name}-${vp.w}${SHOT_SUFFIX}.png`), fullPage: true });
+    await context.close(); continue;
+  }
   const result = await page.evaluate(measure);
   result.problems.push(...acted);
+  for (const [k, x] of Object.entries(await page.evaluate(nestedCards))) if (s.host !== 'volunteer') result.problems.push(`a card sits inside a card: ${k} ("${x.text}")`);
   // Nobody in the portal should ever see a code: no snake_case keys, dotted permission names or SHOUTING_CODES.
   const codeOnScreen = await page.evaluate(() => {
     // Material's icons are ligatures: the font draws "chevron_right" as an arrow.
