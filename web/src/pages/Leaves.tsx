@@ -32,7 +32,7 @@ export function LeavesPage() {
   const hrDepartments = useHrDepartments();
   const hrOnly = !everyone && hrDepartments.length > 0;
   const all = everyone || hrOnly;
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(() => new URLSearchParams(window.location.search).has('new'));
   const [openRef, setOpenRef] = useState<string | null>(null);
   const { data, error, loading, reload } = useLoad(() => rpc<Leave[]>('leaves'), []);
   const action = useAction(reload);
