@@ -146,3 +146,21 @@ export async function checkPost(f: Fetch, key: string, postId: string, last: boo
     return later;
   }
 }
+
+export type Stats = { stats: Record<string, number>; readAt: string };
+export const NO_INSIGHTS = 'The Buffer key may not read stats. Create a key that also has the insights permission.';
+
+/** A post's numbers as Buffer last read them, or null when there are none yet. Throws NO_INSIGHTS when the key may not ask. */
+export async function readStats(f: Fetch, key: string, postId: string): Promise<Stats | null> {
+  try {
+    const d = await ask(f, key, 'query Stats($input: PostInput!) { post(input: $input) { metrics { type value } metricsUpdatedAt } }', { input: { id: postId } });
+    const p = d.post;
+    if (!p?.metricsUpdatedAt || !Array.isArray(p.metrics)) return null;
+    const stats: Record<string, number> = {};
+    for (const m of p.metrics) if (typeof m?.type === 'string' && Number.isFinite(m.value)) stats[m.type] = m.value;
+    return Object.keys(stats).length ? { stats, readAt: p.metricsUpdatedAt } : null;
+  } catch (e) {
+    if (e instanceof Refused && e.message === PROBLEMS.key) throw new Error(NO_INSIGHTS);
+    return null;
+  }
+}

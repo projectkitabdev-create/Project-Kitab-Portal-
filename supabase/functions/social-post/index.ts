@@ -4,12 +4,12 @@
 // Buffer account. Called only by the database (app.social_wake, migration 20270130000100) through pg_net,
 // with the header X-Push-Secret and the body {"task": "work"} or {"task": "accounts"}.
 //   work      claims what is due (api.social_claim), sends it, asks what became of earlier posts, and
-//             deletes pictures no open post needs.
+//             deletes pictures no open post needs. Also reads the daily stats of posts already out.
 //   accounts  reads the list of connected accounts for the board.
 //
 // Secrets:
 //   BUFFER_API_KEY      typed in by the owner: Supabase dashboard, Edge Functions, Secrets. The key needs
-//                       to read the account, create posts, and read and write assets (pictures).
+//                       to read the account, create posts, read and write assets (pictures), and read insights (stats).
 //   PUSH_SHARED_SECRET  already set for send-push; this function shares it.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 //
@@ -17,7 +17,7 @@
 // (no JWT: the caller is the database, which proves itself with the shared secret instead).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { checkPost, listAccounts, type Outcome, sendPost, type Send } from './buffer.ts';
+import { checkPost, listAccounts, NO_INSIGHTS, type Outcome, readStats, sendPost, type Send } from './buffer.ts';
 
 const NO_KEY = 'No Buffer key has been added in Supabase yet.';
 
@@ -73,6 +73,20 @@ Deno.serve(async (req) => {
     }
   };
 
+  // One at a time: stats are never urgent, and sending must not run into Buffer's limits because of them.
+  const stats = async () => {
+    const { data: due } = await api.rpc('social_claim_stats');
+    for (const s of (due ?? []) as { sendId: string; bufferPostId: string }[]) {
+      try {
+        const r = await readStats(fetch, key, s.bufferPostId);
+        if (r) await api.rpc('social_save_stats', { p_send_id: s.sendId, p_stats: r.stats, p_read_at: r.readAt });
+      } catch (e) {
+        if (e instanceof Error && e.message === NO_INSIGHTS) { await api.rpc('social_note_problem', { p_problem: NO_INSIGHTS }); return; }
+        console.error('stats not saved', s.sendId, String(e));
+      }
+    }
+  };
+
   const run = async () => {
     const files = db.storage.from('post-media');
     const read = async (path: string) => {
@@ -86,6 +100,7 @@ Deno.serve(async (req) => {
         report(c.sendId, await checkPost(fetch, key, c.bufferPostId, c.last))));
     }
     if (work.unused.length) await files.remove(work.unused);
+    if (key) await stats();
   };
   // Answer the database at once (it waits five seconds) and carry on in the background.
   // deno-lint-ignore no-explicit-any

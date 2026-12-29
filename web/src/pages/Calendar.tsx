@@ -5,6 +5,7 @@ import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui'
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
+import { PostNumbers, StatsView } from '../components/PostStats';
 import { type Account, ConnectedAccounts, type Connection, isSending, needsLook, type Picture, type PostSend, SendDetails } from '../components/PostSending';
 
 /**
@@ -44,7 +45,7 @@ type Context = {
   campaignsOnly: boolean; canConnect: boolean; accounts: Account[]; connection: Connection | null; campaigns: { id: string; title: string }[];
 };
 type Action = ReturnType<typeof useAction>;
-type View = 'plan' | 'attention' | 'mine' | 'later';
+type View = 'plan' | 'attention' | 'mine' | 'later' | 'stats';
 
 const addDays = (day: string, n: number) => {
   const d = new Date(`${day}T00:00:00Z`);
@@ -109,7 +110,8 @@ export function CalendarPage() {
     { value: 'plan', label: 'Next two weeks' },
     { value: 'attention', label: `Needs attention${attention.length ? ` (${attention.length})` : ''}` },
     { value: 'mine', label: `Mine${mine.length ? ` (${mine.length})` : ''}` },
-    { value: 'later', label: 'Later and past' }
+    { value: 'later', label: 'Later and past' },
+    { value: 'stats', label: 'Stats' }
   ];
 
   return (
@@ -174,7 +176,7 @@ export function CalendarPage() {
             </aside>
             <div className="cal-main">
             <ViewSwitch label="Show" value={view} onChange={setView} options={views} />
-            {view === 'plan'
+            {view === 'stats' ? <StatsView onOpen={setOpenId} openable={(id) => list.some((p) => p.post_id === id)} /> : view === 'plan'
               ? <ol className="cal-days" aria-label="The next two weeks">
                   {Array.from({ length: 14 }, (_, i) => addDays(today, i)).map((day) => {
                     const at = fortnight.filter((p) => p.planned_on === day);
@@ -572,9 +574,10 @@ function Results({ p, edit, action }: { p: Post; edit: boolean; action: Action }
   return (
     <Section title="Results">
       {p.post_url && <p><DriveLink url={p.post_url} label="The live post" />, published {formatDate(p.published_at)}</p>}
+      {p.sends.some((s) => s.status === 'sent') && <PostNumbers postId={p.post_id} />}
       {p.results_recorded_at
         ? <dl className="partner-facts">{RESULT_FIELDS.map((f) => <div key={f.key} className="cal-fact"><dt>{f.label}</dt><dd>{p[f.key] ?? '—'}</dd></div>)}</dl>
-        : <p className="muted">{p.results_due ? 'Seven days have passed: record the results now.' : 'Record the results 7 days after posting.'}</p>}
+        : <p className="muted">{p.results_due ? 'Seven days have passed: record the results now.' : p.sends.some((s) => s.status === 'sent') ? 'Reach, saves and shares fill in by themselves after 7 days. You can also type them.' : 'Record the results 7 days after posting.'}</p>}
       {edit && (
         <form className="form" onSubmit={async (e) => {
           e.preventDefault();

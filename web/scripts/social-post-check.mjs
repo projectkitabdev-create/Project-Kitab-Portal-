@@ -1,7 +1,7 @@
 // Checks supabase/functions/social-post/buffer.ts against a pretend Buffer: what it sends, and above all
 // that anything unclear after a post was handed over is "unsure" and never tried twice. No network.
 // Node reads the TypeScript file as it is (22.18 or later).
-import { checkPost, listAccounts, sendPost } from '../../supabase/functions/social-post/buffer.ts';
+import { checkPost, listAccounts, NO_INSIGHTS, readStats, sendPost } from '../../supabase/functions/social-post/buffer.ts';
 
 let failed = 0;
 const ok = (condition, label) => { if (!condition) failed++; console.log(`${condition ? 'PASS' : 'FAIL'} ${label}`); };
@@ -85,6 +85,15 @@ ok((await check(() => reply(500, {}))).outcome === 'later', 'a failed check chan
   ok(a.length === 1 && a[0].channelId === 'c1' && a[0].orgId === 'org-1', 'only Instagram and LinkedIn accounts are listed');
   const e = await listAccounts(pretend({ post: () => reply(401, {}) }).f, 'k').catch((x) => x);
   ok(/refused the key/.test(e.message), 'a wrong key is explained');
+}
+{
+  const numbers = (post) => readStats(pretend({ post }).f, 'k', 'buf-1');
+  const r = await numbers(state({ metricsUpdatedAt: '2026-12-29T00:00:00Z', metrics: [{ type: 'reach', value: 120 }, { type: 'engagementRate', value: 4.5 }] }));
+  ok(r.stats.reach === 120 && r.stats.engagementRate === 4.5 && r.readAt === '2026-12-29T00:00:00Z', 'stats are read');
+  ok((await numbers(state({ metricsUpdatedAt: null, metrics: null }))) === null, 'no stats yet is not zero');
+  ok((await numbers(() => reply(500, {}))) === null, 'a failed read saves nothing');
+  const denied = await numbers(() => reply(200, { data: { post: null }, errors: [{ message: 'no', extensions: { code: 'FORBIDDEN' } }] })).catch((e) => e);
+  ok(denied.message === NO_INSIGHTS, 'a key without the insights permission is explained');
 }
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
 process.exit(failed ? 1 : 0);

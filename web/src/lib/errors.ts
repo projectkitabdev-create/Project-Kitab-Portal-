@@ -811,6 +811,7 @@ const MESSAGES: Record<string, string> = {
   CONTENT_STILL_SENDING: 'The portal is still sending this post. It adds the link itself.',
   CONTENT_SEND_NOT_FAILED: 'This one is not waiting to be tried again. Refresh the page.',
   CONTENT_SEND_CHECK_FIRST: 'Look at the account first, then say the post is not there.',
+  CONTENT_STATS_DAYS_INVALID: 'Choose a period of up to a year.',
   SOCIAL_BOARD_ONLY: 'Only the Executive Council and the Managing Trustees connect accounts.',
   SOCIAL_ACCOUNT_NOT_FOUND: 'That account is no longer listed. Refresh the page.',
   CONTENT_WEEK_INVALID: 'Choose a Monday, this week or within the next four.'

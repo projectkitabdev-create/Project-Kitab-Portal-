@@ -606,7 +606,8 @@ export const MANUAL: ManualSection[] = [
           'Send copy and design briefs from the post, or link a request already sent.',
           'Under **What goes out**, add the caption, pictures, time and accounts, and the portal posts it for you.',
           'If the post shows people, press **Confirm consent** before it is scheduled.',
-          'The SMM Lead presses **Approve** (Campaigns leadership can for campaign posts). The portal sends it at its time and adds the link. For a post you put up yourself, press **Mark as published** with its link. Add results at 7 days.',
+          'The SMM Lead presses **Approve** (Campaigns leadership can for campaign posts). The portal sends it at its time and adds the link. For a post you put up yourself, press **Mark as published** with its link. Results at 7 days fill in by themselves for posts the portal sent; add them for the others.',
+          'Press **Stats** to see reach, reactions, comments, shares and saves for each post and account.',
           'On **Campaigns**, press **New campaign**, then add milestones and department deliverables.'
         ],
         rules: [

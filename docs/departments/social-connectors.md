@@ -2,7 +2,7 @@
 
 **Status: steps 1 and 2 built 29 Dec 2026** (migration `20270130000100_social_connectors.sql`, Edge Function
 `social-post`). The owner made the Buffer account and connected Instagram; LinkedIn follows. Not yet tried against
-the real Buffer: that needs the key. Videos and results that arrive by themselves are not built.
+the real Buffer: that needs the key. Stats are built too (migration `20270130000200_social_stats.sql`). Videos are not.
 
 The owner asked for social media connections that serve two whole divisions: Campaigns, and
 Multimedia and Visual Communications (Social Media Marketing, Graphic Design, Content Writing).
@@ -26,8 +26,8 @@ Limits to know about:
 - The Free plan has **one user**. An owner account in Buffer holds the connections; members use the portal.
 - Ten posts can wait per channel in Buffer. That never matters here: the portal keeps every post and hands it over only
   when it is due, to go out at once.
-- Buffer calls its results (reach, reactions) experimental, so members still record results by hand for now. Anything
-  read from Buffer later must not feed anyone's KPIs.
+- Buffer calls its results (reach, reactions) experimental, so they feed nobody's KPIs and members can correct a post's
+  results.
 - Buffer's pages do not say whether a card is needed for the Free plan. If it asks for one, stop: use
   Instagram's own API instead.
 
@@ -68,16 +68,28 @@ changed; it is sent back first, and that is possible only until sending starts.
 - A post more than six hours late is held back for a person to decide.
 - Tests: `tests/99_social_connectors.sql`, and `npm run check:social` in `web/` runs the sender against a pretend Buffer.
 
+## Stats
+- **Content calendar, Stats:** totals and every post the portal sent, for 30 days, 90 days or a year, by account. The same
+  numbers show on each published post. Everyone who can open the calendar sees them.
+- Reach, reactions, comments, shares, saves, clicks and engagement, as each network reports them. Buffer reads the networks
+  once a day; the portal reads Buffer once a day for each post, for 30 days, and keeps the last numbers for good.
+- After 7 days the post's reach, saves and shares fill in by themselves unless a member already typed them. Profile visits
+  and form clicks are still typed.
+- Not included: posts made outside the portal, and follower totals.
+- Needs Buffer's insights permission on the key. Only a personal API key can have it. Without it, sending still works and
+  the board is told on Connected accounts.
+
 ## Order of work
 1. Campaigns joins the calendar, with campaign posts and approvals. **Built.**
 2. Connected accounts, and sending pictures and text to Instagram and LinkedIn. Links come back by themselves. **Built.**
-3. Results by themselves; then videos. **Not built.**
+3. Stats, and results that fill in by themselves. **Built.**
+4. Videos. **Not built.**
 
 ## Going live
 1. Merge, apply the migration, deploy the portal.
 2. The owner adds the key: Supabase dashboard, Edge Functions, Secrets, name `BUFFER_API_KEY`. It is made in Buffer under
-   Settings, API, and must be allowed to read the account and channels, create and read posts, and read and write assets
-   (`assets:read`, `assets:write`). Never in chat.
+   Settings, API, and must be allowed to read the account and channels, create and read posts, read and write assets
+   (`assets:read`, `assets:write`), and read insights (stats). Never in chat.
 3. The owner deploys the function: `npx.cmd supabase functions deploy social-post --no-verify-jwt`.
 4. A board member opens Content calendar, Connected accounts, checks Buffer and switches the accounts on.
 5. One real test post, looked at on Instagram and LinkedIn.

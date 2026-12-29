@@ -105,3 +105,16 @@
 .post-accounts li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
 .post-accounts li > span { grid-column: 1; }
 .post-accounts li > .btn { grid-column: 2; grid-row: 1 / span 2; }
+
+/* Stats of posts. */
+.stats-view { display: grid; gap: 16px; }
+.stats-card { display: grid; gap: 16px; }
+.stats-card > p { margin: 0; }
+.post-sends a { text-decoration: underline; text-underline-offset: 3px; }
+.post-stats { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; }
+.post-stats dt { font-size: 14px; color: var(--ink-muted); }
+.post-stats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stats-total { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 16px; }
+.stats-total dd { font: 800 28px/1.1 var(--font-display); }
+.stats-list li { gap: 6px; }
+.stats-list .stats-title { text-align: start; white-space: normal; font-size: 16px; }

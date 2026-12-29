@@ -2210,7 +2210,14 @@ const scenarios = [
                    { id: 'SOC-2', name: 'Synthetic LinkedIn', service: 'linkedin', on: false, disconnected: false }],
         owners: [{ member_id: 'PK-MBR-SYNTH01', display_name: 'Synthetic Council Member' }, { member_id: 'PK-MBR-SYNTH07', display_name: 'Synthetic Manager' }],
         linkable: [{ request_id: 'REQ-77', kind: 'copy', team: 'social_media_marketing', title: 'Copy: synthetic caption', status: 'sent', needed_by: day(4) }] },
-      plan_content_post: { ok: true, postId: 'CAL-9' }, save_content_details: { ok: true }, retry_content_send: { ok: true }, switch_social_account: { ok: true }
+      plan_content_post: { ok: true, postId: 'CAL-9' }, content_stats: { ok: true, posts: [
+        { sendId: 'SND-8', postId: 'CAL-3', title: 'Synthetic education map', pillar: 'learn', accountId: 'SOC-1', account: 'Synthetic Instagram', service: 'instagram', sentAt: ISO(240),
+          url: 'https://example.org/p/3', readAt: ISO(20), stats: { reach: 1240, reactions: 86, comments: 9, shares: 12, saves: 31, engagementRate: 11.13 } },
+        { sendId: 'SND-9', postId: 'CAL-OLD', title: 'Synthetic volunteers wanted', pillar: 'join', accountId: 'SOC-2', account: 'Synthetic LinkedIn', service: 'linkedin', sentAt: ISO(400),
+          url: 'https://example.org/l/9', readAt: ISO(20), stats: { reach: 2310, impressions: 3400, reactions: 40, comments: 3, shares: 5, clicks: 77, engagementRate: 3.7 } },
+        { sendId: 'SND-10', postId: 'CAL-NEW', title: 'Synthetic fresh post', pillar: 'join', accountId: 'SOC-2', account: 'Synthetic LinkedIn', service: 'linkedin', sentAt: ISO(3),
+          url: null, readAt: null, stats: {} }] },
+      save_content_details: { ok: true }, retry_content_send: { ok: true }, switch_social_account: { ok: true }
     };
   })(), act: async (page, problems) => {
     if (!(await page.locator('.stat.is-alert').count())) problems.push('consent to confirm is not flagged in the summary');
@@ -4672,6 +4679,22 @@ const scenarios = [
       const body = said(page, 'save_content_details')[0] ?? {};
       if (body.p_caption !== 'Books for everyone.' || body.p_send_time !== '10:30' || body.p_accounts?.length !== 0) problems.push(`details sent ${JSON.stringify(body)}`);
       await dialog.getByRole('button', { name: 'Set up the post' }).click();
+    } },
+    { ...calendar, name: 'calendar-stats', act: async (page, problems) => {
+      await page.getByRole('button', { name: 'Stats', exact: true }).click();
+      const totals = page.getByLabel('Totals');
+      await totals.waitFor({ timeout: 3000 });
+      const text = (await totals.textContent()) ?? '';
+      if (!text.includes('3,550') || !text.includes('126')) problems.push(`totals wrong: ${text}`);
+      await page.getByLabel('Order').selectOption('reach');
+      const first = (await page.getByRole('list', { name: 'Posts' }).locator('li').first().textContent()) ?? '';
+      if (!first.includes('Synthetic volunteers wanted')) problems.push(`most reach is not first: ${first.slice(0, 80)}`);
+      await page.getByLabel('Account').selectOption('SOC-1');
+      if ((await page.getByRole('list', { name: 'Posts' }).locator('li').count()) !== 1) problems.push('one account shows other posts');
+      await page.getByLabel('Account').selectOption('');
+      await page.getByLabel('Period').selectOption('90');
+      await page.waitForTimeout(300);
+      if (!said(page, 'content_stats').some((b) => b.p_days === 90)) problems.push('the period is not asked for');
     } },
     { ...calendar, name: 'calendar-accounts', act: async (page, problems) => {
       const dialog = await open(page, 'Connected accounts');
