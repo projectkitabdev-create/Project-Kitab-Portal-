@@ -1,6 +1,8 @@
-# Social media connectors: Campaigns and Multimedia (proposal, 29 Dec 2026)
+# Social media connectors: Campaigns and Multimedia
 
-**Status: waiting for the owner's sign-off. Nothing is built.**
+**Status: steps 1 and 2 built 29 Dec 2026** (migration `20270130000100_social_connectors.sql`, Edge Function
+`social-post`). The owner made the Buffer account and connected Instagram; LinkedIn follows. Not yet tried against
+the real Buffer: that needs the key. Videos and results that arrive by themselves are not built.
 
 The owner asked for social media connections that serve two whole divisions: Campaigns, and
 Multimedia and Visual Communications (Social Media Marketing, Graphic Design, Content Writing).
@@ -22,9 +24,10 @@ Checked on each provider's own pages on 29 Dec 2026.
 
 Limits to know about:
 - The Free plan has **one user**. An owner account in Buffer holds the connections; members use the portal.
-- Ten posts can wait per channel. The portal keeps the rest and passes them on as places free up.
-- Buffer calls its results (reach, reactions) experimental. The portal fills them in when they arrive and
-  the member can correct them. They must not feed anyone's KPIs.
+- Ten posts can wait per channel in Buffer. That never matters here: the portal keeps every post and hands it over only
+  when it is due, to go out at once.
+- Buffer calls its results (reach, reactions) experimental, so members still record results by hand for now. Anything
+  read from Buffer later must not feed anyone's KPIs.
 - Buffer's pages do not say whether a card is needed for the Free plan. If it asks for one, stop: use
   Instagram's own API instead.
 
@@ -35,8 +38,8 @@ Limits to know about:
 | Social Media Marketing members | Plan and prepare any post |
 | Campaigns members | Plan and prepare **campaign** posts, linked to a campaign (new) |
 | Social Media Marketing heads, the board | Approve any post, which lets it go out |
-| Campaigns leadership | Approve campaign posts (new; decision 1 below) |
-| Organisation owner | Connect and disconnect accounts |
+| Campaigns leadership | Approve campaign posts (new) |
+| The board (Executive Council, Managing Trustees) | Switch connected accounts on and off |
 
 The consent rules stay as they are: a post that shows people cannot be sent until consent is confirmed,
 and posts that show children need the Social Media lead or the board.
@@ -46,25 +49,37 @@ and posts that show children need the Social Media lead or the board.
 2. After approval the portal sends it at that time. No copying into another app.
 3. The post marks itself Published, with its link, and results appear over the next days.
 4. If sending fails, the post says why, its owner gets an Inbox alert, and it can be tried again.
+5. If the portal cannot tell whether it went out, it says so and never tries again by itself. The member looks at the
+   account first: Buffer cannot recognise a repeat, so a blind retry could post twice.
+
+Pictures: up to 10 per post, each with a description. A new picture clears the consent check. An approved post cannot be
+changed; it is sent back first, and that is possible only until sending starts.
 
 ## How it is built
 - `social_accounts` (name, platform, on or off) and send details on `content_posts`. Reads through RLS;
   every write is an `api.*` function with an audit entry.
 - One Edge Function talks to Buffer. The key lives only in the function's secrets, never in the database,
   the website or chat.
-- The existing every-minute job hands over approved posts that are due, and collects links and results.
+- A job every minute (`app.social_tick`) wakes the function when a post is due or a link is awaited. It shares the push
+  function's address and secret, so only the Buffer key is new.
 - A post is sent once: each hand-over is recorded before the call, so a retry cannot post twice.
-- Pictures go to Buffer only when a post is approved.
+- Pictures wait in the private bucket `post-media`, go to Buffer only when the post is due, and are deleted from the
+  portal after it is out.
+- A post more than six hours late is held back for a person to decide.
+- Tests: `tests/99_social_connectors.sql`, and `npm run check:social` in `web/` runs the sender against a pretend Buffer.
 
 ## Order of work
-1. Campaigns joins the calendar, with campaign posts and approvals.
-2. Connected accounts, and sending pictures and text to Instagram and LinkedIn.
-3. Links and results return by themselves; then videos.
+1. Campaigns joins the calendar, with campaign posts and approvals. **Built.**
+2. Connected accounts, and sending pictures and text to Instagram and LinkedIn. Links come back by themselves. **Built.**
+3. Results by themselves; then videos. **Not built.**
 
-## Needed from the owner
-- **Decision 1:** may Campaigns leadership approve campaign posts themselves, or does the Social Media lead
-  approve everything?
-- **Decision 2:** which three accounts to connect (Instagram, LinkedIn page and one more).
-- A free Buffer account in the organisation's name with those accounts connected. Instagram must be a
-  business account.
-- The Buffer key, typed into Supabase by the owner. Never in chat.
+## Going live
+1. Merge, apply the migration, deploy the portal.
+2. The owner adds the key: Supabase dashboard, Edge Functions, Secrets, name `BUFFER_API_KEY`. It is made in Buffer under
+   Settings, API, and must be allowed to read the account and channels, create and read posts, and read and write assets
+   (`assets:read`, `assets:write`). Never in chat.
+3. The owner deploys the function: `npx.cmd supabase functions deploy social-post --no-verify-jwt`.
+4. A board member opens Content calendar, Connected accounts, checks Buffer and switches the accounts on.
+5. One real test post, looked at on Instagram and LinkedIn.
+
+To stop all sending at once: switch the accounts off on that page, or delete the key.

@@ -5,12 +5,14 @@ import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui'
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
+import { type Account, ConnectedAccounts, type Connection, isSending, needsLook, type Picture, type PostSend, SendDetails } from '../components/PostSending';
 
 /**
  * Content calendar (feature H, the "Feature H" section of docs/departments/social-media-marketing.md):
  * a rolling two-week plan of posts. Each post is briefed to Content Writing and Graphic Design
  * through ordinary requests, approved by the SMM Lead, consent-checked when it shows people,
- * scheduled, published, and its results recorded. The server enforces every rule; this page shows
+ * scheduled, published, and its results recorded. Campaigns members plan campaign posts here too, and a post
+ * can go out from the portal (docs/departments/social-connectors.md). The server enforces every rule; this page shows
  * what each post still needs.
  */
 
@@ -32,11 +34,14 @@ type Post = {
   post_url: string | null; published_at: string | null; dropped_reason: string | null;
   reach: number | null; saves: number | null; shares: number | null; profile_visits: number | null; form_clicks: number | null;
   results_note: string | null; results_recorded_at: string | null; week_locked: boolean; slipped: boolean; results_due: boolean;
+  can_approve: boolean; team: string; campaign_id: string | null; campaign_title: string | null; caption: string | null; send_time: string | null;
+  sends: PostSend[]; pictures: Picture[];
 };
-type Linkable = { request_id: string; kind: string; title: string; status: string; needed_by: string };
+type Linkable = { request_id: string; kind: string; team: string; title: string; status: string; needed_by: string };
 type Context = {
   ok: boolean; canPlan: boolean; canLead: boolean; today: string; lockedWeeks: string[];
   owners: { member_id: string; display_name: string }[]; linkable: Linkable[];
+  campaignsOnly: boolean; canConnect: boolean; accounts: Account[]; connection: Connection | null; campaigns: { id: string; title: string }[];
 };
 type Action = ReturnType<typeof useAction>;
 type View = 'plan' | 'attention' | 'mine' | 'later';
@@ -64,13 +69,16 @@ function needs(p: Post): string[] {
   if (p.status === 'planned') {
     if (!p.copy_not_needed && p.copy_status !== 'delivered') out.push(p.copy_request_id ? 'Copy from Content Writing' : 'A copy brief');
     if (!p.design_not_needed && p.design_status !== 'delivered') out.push(p.design_request_id ? 'Design from Graphic Design' : 'A design brief');
-    if (out.length === 0) out.push('The SMM Lead’s approval');
+    if (out.length === 0) out.push(p.pillar === 'campaigns' ? 'Approval from Campaigns leadership or the SMM Lead' : 'The SMM Lead’s approval');
   }
   if ((p.status === 'planned' || p.status === 'approved') && p.shows_people !== 'none' && !p.consent_confirmed) {
     out.push(p.shows_people === 'children' ? 'Consent, confirmed by the SMM Lead' : 'Consent');
   }
   if (p.status === 'approved' && out.length === 0) out.push('Scheduling');
-  if (p.status === 'scheduled') out.push('The post link once it is live');
+  if (p.status === 'scheduled') {
+    if (p.sends.some(needsLook)) out.push('A look: it did not go out everywhere');
+    else if (!p.sends.some(isSending)) out.push('The post link once it is live');
+  }
   if (p.status === 'published' && !p.results_recorded_at) out.push('Results at 7 days');
   return out;
 }
@@ -79,6 +87,7 @@ export function CalendarPage() {
   const [view, setView] = useState<View>('plan');
   const [planning, setPlanning] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
   const posts = useLoad(async () => { const r = await rpc<Post[]>('content_calendar'); return Array.isArray(r) ? r : []; }, []);
   const ctx = useLoad(() => rpc<Context>('content_calendar_context'), []);
   const action = useAction(async () => { await Promise.all([posts.reload(), ctx.reload()]); });
@@ -88,7 +97,7 @@ export function CalendarPage() {
   const live = list.filter((p) => p.status !== 'dropped');
   const end = addDays(today, 13);
   const fortnight = live.filter((p) => p.planned_on >= today && p.planned_on <= end);
-  const attention = live.filter((p) => p.slipped || p.results_due || (p.status !== 'published' && p.shows_people !== 'none' && !p.consent_confirmed));
+  const attention = live.filter((p) => p.slipped || p.results_due || (p.status === 'scheduled' && p.sends.some(needsLook)) || (p.status !== 'published' && p.shows_people !== 'none' && !p.consent_confirmed));
   const mine = live.filter((p) => p.is_mine && p.status !== 'published');
   const later = list.filter((p) => p.planned_on > end || p.status === 'dropped' || (p.status === 'published' && p.planned_on < today));
   const thisWeek = weekStart(today);
@@ -108,7 +117,14 @@ export function CalendarPage() {
       <PageHeader title="Content calendar"
         action={c?.canPlan ? <button type="button" className="btn btn-primary" onClick={() => setPlanning(today)}>Plan a post</button> : undefined}
         lead="The next two weeks of posts: each with its job, its copy and design requests, a consent check when it shows people, and its results." />
-      {!planning && !openId && <Notice notice={action.notice} />}
+      {!planning && !openId && !connecting && <Notice notice={action.notice} />}
+      {connecting && c && (
+        <Drawer label="Connected accounts" onClose={() => setConnecting(false)}>
+          <button type="button" className="btn btn-secondary drawer-close" onClick={() => setConnecting(false)}>Close<span className="visually-hidden"> connected accounts</span></button>
+          <Notice notice={action.notice} />
+          <ConnectedAccounts accounts={c.accounts} connection={c.connection} action={action} reload={() => ctx.reload()} />
+        </Drawer>
+      )}
 
       {planning && c && (
         <Drawer label="Plan a post" onClose={() => setPlanning(null)}>
@@ -150,6 +166,10 @@ export function CalendarPage() {
                   Lock the weeks of {formatDate(nextLockable)}
                 </button>
               )}
+            </div>
+            <div className="calendar-lock">
+              <p className="muted">{c?.accounts.some((a) => a.on) ? <><strong>Posts go out to</strong> {c.accounts.filter((a) => a.on).map((a) => a.name).join(', ')}.</> : 'No social account is connected yet.'}</p>
+              {c?.canConnect && <button type="button" className="btn btn-secondary" onClick={() => setConnecting(true)}>Connected accounts</button>}
             </div>
             </aside>
             <div className="cal-main">
@@ -210,6 +230,7 @@ function PostRow({ p, onOpen, showDate }: { p: Post; onOpen: (id: string) => voi
         <span className="partner-flags">
           {p.slipped && <span className="badge-soft is-alert">Slipped</span>}
           {p.results_due && <span className="badge-soft is-alert">Results due</span>}
+          {p.status === 'scheduled' && p.sends.some(needsLook) && <span className="badge-soft is-alert">Not sent</span>}
           {p.shows_people === 'children' && <span className="badge-soft">Shows children</span>}
           {p.shows_people !== 'none' && p.consent_confirmed && <span className="badge-soft">Consent confirmed</span>}
         </span>
@@ -222,7 +243,9 @@ function PostForm({ ctx, day, action, onDone, post }: { ctx: Context; day: strin
   const today = ctx.today ?? istToday();
   const [on, setOn] = useState(post?.planned_on ?? (day < today ? today : day));
   const [platform, setPlatform] = useState(post?.platform ?? 'instagram');
-  const [pillar, setPillar] = useState(post?.pillar ?? 'impact');
+  const [pillar, setPillar] = useState(post?.pillar ?? (ctx.campaignsOnly ? 'campaigns' : 'impact'));
+  const [campaign, setCampaign] = useState(post?.campaign_id ?? '');
+  const campaignPost = ctx.campaignsOnly || post?.team === 'campaigns';
   const [goal, setGoal] = useState(post?.goal ?? 'recruit');
   const [title, setTitle] = useState(post?.title ?? '');
   const [notes, setNotes] = useState(post?.notes ?? '');
@@ -237,12 +260,12 @@ function PostForm({ ctx, day, action, onDone, post }: { ctx: Context; day: strin
         if (post) {
           await rpc('update_content_post', {
             p_post_id: post.post_id, p_planned_on: on, p_platform: platform, p_pillar: pillar, p_goal: goal, p_title: title,
-            p_shows_people: shows, p_notes: notes || null
+            p_shows_people: shows, p_notes: notes || null, p_campaign_id: pillar === 'campaigns' ? campaign || null : null
           });
         } else {
           const r = await rpc<{ postId: string }>('plan_content_post', {
             p_planned_on: on, p_platform: platform, p_pillar: pillar, p_goal: goal, p_title: title, p_shows_people: shows,
-            p_notes: notes || null, p_owner_member_id: owner || null
+            p_notes: notes || null, p_owner_member_id: owner || null, p_campaign_id: pillar === 'campaigns' ? campaign || null : null
           });
           id = r.postId;
         }
@@ -266,7 +289,7 @@ function PostForm({ ctx, day, action, onDone, post }: { ctx: Context; day: strin
       <div className="form-row">
         <Field label="Pillar">
           <select value={pillar} onChange={(e) => setPillar(e.target.value)}>
-            {Object.entries(PILLARS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            {Object.entries(PILLARS).filter(([k]) => !campaignPost || k === 'campaigns').map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </Field>
         <Field label="Its job" hint="Every post has one.">
@@ -275,6 +298,15 @@ function PostForm({ ctx, day, action, onDone, post }: { ctx: Context; day: strin
           </select>
         </Field>
       </div>
+      {pillar === 'campaigns' && (ctx.campaigns.length > 0 || post?.campaign_id) && (
+        <Field label="Campaign" hint="Optional.">
+          <select value={campaign} onChange={(e) => setCampaign(e.target.value)}>
+            <option value="">No campaign</option>
+            {post?.campaign_id && !ctx.campaigns.some((x) => x.id === post.campaign_id) && <option value={post.campaign_id}>{post.campaign_title}</option>}
+            {ctx.campaigns.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+          </select>
+        </Field>
+      )}
       <fieldset className="cal-shows">
         <legend>Who it shows</legend>
         <p className="field-hint">A post showing people needs consent before it can be scheduled. Never a child’s name, school or exact location.</p>
@@ -285,7 +317,7 @@ function PostForm({ ctx, day, action, onDone, post }: { ctx: Context; day: strin
       <Field label="Notes" hint="Optional: the idea, references, the drive it comes from.">
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={1000} />
       </Field>
-      {!post && ctx.canLead && ctx.owners.length > 1 && (
+      {!post && ctx.owners.length > 0 && (
         <Field label="Owner" hint="Leave as you to own it yourself.">
           <select value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="">Me</option>
@@ -317,7 +349,7 @@ function PostRecord({ p, ctx, action }: { p: Post; ctx: Context; action: Action 
     <article className="partner-record" aria-labelledby="post-title">
       <header className="partner-head">
         <h2 id="post-title">{p.title}</h2>
-        <p className="subtle">{formatDate(p.planned_on)} · {PLATFORMS[p.platform]} · {PILLARS[p.pillar]} · {GOALS[p.goal]} · owner {p.owner_name}</p>
+        <p className="subtle">{formatDate(p.planned_on)} · {PLATFORMS[p.platform]} · {PILLARS[p.pillar]} · {GOALS[p.goal]} {p.campaign_title ? ` · ${p.campaign_title}` : ''} · owner {p.owner_name}</p>
         {p.status !== 'dropped' && (
           <ol className="stage-track cal-track" aria-label={`Stage: ${STAGE_LABELS[p.status]}`}>
             {STAGES.map((s, i) => {
@@ -348,27 +380,33 @@ function PostRecord({ p, ctx, action }: { p: Post; ctx: Context; action: Action 
         <Brief p={p} kind="design" edit={edit && p.status === 'planned'} ctx={ctx} action={action} />
       </Section>
 
+      <Section title="What goes out">
+        <SendDetails key={p.post_id} p={p} accounts={ctx.accounts} edit={edit && p.status === 'planned'} action={action} />
+      </Section>
+
       {p.shows_people !== 'none' && <Consent p={p} ctx={ctx} edit={edit} action={action} />}
 
       {edit && !closed && (
         <Section title="Next step">
           <div className="actions">
-            {p.status === 'planned' && ctx.canLead && (
+            {p.status === 'planned' && p.can_approve && (
               <button type="button" className="btn btn-primary" disabled={action.busy || n.some((x) => /brief|from/.test(x))}
-                onClick={() => void action.run(() => rpc('approve_content_post', { p_post_id: p.post_id, p_note: null }), 'Post approved.')}>Approve</button>
+                onClick={() => void action.run(() => rpc('approve_content_post', { p_post_id: p.post_id, p_note: null }), p.sends.length ? 'Post approved. The portal sends it at the planned time.' : 'Post approved.')}>Approve</button>
             )}
             {p.status === 'approved' && (
               <button type="button" className="btn btn-primary" disabled={action.busy || blocked}
-                onClick={() => void action.run(() => rpc('schedule_content_post', { p_post_id: p.post_id }), 'Marked as scheduled.')}>
-                Mark as scheduled
+                onClick={() => void action.run(() => rpc('schedule_content_post', { p_post_id: p.post_id }), p.sends.length ? 'The portal sends it at the planned time.' : 'Marked as scheduled.')}>
+                {p.sends.length ? 'Send it at the planned time' : 'Mark as scheduled'}
               </button>
             )}
           </div>
           {p.status === 'approved' && blocked && <p className="muted">Confirm consent first: this post shows people.</p>}
-          {p.status === 'planned' && !ctx.canLead && <p className="muted">The SMM Lead approves once copy and design are delivered.</p>}
-          {p.status === 'scheduled' && <Publish p={p} action={action} />}
-          {ctx.canLead && (p.status === 'approved' || p.status === 'scheduled') && <SendBack p={p} action={action} />}
-          {(!p.week_locked || ctx.canLead) && <DropPost p={p} action={action} />}
+          {p.status === 'planned' && !p.can_approve && <p className="muted">{p.pillar === 'campaigns' ? 'Campaigns leadership or the SMM Lead approves' : 'The SMM Lead approves'} once copy and design are delivered.</p>}
+          {p.status === 'scheduled' && (p.sends.some(isSending)
+            ? <p className="muted">Nothing to do: the portal sends it and adds the link itself.</p>
+            : <Publish p={p} action={action} />)}
+          {p.can_approve && (p.status === 'approved' || (p.status === 'scheduled' && !p.sends.some((s) => ['handing', 'handed', 'sent', 'unsure'].includes(s.status)))) && <SendBack p={p} action={action} />}
+          {(!p.week_locked || ctx.canLead) && !p.sends.some((s) => ['handing', 'handed', 'sent', 'unsure'].includes(s.status)) && <DropPost p={p} action={action} />}
         </Section>
       )}
 
@@ -390,7 +428,7 @@ function Brief({ p, kind, edit, ctx, action }: { p: Post; kind: 'copy' | 'design
   const notNeeded = kind === 'copy' ? p.copy_not_needed : p.design_not_needed;
   const today = ctx.today ?? istToday();
   const short = kind === 'design' && needed && workingDays(today, p.planned_on) < 5;
-  const options = ctx.linkable.filter((r) => r.kind === kind);
+  const options = ctx.linkable.filter((r) => r.kind === kind && r.team === p.team);
   return (
     <div className="cal-brief">
       <p>

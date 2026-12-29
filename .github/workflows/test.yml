@@ -84,6 +84,8 @@ jobs:
         run: npx tsc -b
       - name: Kipo's answers
         run: npm run check:kipo
+      - name: Sending posts through Buffer (a pretend one)
+        run: npm run check:social
       - name: Install Chromium for the UI check
         run: npx playwright install --with-deps chromium
       - name: UI check

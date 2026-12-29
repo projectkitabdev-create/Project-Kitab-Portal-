@@ -89,3 +89,19 @@
   .home-head .home-summary { grid-column: 1; }
   .home-quick { display: flex; gap: 8px; grid-column: 2; grid-row: 1 / span 2; }
 }
+
+/* Content calendar: what goes out, and the connected accounts (docs/departments/social-connectors.md). */
+.post-caption { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.post-thumb { display: block; width: 88px; height: 88px; object-fit: cover; border-radius: 12px; background: var(--surface-3); }
+.post-sends { list-style: none; margin: 0; padding: 0; display: grid; }
+.post-sends li { display: grid; gap: 4px; justify-items: start; padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.post-sends li:first-child { border-top: 0; padding-top: 0; }
+.post-sends li.is-late > span:nth-child(2) { color: var(--st-late); font-weight: 600; }
+.post-unsure { display: grid; gap: 8px; }
+.post-unsure p { margin: 0; }
+.post-pictures { display: grid; gap: 12px; justify-items: start; }
+.post-picture { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; width: 100%; align-items: start; }
+.post-accounts li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+.post-accounts li > span { grid-column: 1; }
+.post-accounts li > .btn { grid-column: 2; grid-row: 1 / span 2; }
