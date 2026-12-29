@@ -21,7 +21,7 @@
 .home-head .home-summary { margin: 8px 0 0; max-width: 60ch; color: var(--ink-muted); font-size: 1rem; }
 .home-head .home-summary b { color: var(--ink); }
 .home .box-focus.box-focus { min-height: 0; }
-.bento.bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'focus' 'rest' 'tray' 'days' 'msgs'; grid-template-rows: none; gap: 16px; }
+.bento.bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'focus' 'days' 'rest' 'tray' 'msgs'; grid-template-rows: none; gap: 16px; }
 .bento.bento > .box-rest { max-height: none; overflow: visible; padding: 18px; background: var(--surface-2); border-radius: 24px; box-shadow: var(--raise); }
 .bento > .box-msgs { padding: 18px; background: var(--surface-2); border-radius: 24px; box-shadow: var(--raise); }
 .after-list { list-style: none; margin: 0; padding: 0; }
@@ -37,7 +37,7 @@
 .home .box-days .pips { display: none; }
 .home .box-tray { gap: 12px; }
 @media (min-width: 700px) {
-  .bento.bento { grid-template-columns: minmax(0, 5fr) minmax(260px, 3fr); grid-template-areas: 'focus days' 'rest msgs' 'rest tray'; grid-template-rows: auto auto 1fr; align-items: start; }
+  .bento.bento { grid-template-columns: minmax(0, 5fr) minmax(260px, 3fr); grid-template-areas: 'focus days' 'rest tray' 'rest msgs'; grid-template-rows: auto auto 1fr; align-items: start; }
   .bento.bento:not(:has(.box-msgs)) { grid-template-areas: 'focus days' 'rest tray'; grid-template-rows: auto 1fr; }
   .bento.bento > :is(.box-focus, .box-days) { align-self: stretch; }
 }
@@ -70,4 +70,22 @@
 /* Tablets: seven days need the full width. */
 @media (min-width: 700px) and (max-width: 1099.98px) {
   .bento.bento, .bento.bento:not(:has(.box-msgs)) { grid-template-areas: 'focus focus' 'days days' 'rest tray'; grid-template-rows: none; }
+}
+
+/* Today: what is on, under the seven days (docs/ORG-CALENDAR.md). */
+.on-all { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; color: inherit; font-weight: 650; }
+.home .week-on { list-style: none; margin: 0; padding: 0; }
+.home .box-days.box-days .week-on li { display: grid; justify-items: start; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 0; padding: 9px 0; border-radius: 0; background: none; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.week-on b { align-self: start; font-size: 0.9375rem; font-weight: 700; line-height: 1.45; }
+.week-on span { min-width: 0; font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere; }
+.week-on a:not(.on-join) { color: inherit; font-weight: 650; text-underline-offset: 3px; }
+.week-on small { display: block; font-size: 0.875rem; }
+.on-join { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #0b2234; color: #fff; font-weight: 700; text-decoration: none; transition: transform 140ms var(--ease-out); }
+.on-join:active { transform: scale(0.97); }
+.week-none { margin: 0; font-size: 0.9375rem; }
+.home-quick { display: none; }
+@media (min-width: 700px) {
+  .page.home .home-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 24px; }
+  .home-head .home-summary { grid-column: 1; }
+  .home-quick { display: flex; gap: 8px; grid-column: 2; grid-row: 1 / span 2; }
 }

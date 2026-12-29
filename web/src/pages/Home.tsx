@@ -10,6 +10,7 @@ import { firstName } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { useNextStep } from '../lib/nextStep';
+import { calLink, calSub, loadOrgCalendar, onDay as calOnDay } from '../lib/orgCalendar';
 import { freshMilestone, hoursText, loadContribution, markMilestoneSeen, type Contribution } from '../lib/contribution';
 import { applies } from '../lib/access';
 import { closeGap, coinToTray, onScreen, snapshotRows } from '../lib/motion';
@@ -21,6 +22,9 @@ import { useIosPhone } from '../lib/ios';
 type Assignment = { assignment_id: string; ref: string | null; member_id: string; department_id: string; title: string; status: string; priority: string | null; due_date: string | null; assigned_at: string };
 type MyDrive = { drive_id: string; kind: string; title: string; starts_at: string; ends_at: string; status: string; department_id: string };
 type MyRsvp = { drive_id: string; member_id: string; status: string; confirmed_at: string | null };
+/** What Today lists under the week: things that happen, not tasks. */
+const HAPPENS = ['date', 'reading', 'drive', 'meeting', 'chat'];
+
 /** One thing in the box: a task, or a drive the member said they are going to. */
 type Line =
   | { kind: 'task'; key: string; date: string | null; late: boolean; x: Assignment }
@@ -126,6 +130,9 @@ export function HomePage() {
   }, [me, seesWork]);
 
   const today = now.day;
+  // What is on in the next fortnight (docs/ORG-CALENDAR.md). If it cannot load, the week still shows tasks.
+  const { data: cal } = useLoad(() => loadOrgCalendar(today, addDays(today, 13)).catch(() => null), [today]);
+  const happening = (cal?.items ?? []).filter((x) => HAPPENS.includes(x.type));
 
   // The task drawer, and the hand-in that plays the coin.
   const [opened, setOpened] = useState<{ id: string; from: 'focus' | 'tile' } | null>(null);
@@ -199,6 +206,8 @@ export function HomePage() {
   const weekLines = lines.filter((l) => !l.late && l.date !== null && daysFrom(today, l.date) >= 0 && daysFrom(today, l.date) <= 6);
   const dueThisWeek = weekLines.length;
   const picked = pick ? onDay(pick) : null;
+  const countOn = (iso: string) => onDay(iso).filter((l) => l.kind === 'task').length + (cal ? happening.filter((x) => x.day === iso).length : onDay(iso).filter((l) => l.kind === 'drive').length);
+  const whatsOn = pick ? happening.filter((x) => calOnDay(x, pick)) : happening.filter((x) => !x.endsAt || Date.parse(x.endsAt) > Date.now()).slice(0, 3);
 
   // The well: everything except the one on the gold lid, as Due now, This week and Later.
   const rest = (picked ?? lines).filter((l) => !(l.kind === 'task' && l.x === top));
@@ -298,19 +307,33 @@ export function HomePage() {
         <section className="lid lid--teal daylit box-days" aria-labelledby="days-heading">
           <div className="box-lid-head">
             <h2 id="days-heading">This week</h2>
+            <Link className="on-all" to="/schedule">Calendar</Link>
           </div>
           <ol>
             {week.map((iso, i) => {
-              const n = onDay(iso).length;
+              const n = countOn(iso);
               const wd = i === 0 ? 'Today' : fmt(iso, { weekday: 'short' });
               return <DayCell key={iso} label={wd} num={String(+iso.slice(8, 10))} n={n} today={i === 0}
-                name={`${i === 0 ? 'Today' : fmt(iso, { weekday: 'long' })} ${+iso.slice(8, 10)}: ${n ? `${plural(n, 'item', 'items')} due` : 'nothing due'}`}
+                name={`${i === 0 ? 'Today' : fmt(iso, { weekday: 'long' })} ${+iso.slice(8, 10)}: ${n ? `${plural(n, 'thing', 'things')}` : 'nothing'}`}
                 pressed={pick === iso} onPick={() => setPick(pick === iso ? null : iso)} />;
             })}
           </ol>
-          {weekLines.length > 0 && (
-            <ul className="week-next">{weekLines.slice(0, 3).map((l) => <li key={l.key}><b>{daysFrom(today, l.date!) === 0 ? 'Today' : fmt(l.date!, { weekday: 'short' })}</b> {l.kind === 'task' ? l.x.title : l.d.title}</li>)}</ul>
-          )}
+          {whatsOn.length > 0 ? (
+            <ul className="week-on" aria-label={pick ? `On ${pickLabel}` : 'Coming up'}>
+              {whatsOn.map((x) => {
+                const to = calLink(x);
+                const day = x.day < today ? today : x.day;
+                const soonNow = !!x.url && !!x.startsAt && Date.parse(x.startsAt) - Date.now() < 15 * 60e3;
+                return (
+                  <li key={x.id}>
+                    <b>{pick ? (x.startsAt ? indiaClock(x.startsAt) : 'All day') : day === today ? 'Today' : fmt(day, { weekday: 'short', day: 'numeric' })}</b>
+                    <span>{to ? <Link to={to}>{x.title}</Link> : x.title}<small>{!pick && x.startsAt ? `${indiaClock(x.startsAt)} · ` : ''}{calSub(x)}</small></span>
+                    {soonNow && <a className="on-join" href={x.url!} target="_blank" rel="noopener noreferrer">Join<span className="visually-hidden"> {x.title}</span></a>}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p className="week-none">{!cal ? ' ' : pick ? 'No meetings or drives that day.' : 'No meetings, drives or dates in the next two weeks.'}</p>}
         </section>
   );
 
@@ -350,6 +373,10 @@ export function HomePage() {
       <header className="page-header home-head">
         <h1 id="welcome-heading">{hello}, {firstName(profile.member.displayName)}.</h1>
         <p className="home-summary">{lead}</p>
+        <nav className="home-quick" aria-label="Shortcuts">
+          <Link className="btn btn-secondary" to="/volunteering?new=1">Log hours</Link>
+          <Link className="btn btn-secondary" to="/leaves?new=1">Ask for leave</Link>
+        </nav>
         <p className="visually-hidden">Today is {longToday(today)}.</p>
       </header>
 

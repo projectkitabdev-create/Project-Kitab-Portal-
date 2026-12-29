@@ -388,7 +388,26 @@ const TEAM = (over = {}) => ({ version: 3, seenVersion: 3, toured: true, canMana
     { seatId: 'TS-4', group: 'leads', title: 'Design lead', position: 2, open: true, memberId: null, name: null, photoPath: null, ask: null, about: null, since: ISO(48) }],
   past: [{ pastId: 'TP-1', memberId: 'PK-MBR-SYNTH19', name: 'Synthetic Former Lead', group: 'operations', title: 'Operations lead', since: ISO(24 * 400), until: ISO(24), photoPath: null }],
   changes: [], ...over });
+// The organisation calendar: made-up things around today.
+const CALDAY = (n) => new Date(NOW + 5.5 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
+const CAL = (type, id, title, n, o = {}) => ({ type, id, title, day: CALDAY(n), until: CALDAY(o.to ?? n), startsAt: o.at ? `${CALDAY(n)}T${o.at}:00+05:30` : null,
+  endsAt: o.at ? `${CALDAY(n)}T23:58:00+05:30` : null, place: o.place ?? null, url: o.url ?? null, mine: !!o.mine, ...o.x });
+const ORG_CALENDAR = { canManage: false, items: [
+  CAL('date', 'DAT-1', 'Winter book collection', -3, { to: 4, x: { kind: 'campaign', note: 'Every department collects books for the February drives.' } }),
+  CAL('meeting', 'MTG-1', 'Content Writing weekly', 0, { at: '23:30', mine: true, url: 'https://meet.google.com/abc-defg-hij' }),
+  CAL('work', 'WA-3', 'Write three captions for the book drive', 0, { mine: true, x: { status: 'assigned' } }),
+  CAL('drive', 'DRV-1', 'Reading circle at the community library', 1, { at: '16:00', place: 'Community library, Connaught Place', mine: true, x: { kind: 'drive', status: 'open', placesLeft: 5 } }),
+  CAL('chat', 'MSG-CAL', 'Poster review with design', 2, { at: '18:00', x: { channelId: 'CH-1' } }),
+  CAL('drive', 'DRV-2', 'Volfest helpers', 6, { at: '10:00', place: 'SRM campus, main hall', x: { kind: 'event', status: 'open', placesLeft: 12 } }),
+  CAL('leave', 'LV-1', 'You are on leave', 8, { to: 10, mine: true }),
+  CAL('meeting', 'MTG-2', 'All department heads', 8, { at: '19:00', mine: true }),
+  CAL('post', 'POST-1', 'Carousel: five books for first readers', 8),
+  CAL('work', 'WA-1', 'Draft the December newsletter', 8, { mine: true, x: { status: 'changes_requested' } }),
+  CAL('date', 'DAT-2', 'Volunteer hours close for the month', 9, { x: { kind: 'deadline', note: '' } }),
+  CAL('drive', 'DRV-5', 'Volfest at the auditorium', 10, { at: '11:00', place: 'City auditorium', x: { kind: 'event', status: 'open', placesLeft: 0 } })
+].sort((a, b) => a.day.localeCompare(b.day)) };
 const RPCS = {
+  org_calendar: ORG_CALENDAR,
   volunteer_coming_soon: false,
   // HR coverage (migration 6600): one department covered, one with a gap.
   hr_coverage: [
@@ -1239,13 +1258,13 @@ const scenarios = [
     if (!lid.includes('TSK-0143') || !lid.includes('late')) problems.push('the gold lid does not hold the overdue task with its reference');
     if ((await focus.locator('.btn-primary').count()) !== 1) problems.push('the one thing to do does not carry the primary button');
     if ((await page.locator('.home .btn-primary').count()) !== 1) problems.push('Home has more than one primary button');
-    // The bento: four areas side by side on a laptop; one column on a phone, in the order focus, rest, tray, days.
+    // The bento: four areas side by side on a laptop; one column on a phone, in the order focus, days, rest, tray.
     const areas = await page.evaluate(() => ['.box-focus', '.box-days', '.box-rest', '.box-tray'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { q, x: Math.round(r.left), y: Math.round(r.top) }; }));
     if (page.viewportSize().width >= 700) {
       if (new Set(areas.map((a) => a.x)).size < 2) problems.push('the bento is not side by side');
     } else {
       const order = [...areas].sort((a, b) => a.y - b.y).map((a) => a.q).join(' ');
-      if (order !== '.box-focus .box-rest .box-tray .box-days' || new Set(areas.map((a) => a.x)).size !== 1) problems.push(`the phone column reads ${order}`);
+      if (order !== '.box-focus .box-days .box-rest .box-tray' || new Set(areas.map((a) => a.x)).size !== 1) problems.push(`the phone column reads ${order}`);
     }
     // The tray: five sockets, none clipped.
     const sockets = await page.evaluate(() => { const t = document.querySelector('.box-tray .sockets').getBoundingClientRect();
@@ -3706,6 +3725,29 @@ const scenarios = [
     await page.getByLabel(/Search for/).fill('re');
     await page.waitForTimeout(900);
     if (!/result/.test(await page.locator('p.subtle[role=status]').textContent())) problems.push('no result count');
+  } },
+  // The organisation calendar: a month, the chosen day beside it, and dates only leads can change.
+  { name: 'schedule', path: '/schedule', session: true, wait: 1200, act: async (page, problems) => {
+    const side = page.locator('.sched-side');
+    if (!((await side.textContent()) ?? '').includes('Content Writing weekly')) problems.push('today does not list the meeting');
+    if (!(await side.getByRole('link', { name: 'Join on Google Meet' }).count())) problems.push('the meeting has no Join link');
+    if (await page.getByRole('button', { name: 'Add a date' }).count()) problems.push('a member who is not a lead can add a date');
+    const today = page.locator('.sched-day[aria-current="date"]');
+    if ((await today.count()) !== 1 || (await today.getAttribute('aria-pressed')) !== 'true') problems.push('today is not marked and chosen');
+    await today.focus(); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(600);
+    if (!((await side.textContent()) ?? '').includes('Reading circle at the community library')) problems.push('the right arrow did not move to tomorrow');
+    await page.getByRole('button', { name: 'Only mine' }).click();
+    if (((await page.locator('.sched-grid').textContent()) ?? '').includes('Volfest helpers')) problems.push('Only mine still shows other people\u2019s drives');
+    await page.getByRole('button', { name: 'Everything' }).click();
+    await page.getByRole('button', { name: 'Today', exact: true }).click(); await page.waitForTimeout(400);
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push('the calendar scrolls sideways');
+  } },
+  { name: 'schedule-lead', path: '/schedule', session: true, wait: 1200, rpcs: { org_calendar: { ...ORG_CALENDAR, canManage: true } }, act: async (page, problems) => {
+    await page.getByRole('button', { name: 'Change Winter book collection' }).waitFor({ timeout: 4000 }).catch(() => problems.push('a lead cannot change a date'));
+    await page.getByRole('button', { name: 'Add a date' }).click();
+    const box = page.getByRole('dialog');
+    await box.getByLabel('What is it?').fill('Synthetic founders day');
+    if (!(await box.getByRole('button', { name: 'Add the date' }).isEnabled())) problems.push('a date cannot be added');
   } },
   { name: 'meetings', path: '/meetings', session: true, wait: 1200,
     rpcs: {

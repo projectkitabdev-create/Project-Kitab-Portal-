@@ -77,7 +77,7 @@ function Hours({ tabs }: { tabs: ReactNode }) {
     return { config: config[0] ?? null, ledger: ledger[0] ?? null, entries, milestones, events, activities, myDepts: myDepts ?? [], claim: claims[0] ?? null, certs };
   }, [me, self]);
   const action = useAction(reload);
-  const [logging, setLogging] = useState(false);
+  const [logging, setLogging] = useState(() => new URLSearchParams(window.location.search).has('new'));
 
   if (error && !data) return <div className="page box two-up"><ErrorState message={error} onRetry={() => void reload()} /></div>;
   if (loading && !data) return <div className="page box two-up"><SkeletonList label="Loading volunteering" /></div>;

@@ -71,6 +71,7 @@ export function useNavItems(): NavItem[] {
     { to: '/', label: 'Today', hint: 'Your next step', icon: 'home', group: 'today', show: true },
     { to: '/search', label: 'Search', hint: 'Members, tasks, drives, meetings', icon: 'records', group: 'today', show: true },
     { to: '/inbox', label: 'Inbox', hint: 'Updates addressed to you', icon: 'inbox', group: 'today', badge: profile.unreadNotifications, show: true },
+    { to: '/schedule', label: 'Calendar', hint: 'Meetings, drives and dates for everyone', icon: 'calendar', group: 'today', show: true },
     { to: '/messages', label: 'Messages', hint: 'Your teams, campaigns and drive days', icon: 'messages', group: 'today', show: true },
     { to: '/work', label: 'My work', hint: 'Assignments and submissions', icon: 'work', group: 'today', show: can('work.read.self') },
     { to: '/workspace', label: 'Board', hint: 'Your department’s board', icon: 'workspace', group: 'department', show: can('work.read.self') },

@@ -7,7 +7,7 @@ import { createContext, type ReactNode } from 'react';
  */
 export const SECTIONS: string[][] = [
   ['/work', '/workspace', '/submissions', '/library', '/requests', '/campaigns'],
-  ['/messages', '/meetings'],
+  ['/messages', '/schedule', '/meetings'],
   ['/drives', '/places', '/volunteering', '/volunteers', '/conduct'],
   ['/members', '/team', '/leaves', '/onboarding', '/kpis', '/internships'],
   ['/partners', '/fundraising', '/calendar', '/press', '/blog'],
