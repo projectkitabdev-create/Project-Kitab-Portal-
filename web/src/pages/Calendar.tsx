@@ -65,11 +65,14 @@ const workingDays = (a: string, b: string) => {
   return n;
 };
 /** What the post still needs before its next step, in words. */
+const copyWaits = (p: Post) => !p.copy_not_needed && p.copy_status !== 'delivered';
+const designWaits = (p: Post) => !p.design_not_needed && p.design_status !== 'delivered';
+
 function needs(p: Post): string[] {
   const out: string[] = [];
   if (p.status === 'planned') {
-    if (!p.copy_not_needed && p.copy_status !== 'delivered') out.push(p.copy_request_id ? 'Copy from Content Writing' : 'A copy brief');
-    if (!p.design_not_needed && p.design_status !== 'delivered') out.push(p.design_request_id ? 'Design from Graphic Design' : 'A design brief');
+    if (copyWaits(p)) out.push(p.copy_request_id ? 'Copy from Content Writing' : 'A copy brief');
+    if (designWaits(p)) out.push(p.design_request_id ? 'Design from Graphic Design' : 'A design brief');
     if (out.length === 0) out.push(p.pillar === 'campaigns' ? 'Approval from Campaigns leadership or the SMM Lead' : 'The SMM Lead’s approval');
   }
   if ((p.status === 'planned' || p.status === 'approved') && p.shows_people !== 'none' && !p.consent_confirmed) {
@@ -392,7 +395,7 @@ function PostRecord({ p, ctx, action }: { p: Post; ctx: Context; action: Action 
         <Section title="Next step">
           <div className="actions">
             {p.status === 'planned' && p.can_approve && (
-              <button type="button" className="btn btn-primary" disabled={action.busy || n.some((x) => /brief|from/.test(x))}
+              <button type="button" className="btn btn-primary" disabled={action.busy || copyWaits(p) || designWaits(p)}
                 onClick={() => void action.run(() => rpc('approve_content_post', { p_post_id: p.post_id, p_note: null }), p.sends.length ? 'Post approved. The portal sends it at the planned time.' : 'Post approved.')}>Approve</button>
             )}
             {p.status === 'approved' && (
