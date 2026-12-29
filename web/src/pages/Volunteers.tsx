@@ -45,13 +45,13 @@ export function VolunteersPage() {
   const learn = params.get('view') === 'learn';
   if (!overview) return (
     <div className="page box">
-      <PageHeader eyebrow="On-field volunteers" title="Learn" lead="Teaching modules and pre-drive instructions for on-field volunteers." />
+      <PageHeader title="Learn" lead="Teaching modules and pre-drive instructions for on-field volunteers." />
       <LearnDesk />
     </div>
   );
   if (!list) return (
     <div className="page box">
-      <PageHeader eyebrow="On-field volunteers" title="Volunteers" lead="Drives, regions and feedback from on-field volunteers." />
+      <PageHeader title="Volunteers" lead="Drives, regions and feedback from on-field volunteers." />
       <div className="chips" role="group" aria-label="Show">
         <button type="button" className="chip" aria-pressed={!kipo && !learn} onClick={() => setParams({}, { replace: true })}>Overview</button>
         <button type="button" className="chip" aria-pressed={learn} onClick={() => setParams({ view: 'learn' }, { replace: true })}>Learn</button>
@@ -77,7 +77,7 @@ function VolunteerDesk({ view }: { view: string | null }) {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="On-field volunteers" title="Volunteers" lead="People who join drives without being members. Answer new requests within 3 days." />
+      <PageHeader title="Volunteers" lead="People who join drives without being members. Answer new requests within 3 days." />
       {d && (
         <div className="notice notice-info vol-switch">
           <p>{d.signupOpen ? 'Sign-up is open. Anyone with the link can ask to volunteer.' : 'Sign-up is switched off, so no new requests will arrive.'}</p>

@@ -48,7 +48,7 @@ export function LeavesPage() {
 
   return (
     <div className="page box two-up">
-      <PageHeader eyebrow="Time away" title="Leave"
+      <PageHeader title="Leave"
         action={!asking ? <button type="button" className="btn btn-primary" onClick={() => setAsking(true)}>Ask for leave</button> : undefined}
         lead={hrOnly ? 'Ask for time away, and see who is away in the departments you are HR for. You approve or decline their requests.'
           : all ? 'Ask for time away, and see who is away across the organisation. HR approves or declines each request.'

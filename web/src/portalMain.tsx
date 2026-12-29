@@ -31,6 +31,7 @@ import './styles/geobox-d-pages.css';
 import './styles/refine.css';
 import './styles/laptop.css';
 import './styles/tablet.css';
+import './styles/clear.css';
 
 installTheme();
 installMotion();

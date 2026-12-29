@@ -42,7 +42,7 @@ export function SubmissionsPage() {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="Follow up" title="Submissions" lead="What is in, what is still waiting, and a reminder when it helps." />
+      <PageHeader title="Submissions" lead="What is in, what is still waiting, and a reminder when it helps." />
       <div className="chips" role="group" aria-label="Kind of submission">
         {TABS.map((t) => (
           <button key={t.key} type="button" className="chip" aria-pressed={t === tab} onClick={() => { setParams({ view: t.key }, { replace: true }); setDept(''); }}>

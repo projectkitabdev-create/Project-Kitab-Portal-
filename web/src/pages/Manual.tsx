@@ -62,7 +62,7 @@ function ManualBody({ tabs }: { tabs: ReactNode }) {
 
   return (
     <div className="page box manual">
-      <PageHeader eyebrow="Help" title="Portal manual"
+      <PageHeader title="Portal manual"
         lead="How to do each task in the portal: who can do it, the steps, the rules, and who is told next."
         action={<button type="button" className="btn btn-secondary" onClick={() => window.print()}>Print</button>} />
       {tabs}

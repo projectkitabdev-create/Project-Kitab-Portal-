@@ -96,7 +96,7 @@ export function PartnersPage() {
 
   return (
     <div className="page page-wide box partners">
-      <PageHeader eyebrow="Partner register" title="Partners"
+      <PageHeader title="Partners"
         action={canAdd ? <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Add a partner</button> : undefined}
         lead="Every school, NGO, college and company we work with: who owns it, where it stands, and the next step with its date." />
       {!adding && !openId && <Notice notice={action.notice} />}

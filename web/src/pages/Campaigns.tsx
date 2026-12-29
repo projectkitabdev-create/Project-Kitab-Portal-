@@ -62,7 +62,7 @@ export function CampaignsPage() {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="The organisation" title="Campaigns"
+      <PageHeader title="Campaigns"
         lead="Each campaign with its milestones and the deliverables departments owe it. Personal tasks stay in My work."
         action={manage || joint ? (
           <div className="actions">

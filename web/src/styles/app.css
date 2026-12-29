@@ -278,7 +278,7 @@ kbd { font: 700 var(--fs-12)/1 var(--font-sans); border: 1px solid var(--line-st
   transition: border-color var(--t-quick) var(--ease-out), color var(--t-quick) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) { .icon-button:hover { border-color: var(--line-strong); color: var(--ink); } }
-.icon-button .badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
+.icon-button .badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 14px; }
 @media (max-width: 699.98px) { .icon-button { width: var(--target); height: var(--target); } }
 .user-chip { display: flex; align-items: center; gap: var(--sp-3); color: var(--ink); text-decoration: none; border-radius: var(--radius-sm); }
 @media (hover: hover) and (pointer: fine) { .user-chip:hover { text-decoration: none; } }
@@ -2032,7 +2032,7 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 .press-track li { counter-increment: step; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px;
   border-radius: 999px; border: 1px solid var(--line); font-size: var(--fs-12); color: var(--ink-subtle); }
 .press-track li::before { content: counter(step); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
-  background: var(--line); color: var(--ink-muted); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  background: var(--line); color: var(--ink-muted); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .press-track li.is-done { color: var(--ink-muted); }
 .press-track li.is-done::before { content: '✓'; background: var(--teal); color: var(--gold-ink); }
 .press-track li.is-now { color: var(--ink); border-color: var(--gold); font-weight: 700; }

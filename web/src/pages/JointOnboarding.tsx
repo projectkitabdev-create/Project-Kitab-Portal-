@@ -32,7 +32,7 @@ export function JointOnboardingPage() {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="The organisation" title="Joint onboarding"
+      <PageHeader title="Joint onboarding"
         lead="Bring new members into the portal together. Everyone opens one link, waits on the same street, and goes in at the same moment when you start." />
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} />
         : loading && !data ? <SkeletonList label="Loading your sessions" count={1} />

@@ -442,13 +442,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           <ul className="nav-list">{coreLinks.map(railLink)}</ul>
           {needs.length > 0 && (
             <>
-              <p className="rail-h" id="rail-needs">Needs you <span className="rail-h-count">{needCount > 99 ? '99+' : needCount}</span></p>
-              <ul className="nav-list" aria-labelledby="rail-needs">
+              <p className="visually-hidden" id="rail-needs">Needs you</p>
+              <ul className="nav-list rail-part" aria-labelledby="rail-needs">
                 {needs.map((x) => (
                   <li key={x.key}>
-                    <Link to={x.to} className="nav-link need-link" aria-current={needHere(x.to) ? 'page' : undefined}>
+                    <Link to={x.to} className="nav-link need-link" title={x.reason} aria-current={needHere(x.to) ? 'page' : undefined}>
                       <NavIcon name={x.icon} />
-                      <span className="nav-text"><span className="nav-label">{x.label}</span><small>{x.reason}</small></span>
+                      <span className="nav-text"><span className="nav-label">{x.label}</span><small className="visually-hidden">{x.reason}</small></span>
                       <span className="badge" aria-hidden="true">{x.count > 99 ? '99+' : x.count}</span>
                     </Link>
                   </li>
@@ -458,8 +458,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
           {pinned.length > 0 && (
             <>
-              <p className="rail-h" id="rail-pinned">Pinned</p>
-              <ul className="nav-list" aria-labelledby="rail-pinned">{pinned.map(railLink)}</ul>
+              <p className="visually-hidden" id="rail-pinned">Pinned</p>
+              <ul className={`nav-list${needs.length ? '' : ' rail-part'}`} aria-labelledby="rail-pinned">{pinned.map(railLink)}</ul>
             </>
           )}
           <button type="button" className="nav-link rail-link rail-ghost" onClick={() => setFinderOpen(true)} aria-haspopup="dialog">

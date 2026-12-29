@@ -39,7 +39,7 @@ export function AdministrationPage() {
 
   return (
     <div className="page box two-up">
-      <PageHeader eyebrow="The organisation" title="Administration"
+      <PageHeader title="Administration"
         lead="Divisions, departments, onboarding templates and role templates. Every change needs a reason and is recorded." />
       <Notice notice={action.notice} />
       <section className="stats" aria-label="Summary">

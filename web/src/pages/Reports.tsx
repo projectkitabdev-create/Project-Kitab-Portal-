@@ -89,7 +89,7 @@ export function ReportsPage() {
 
   return (
     <div className="page page-wide reports">
-      <PageHeader eyebrow="Monthly reports and KPIs" title="Reports"
+      <PageHeader title="Reports"
         lead="Your KPIs for the month with the numbers filled in, the month-end review of the people you review, and each department's monthly report." />
 
       <div className="reports-bar">

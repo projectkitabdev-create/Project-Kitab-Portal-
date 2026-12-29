@@ -33,7 +33,7 @@ export function HandbookPage() {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="Reference" title="Handbook shelf" lead="How Project Kitab works, in one place. Open a book, read it, and it gets a gold ribbon."
+      <PageHeader title="Handbook shelf" lead="How Project Kitab works, in one place. Open a book, read it, and it gets a gold ribbon."
         action={canManage ? <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Add a document</button> : undefined} />
       <Notice notice={action.notice} />
       {load.error && !load.data ? <ErrorState message={load.error} onRetry={() => void load.reload()} />

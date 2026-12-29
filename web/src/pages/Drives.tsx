@@ -130,6 +130,9 @@ function DriveList() {
   const now = Date.now();
   const all = [...(data?.drives ?? [])].sort((x, y) => x.starts_at.localeCompare(y.starts_at));
   const upcoming = all.filter((d) => d.status !== 'completed' && new Date(d.ends_at).getTime() > now && !(d.status === 'cancelled' && !data?.rsvps.some((r) => r.drive_id === d.drive_id)));
+  // Yours first: the ones you said you are going to.
+  const yours = upcoming.filter((d) => data?.rsvps.some((r) => r.drive_id === d.drive_id && r.status === 'going'));
+  const toJoin = upcoming.filter((d) => !yours.includes(d));
   const earlier = all.filter((d) => !upcoming.includes(d) && d.status !== 'cancelled').reverse();   // newest first
   const pinned = upcoming.filter((d) => d.lat != null && d.lng != null && d.status !== 'cancelled');
   const card = (d: Drive, compact = false) => (
@@ -143,9 +146,9 @@ function DriveList() {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="On the ground" title="Drives and events"
+      <PageHeader title="Drives and events"
         action={canPlan ? <button type="button" className="btn btn-primary" onClick={() => setPlanning(true)}>Plan a drive</button> : undefined}
-        lead="Take a place, tell the POC if plans change, and your hours follow." />
+        />
       {!planning && <Notice notice={action.notice} />}
       {welcome.reader && <WelcomeNudge />}
       {(welcome.reader || partners) && (
@@ -164,7 +167,10 @@ function DriveList() {
             <h2 id="upcoming-heading" className="visually-hidden">Coming up</h2>
             {upcoming.length === 0
               ? <EmptyState title="No drives planned yet">When a department plans a drive or event, it appears here for everyone.</EmptyState>
-              : <ul className="drv-list">{upcoming.map((d) => card(d))}</ul>}
+              : <>
+                {yours.length > 0 && <ul className="drv-list">{yours.map((d) => card(d))}</ul>}
+                {toJoin.length > 0 && <>{yours.length > 0 && <h2 className="drv-join">You could join</h2>}<ul className="drv-list">{toJoin.map((d) => card(d))}</ul></>}
+              </>}
           </section>
           {desk && pinned.length > 0 && (
             <section className="drives-map" aria-label="Where the next drives are">
@@ -594,7 +600,7 @@ function DriveDesk({ driveId }: { driveId: string }) {
   return (
     <div className="page box drive-desk" style={{ '--c': departmentColour(byId, d.department_id) } as CSSProperties}>
       {back}
-      <PageHeader eyebrow={departmentName(byId, d.department_id)} title={d.title}
+      <PageHeader title={d.title}
         lead={`${weekday(d.starts_at)}, ${clock(d.starts_at)} to ${clock(d.ends_at)} · ${d.location}`} />
       <Notice notice={action.notice} />
       <DrivePin d={d} action={action} />

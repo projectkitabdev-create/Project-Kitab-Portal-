@@ -138,8 +138,8 @@
   --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;   /* references only */
   --font-accent: var(--font-display);
   --font-script: "Homemade Apple", "Segoe Script", cursive;   /* the tagline only */
-  --fs-12: 0.75rem;
-  --fs-13: 0.8125rem;
+  --fs-12: 0.875rem;
+  --fs-13: 0.875rem;
   --fs-14: 0.875rem;
   --fs-15: 0.9375rem;
   --fs-16: 1rem;

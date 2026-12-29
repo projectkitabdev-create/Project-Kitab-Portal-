@@ -56,7 +56,7 @@ export function LeaderboardPage({ tabs }: { tabs: ReactNode }) {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="Volunteering" title="Leaderboard" lead="Verified hours only. A new board starts each month." />
+      <PageHeader title="Leaderboard" lead="Verified hours only. A new board starts each month." />
       {tabs}
       <div className="lb-filters">
         <label className="field"><span className="field-label">Month</span>

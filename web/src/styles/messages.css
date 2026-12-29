@@ -398,7 +398,7 @@
 }
 .msg-quote:disabled { cursor: default; }
 .msg-quote span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); }
-.msg-text code { padding: 0 4px; border-radius: 4px; background: var(--canvas); color: var(--ink); font-family: var(--font-mono); font-size: 0.9em; }
+.msg-text code { padding: 0 4px; border-radius: 4px; background: var(--canvas); color: var(--ink); font-family: var(--font-mono); font-size: 0.875rem; }
 .msg-md-list { margin: 2px 0; padding-left: 1.4em; white-space: normal; }
 .msg-replying {
   display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3);

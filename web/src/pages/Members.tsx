@@ -50,7 +50,7 @@ export function MembersPage() {
   if (!canRead) {
     return (
       <div className="page box two-up">
-        <PageHeader eyebrow="The organisation" title="Members" lead="Put up an announcement for the whole portal." />
+        <PageHeader title="Members" lead="Put up an announcement for the whole portal." />
         {poster && <BannerCard />}
       </div>
     );
@@ -122,7 +122,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
 
   return (
     <div className="page box two-up">
-      <PageHeader eyebrow="The organisation" title="Members"
+      <PageHeader title="Members"
         lead={orgReader ? 'Invite members and keep their departments, status and tier up to date. Every change needs a reason and is audited.'
           : `You are HR for ${hrDeptNames}. These are their members: their records, inductions and activity. HR Leads make changes to records.`}
         action={canManage || joint ? (

@@ -45,7 +45,7 @@ export function SearchPage() {
   }, [q]);
   return (
     <div className="page box">
-      <PageHeader eyebrow="Find" title="Search" lead="Members, tasks, drives, places and meetings you can see." />
+      <PageHeader title="Search" lead="Members, tasks, drives, places and meetings you can see." />
       <Field label="Search for" hint="Two letters or more.">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} autoFocus />
       </Field>

@@ -31,7 +31,7 @@ export function OperationsPage({ tabs }: { tabs?: ReactNode }) {
 
   return (
     <div className="page box">
-      <PageHeader eyebrow="The organisation" title="Dashboard"
+      <PageHeader title="Dashboard"
         lead="Work across every department: what is open, waiting for review, overdue and delivered. The snapshot names no members; the follow-up lists below do, so someone can reach them."
         action={(
           <label className="period-pick">
