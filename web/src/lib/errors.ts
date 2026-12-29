@@ -819,6 +819,9 @@ const MESSAGES: Record<string, string> = {
   CONTENT_SEND_NOT_FAILED: 'This one is not waiting to be tried again. Refresh the page.',
   CONTENT_SEND_CHECK_FIRST: 'Look at the account first, then say the post is not there.',
   CONTENT_STATS_DAYS_INVALID: 'Choose a period of up to a year.',
+  SOCIAL_FOLLOWERS_NOT_ALLOWED: 'Social Media Marketing, Campaigns and the board record follower counts.',
+  SOCIAL_FOLLOWERS_INVALID: 'Type the number of followers, without words or signs.',
+  SOCIAL_FOLLOWERS_DAY_INVALID: 'Choose a day in the past year, up to today.',
   SOCIAL_BOARD_ONLY: 'Only the Executive Council and the Managing Trustees connect accounts.',
   SOCIAL_ACCOUNT_NOT_FOUND: 'That account is no longer listed. Refresh the page.',
   CONTENT_WEEK_INVALID: 'Choose a Monday, this week or within the next four.'

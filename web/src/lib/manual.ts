@@ -607,7 +607,7 @@ export const MANUAL: ManualSection[] = [
           'Under **What goes out**, add the caption, pictures or one video, time and accounts, and the portal posts it for you. A video (MP4 or MOV, up to 50 MB) goes out as a Reel on Instagram.',
           'If the post shows people, press **Confirm consent** before it is scheduled.',
           'The SMM Lead presses **Approve** (Campaigns leadership can for campaign posts). The portal sends it at its time and adds the link. For a post you put up yourself, press **Mark as published** with its link. Results at 7 days fill in by themselves for posts the portal sent; add them for the others.',
-          'Press **Stats** to see reach, reactions, comments, shares and saves for each post and account.',
+          'Open **Social insights** to see what each day added, which themes and campaigns work best, and every post’s numbers. Type follower counts there once a week.',
           'On **Campaigns**, press **New campaign**, then add milestones and department deliverables.'
         ],
         rules: [

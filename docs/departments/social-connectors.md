@@ -81,21 +81,40 @@ changed; it is sent back first, and that is possible only until sending starts.
 - Not included: Instagram's own music, stickers and collaborators. Add music before uploading.
 
 ## Stats
-- **Content calendar, Stats:** totals and every post the portal sent, for 30 days, 90 days or a year, by account. The same
-  numbers show on each published post. Everyone who can open the calendar sees them.
+- The numbers show on each published post, and all together on **Social insights** (below).
 - Reach, reactions, comments, shares, saves, clicks and engagement, as each network reports them. Buffer reads the networks
   once a day; the portal reads Buffer once a day for each post, for 30 days, and keeps the last numbers for good.
 - After 7 days the post's reach, saves and shares fill in by themselves unless a member already typed them. Profile visits
   and form clicks are still typed.
-- Not included: posts made outside the portal, and follower totals.
+- Not included: posts made outside the portal.
 - Needs Buffer's insights permission on the key. Only a personal API key can have it. Without it, sending still works and
   the board is told on Connected accounts.
+
+## Social insights
+Asked for by the owner, 29 Dec 2026: one page to see and track all social numbers.
+
+- **Who:** Social Media Marketing, Content Writing, Graphic Design (the whole Multimedia division), Campaigns, Integrated
+  Operations, HR leads and the board. The same rule as the content calendar (`app.content_reader`), so nobody gained access;
+  Integrated Operations now also finds it in the menu.
+- **What:** posts sent, reach, interactions and followers against the period before; what each day (or week) added; average
+  reach by theme, campaign or account; every post's numbers. For 30 days, 90 days or a year. It replaces the calendar's Stats tab.
+- **Each day's numbers are kept** from 30 Dec 2026, when the first post is read. If a network lowers a number, the rise back is
+  not counted twice.
+- **Followers** are typed in by Social Media Marketing, Campaigns or the board, because Buffer does not give them.
+- Tests: `tests/99_social_insights.sql`, and `insights` in the screen check.
+
+**Next, if the owner says yes: Instagram directly from Meta.** Business Suite itself cannot be connected, but Meta's Instagram
+API gives the same account's follower total, daily reach, views, profile views and every post, including those made outside the
+portal. It is free, needs no Facebook Page and no app review for an account the organisation owns. The owner makes a Meta
+developer app and a token in its dashboard; tokens last 60 days and can be renewed by the portal. LinkedIn stays as it is.
 
 ## Order of work
 1. Campaigns joins the calendar, with campaign posts and approvals. **Built.**
 2. Connected accounts, and sending pictures and text to Instagram and LinkedIn. Links come back by themselves. **Built.**
 3. Stats, and results that fill in by themselves. **Built.**
 4. Videos and Reels. **Built.**
+5. Social insights page. **Built.**
+6. Instagram insights directly from Meta. Not started.
 
 ## Going live
 1. Merge, apply the migration, deploy the portal.

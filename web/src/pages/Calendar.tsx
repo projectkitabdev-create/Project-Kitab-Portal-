@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { formatDate, humanize, rpc, useAction, useLoad } from '../lib/data';
+import { PILLARS } from '../lib/pillars';
 import { istToday } from '../lib/kpis';
 import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
 import { EmptyState, ErrorState, SkeletonList } from '../components/States';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
-import { PostNumbers, StatsView } from '../components/PostStats';
+import { PostNumbers } from '../components/PostStats';
 import { type Account, ConnectedAccounts, type Connection, isSending, needsLook, type Picture, type PostSend, SendDetails } from '../components/PostSending';
 
 /**
@@ -18,9 +20,6 @@ import { type Account, ConnectedAccounts, type Connection, isSending, needsLook,
  */
 
 const PLATFORMS: Record<string, string> = { instagram: 'Instagram', linkedin: 'LinkedIn', website: 'Website', other: 'Other' };
-const PILLARS: Record<string, string> = {
-  impact: 'Impact', learn: 'Learn with us', join: 'Join us', partners: 'Partners and news', campaigns: 'Campaigns'
-};
 const GOALS: Record<string, string> = { recruit: 'Recruit', inform: 'Inform', impact: 'Show impact', thank: 'Thank', announce: 'Announce' };
 const SHOWS: Record<string, string> = { none: 'No people', adults: 'Adults only', children: 'Children' };
 const STAGES = ['planned', 'approved', 'scheduled', 'published'];
@@ -45,7 +44,7 @@ type Context = {
   campaignsOnly: boolean; canConnect: boolean; accounts: Account[]; connection: Connection | null; campaigns: { id: string; title: string }[];
 };
 type Action = ReturnType<typeof useAction>;
-type View = 'plan' | 'attention' | 'mine' | 'later' | 'stats';
+type View = 'plan' | 'attention' | 'mine' | 'later';
 
 const addDays = (day: string, n: number) => {
   const d = new Date(`${day}T00:00:00Z`);
@@ -113,8 +112,7 @@ export function CalendarPage() {
     { value: 'plan', label: 'Next two weeks' },
     { value: 'attention', label: `Needs attention${attention.length ? ` (${attention.length})` : ''}` },
     { value: 'mine', label: `Mine${mine.length ? ` (${mine.length})` : ''}` },
-    { value: 'later', label: 'Later and past' },
-    { value: 'stats', label: 'Stats' }
+    { value: 'later', label: 'Later and past' }
   ];
 
   return (
@@ -175,11 +173,12 @@ export function CalendarPage() {
             <div className="calendar-lock">
               <p className="muted">{c?.accounts.some((a) => a.on) ? <><strong>Posts go out to</strong> {c.accounts.filter((a) => a.on).map((a) => a.name).join(', ')}.</> : 'No social account is connected yet.'}</p>
               {c?.canConnect && <button type="button" className="btn btn-secondary" onClick={() => setConnecting(true)}>Connected accounts</button>}
+              <Link className="btn btn-text" to="/insights">Social insights</Link>
             </div>
             </aside>
             <div className="cal-main">
             <ViewSwitch label="Show" value={view} onChange={setView} options={views} />
-            {view === 'stats' ? <StatsView onOpen={setOpenId} openable={(id) => list.some((p) => p.post_id === id)} /> : view === 'plan'
+            {view === 'plan'
               ? <ol className="cal-days" aria-label="The next two weeks">
                   {Array.from({ length: 14 }, (_, i) => addDays(today, i)).map((day) => {
                     const at = fortnight.filter((p) => p.planned_on === day);

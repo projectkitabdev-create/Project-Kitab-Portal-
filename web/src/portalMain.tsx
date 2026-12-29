@@ -32,6 +32,7 @@ import './styles/refine.css';
 import './styles/laptop.css';
 import './styles/tablet.css';
 import './styles/clear.css';
+import './styles/insights.css';
 import './styles/light.css';
 import './styles/flat.css';
 import './styles/align.css';
