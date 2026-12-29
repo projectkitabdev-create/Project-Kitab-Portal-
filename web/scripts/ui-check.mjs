@@ -4728,22 +4728,57 @@ const scenarios = [
       await dialog.locator('.post-video video').scrollIntoViewIfNeeded({ timeout: 10000 });
       await page.waitForTimeout(500);
     } },
-    { ...calendar, name: 'calendar-stats', act: async (page, problems) => {
-      await page.getByRole('button', { name: 'Stats', exact: true }).click();
-      const totals = page.getByLabel('Totals');
-      await totals.waitFor({ timeout: 3000 });
-      const text = (await totals.textContent()) ?? '';
-      if (!text.includes('3,550') || !text.includes('126')) problems.push(`totals wrong: ${text}`);
-      await page.getByLabel('Order').selectOption('reach');
-      const first = (await page.getByRole('list', { name: 'Posts' }).locator('li').first().textContent()) ?? '';
-      if (!first.includes('Synthetic volunteers wanted')) problems.push(`most reach is not first: ${first.slice(0, 80)}`);
-      await page.getByLabel('Account').selectOption('SOC-1');
-      if ((await page.getByRole('list', { name: 'Posts' }).locator('li').count()) !== 1) problems.push('one account shows other posts');
-      await page.getByLabel('Account').selectOption('');
-      await page.getByLabel('Period').selectOption('90');
-      await page.waitForTimeout(300);
-      if (!said(page, 'content_stats').some((b) => b.p_days === 90)) problems.push('the period is not asked for');
-    } },
+    // Social insights: two periods of posts, daily readings, follower counts. The second is for a reader who may not type counts, before any numbers.
+    ...(() => {
+      const day = (n) => new Date(NOW + 5.5 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
+      const post = (n, ago, title, pillar, campaign, sn, stats) => ({ sendId: `SND-${n}`, postId: `CAL-${n}`, title, pillar, campaign, accountId: sn === 'instagram' ? 'SOC-1' : 'SOC-2', account: sn === 'instagram' ? 'Synthetic Instagram' : 'Synthetic LinkedIn',
+        service: sn, sentAt: ISO(ago * 24), day: day(-ago), url: `https://example.org/p/${n}`, readAt: stats ? ISO(20) : null, stats: stats ?? {} });
+      const accounts = [{ id: 'SOC-1', name: 'Synthetic Instagram', service: 'instagram', followers: [{ day: day(-9), n: 1180 }, { day: day(-2), n: 1240 }] }, { id: 'SOC-2', name: 'Synthetic LinkedIn', service: 'linkedin', followers: [] }];
+      const posts = [post(1, 1, 'Synthetic fresh Reel', 'join', null, 'instagram', null),
+        post(2, 6, 'Synthetic book drive with a long title that runs on to a second line on a phone', 'campaigns', 'Synthetic winter drive', 'instagram', { reach: 1240, views: 2100, reactions: 86, comments: 9, shares: 12, saves: 31, engagementRate: 11.13, averageTimeWatched: 7.4, totalTimeWatched: 259 }),
+        post(3, 12, 'Synthetic volunteers wanted', 'join', null, 'linkedin', { reach: 2310, impressions: 3400, reactions: 40, comments: 3, shares: 5, clicks: 77, engagementRate: 3.7 }),
+        post(4, 20, 'Synthetic thank you', 'impact', 'Synthetic winter drive', 'instagram', { reach: 640, views: 900, reactions: 51, comments: 4, shares: 2, saves: 6 }),
+        post(5, 41, 'Synthetic earlier post', 'impact', null, 'instagram', { reach: 2000, reactions: 50 })];
+      const daily = [[-19, 4, 400], [-18, 4, 180], [-17, 4, 60], [-11, 3, 1500], [-10, 3, 600], [-9, 3, 210], [-5, 2, 700], [-4, 2, 390], [-3, 2, 150]].flatMap(([d, n, v]) => [
+        { day: day(d), sendId: `SND-${n}`, metric: 'reach', n: v }, { day: day(d), sendId: `SND-${n}`, metric: 'reactions', n: Math.round(v / 20) }]);
+      const base = { path: '/insights', session: true, wait: 1500 };
+      const answer = { ok: true, from: day(-29), today: day(0), canRecord: true, accounts, posts, daily };
+      return [
+        { ...base, name: 'insights', rpcs: { social_insights: answer, record_followers: { ok: true } }, act: async (page, problems) => {
+          const summary = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
+          for (const want of ['4,190', '249', '1,240', '110% more']) if (!summary.includes(want)) problems.push(`the summary misses ${want}: ${summary}`);
+          if ((await page.locator('.insights-col').count()) !== 9) problems.push('the chart does not show nine days');
+          await page.getByRole('button', { name: 'Views', exact: true }).click();
+          if (!(await page.getByText('Nothing to draw yet').count())) problems.push('a measure without readings is not explained');
+          await page.getByRole('button', { name: 'Reach', exact: true }).click();
+          await page.getByRole('button', { name: 'Show as a table' }).click();
+          if ((await page.getByRole('region', { name: 'Reach by day' }).locator('tbody tr').count()) !== 9) problems.push('the table does not match the chart');
+          await page.getByRole('button', { name: 'Show as a chart' }).click();
+          const first = (await page.getByRole('region', { name: 'What works' }).locator('li').first().textContent()) ?? '';
+          if (!first.includes('Join us') || !first.includes('2,310')) problems.push(`best theme wrong: ${first}`);
+          await page.getByLabel('Order').selectOption('interactions');
+          const top = (await page.getByRole('list', { name: 'All posts' }).locator('li').first().textContent()) ?? '';
+          if (!top.includes('Synthetic book drive') || !top.includes('7.4 s')) problems.push(`most interactions is not first: ${top.slice(0, 120)}`);
+          await page.getByLabel('Followers now').fill('1300');
+          await page.getByRole('button', { name: 'Save the count' }).click();
+          await page.waitForTimeout(300);
+          const body = said(page, 'record_followers')[0] ?? {};
+          if (body.p_account_id !== 'SOC-1' || body.p_followers !== 1300 || body.p_counted_on !== day(0)) problems.push(`the count sent ${JSON.stringify(body)}`);
+          await page.locator('.insights-filters select').nth(1).selectOption('SOC-2');
+          if ((await page.getByRole('list', { name: 'All posts' }).locator('li').count()) !== 1) problems.push('one account shows other posts');
+          await page.locator('.insights-filters select').nth(1).selectOption('');
+          await page.locator('.insights-filters select').first().selectOption('90');
+          await page.waitForTimeout(300);
+          if (!said(page, 'social_insights').some((b) => b.p_days === 90)) problems.push('the period is not asked for');
+          await page.locator('.insights-filters select').first().selectOption('30');
+          await page.waitForTimeout(300);
+        } },
+        { ...base, name: 'insights-first', profile: PERSONAS.operations, rpcs: { social_insights: { ...answer, canRecord: false, posts: posts.slice(0, 1), daily: [], accounts: accounts.map((a) => ({ ...a, followers: [] })) } }, act: async (page, problems) => {
+          if (await page.getByRole('button', { name: 'Save the count' }).count()) problems.push('a reader is offered the follower form');
+          if (!(await page.getByText('No numbers yet.').count())) problems.push('a post without numbers is not explained');
+        } }
+      ];
+    })(),
     { ...calendar, name: 'calendar-accounts', act: async (page, problems) => {
       const dialog = await open(page, 'Connected accounts');
       await dialog.getByRole('button', { name: 'Switch on Synthetic LinkedIn' }).click();

@@ -1,0 +1,25 @@
+/* Social insights. */
+.insights-filters { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 16px; }
+.insights-filters > .field { flex: 1 1 200px; max-width: 300px; }
+.insights-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; margin-bottom: 16px; }
+.insights-grid > .card { display: grid; gap: 16px; margin: 0; align-content: start; }
+.page.insights .insights-grid > .card :is(h2, p) { margin: 0; }
+.insights-grid > .card:nth-child(-n+2) { align-self: stretch; }
+@media (max-width: 599.98px) { .insights-filters > .field { max-width: none; } }
+@media (min-width: 1100px) { .insights-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.insights-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.insights-chart { margin: 0; display: grid; gap: 8px; }
+.insights-chart figcaption strong { font: 800 28px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.insights-chart svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.insights-line { stroke: var(--line-strong); }
+.insights-line.is-faint { stroke: var(--line); stroke-dasharray: 2 4; }
+.insights-col { fill: var(--teal); }
+.insights-col.is-on { fill: var(--ink); }
+.insights-axis { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.insights-works { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.insights-works li { display: grid; gap: 6px; }
+.insights-track { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.insights-track i { display: block; height: 100%; border-radius: 4px; background: var(--teal); transform-origin: left; }
+.insights-count { font: 800 24px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.insights-form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; padding-top: 16px; border-top: 1px solid var(--line); }
+.page.insights .stat-hint { white-space: normal; }

@@ -284,6 +284,12 @@ export function useCanSeeCalendar(): boolean {
     || groupDepartments(profile, 'department_head').some((d) => CONTENT_DEPARTMENTS.includes(d));
 }
 
+/** Social insights: everyone on the content calendar, and organisation leads (Integrated Operations, HR leads). */
+export function useCanSeeInsights(): boolean {
+  const calendar = useCanSeeCalendar();
+  return useIsOrgLead() || calendar;
+}
+
 /** Same lists as app.places_divisions() and app.places_expansions_division() (migration 4500). */
 export const PLACES_DIVISIONS = ['expansions', 'pr_outreach', 'programs_education', 'integrated_operations'];
 export const PLACES_EXPANSIONS_DIVISION = 'expansions';

@@ -8,7 +8,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile, useSession } from '../lib/session';
 import { initials, primaryRoleLabel } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
-import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeBlog, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanSeeLearn, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
+import { useHrDepartments, useCanSeeAdministration, useCanSeeAllLeaves, useCanSeeCalendar, useCanSeeInsights, useCanSeeCampaigns, useCanSeeCouncil, useCanVotePolicy, useCanSeeDashboard, useCanSeeIssues, useCanSeePartners, useCanSeePress, useCanSeeBlog, useCanSeeMemberKpis, useCanSeeReports, useCanSeeWorkflows, useCanSeeLearn, useCanHostJointOnboarding, useCanSeeMembers, useCanPostBanner, useCanSeeOperations, useIsOrgLead, useCanSeePlaces, useManagedDepartments, inGroup } from '../lib/access';
 import { useCanSeeFundraising } from '../lib/fundraising';
 import { NavIcon } from './NavIcon';
 import { OPEN_CHAT, openChat, putDraft, type OpenChat } from '../lib/chatDock';
@@ -63,6 +63,7 @@ export function useNavItems(): NavItem[] {
   const blog = useCanSeeBlog();
   const memberKpis = useCanSeeMemberKpis();
   const calendar = useCanSeeCalendar();
+  const insights = useCanSeeInsights();
   const places = useCanSeePlaces();
   const hrDepartments = useHrDepartments();
   // Organisation leads, Department HR and department heads follow up submissions (migration 1225).
@@ -81,6 +82,7 @@ export function useNavItems(): NavItem[] {
     { to: '/submissions', label: 'Submissions', hint: 'What is in, what is waiting', icon: 'records', group: 'department', show: followsUp },
     { to: '/meetings', label: 'Meetings', hint: 'Agendas, minutes and actions', icon: 'calendar', group: 'department', show: true },
     { to: '/calendar', label: 'Content calendar', hint: 'The next two weeks of posts', icon: 'calendar', group: 'department', show: calendar },
+    { to: '/insights', label: 'Social insights', hint: 'Reach, interactions and followers', icon: 'reports', group: 'department', show: insights },
     { to: '/drives', label: 'Drives', hint: 'Sign up, attendance and hours', icon: 'drives', group: 'department', show: can('volunteer.hours.submit.self') || can('work.assign.all') || profile.capabilities.some((c) => c.code === 'work.assign.department') },
     { to: '/kpis', label: 'KPIs', hint: 'Your goals for the month', icon: 'reports', group: 'you', show: memberKpis },
     { to: '/volunteering', label: 'Volunteering', hint: 'Your hours, certificates and record', icon: 'volunteering', group: 'department', show: true },
