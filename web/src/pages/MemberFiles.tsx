@@ -11,9 +11,9 @@ import { rolesBesideTitles, titlesOf } from '../lib/titles';
 import { departmentName, useDepartments, type Department } from '../lib/useDepartments';
 import { MemberAvatar } from '../components/MemberAvatar';
 import { NavIcon } from '../components/NavIcon';
-import { ErrorState, SkeletonList } from '../components/States';
+import { ErrorState } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 import { Notice, PageHeader, Reveal, ViewSwitch } from '../components/Ui';
-import { SectionTabs } from '../lib/sections';
 import '../styles/member-files.css';
 
 type Departments = Record<string, Department>;
@@ -173,9 +173,8 @@ function Profile({ p, title, needs, d, a, byId, photo, action }: {
       <Link className="mf-back" to="/members">{a.records ? 'Members page' : 'Everyone'}</Link>
       <div className="mf-who">
         <MemberAvatar memberId={p.id} name={p.name} photo={photo} size={64} />
-        {/* The person's own tabs follow; the section's tabs beside the name would be a second row of them. */}
-        <SectionTabs.Provider value={null}><PageHeader title={p.name} lead={`${title}${p.status !== 'active' ? `. ${humanize(p.status)}` : flag?.inactive ? `. Last active ${formatDate(flag.last_activity_at)}` : ''}`}
-          action={own || p.status !== 'active' ? undefined : <MessageButton p={p} action={action} />} /></SectionTabs.Provider>
+        <PageHeader title={p.name} lead={`${title}${p.status !== 'active' ? `. ${humanize(p.status)}` : flag?.inactive ? `. Last active ${formatDate(flag.last_activity_at)}` : ''}`}
+          action={own || p.status !== 'active' ? undefined : <MessageButton p={p} action={action} />} />
       </div>
       <Notice notice={action.notice} />
       <ViewSwitch label={`Show for ${p.name}`} value={tab} options={tabs} onChange={choose} />

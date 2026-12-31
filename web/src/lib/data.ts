@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { haptic } from './feedback';
 import { api } from './supabase';
 import { messageFor } from './errors';
-import { OFFLINE_WRITE_MESSAGE, hashKey, isNetworkFailure, markStale, readSaved, saveRead, useOnRetry } from './offline';
+import { OFFLINE_WRITE_MESSAGE, hashKey, isNetworkFailure, keepRecent, markStale, readRecent, readSaved, saveRead, useOnRetry } from './offline';
 
 /**
  * Calls an api.* workflow function (the ONLY write path). Server errors arrive as stable
@@ -28,13 +28,20 @@ type LoadOptions = {
   cacheKey?: string | false;
 };
 
+/** Where a load is kept. The loader's source tells two loads on one page apart. */
+function keyFor(cacheKey: string | false | undefined, load: () => unknown, deps: unknown[]): string | null {
+  if (cacheKey === false) return null;
+  try { return cacheKey ?? `${window.location.pathname}|${hashKey(load.toString())}|${JSON.stringify(deps)}`; } catch { return null; }
+}
+
 /**
  * Loads data for a screen; `reload` re-runs it after an action. Stale responses are ignored.
  * When the network fails, the last good result for this member is returned instead, with
  * `stale` set and `savedAt` the time it was saved (see lib/offline.ts).
  */
 export function useLoad<T>(load: () => Promise<T>, deps: unknown[], options: LoadOptions = {}) {
-  const [data, setData] = useState<T | null>(null);
+  // A page opened earlier in this visit shows what it had, then refreshes.
+  const [data, setData] = useState<T | null>(() => readRecent<T>(keyFor(options.cacheKey, load, deps)));
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -45,16 +52,12 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[], options: Loa
   const { cacheKey } = options;
   const reload = useCallback(async () => {
     const mine = ++seq.current;
-    let key: string | null = null;
-    if (cacheKey !== false) {
-      // The loader's source tells two loads on one page apart.
-      try { key = cacheKey ?? `${window.location.pathname}|${hashKey(run.toString())}|${JSON.stringify(deps)}`; } catch { key = null; }
-    }
+    const key = keyFor(cacheKey, run, deps);
     setLoading(true);
     try {
       const result = await run();
       if (mine === seq.current) { setData(result); setError(''); setSavedAt(null); markStale(id.current, null); }
-      if (key) void saveRead(key, result);
+      if (key) { keepRecent(key, result); void saveRead(key, result); }
     } catch (e) {
       if (mine !== seq.current) return;
       const saved = key && isNetworkFailure(e) ? await readSaved<T>(key) : null;

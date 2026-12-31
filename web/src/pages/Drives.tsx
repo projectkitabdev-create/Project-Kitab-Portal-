@@ -11,7 +11,8 @@ import { rows, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
 import { DataTable, Field, Notice, PageHeader, Reveal, Status } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones, SkeletonList } from '../components/Skeleton';
 import type { RosterRow } from '../components/TaskForm';
 import { Drawer } from '../components/Drawer';
 import { WelcomeNudge, useWelcomeRights } from './Welcome';
@@ -161,7 +162,7 @@ function DriveList() {
           <PlanDriveForm depts={planIn} sites={sites} action={action} onDone={() => setPlanning(false)} />
         </Drawer>
       )}
-      {loading && !data ? <SkeletonList label="Loading drives" /> : (
+      {loading && !data ? <PageBones label="Loading drives" /> : (
         <Desk {...(desk ? { className: 'drives-desk' } : {})}>
           <section aria-labelledby="upcoming-heading">
             <h2 id="upcoming-heading" className="visually-hidden">Coming up</h2>

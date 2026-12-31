@@ -3,7 +3,8 @@ import { useSession } from '../lib/session';
 import { rpc, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
 import { DataTable, PageHeader } from '../components/Ui';
-import { ErrorState, SkeletonList } from '../components/States';
+import { ErrorState } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 import { ActivityFlags } from '../components/ActivityFlags';
 
 type Dept = {

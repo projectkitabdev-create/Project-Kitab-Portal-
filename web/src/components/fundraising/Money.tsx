@@ -3,7 +3,8 @@ import { formatDate, rpc, useAction, useLoad } from '../../lib/data';
 import { istToday } from '../../lib/kpis';
 import { supabase } from '../../lib/supabase';
 import { Field, Reveal, Status } from '../Ui';
-import { ErrorState, SkeletonList } from '../States';
+import { ErrorState } from '../States';
+import { SkeletonList } from '../Skeleton';
 
 /**
  * Money, in rehearsal (docs/departments/fundraising.md, release 3). Nothing here is real money: only practice

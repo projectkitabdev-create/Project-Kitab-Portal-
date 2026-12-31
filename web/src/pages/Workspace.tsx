@@ -8,7 +8,8 @@ import { departmentColour } from '../lib/departmentColours';
 import { useWorkflows, type Workflows } from '../lib/workflows';
 import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { Drawer } from '../components/Drawer';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { AssignTaskForm, type RosterRow } from '../components/TaskForm';
 import { departmentRoleLabel } from '../lib/departmentRoles';
 import { useIsOrgLead, useManagedDepartments } from '../lib/access';
@@ -97,7 +98,7 @@ function DepartmentBoard({ dept }: { dept: string }) {
   const assignAction = useAction(reload);
 
   if (error && !data) return <ErrorState message={error} onRetry={() => void reload()} />;
-  if ((loading && !data) || workflows.loading) return <SkeletonList label="Loading the board" />;
+  if ((loading && !data) || workflows.loading) return <PageBones label="Loading the board" />;
   const { tasks, roster } = data!;
   const templateId = workflows.departmentTemplate(dept);
   const template = workflows.templateOf(templateId);

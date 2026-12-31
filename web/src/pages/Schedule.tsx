@@ -2,7 +2,8 @@ import { useMemo, useState, type CSSProperties, type FormEvent, type KeyboardEve
 import { Link } from 'react-router-dom';
 import { Drawer } from '../components/Drawer';
 import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
-import { ErrorState, SkeletonList } from '../components/States';
+import { ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { istToday } from '../lib/kpis';
 import { calClock, calLink, calSub, DATE_KINDS, dayText, loadOrgCalendar, onDay, plusDays, TYPE_LABEL, type CalItem, type CalType } from '../lib/orgCalendar';
@@ -66,7 +67,7 @@ export function SchedulePage() {
       </div>
 
       {load.error && !load.data ? <ErrorState message={load.error} onRetry={() => void load.reload()} />
-        : !load.data ? <SkeletonList label="Loading the calendar" /> : (
+        : !load.data ? <PageBones label="Loading the calendar" /> : (
         <div className="sched-desk">
           <section className="sched-month" aria-label={dayText(month, { month: 'long', year: 'numeric' })}>
             <div className="sched-names" aria-hidden="true">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n) => <span key={n}>{n}</span>)}</div>

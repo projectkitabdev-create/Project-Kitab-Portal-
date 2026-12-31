@@ -4,7 +4,8 @@ import { formatDate, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { downloadCsv, KIND_LABEL, KIND_PLURAL, loadRecords, toCsv, type RecordKind, type RecordRow } from '../lib/records';
 import { PageHeader, Status } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { RecordSheet } from '../components/RecordHistory';
 import { useCanSeeAllLeaves, useCanSeeCampaigns } from '../lib/access';
@@ -122,7 +123,7 @@ export function RecordsPage() {
       ) : <div className="filters">{fields}</div>}
 
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} />
-        : loading && !data ? <SkeletonList label={`Loading ${KIND_PLURAL[kind].toLowerCase()}`} />
+        : loading && !data ? <PageBones label={`Loading ${KIND_PLURAL[kind].toLowerCase()}`} />
         : !data?.length ? <EmptyState title={`No ${KIND_PLURAL[kind].toLowerCase()} yet`}>When there are {KIND_PLURAL[kind].toLowerCase()} you can see, they are listed here.</EmptyState>
         : (
           <>

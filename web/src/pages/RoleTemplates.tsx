@@ -4,7 +4,7 @@ import { useProfile, useSession } from '../lib/session';
 import { formatDate, rows, rpc, useAction, useLoad } from '../lib/data';
 import { plainWords } from '../lib/labels';
 import { Field, Notice, Status } from '../components/Ui';
-import { SkeletonList } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 
 type Role = { role_code: string; name: string; description: string; member_type: string; template_version: number };
 type Cap = { capability_code: string; label: string; capability_group: string };

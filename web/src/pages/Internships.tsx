@@ -5,7 +5,8 @@ import { rpc, useAction, useLoad } from '../lib/data';
 import { initials } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 
 /** Migration 5300: internships and their reports (owner sign-off, 9 Dec 2026). */
 type Level = 'needs_work' | 'meets' | 'strong' | 'outstanding';
@@ -59,7 +60,7 @@ export function InternshipsPage() {
         action={hr && !opening ? <button type="button" className="btn btn-primary" onClick={() => setOpening({})}>Open an internship</button> : undefined} />
       <Notice notice={action.notice} />
       {opening && <OpenForm initial={opening} action={action} onDone={() => setOpening(null)} />}
-      {loading && !data ? <SkeletonList label="Loading internships" /> : list.length === 0 ? (
+      {loading && !data ? <PageBones label="Loading internships" /> : list.length === 0 ? (
         <EmptyState title="No internships here">Internships you take part in, supervise or look after appear here. HR opens them.</EmptyState>
       ) : (
         <>

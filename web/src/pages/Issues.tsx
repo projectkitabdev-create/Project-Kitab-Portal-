@@ -5,7 +5,8 @@ import { groupDepartments, inGroup } from '../lib/access';
 import { formatDate, rows, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones, SkeletonList } from '../components/Skeleton';
 import { RefButton, useRecordDrawer } from '../components/RecordHistory';
 
 type Level = 'department' | 'operations' | 'io_director' | 'board';
@@ -95,21 +96,21 @@ export function IssuesPage() {
       <Notice notice={action.notice} />
       {rights.raiseIn.length > 0 && raising && <RaiseForm depts={rights.raiseIn} board={rights.board} action={action} onDone={() => setRaising(false)} />}
 
-      <section className="stats" aria-label="Open issues at each level of the ladder">
+      {data && <section className="stats" aria-label="Open issues at each level of the ladder">
         {LEVELS.map((l) => {
           const here = open.filter((i) => i.level === l);
           const late = here.filter((i) => Date.parse(i.level_entered_at) + 48 * HOUR < now).length;
           return (
             <div key={l} className={`stat${late ? ' is-alert' : ''}`}>
               <span className="stat-label">{LEVEL_NAME[l]}</span>
-              <span className="stat-n">{data ? here.length : '–'}</span>
-              <span className="stat-hint">{!data ? ' ' : late ? `${late} past 48 h` : here.length ? 'All within time' : 'Nothing open'}</span>
+              <span className="stat-n">{here.length}</span>
+              <span className="stat-hint">{late ? `${late} past 48 h` : here.length ? 'All within time' : 'Nothing open'}</span>
             </div>
           );
         })}
-      </section>
+      </section>}
 
-      {loading && !data ? <SkeletonList label="Loading issues" /> : (
+      {loading && !data ? <PageBones label="Loading issues" /> : (
         <>
           <section aria-labelledby="mine-heading">
             <h2 id="mine-heading">With you ({mine.length})</h2>

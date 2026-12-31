@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { rpc, formatDate, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { DataTable, Field, Notice } from './Ui';
-import { ErrorState, SkeletonList } from './States';
+import { ErrorState } from './States';
+import { SkeletonList } from './Skeleton';
 
 type Flag = {
   member_id: string; display_name: string; primary_department_id: string | null; member_type: string;

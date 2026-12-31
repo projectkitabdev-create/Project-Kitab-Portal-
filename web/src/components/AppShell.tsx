@@ -22,8 +22,9 @@ import { PortalBanner } from './PortalBanner';
 import { useMessagesUnread } from '../lib/messagesUnread';
 import { needsTotal, useNeeds, useNeedsRefresh, type Need } from '../lib/needs';
 import { usePins } from '../lib/pins';
-import { SectionTabs, sectionOf, TABS_SHOWN } from '../lib/sections';
 import { useCanSeeWorkFiles } from '../lib/memberFiles';
+import { prefetch } from '../lib/routes';
+import { sectionOf, TABS_SHOWN } from '../lib/sections';
 // Loaded when asked for: it brings the Messages card with it.
 const StatusDrawer = lazy(() => import('./MessagePresence').then((m) => ({ default: m.StatusDrawer })));
 const ChatDock = lazy(() => import('./ChatDock'));
@@ -106,7 +107,7 @@ export function useNavItems(): NavItem[] {
     { to: '/blog', label: 'Blog', hint: 'Write and publish website blogs', icon: 'blog', group: 'department', show: blog },
     { to: '/places', label: 'Places', hint: 'Where we run drives, and the cities we are opening', icon: 'places', group: 'organisation', show: places },
     { to: '/issues', label: 'Issues', hint: 'The escalation ladder', icon: 'issues', group: 'organisation', show: issues },
-    { to: '/members', label: 'Members', hint: 'Invite and review members', icon: 'members', group: 'organisation', show: members },
+    { to: '/members', label: 'Members', hint: workFiles ? 'Each person’s work, leave and activity' : 'Invite and review members', icon: 'members', group: 'organisation', show: members },
     { to: '/volunteers', label: 'Volunteers', hint: 'On-field volunteers, their drives and hours', icon: 'management', group: 'organisation', show: volunteers },
     { to: '/campaigns', label: 'Campaigns', hint: 'Plans and deliverables', icon: 'campaigns', group: 'organisation', show: campaigns },
     { to: '/administration', label: 'Administration', hint: 'Structure and role templates', icon: 'administration', group: 'organisation', show: administration },
@@ -410,7 +411,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </li>
     );
   };
-  // The pages that belong with this one, beside its title (laptops only, by CSS).
+  // The pages that belong with this one, in one bar above the page (laptops only, by CSS).
   const related = sectionOf(location.pathname).map((to) => items.find((i) => i.to === to)).filter((i): i is NavItem => !!i);
   // Chat beside the page (laptops); elsewhere the conversation opens on the Messages page.
   const wide = useWide();
@@ -430,6 +431,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => { if (onMessages) setChat(null); }, [onMessages]);
   const inMore = related.length > TABS_SHOWN + 1 ? related.slice(TABS_SHOWN) : [];
   const moreHere = inMore.find((i) => location.pathname.startsWith(i.to));
+  // Their code is fetched while the browser is idle, so a tab opens without a wait.
+  const relatedPaths = related.map((i) => i.to).join(' ');
+  useEffect(() => {
+    if (!wide || !relatedPaths) return;
+    const t = setTimeout(() => relatedPaths.split(' ').forEach(prefetch), 600);
+    return () => clearTimeout(t);
+  }, [wide, relatedPaths]);
   const sectionTabs = related.length > 1 ? (
     <nav className="section-tabs" aria-label="Related pages">
       {related.filter((i) => !inMore.includes(i)).map((i) => <NavLink key={i.to} to={i.to}>{i.to === '/workspace' ? 'Board' : i.label}</NavLink>)}
@@ -510,8 +518,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
         <PortalBanner />
         <OfflineBanner />
+        {sectionTabs}
         <main id="main" ref={mainRef} className="main" tabIndex={-1}>
-          <div><SectionTabs.Provider value={sectionTabs}>{children}</SectionTabs.Provider></div>
+          <div>{children}</div>
         </main>
         {!onMessages && wide && chat === null && (
           <button type="button" className="chat-pill" aria-haspopup="dialog" onClick={() => openChat({ channelId: null })}>

@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
 import { DataTable, Field, Notice, Status } from '../components/Ui';
-import { SkeletonList } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 import type { Config, Entry } from './Volunteering';
 import { DriveLink } from '../components/DriveLink';
 

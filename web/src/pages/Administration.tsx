@@ -4,7 +4,8 @@ import { useSession } from '../lib/session';
 import { rows, rpc, useAction, useLoad } from '../lib/data';
 import { roleLabel, TIER_LABELS, tierLabel } from '../lib/labels';
 import { Field, Notice, PageHeader, Status } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageSkeleton } from '../components/Skeleton';
 import { RoleTemplates } from './RoleTemplates';
 import { SystemHealthCheck } from '../components/SystemHealth';
 import { useCanSeeCouncil } from '../lib/access';
@@ -34,7 +35,7 @@ export function AdministrationPage() {
   const action = useAction(reload);
 
   if (error && !data) return <div className="page box two-up"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page box two-up"><SkeletonList label="Loading administration" /></div>;
+  if (loading && !data) return <PageSkeleton label="Loading administration" />;
   const d = data!;
 
   return (

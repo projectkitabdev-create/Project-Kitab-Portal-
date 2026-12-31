@@ -5,7 +5,8 @@ import { formatDateTime, tierLabel } from '../lib/labels';
 import { DataTable, PageHeader, PageTabs, useTab } from '../components/Ui';
 import { useCanHostJointOnboarding, useCanSeeDashboard, useCanSeeOperations } from '../lib/access';
 import { OperationsPage } from './Operations';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 
 /* The organisation at a glance, for department managers and everyone above them. Every
    number comes from api.organisation_dashboard(): counts only, so it names no member. */
@@ -70,7 +71,7 @@ function Overview({ tabs }: { tabs: ReactNode }) {
         action={joint ? <Link className="btn btn-secondary" to="/joint-onboarding">Start joint onboarding</Link> : undefined} />
       {tabs}
       {error && !data ? <ErrorState message={error} onRetry={() => void reload()} />
-        : loading && !data ? <SkeletonList label="Loading the dashboard" />
+        : loading && !data ? <PageBones label="Loading the dashboard" />
         : data && (
         <>
           {/* Only what someone has to act on (page-weight pass, 12 Dec 2026); the rest is in the cards below. */}

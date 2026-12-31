@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { Field, Notice, PageHeader, Status } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 
 type Category = 'conduct' | 'harassment' | 'discrimination' | 'safety' | 'misuse' | 'other';
 type ComplaintEvent = { at: string; kind: 'filed' | 'review_started' | 'note' | 'closed'; actor: string | null; note: string | null };
@@ -46,7 +47,7 @@ export function ComplaintsPage() {
       <Notice notice={action.notice} />
       {filing && <FileForm action={action} onDone={() => setFiling(false)} />}
 
-      {loading && !data ? <SkeletonList label="Loading complaints" /> : (
+      {loading && !data ? <PageBones label="Loading complaints" /> : (
         <>
           {data?.handles && (
             <>

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useState } from 'react';
 import { inIndiaBox, parseMapsLink, type LatLng } from '../lib/places';
 import { Field } from './Ui';
-import { SkeletonList } from './States';
+import { SkeletonList } from './Skeleton';
 
 const PlaceMap = lazy(() => import('./PlaceMap'));
 

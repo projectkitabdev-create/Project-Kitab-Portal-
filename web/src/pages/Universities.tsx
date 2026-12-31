@@ -6,7 +6,8 @@ import { rpc, useAction, useLoad } from '../lib/data';
 import { codeOf } from '../lib/errors';
 import { useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 
 /** Migration 5200: partner colleges and the Volunteer Management member who looks after each. */
 type College = {

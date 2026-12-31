@@ -5,7 +5,8 @@ import { formatDateTime } from '../lib/labels';
 import { supabase } from '../lib/supabase';
 import { Drawer } from './Drawer';
 import { NavIcon } from './NavIcon';
-import { ErrorState, SkeletonList } from './States';
+import { ErrorState } from './States';
+import { SkeletonList } from './Skeleton';
 
 /** Polls, events, Meet links, scheduled send and conversation rules (migration 20261217000400). */
 

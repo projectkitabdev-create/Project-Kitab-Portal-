@@ -69,14 +69,10 @@ a[x-apple-data-detectors] { color: inherit !important; font: inherit !important;
 
 /* rise is kept for the rare finished-session overlay in Focus. */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-/* Page change: each page fades up 6px as it mounts, so moving between pages reads as one motion
-   instead of a cut. The "Opening the page" skeleton waits 160ms first, so a page that loads quickly
-   never flashes it. Opacity only for reduced motion. */
-@keyframes page-in { from { opacity: 0; translate: 0 6px; } }
+/* Page change: what is under the title fades in, and nothing moves. The title and the bar above it
+   just change, so they never blink (owner, 31 Dec 2026). :where() keeps a part's own animation. */
 @keyframes page-fade { from { opacity: 0; } }
-.main .page { animation: page-in 220ms var(--ease-out) both; }
-.main .page.page-wait { animation: page-fade 180ms var(--ease-out) 160ms both; }
-@media (prefers-reduced-motion: reduce) { .main .page { animation-name: page-fade; animation-duration: 160ms; } }
+:where(.main .page) > :where(:not(.page-header, dialog, .sk, h1)) { animation: page-fade 140ms var(--ease-out) backwards; }
 
 /* Buttons ================================================================== */
 .btn {
@@ -570,7 +566,6 @@ details[open] > summary::before { transform: rotate(45deg); }
 .state h2 { font-size: var(--fs-20); }
 .state p { color: var(--ink-muted); max-width: 52ch; margin-left: auto; margin-right: auto; }
 .state .btn { margin-top: var(--sp-2); }
-.skeleton { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); height: 96px; }
 
 /* Inbox ==================================================================== */
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; justify-content: space-between; margin-bottom: var(--sp-4); min-height: var(--control); }

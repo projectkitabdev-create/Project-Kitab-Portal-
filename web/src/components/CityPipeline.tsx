@@ -2,7 +2,8 @@ import { rpc, useLoad } from '../lib/data';
 import { monthName } from '../lib/kpis';
 import { STAGES } from '../lib/places';
 import { DataTable } from './Ui';
-import { ErrorState, SkeletonList } from './States';
+import { ErrorState } from './States';
+import { SkeletonList } from './Skeleton';
 
 type City = {
   place_id: string; name: string; state_name: string; stage_start: number | null; stage_end: number | null; paused: boolean;

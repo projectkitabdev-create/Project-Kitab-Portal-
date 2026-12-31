@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { keepRecent, readRecent } from './offline';
 import { supabase } from './supabase';
 import { formatDate } from './data';
 
@@ -22,10 +23,11 @@ export type Workflows = {
 type DeptRow = { department_id: string; template_id: string };
 
 export function useWorkflows(): Workflows {
-  const [templates, setTemplates] = useState<WorkflowTemplate[]>([]);
-  const [stages, setStages] = useState<WorkflowStage[]>([]);
-  const [chosen, setChosen] = useState<DeptRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [kept] = useState(() => readRecent<{ t: WorkflowTemplate[]; s: WorkflowStage[]; d: DeptRow[] }>('workflows'));
+  const [templates, setTemplates] = useState<WorkflowTemplate[]>(kept?.t ?? []);
+  const [stages, setStages] = useState<WorkflowStage[]>(kept?.s ?? []);
+  const [chosen, setChosen] = useState<DeptRow[]>(kept?.d ?? []);
+  const [loading, setLoading] = useState(!kept);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let active = true;
@@ -38,6 +40,7 @@ export function useWorkflows(): Workflows {
       setTemplates(Array.isArray(t.data) ? (t.data as WorkflowTemplate[]) : []);
       setStages(Array.isArray(s.data) ? (s.data as WorkflowStage[]) : []);
       setChosen(Array.isArray(d.data) ? (d.data as DeptRow[]) : []);
+      if (Array.isArray(t.data) && Array.isArray(s.data) && Array.isArray(d.data)) keepRecent('workflows', { t: t.data, s: s.data, d: d.data });
       setLoading(false);
     });
     return () => { active = false; };
