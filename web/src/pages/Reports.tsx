@@ -12,7 +12,8 @@ import {
 } from '../lib/kpis';
 import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
 import { CityPipeline } from '../components/CityPipeline';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones, SkeletonList } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
 import { ReportTrends } from '../components/ReportTrends';
@@ -104,7 +105,7 @@ export function ReportsPage() {
 
       {view === 'mine' && (
         board.error && !board.data ? <ErrorState message={board.error} onRetry={() => void board.reload()} />
-        : board.loading && !board.data ? <SkeletonList label="Loading your KPIs" />
+        : board.loading && !board.data ? <PageBones label="Loading your KPIs" />
         : mine.length === 0
           ? <EmptyState title="No KPIs for this month">Your KPIs appear here once HR's standing KPIs for your role are approved, or your reviewer adds one for this month.</EmptyState>
           : <><KpiSummary items={mine} period={period} /><section className="kpi-grid" aria-label={`Your KPIs for ${monthName(period)}`}>

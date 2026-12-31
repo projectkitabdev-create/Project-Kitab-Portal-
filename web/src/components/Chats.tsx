@@ -9,7 +9,8 @@ import { useWorkflows } from '../lib/workflows';
 import { Drawer } from './Drawer';
 import { MemberAvatar } from './MemberAvatar';
 import { NavIcon } from './NavIcon';
-import { EmptyState, ErrorState, SkeletonList } from './States';
+import { EmptyState, ErrorState } from './States';
+import { SkeletonList } from './Skeleton';
 import { AssignTaskForm, type RosterRow } from './TaskForm';
 import { Notice } from './Ui';
 

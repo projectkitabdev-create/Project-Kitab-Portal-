@@ -5,7 +5,8 @@ import { rpc, useAction, useLoad } from '../lib/data';
 import { useProfile } from '../lib/session';
 import { Field, Notice, PageHeader, Status } from '../components/Ui';
 import { Drawer } from '../components/Drawer';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones, SkeletonList } from '../components/Skeleton';
 import '../styles/meetings.css';
 
 type Row = { meetingId: string; title: string; status: string; startsAt: string; endsAt: string; department: string | null };
@@ -54,7 +55,7 @@ export function MeetingsPage() {
       <PageHeader title="Meetings" lead="Agendas, minutes and who does what next."
         action={canSchedule ? <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Schedule a meeting</button> : undefined} />
       {list.error && !d ? <ErrorState message={list.error} onRetry={() => void list.reload()} />
-        : !d ? <SkeletonList label="Loading meetings" />
+        : !d ? <PageBones label="Loading meetings" />
         : d.meetings.length === 0 ? <EmptyState title="No meetings yet">Meetings you are invited to appear here.</EmptyState>
         : <>{group('Coming up', coming)}{group('Earlier', past)}</>}
       {adding && d && <ScheduleForm scopes={d} onClose={() => setAdding(false)} onDone={(id) => { setAdding(false); void list.reload(); choose(id); }} />}

@@ -7,7 +7,8 @@ import { announceMessagesRead } from '../lib/messagesUnread';
 import { Notice } from '../components/Ui';
 import { Drawer } from '../components/Drawer';
 import { NavIcon } from '../components/NavIcon';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 import '../styles/messages.css';
 import '../styles/chats.css';
 import { haptic } from '../lib/feedback';
@@ -27,7 +28,6 @@ import { formatMessage } from '../lib/messageFormat';
 import { CardItem, MessageInfo, OnlineCount, OnlineDot, Presence, Ticks, TypingLine, usePresence } from '../components/MessagePresence';
 import { seenText } from '../lib/presence';
 import { draftKey as draftKeyFor } from '../lib/chatDock';
-import { SectionTabs } from '../lib/sections';
 import { useWide } from '../lib/useWide';
 import { ChatSettings, Decisions, EmptyChats, MessageTask, NewChat, NotifyPrompt, useAssignableDepartments } from '../components/Chats';
 import { AuditView, FlagsView, ReportsView, type FlagQueue } from './MessageOversight';
@@ -146,7 +146,6 @@ export function MessagesPage() {
   const meta = useChannelMeta(metaVersion);
   const [finding, setFinding] = useState(false);
   const [starting, setStarting] = useState(false);
-  const sectionTabs = useContext(SectionTabs);
   const openHit = (h: Hit) => {
     setFinding(false);
     setParams({ c: h.channelId, ...(h.parentId ? { t: h.parentId } : {}), m: h.messageId });
@@ -184,7 +183,6 @@ export function MessagesPage() {
     <div className={`page msg-page${open || view ? ' has-open' : ''}${thread ? ' has-thread' : ''}`}>
       <h1 className="visually-hidden">Messages</h1>
       <aside className="msg-list" aria-label="Conversations">
-        {sectionTabs}
         <div className="msg-list-head">
           <h2>Messages</h2>
           <button type="button" className="btn btn-primary msg-new" aria-label="New chat" onClick={() => setStarting(true)}><NavIcon name="plus" />New</button>

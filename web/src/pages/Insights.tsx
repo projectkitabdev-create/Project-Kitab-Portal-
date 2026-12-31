@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { Numbers, SERVICES, type StatPost } from '../components/PostStats';
 import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
@@ -57,7 +58,7 @@ export function InsightsPage() {
       <PageHeader title="Social insights" lead="How our posts are doing on Instagram and LinkedIn. Numbers are read once a day." />
       <Notice notice={action.notice} />
       {data.error && !d ? <ErrorState message={data.error} onRetry={() => void data.reload()} />
-        : !d ? <SkeletonList label="Loading the insights" />
+        : !d ? <PageBones label="Loading the insights" />
         : (
           <>
             <div className="insights-filters">

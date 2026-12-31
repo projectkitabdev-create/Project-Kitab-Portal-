@@ -1,5 +1,5 @@
 /* One set of edges (owner, 29 Dec 2026: nothing awkwardly aligned). Loads after flat.css.
-   Rules: text starts on its card's or page's text edge; a title, its tabs and its button share
+   Rules: text starts on its card's or page's text edge; a title and its button share
    a middle; cards in one row start level; lists keep equal space above and below. */
 
 /* ---- Text buttons: the words sit on the edge, the press area reaches past them ---- */
@@ -41,13 +41,9 @@
 @media (max-width: 699.98px) { .shell .main .bento > .box-rest { padding-inline: 18px; } }
 
 @media (min-width: 1100px) {
-  /* ---- Page top: title, tabs and button on one middle line; the summary under them ---- */
+  /* ---- Page top: title and button on one middle line; the summary under them ---- */
   .page-header { align-items: center; }
-  .page-header .section-tabs { margin-top: 0; }
   .page.page .page-header :is(.lead, h1 ~ p:not(.page-context)) { max-width: none; }
-  /* A record open beside the page: the button moves next to the summary instead of a line of its own. */
-  .page:has(dialog.is-beside[open]) .page-header:has(.section-tabs) > :last-child:not(.section-tabs, .lead, div:first-child) { order: 6; }
-  .page.page:has(dialog.is-beside[open]) .page-header:has(.section-tabs) .lead { flex: 1 1 50%; }
 
   /* Three numbers share the row; the fourth place is not left empty. */
   .page.box .stats:not(.stats-3, .stats-5):has(> .stat:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }

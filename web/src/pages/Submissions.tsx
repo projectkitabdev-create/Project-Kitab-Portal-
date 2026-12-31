@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import '../styles/submissions.css';
 
 type Row = {
@@ -64,7 +65,7 @@ export function SubmissionsPage() {
       {tab.key === 'reports' && d && <p className="subtle">Reports for {new Date(d.period).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}.</p>}
       <Notice notice={action.notice} />
       {board.error && !d ? <ErrorState message={board.error} onRetry={() => void board.reload()} />
-        : !d ? <SkeletonList label="Loading submissions" />
+        : !d ? <PageBones label="Loading submissions" />
         : shown.length === 0 ? <EmptyState title="Nothing here">Nothing matches.</EmptyState>
         : (
           <ul className="sub-list">

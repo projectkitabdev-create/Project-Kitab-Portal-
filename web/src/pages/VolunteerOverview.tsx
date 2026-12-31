@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
 import { DataTable, Field, Notice } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones, SkeletonList } from '../components/Skeleton';
 
 type Overview = {
   access: 'manage' | 'read' | 'totals'; approved: number; asking: number; consentOpen: number; active: number; hours: number; held: number; coming: number;
@@ -17,7 +18,7 @@ export function VolunteerOverview() {
   const load = useLoad(() => rpc<Overview>('volunteer_overview'), []);
   const o = load.data;
   if (load.error && !o) return <ErrorState message={load.error} onRetry={() => void load.reload()} />;
-  if (!o) return <SkeletonList label="Loading the overview" />;
+  if (!o) return <PageBones label="Loading the overview" />;
   const stats: [string, number, string][] = [
     ['Approved volunteers', o.approved, o.asking ? `${o.asking} waiting for an answer` : 'Nobody is waiting'],
     ['Went on a drive', o.active, 'In the last 90 days'],

@@ -8,7 +8,8 @@ import {
   type Blog, type BlogContent, type BlogDesk, type BlogRow, type NameShown
 } from '../lib/blog';
 import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones, SkeletonList } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { BlogRead, useBlogPhotos } from '../components/BlogRead';
 import { BlogText } from '../components/BlogText';
@@ -66,7 +67,7 @@ function BlogList({ onOpen }: { onOpen: (id: string) => void }) {
         </form>
       )}
       {desk.error && !d ? <ErrorState message={desk.error} onRetry={() => void desk.reload()} />
-        : !d ? <SkeletonList label="Loading blogs" />
+        : !d ? <PageBones label="Loading blogs" />
         : d.blogs.length === 0 ? <EmptyState title="No blogs yet">{d.canWrite ? 'Start the first one with the button above.' : 'Blogs show here once they are scheduled or published.'}</EmptyState>
         : <>{group('Waiting for you', decide)}{group('Being worked on', work)}{group('Published', out)}{group('Taken down', down)}</>}
     </div>

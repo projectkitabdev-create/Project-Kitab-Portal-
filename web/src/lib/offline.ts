@@ -19,6 +19,20 @@ export function setCacheOwner(memberId: string | null): void {
 
 type Saved<T> = { v: number; data: T; savedAt: number };
 
+/* What this visit has already loaded, so going back to a page shows it at once while it refreshes.
+   Memory only; it goes with the tab, on sign-out, and when another member signs in. */
+const recent = new Map<string, { data: unknown; at: number }>();
+const RECENT_MS = 15 * 60_000;
+export function keepRecent(key: string, data: unknown): void {
+  recent.delete(key);
+  recent.set(key, { data, at: Date.now() });
+  if (recent.size > 80) recent.delete(recent.keys().next().value as string);
+}
+export function readRecent<T>(key: string | null): T | null {
+  const hit = key ? recent.get(key) : undefined;
+  return hit && Date.now() - hit.at < RECENT_MS ? hit.data as T : null;
+}
+
 export async function saveRead<T>(key: string, data: T): Promise<void> {
   if (!store || !owner) return;
   try { await set(`${owner}|${key}`, { v: VERSION, data, savedAt: Date.now() } satisfies Saved<T>, store); } catch { /* quota or private mode */ }
@@ -33,6 +47,7 @@ export async function readSaved<T>(key: string): Promise<Saved<T> | null> {
 }
 
 export async function clearOfflineCache(): Promise<void> {
+  recent.clear();
   if (!store) return;
   try { await clear(store); } catch { /* nothing to clear */ }
 }

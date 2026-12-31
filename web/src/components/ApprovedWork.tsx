@@ -4,7 +4,8 @@ import { rows, rpc, useAction, useLoad } from '../lib/data';
 import { DriveLink } from './DriveLink';
 import { LibraryFields, libraryArgs, useLibraryDetails } from './LibraryFields';
 import { Notice } from './Ui';
-import { ErrorState, SkeletonList } from './States';
+import { ErrorState } from './States';
+import { SkeletonList } from './Skeleton';
 
 type Sent = { note: string | null; evidence_url: string | null };
 

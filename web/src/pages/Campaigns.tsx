@@ -5,7 +5,8 @@ import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data
 import { formatDateTime } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader, Status } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageSkeleton } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { Link } from 'react-router-dom';
 import { useCanHostJointOnboarding } from '../lib/access';
@@ -49,7 +50,7 @@ export function CampaignsPage() {
   const closeForm = () => setForm(null);
 
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page box"><SkeletonList label="Loading campaigns" /></div>;
+  if (loading && !data) return <PageSkeleton label="Loading campaigns" />;
   const d = data!;
   const today = new Date().toISOString().slice(0, 10);
   const count = (s: string) => d.campaigns.filter((c) => c.status === s).length;

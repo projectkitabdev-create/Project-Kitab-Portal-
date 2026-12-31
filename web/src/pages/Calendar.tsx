@@ -4,7 +4,8 @@ import { formatDate, humanize, rpc, useAction, useLoad } from '../lib/data';
 import { PILLARS } from '../lib/pillars';
 import { istToday } from '../lib/kpis';
 import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
 import { PostNumbers } from '../components/PostStats';
@@ -146,7 +147,7 @@ export function CalendarPage() {
 
       {(posts.error && !posts.data) || (ctx.error && !ctx.data)
         ? <ErrorState message={posts.error ?? ctx.error ?? ''} onRetry={() => { void posts.reload(); void ctx.reload(); }} />
-        : !posts.data || !ctx.data ? <SkeletonList label="Loading the calendar" />
+        : !posts.data || !ctx.data ? <PageBones label="Loading the calendar" />
         : (
           <div className="cal-wrap">
             {/* The side panel (Geometry Box D): the fortnight's numbers and the lock, beside the plan on a laptop. */}

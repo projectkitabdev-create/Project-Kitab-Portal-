@@ -3,7 +3,8 @@ import { rpc, useLoad } from '../lib/data';
 import { formatDateTime } from '../lib/labels';
 import { Drawer } from './Drawer';
 import { Picture } from './MessageExtras';
-import { ErrorState, SkeletonList } from './States';
+import { ErrorState } from './States';
+import { SkeletonList } from './Skeleton';
 
 /** Finding things again: search, saved, mentions and the gallery (migration 20261217000200). */
 

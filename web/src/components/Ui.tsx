@@ -1,8 +1,7 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { humanize } from '../lib/data';
 import { celebrate, shake } from '../lib/motion';
-import { SectionTabs } from '../lib/sections';
 
 /**
  * Page heading block shared by every workspace screen: the title, then one plain line saying
@@ -10,8 +9,6 @@ import { SectionTabs } from '../lib/sections';
  * page's one gold button.
  */
 export function PageHeader({ title, lead, action }: { title: string; lead?: string; action?: ReactNode }) {
-  // Laptops: the related pages, beside the title.
-  const tabs = useContext(SectionTabs);
   const text = (
     <>
       <h1>{title}</h1>
@@ -19,8 +16,8 @@ export function PageHeader({ title, lead, action }: { title: string; lead?: stri
     </>
   );
   return action
-    ? <header className="page-header page-header-action"><div>{text}</div>{tabs}{action}</header>
-    : <header className="page-header"><div>{text}</div>{tabs}</header>;
+    ? <header className="page-header page-header-action"><div>{text}</div>{action}</header>
+    : <header className="page-header"><div>{text}</div></header>;
 }
 
 /** The six-status set (DESIGN.md): every status maps to one, shown as a dot plus its word. */

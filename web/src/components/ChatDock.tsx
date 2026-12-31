@@ -8,7 +8,8 @@ import { ChannelList, ConversationView, useChannelMeta, type Channel } from '../
 import { NewChat, NotifyPrompt } from './Chats';
 import { Drawer } from './Drawer';
 import { NavIcon } from './NavIcon';
-import { ErrorState, SkeletonList } from './States';
+import { ErrorState } from './States';
+import { SkeletonList } from './Skeleton';
 
 /** The member's chats beside whatever page they are on (laptops). Loaded only when first opened. */
 export default function ChatDock({ start, onClose }: { start: string | null; onClose: () => void }) {

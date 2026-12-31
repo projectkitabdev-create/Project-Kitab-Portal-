@@ -4,7 +4,8 @@ import { istToday } from '../lib/kpis';
 import { useProfile } from '../lib/session';
 import { useCanSeePartners } from '../lib/access';
 import { Field, Notice, PageHeader, PageTabs, Reveal, Status, useTab } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones, PageSkeleton, SkeletonList } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { DonorMoney, Money, useMoney } from '../components/fundraising/Money';
 import { PublicPage } from '../components/fundraising/PublicPage';
@@ -67,7 +68,7 @@ const options = (o: Record<string, string>) => Object.entries(o).map(([k, l]) =>
 export function FundraisingPage() {
   const me = useLoad(() => rpc<Me>('fundraising_me'), [], FRESH);
   if (me.error && !me.data) return <div className="page page-wide box"><ErrorState message={me.error} onRetry={() => void me.reload()} /></div>;
-  if (!me.data) return <div className="page page-wide box"><SkeletonList label="Loading Fundraising" /></div>;
+  if (!me.data) return <PageSkeleton label="Loading Fundraising" />;
   if (!me.data.level) return <div className="page page-wide box"><EmptyState title="Fundraising is not open to you">Ask the head of PR and Outreach or Fundraising to add you.</EmptyState></div>;
   return <Desk me={me.data} />;
 }
@@ -111,7 +112,7 @@ function Desk({ me }: { me: Me }) {
       )}
       <PageTabs tabs={tabs} />
       {error && !(donors.data && enquiries.data) ? <ErrorState message={error} onRetry={() => { void donors.reload(); void enquiries.reload(); }} />
-        : !donors.data || !enquiries.data ? <SkeletonList label="Loading donors" />
+        : !donors.data || !enquiries.data ? <PageBones label="Loading donors" />
         : tab === 'money' ? <Money board={money} donors={list.filter((d) => d.can_open)} action={action} onDonor={show} />
         : tab === 'page' ? <PublicPage action={action} />
         : tab === 'people' ? <People me={me} />

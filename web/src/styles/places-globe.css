@@ -12,7 +12,7 @@
 
 .globe-head { position: absolute; z-index: 2; top: var(--sp-5); left: var(--sp-5); right: var(--sp-5); display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-3); pointer-events: none; }
 .globe-head > * { pointer-events: auto; }
-.globe-head h1 { margin: 0; flex: 1 0 100%; width: max-content; pointer-events: none; font: 800 clamp(36px, 4.4vw, 56px)/1 var(--display); letter-spacing: -0.035em; text-shadow: 0 1px 12px var(--surface-sunken); }
+.globe-head h1 { margin: 0; flex: 1 0 100%; width: max-content; pointer-events: none; font: 800 clamp(1.875rem, 1.6rem + 1vw, 2.375rem)/1.1 var(--display); letter-spacing: -0.02em; text-shadow: 0 1px 12px var(--surface-sunken); }
 .globe-head .view-switch { margin: 0; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 4px; }
 .globe-head .view-switch .btn { white-space: nowrap; flex: none; }
 .globe-head > .btn-primary { position: absolute; top: 0; right: 0; }
@@ -48,8 +48,8 @@
 .globe-none { position: absolute; z-index: 2; left: var(--sp-5); bottom: var(--sp-5); margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); }
 
 @media (max-width: 899.98px) {
-  .globe-head { top: var(--sp-3); left: var(--sp-3); right: var(--sp-3); gap: var(--sp-2); }
-  .globe-head h1 { font-size: 32px; line-height: var(--target); }
+  .globe-head { top: var(--sp-5); left: var(--sp-3); right: var(--sp-3); gap: var(--sp-2); }
+  .globe-head h1 { font-size: 32px; }
   .globe-card { top: auto; left: 10px; right: 10px; bottom: var(--sp-3); width: auto; max-height: 55%; z-index: 4; }
 }
 /* On phones the tab bar floats over the map: what sits at the bottom clears it. */
@@ -59,3 +59,5 @@
   .globe-strip > li { flex-basis: 150px; }
   .globe-card { bottom: calc(var(--tabbar-height) + 18px + env(safe-area-inset-bottom, 0px)); max-height: 52%; }
 }
+/* The title sits where every other page has it, under the bar of related pages. */
+@media (min-width: 1100px) { .section-tabs + .main .globe-head { top: 18px; left: 26px; right: 26px; } }

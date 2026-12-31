@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { Field, Notice } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 import { reply, type Entry as Known } from '../volunteer/kipoBrain';
 
 type Entry = Known & {

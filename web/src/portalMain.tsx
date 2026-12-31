@@ -37,6 +37,7 @@ import './styles/light.css';
 import './styles/flat.css';
 import './styles/align.css';
 import './styles/backdrop.css';
+import './styles/skeleton.css';
 
 installTheme();
 installMotion();

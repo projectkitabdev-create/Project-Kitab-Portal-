@@ -94,12 +94,3 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
     </div>
   );
 }
-
-export function SkeletonList({ count = 3, label }: { count?: number; label: string }) {
-  return (
-    <div role="status" aria-live="polite" className="stack">
-      <span className="visually-hidden">{label}</span>
-      {Array.from({ length: count }, (_, i) => <div key={i} className="skeleton" aria-hidden="true" />)}
-    </div>
-  );
-}

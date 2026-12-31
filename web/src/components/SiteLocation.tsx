@@ -2,7 +2,7 @@ import { Suspense, lazy, useState } from 'react';
 import { rpc, type useAction } from '../lib/data';
 import { type LatLng, type Pin } from '../lib/places';
 import { PinPicker } from './PinPicker';
-import { SkeletonList } from './States';
+import { SkeletonList } from './Skeleton';
 import { MapLinks } from './PlacesOverview';
 
 const PlaceMap = lazy(() => import('./PlaceMap'));

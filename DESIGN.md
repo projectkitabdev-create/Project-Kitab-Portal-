@@ -319,7 +319,8 @@ Between a phone and a laptop (`web/src/styles/tablet.css`):
 From 1100px (`web/src/styles/laptop.css`; phones and the iPhone look are unchanged):
 
 - **Full width.** Pages have no maximum width. Pages made of sections use `two-up`: two across while each stays readable, and an odd one fills its row.
-- **Related pages beside the title.** `PageHeader` shows the pages of the same section as tabs (`lib/sections.ts`), at most four, then More. The menu on the left is unchanged.
+- **Related pages in one bar above the page.** The shell draws it (`lib/sections.ts`), so it sits in the same place on every page and stays while pages load: at most four, then More. The title comes under it, with the page's own action at the right.
+- **Loading shapes match the page.** `components/Skeleton.tsx` holds one line per page, built from the page's own cards; change it when the page's layout changes. A page opened earlier in the visit shows what it had and refreshes. The `steady-pages` screen check walks every page and fails if the bar or a title moves.
 - **Records open beside the page.** `<Drawer beside>` docks a record on the right and the page stays usable. One at a time; Escape or Close dismisses it. Forms stay modal, so a stray click cannot lose typing.
 - **My work** keeps the wheel; the centred task opens beside it and follows it. **Today** adds the week written out by day and the latest messages. **Messages** shows who is in the chat.
 

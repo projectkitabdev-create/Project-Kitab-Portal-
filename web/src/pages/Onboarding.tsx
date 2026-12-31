@@ -9,7 +9,8 @@ import { departmentColour } from '../lib/departmentColours';
 import { firstName } from '../lib/labels';
 import { reducedMotion } from '../lib/motion';
 import { Notice, PageHeader, ViewSwitch } from '../components/Ui';
-import { ErrorState, SkeletonList } from '../components/States';
+import { ErrorState } from '../components/States';
+import { PageSkeleton } from '../components/Skeleton';
 import { haptic } from '../lib/feedback';
 
 export type Template = { template_id: string; scope_type: string; scope_id: string; title: string; description: string; version: number };
@@ -53,7 +54,7 @@ export function OnboardingPage() {
   };
 
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page box"><SkeletonList label="Loading your induction" /></div>;
+  if (loading && !data) return <PageSkeleton label="Loading your induction" />;
 
   // Organisation chapters first, then department, tier and role chapters.
   const order = ['organisation', 'department', 'tier', 'role'];

@@ -3,7 +3,8 @@ import { rpc, useLoad } from '../lib/data';
 import { messageFor } from '../lib/errors';
 import { formatDateTime } from '../lib/labels';
 import { NavIcon } from '../components/NavIcon';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 import { HideForm, Picture, type MessagePicture } from '../components/MessageExtras';
 
 /**

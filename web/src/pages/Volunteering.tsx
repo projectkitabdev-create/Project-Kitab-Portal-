@@ -8,7 +8,8 @@ import { departmentName, useDepartments } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, PageTabs, Status, useTab } from '../components/Ui';
 import { ContributionPage } from './Contribution';
 import { LeaderboardPage } from './Leaderboard';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageSkeleton } from '../components/Skeleton';
 import { VolunteeringHRPanel } from './VolunteeringHR';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
@@ -80,7 +81,7 @@ function Hours({ tabs }: { tabs: ReactNode }) {
   const [logging, setLogging] = useState(() => new URLSearchParams(window.location.search).has('new'));
 
   if (error && !data) return <div className="page box two-up"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page box two-up"><SkeletonList label="Loading volunteering" /></div>;
+  if (loading && !data) return <PageSkeleton label="Loading volunteering" />;
   const d = data!;
   const L = d.ledger;
   const removed = L?.programme_status === 'removed';
