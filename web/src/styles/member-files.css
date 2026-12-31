@@ -1,0 +1,71 @@
+.mem-name { display: inline-block; padding: 10px 0; margin: -10px 0; color: var(--ink); font-weight: 700; }
+/* The member profile (/members?person=): the list of people, and one person's record beside it. */
+.mf { min-width: 0; }
+.mf-side { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); align-content: start; }
+.mf-side > h2 { margin: 0; font-size: var(--fs-30); }
+.mf-find { width: 100%; }
+.mf-people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.mf-people a { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 10px; border-radius: 16px; color: var(--ink); text-decoration: none; }
+.mf-people a > span:last-child { min-width: 0; }
+.mf-people :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mf-people a[aria-current] { background: var(--surface-raised); box-shadow: var(--raise-sm); }
+@media (hover: hover) and (pointer: fine) { .mf-people a:not([aria-current]):hover { background: var(--night-tint-8, rgba(255, 255, 255, 0.06)); } }
+.mf small { font-size: var(--fs-14); color: var(--ink-muted); }
+.mf small.is-need { color: var(--gold-text); font-weight: 600; }
+.mf small.is-late { color: var(--st-late); font-weight: 600; }
+.mf-main { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-content: start; container-type: inline-size; }
+.mf-main > * { margin-block: 0; }
+.mf-back { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--link); font-weight: 600; text-decoration: none; }
+.mf-back::before { content: "‹"; margin-right: 8px; font-size: 1.4em; line-height: 1; }
+.mf-who { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: center; }
+.mf-who .page-header { margin: 0; min-width: 0; }
+.mf-who h1 { overflow-wrap: anywhere; }
+.mf-stack, .mf-two, .mf-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+.mf-main .card { margin: 0; }
+.mf-lead h2 { margin: 0 0 8px; font-size: var(--fs-30); line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
+.mf-lead p { margin: 0; max-width: 60ch; overflow-wrap: anywhere; }
+.mf .mf-lead.lid--gold :is(h2, p) { color: var(--lid-ink); }
+.mf-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.mf .btn.mf-navy { background: #0b2234; color: #ffffff; border-color: #0b2234; }
+.mf .btn.mf-line { background: transparent; color: #0b2234; border: 2px solid rgba(11, 34, 52, 0.6); box-shadow: none; }
+.mf-rows, .mf-notes { list-style: none; margin: 0; padding: 0; }
+.mf-rows li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 8px 0; }
+.mf-rows li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.mf-rows li > small { flex: none; max-width: 50%; text-align: right; }
+.mf-rows span > small { display: block; }
+.mf-notes li { padding: 12px 0; }
+.mf-notes p { margin: 0 0 4px; overflow-wrap: anywhere; }
+:is(.mf-rows, .mf-notes) li + li { border-top: 1px solid var(--line); }
+.mf-months { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-bottom: var(--sp-3); }
+.mf-months :is(th, td) { padding: 10px 6px; text-align: right; font-weight: 400; border-top: 1px solid var(--line); }
+.mf-months thead th { border: 0; font-size: var(--fs-14); color: var(--ink-muted); }
+.mf-months :is(th, td):first-child { text-align: left; padding-left: 0; }
+.mf-months :is(th, td):last-child { padding-right: 0; }
+.mf-about dl { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; }
+.mf-about dt { color: var(--ink-muted); font-size: var(--fs-14); }
+.mf-about dd { margin: 0 0 12px; overflow-wrap: anywhere; }
+.mf-about dd:last-child { margin-bottom: 0; }
+.mf-dept { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.mf-dept i { width: 10px; height: 10px; border-radius: 3px; }
+@media (max-width: 699.98px) {
+  /* One row of tabs that slides, not two uneven ones. */
+  .shell .main .mf-main > .view-switch { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .shell .main .mf-main > .view-switch .btn { flex: 1 0 auto; white-space: nowrap; }
+}
+@container (min-width: 720px) {
+  .mf-two { grid-template-columns: minmax(0, 7fr) minmax(260px, 4fr); }
+  .mf-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .shell .main .page.mf { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .mf-side { position: sticky; top: 24px; max-height: calc(100dvh - 48px); overflow: auto; padding: 4px; overscroll-behavior: contain; }
+}
+/* Avatars: the same as in Messages, whose styles load only with that page. */
+.mf .hue { --hue-solid: oklch(0.8 0.12 var(--h)); }
+.mf .member-av {
+  flex: none; display: inline-grid; place-items: center; overflow: hidden; border-radius: 50%;
+  background: var(--hue-solid); color: #071721; font-weight: 800; letter-spacing: 0.02em; line-height: 1;
+  box-shadow: inset 0 0 0 1px rgb(var(--shade, 7 23 33) / calc(0.18 * var(--shade-k, 1)));
+}
+.mf .member-av.has-photo { background: var(--surface-3); }
+.mf .member-av img { width: 100%; height: 100%; object-fit: cover; display: block; }

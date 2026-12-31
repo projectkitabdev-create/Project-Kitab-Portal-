@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
@@ -16,6 +16,8 @@ import { ActivityFlags } from '../components/ActivityFlags';
 import { Drawer } from '../components/Drawer';
 import { DeptPicker } from '../components/DeptPicker';
 import { BulkInvite } from './BulkInvite';
+import { MemberFiles } from './MemberFiles';
+import { useCanSeeWorkFiles } from '../lib/memberFiles';
 import { DEPARTMENT_ROLES, departmentRoleLabel } from '../lib/departmentRoles';
 
 type Member = { member_id: string; display_name: string; email_lower: string; member_type: string; status: string; tier: string | null; primary_department_id: string | null };
@@ -47,6 +49,12 @@ const TIERS = ['tier_1', 'tier_2', 'tier_3'];
 export function MembersPage() {
   const canRead = useCanSeeMembers();
   const poster = useCanPostBanner();
+  const workFiles = useCanSeeWorkFiles();
+  const [params] = useSearchParams();
+  // One person's profile, beside the list of people (lib/memberFiles.ts: nothing here is new access).
+  if (canRead && params.get('person')) return <MemberFiles />;
+  // Integrated Operations has no member records: it gets the people list with their work, leave and activity.
+  if (!canRead && workFiles) return <MemberFiles below={poster ? <BannerCard /> : undefined} />;
   // Banner posters without access to member records see only the banner card (migration 7200).
   if (!canRead) {
     return (
@@ -175,7 +183,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
         <h2 id="registry-heading">Members ({d.members.length})</h2>
         <DataTable caption="Members" headers={['Name', 'Status', 'Type / tier', 'Departments', 'Roles', 'Onboarding', '']} empty="No members yet."
           rows={d.members.map((m) => [
-            <><strong>{m.display_name}</strong><br /><span className="muted">{m.email_lower}</span></>,
+            <>{m.status === 'invited' ? <strong>{m.display_name}</strong> : <Link className="mem-name" to={`/members?person=${encodeURIComponent(m.member_id)}`}>{m.display_name}</Link>}<br /><span className="muted">{m.email_lower}</span></>,
             <Status value={m.status} />,
             m.member_type === 'appointed_role' ? 'Appointed role' : (m.tier ? tierLabel(m.tier) : 'Regular member'),
             deptsOf(m.member_id).map((x) => `${departmentName(byId, x)} (${departmentRoleLabel(roleIn(m.member_id, x))})`).join(', ') || '—',

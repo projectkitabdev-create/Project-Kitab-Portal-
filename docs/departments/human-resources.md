@@ -200,3 +200,26 @@ Each person linked to a department has a role there, so the department's board l
 - **Per department:** a volunteer in two departments can be a Volunteer in one and Co-lead in the other.
 - **Who sets it:** HR, the Executive Council and the Managing Trustee, on Members → Edit → Role in each department. Nobody changes their own. Each change is audited and the member gets an Inbox notice.
 - **Existing links were sorted once:** a department head appointment for that department → Lead; any other leadership role linked to a department that isn't their primary one → Oversight; an open internship → Intern; everyone else → Volunteer. New links get the same default. Admins correct mistakes by hand.
+
+## Member profile (31 Dec 2026; no migration). Status: **built**
+One page per person at `/members?person=`, opened from a name on Members or in Search, with the list of people beside it on laptops.
+
+- **No new access (owner, 31 Dec 2026).** Every part is read with the viewer's own rights, through the tables and functions that already serve other pages. A part the viewer has no right to is never requested. `web/src/lib/memberFiles.ts` holds these rules.
+- **First on the page:** what waits on this viewer about this person: an appointment to vote on, an open complaint, a conduct note, leave, onboarding, or a check-in that is due. If nothing waits, it says how their work stands.
+- **No overall score.** The page shows counts and dates only.
+- **Your own record** never shows anything raised about you.
+- Nothing on this page is kept on the device for offline use.
+
+| Part | HR Lead | Department HR (own departments) | Integrated Operations | Council |
+|---|---|---|---|---|
+| Name, departments | Yes | Yes | People on a department board | Yes |
+| Work | Yes | No | Yes | Yes |
+| Hours | Yes | Yes | No | Yes |
+| Drives, skills, free days | With organisation-wide assigning | No | No | Yes |
+| Monthly KPIs | Yes | No | No | No |
+| Leave, with reasons | Yes | Yes | Yes | Yes |
+| Conduct notes | Yes | Yes | No | Yes |
+| Complaints | Yes | No | No | About an HR Lead only |
+| History | Yes | No | No | Yes |
+
+**Left out, because each needs a decision or a migration:** check-in notes, a record of who opened Private, monthly KPIs for the Council, and keeping complaints about one HR Lead from another.

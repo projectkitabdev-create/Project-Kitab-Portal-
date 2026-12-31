@@ -22,6 +22,7 @@ import { PortalBanner } from './PortalBanner';
 import { useMessagesUnread } from '../lib/messagesUnread';
 import { needsTotal, useNeeds, useNeedsRefresh, type Need } from '../lib/needs';
 import { usePins } from '../lib/pins';
+import { useCanSeeWorkFiles } from '../lib/memberFiles';
 import { prefetch } from '../lib/routes';
 import { sectionOf, TABS_SHOWN } from '../lib/sections';
 // Loaded when asked for: it brings the Messages card with it.
@@ -45,7 +46,8 @@ export function useNavItems(): NavItem[] {
   const managed = useManagedDepartments();
   // Banner posters who cannot read members see Members with only the banner card (migration 7200).
   const bannerPoster = useCanPostBanner();
-  const members = useCanSeeMembers() || bannerPoster;
+  const workFiles = useCanSeeWorkFiles();
+  const members = useCanSeeMembers() || bannerPoster || workFiles;
   const council = useCanSeeCouncil();
   const policyVoter = useCanVotePolicy();
   const administration = useCanSeeAdministration();
@@ -105,7 +107,7 @@ export function useNavItems(): NavItem[] {
     { to: '/blog', label: 'Blog', hint: 'Write and publish website blogs', icon: 'blog', group: 'department', show: blog },
     { to: '/places', label: 'Places', hint: 'Where we run drives, and the cities we are opening', icon: 'places', group: 'organisation', show: places },
     { to: '/issues', label: 'Issues', hint: 'The escalation ladder', icon: 'issues', group: 'organisation', show: issues },
-    { to: '/members', label: 'Members', hint: 'Invite and review members', icon: 'members', group: 'organisation', show: members },
+    { to: '/members', label: 'Members', hint: workFiles ? 'Each person’s work, leave and activity' : 'Invite and review members', icon: 'members', group: 'organisation', show: members },
     { to: '/volunteers', label: 'Volunteers', hint: 'On-field volunteers, their drives and hours', icon: 'management', group: 'organisation', show: volunteers },
     { to: '/campaigns', label: 'Campaigns', hint: 'Plans and deliverables', icon: 'campaigns', group: 'organisation', show: campaigns },
     { to: '/administration', label: 'Administration', hint: 'Structure and role templates', icon: 'administration', group: 'organisation', show: administration },

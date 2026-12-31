@@ -694,6 +694,22 @@ export const MANUAL: ManualSection[] = [
         rules: ['Someone else must review your own induction.']
       },
       {
+        id: 'member-profile', title: 'Open a member’s profile',
+        page: { to: '/members', label: 'Members' },
+        what: 'One person’s record on one page, starting with what is waiting on you about them.',
+        who: 'HR and the Council.',
+        steps: [
+          'Open **Members** and press the person’s name.',
+          'Do what the gold card asks, or use the tabs: **Work**, **Drives**, **History** and **Private**. You see only the tabs you have access to.',
+          'Pick the next person from the list. **Needs you** shows only people with something waiting on you.'
+        ],
+        rules: [
+          'The profile shows only what you could already read on other pages.',
+          'Your own record leaves out anything raised about you.',
+          'Department HR sees only their own departments’ members.'
+        ]
+      },
+      {
         id: 'edit-member', title: 'Change a member’s departments, status or tier',
         page: { to: '/members', label: 'Members' },
         what: 'Keep each member’s record up to date.',
@@ -806,6 +822,21 @@ export const MANUAL: ManualSection[] = [
     id: 'io', title: 'Integrated Operations', audience: 'io',
     lead: 'The middle of the ladder, approvals, and the organisation’s numbers.',
     topics: [
+      {
+        id: 'io-member-profile', title: 'Open a member’s profile',
+        page: { to: '/members', label: 'Members' },
+        what: 'One person’s record on one page, starting with what is waiting on you about them.',
+        who: 'Integrated Operations.',
+        steps: [
+          'Open **Members**. Each person shows their open and late work.',
+          'Press a name to see their work, the last six months and their leave.'
+        ],
+        rules: [
+          'The profile shows only what you could already read on other pages.',
+          'It covers people on a department board. HR records, conduct notes and complaints stay with HR and the Council.',
+          'To put up an announcement, press **Portal banner**.'
+        ]
+      },
       {
         id: 'operations', title: 'See what needs attention',
         page: { to: '/dashboard?view=operations', label: 'Delivery and follow-up' },
