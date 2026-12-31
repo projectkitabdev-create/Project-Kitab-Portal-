@@ -223,3 +223,51 @@ One page per person at `/members?person=`, opened from a name on Members or in S
 | History | Yes | No | No | Yes |
 
 **Left out, because each needs a decision or a migration:** check-in notes, a record of who opened Private, monthly KPIs for the Council, and keeping complaints about one HR Lead from another.
+
+## HR tools (owner, 31 Dec 2026; migration 20270202000100). Status: **built**
+
+### Certificate and letter maker
+- **Where:** Volunteering → HR → a certificate request → **Make the certificate** or **Make the letter**. For the people who already handle certificate requests; no new access.
+- **What it does:** draws an A4 page with the member's name, the exact verified hours from the request (or the ledger, for older requests) and the date, and saves a PDF. HR can correct the spelling of the name but not the hours. A letter opens with a short start, and cannot be saved until the part in [square brackets] is written by hand.
+- **Signatures:** the line above each signer is always blank. The portal never signs for anyone.
+- **Saving marks the request Preparing** on the server first, which also refuses it while a conduct note holds the member's certificates. Marking it dispatched stays a separate step.
+- **Private:** the page is made in the browser. Nothing is uploaded and no copy is kept.
+- **The design** is Claude's, in Kitab colours. The owner has not yet approved it as the official certificate.
+
+### Quick check
+- Five questions on the Onboarding page once every required stamp is in, about children's photos, pulling out, logging hours, complaints and running late. The answers come from the Manual.
+- It never holds up an induction. Members can try again; a pass is kept.
+- HR and the member's Department HR see passed, tried or not taken in the induction review. Nobody sees the answers, and the answer key never reaches the browser before the member has answered.
+
+### Team pulse
+- **Who starts it:** the HR Lead or the Council, at most every 28 days. Every active member gets an Inbox update, and it closes after 7 days.
+- **Three questions,** 1 to 5: enjoying it, workload, getting help. No free text, because writing can give a person away.
+- **Anonymous by design:** an answer is added to its department's total and never stored on its own. The portal keeps only that a person answered, so nobody answers twice.
+- **Who reads it:** the people who already read every member record (HR Lead, Council, Managing Trustee). Averages only, after it closes, and only for groups with 5 or more answers. When the groups too small to show come to 1 to 4 answers together, the overall figure is held back too, or it could be used to work them out. Someone with no primary department counts under "No department".
+
+## Applicant tracker and interview booking (plan, 31 Dec 2026). Status: **waiting for the owner's sign-off; nothing built**
+
+This is a new register holding personal details of people outside Project Kitab, so it waits for sign-off. Interview booking is part of it: applicants have no portal account, so there is nobody to book until the tracker exists.
+
+### What it solves
+Every applicant hears back within 5 days of their interview, including rejections (HR Director KPI 1), and interview times are agreed without message chains.
+
+### How it would work
+1. **Open a round:** HR names it, picks the departments and sets the dates.
+2. **Apply:** a public form with name, email, city, age band, department, why they want to join, and a link to their work. Protected against spam the way the volunteer sign-up is.
+3. **Review:** the round shows as columns: New, Shortlisted, Interview, Decision, Closed. Two reviewers fill in the same short scorecard, each before seeing the other's.
+4. **Book:** interviewers mark their free times. A shortlisted applicant gets a private link and picks one. The link shows times only, never who else applied.
+5. **Decide:** a 5-day timer starts after the interview. Late ones show in **Needs you**. A rejection needs a kind, ready-made message that HR can edit.
+6. **Join:** accepting someone fills in **Invite a member**, so nothing is typed twice.
+
+### Who would see what
+| | HR Lead | Department HR | Interviewer | Council | Everyone else |
+|---|---|---|---|---|---|
+| Applications | All | Their departments | Only people they interview | All | None |
+| Scorecards | All | Their departments | Their own | All | None |
+
+### Decisions for the owner
+1. **Under-18 applicants.** *Recommended:* allow them with a parent's consent by email, the same rule as the Volunteer Portal. *Other:* 18 and over only.
+2. **How long to keep people who did not join.** *Recommended:* delete their details 6 months after the round closes. *Other:* 12 months.
+3. **How applicants get their messages.** *Recommended:* email sent by the portal in the same way as invitations, if the free daily limit allows. *Other:* HR copies the message into WhatsApp or email.
+4. **Who may read applications.** *Recommended:* the table above.

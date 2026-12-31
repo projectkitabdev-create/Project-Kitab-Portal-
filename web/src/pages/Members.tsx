@@ -41,6 +41,7 @@ function emailNote(i: Invite, log: InviteEmail[]): string {
   else if (!sent.length) parts.push('first email within the hour');
   return parts.join(' · ');
 }
+type QuickCheckResult = { member_id: string; passed_at: string | null };
 type RoleDef = { role_code: string; name: string; scope_kind: string };
 type Audit = { created_at: string; module: string; event_type: string; actor_member_id: string | null; target_member_id: string | null; reason: string | null };
 
@@ -80,7 +81,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
   const orgReader = can('hr.members.read') || can('admin.members.read');
   const hrLead = profile.roles.some((r) => r.roleCode === 'hr_admin') && can('hr.members.manage');
   const { data, error, loading, reload } = useLoad(async () => {
-    const [members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles, inviteEmails] = await Promise.all([
+    const [members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles, inviteEmails, checks] = await Promise.all([
       rows<Member>(supabase.from('members').select('member_id, display_name, email_lower, member_type, status, tier, primary_department_id').order('display_name')),
       rows<{ member_id: string; department_id: string; department_role: string }>(supabase.from('member_departments').select('member_id, department_id, department_role')),
       rows<{ member_id: string; role_code: string; department_id: string | null }>(supabase.from('role_assignments').select('member_id, role_code, department_id').is('revoked_at', null)),
@@ -92,9 +93,11 @@ function MembersRegister({ poster }: { poster: boolean }) {
       councilVoter ? rows<RoleDef>(supabase.from('role_definitions').select('role_code, name, scope_kind').eq('member_type', 'appointed_role').order('name')) : Promise.resolve([]),
       orgReader ? rpc<Coverage[]>('hr_coverage').then((c) => (Array.isArray(c) ? c : [])) : Promise.resolve([] as Coverage[]),
       loadTitles(),
-      orgReader ? rows<InviteEmail>(supabase.from('invitation_emails').select('invitation_id, kind, sent_at, failed_at')) : Promise.resolve([] as InviteEmail[])
+      orgReader ? rows<InviteEmail>(supabase.from('invitation_emails').select('invitation_id, kind, sent_at, failed_at')) : Promise.resolve([] as InviteEmail[]),
+      // The quick check after the induction (migration 20270202000100): passed or not, never the answers.
+      can('hr.onboarding.read') || hrDepts.length > 0 ? rows<QuickCheckResult>(supabase.from('quick_check_results').select('member_id, passed_at')) : Promise.resolve([] as QuickCheckResult[])
     ]);
-    return { members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles, inviteEmails };
+    return { members, memberDepts, roles, invites, runs, audit, roleDefs, coverage, titles, inviteEmails, checks };
   }, [canAudit, councilVoter, orgReader, hrDepts.join()]);
   const action = useAction(reload);
   const [editing, setEditing] = useState('');
@@ -165,7 +168,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
         </div>
       </section>
       {poster && <BannerCard />}
-      {canReview && <OnboardingReviews pending={pendingReviews} nameOf={nameOf} me={profile.member.memberId} action={action} />}
+      {canReview && <OnboardingReviews checks={d.checks} pending={pendingReviews} nameOf={nameOf} me={profile.member.memberId} action={action} />}
       {(editMember || inviting || bulk) && (
         <Drawer label={editMember ? `Edit ${editMember.display_name}` : bulk ? 'Invite several members' : 'Invite a member'} onClose={closeDrawer}>
           <button type="button" className="btn btn-secondary drawer-close" onClick={closeDrawer}>Close<span className="visually-hidden"> the form</span></button>
@@ -412,7 +415,8 @@ function CancelInvite({ invite, action }: { invite: Invite; action: ReturnType<t
 }
 
 /** HR's onboarding review queue (HR.gs apiHRReviewOnboarding). */
-function OnboardingReviews({ pending, nameOf, me, action }: {
+function OnboardingReviews({ pending, nameOf, me, action, checks }: {
+  checks: QuickCheckResult[];
   pending: { member_id: string; member_completed_at: string | null }[]; nameOf: (id: string | null) => string; me: string;
   action: ReturnType<typeof useAction>;
 }) {
@@ -420,13 +424,14 @@ function OnboardingReviews({ pending, nameOf, me, action }: {
     <section className="card" aria-labelledby="onboarding-review-heading">
       <h2 id="onboarding-review-heading">Onboarding awaiting review ({pending.length})</h2>
       {pending.length === 0 ? <p className="muted">No completed inductions are waiting for review.</p> : (
-        <ul className="item-list">{pending.map((r) => <OnboardingReviewItem key={r.member_id} run={r} who={nameOf(r.member_id)} isMe={r.member_id === me} action={action} />)}</ul>
+        <ul className="item-list">{pending.map((r) => <OnboardingReviewItem key={r.member_id} check={checks.find((c) => c.member_id === r.member_id)} run={r} who={nameOf(r.member_id)} isMe={r.member_id === me} action={action} />)}</ul>
       )}
     </section>
   );
 }
 
-function OnboardingReviewItem({ run, who, isMe, action }: {
+function OnboardingReviewItem({ run, who, isMe, action, check }: {
+  check: QuickCheckResult | undefined;
   run: { member_id: string; member_completed_at: string | null }; who: string; isMe: boolean; action: ReturnType<typeof useAction>;
 }) {
   const [note, setNote] = useState('');
@@ -435,6 +440,7 @@ function OnboardingReviewItem({ run, who, isMe, action }: {
   return (
     <li className="item">
       <div className="item-head"><h3>{who}</h3><span className="muted">finished {formatDate(run.member_completed_at)}</span></div>
+      <p className="muted">Quick check: {check?.passed_at ? `passed ${formatDate(check.passed_at)}` : check ? 'tried, not passed yet' : 'not taken yet'}</p>
       {isMe ? <p className="muted">Someone else must review your own induction.</p> : (
         <div className="form">
           <Field label="Note" hint="Required when requesting changes (10+ characters)."><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} /></Field>
