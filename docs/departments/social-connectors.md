@@ -119,6 +119,10 @@ account the organisation owns.
 - **The token.** The owner types the first one into the function's secrets as `INSTAGRAM_TOKEN`. Meta ends a token after 60 days,
   so the function renews it every week and keeps the renewed one encrypted in Supabase Vault, which only the service role can
   read. The website never sees it. A token typed anew always wins. If Meta refuses it, the page says so.
+- **Two kinds of token work.** Meta gives new apps "Unified Login" (the owner's app, 31 Dec 2026); the code tells it from the older
+  Instagram Login by its first letters. A Unified token is not renewed by the portal: its life is chosen in the Meta app, so choose
+  "never" where offered. Meta makes the messages permission compulsory on it, so the token could read Instagram messages; the
+  portal's code never asks for them. Treat it like a password.
 - Who sees it: the readers of Social insights. Only the board can connect it or ask again.
 - Tests: `tests/99_instagram_insights.sql`, `web/scripts/instagram-check.mjs` (a pretend Meta) and `insights-instagram` in the
   screen check.

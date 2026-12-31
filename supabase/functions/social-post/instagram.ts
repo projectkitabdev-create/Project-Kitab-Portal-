@@ -1,10 +1,14 @@
-// Reading our own Instagram account from Meta (Instagram API with Instagram Login, read 30 Dec 2026):
-// https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login
+// Reading our own Instagram account from Meta (read 31 Dec 2026). Two kinds of token work:
+//   Unified Login, which new Meta apps get: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login
+//   Instagram Login: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login
+// They differ in address, in how the account is found, and in renewal; the numbers are asked for the same way.
 // Read only: nothing here can post. No Deno or Supabase here, so web/scripts/instagram-check.mjs can run
 // it in Node with a pretend Meta. The token travels in a header, never in an address that may be logged.
 
 const HOST = 'https://graph.instagram.com';
-const API = `${HOST}/v27.0`;
+const UNIFIED = 'https://graph.facebook.com';
+/** Instagram Login tokens start with IG. Every other token goes to the Unified Login address. */
+export const isUnified = (token: string) => !token.startsWith('IG');
 type Fetch = typeof fetch;
 export type Day = { day: string; numbers: Record<string, number> };
 export type Post = { id: string; url: string; caption: string | null; kind: 'post' | 'reel'; postedAt: string };
@@ -12,6 +16,8 @@ export type Post = { id: string; url: string; caption: string | null; kind: 'pos
 export const TROUBLE = {
   token: 'Instagram refused the token. It may have ended: make a new one in the Meta app and put it in Supabase.',
   permission: 'The Instagram token may not read insights. Make a new one that includes insights.',
+  none: 'The token does not cover an Instagram account. Make it again and choose the Project Kitab account.',
+  many: 'The token covers more than one Instagram account. Make it again and choose only the Project Kitab account.',
   busy: 'Instagram is busy or could not be reached. The portal tries again in an hour.'
 };
 /** `soon`: worth trying again in an hour. Otherwise a person has to do something, or tomorrow will do. */
@@ -25,7 +31,7 @@ class Rejected extends Error {}
 async function get(f: Fetch, token: string, path: string, query: Record<string, string>): Promise<any> {
   let res: Response; let body;
   try {
-    res = await f(`${API}/${path}?${new URLSearchParams(query)}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) });
+    res = await f(`${isUnified(token) ? UNIFIED : HOST}/v27.0/${path}?${new URLSearchParams(query)}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) });
     body = await res.json();
   } catch { throw new Trouble(TROUBLE.busy, true); }
   const e = body?.error;
@@ -36,7 +42,7 @@ async function get(f: Fetch, token: string, path: string, query: Record<string, 
   throw new Trouble(TROUBLE.busy, true);
 }
 
-/** A fresh token for another 60 days, or null when Meta will not give one now: the old one still works. */
+/** A fresh Instagram Login token for another 60 days, or null when Meta will not give one now: the old one still works. */
 export async function renew(f: Fetch, token: string): Promise<{ token: string; expiresIn: number } | null> {
   try {
     // Meta takes the token only in the address here.
@@ -47,6 +53,16 @@ export async function renew(f: Fetch, token: string): Promise<{ token: string; e
 }
 
 export async function readAccount(f: Fetch, token: string): Promise<{ id: string; username: string; followers: number | null }> {
+  if (isUnified(token)) {
+    // Here "me" is Meta's own system user, so the account is looked up first.
+    let list;
+    try { list = (await get(f, token, 'me/assigned_instagram_accounts', { fields: 'id,username' })).data ?? []; }
+    catch (e) { throw e instanceof Rejected ? new Trouble(TROUBLE.none, false) : e; }
+    if (list.length !== 1) throw new Trouble(list.length ? TROUBLE.many : TROUBLE.none, false);
+    const a = await get(f, token, String(list[0].id), { fields: 'username,followers_count' });
+    if (!a.username) throw new Trouble(TROUBLE.busy, true);
+    return { id: String(list[0].id), username: a.username, followers: Number.isInteger(a.followers_count) ? a.followers_count : null };
+  }
   const b = await get(f, token, 'me', { fields: 'user_id,username,followers_count' });
   const me = Array.isArray(b.data) ? b.data[0] : b;
   if (!me?.user_id || !me.username) throw new Trouble(TROUBLE.busy, true);
@@ -145,7 +161,8 @@ export async function readInstagram(f: Fetch, typed: string, store: Store): Prom
   try {
     const plan = await store.start();
     let token = plan.token ?? typed;
-    if (plan.renew) {
+    // A Unified token has the life chosen in the Meta app ("never" is offered) and is not renewed here.
+    if (plan.renew && !isUnified(token)) {
       const fresh = await renew(f, token);
       if (fresh) { await store.keepToken(fresh.token, fresh.expiresIn); token = fresh.token; }
     }
