@@ -4,17 +4,20 @@ import { Numbers, SERVICES, type StatPost } from '../components/PostStats';
 import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { PILLARS } from '../lib/pillars';
+import { useWide } from '../lib/useWide';
 
 /**
  * Social insights (docs/departments/social-connectors.md, "Social insights"): how the posts the portal
  * sent are doing, what each day added, what works best, and follower counts. Readers are those of the
  * content calendar plus organisation leads; the database decides (app.content_reader).
  */
-type InsightPost = StatPost & { campaign: string | null; day: string };
+type InsightPost = Omit<StatPost, 'postId' | 'pillar'> & { postId: string | null; pillar: string | null; campaign: string | null; day: string; outside: boolean };
 type Count = { day: string; n: number };
 type SocialAccount = { id: string; name: string; service: string; followers: Count[] };
 type Gain = { day: string; sendId: string; metric: string; n: number };
-type Insights = { from: string; today: string; canRecord: boolean; accounts: SocialAccount[]; posts: InsightPost[]; daily: Gain[] };
+type Reading = { day: string; metric: string; n: number };
+type Instagram = { on: boolean; accountId: string | null; username: string | null; askedAt: string | null; checkedAt: string | null; problem: string | null; canCheck: boolean; days: Reading[] };
+type Insights = { from: string; today: string; canRecord: boolean; instagram: Instagram; accounts: SocialAccount[]; posts: InsightPost[]; daily: Gain[] };
 
 const ACTIONS = ['reactions', 'comments', 'shares', 'saves'];
 type Measure = 'reach' | 'views' | 'interactions';
@@ -46,11 +49,12 @@ export function InsightsPage() {
   const before = mine.filter((p) => d && p.day < d.from);
   const shownAccounts = accounts.filter((a) => !account || a.id === account);
   const followers = shownAccounts.filter((a) => a.followers.length);
+  const ig = d?.instagram;
   const latest = followers.reduce((n, a) => n + a.followers.at(-1)!.n, 0);
 
   return (
     <div className="page page-wide box insights">
-      <PageHeader title="Social insights" lead="How the posts sent from the portal are doing on Instagram and LinkedIn. Numbers are read once a day." />
+      <PageHeader title="Social insights" lead="How our posts are doing on Instagram and LinkedIn. Numbers are read once a day." />
       <Notice notice={action.notice} />
       {data.error && !d ? <ErrorState message={data.error} onRetry={() => void data.reload()} />
         : !d ? <SkeletonList label="Loading the insights" />
@@ -70,7 +74,7 @@ export function InsightsPage() {
               </Field>
             </div>
             <section className="stats" aria-label="Summary">
-              <Stat label="Posts sent" n={num(now.length)} hint={change(now.length, before.length, days)} />
+              <Stat label="Posts" n={num(now.length)} hint={change(now.length, before.length, days)} />
               <Stat label="Reach" n={num(total(now, 'reach'))} hint={change(total(now, 'reach'), total(before, 'reach'), days)} />
               <Stat label="Interactions" n={num(total(now, 'interactions'))} hint={change(total(now, 'interactions'), total(before, 'interactions'), days)} />
               <Stat label="Followers" n={followers.length ? num(latest) : '–'} hint={followers.length ? `Last counted ${short(followers.map((a) => a.followers.at(-1)!.day).sort().at(-1)!)}` : 'Not counted yet'} />
@@ -78,10 +82,11 @@ export function InsightsPage() {
             <div className="insights-grid">
               <Daily d={d} days={days} sends={new Set(mine.map((p) => p.sendId))} />
               <Works posts={now} />
+              {ig && (ig.on || ig.canCheck) && (!account || account === ig.accountId) && <Account ig={ig} d={d} days={days} action={action} />}
               <Posts posts={now} />
-              <Followers accounts={shownAccounts} canRecord={d.canRecord} action={action} today={d.today} />
+              <Followers accounts={shownAccounts} reads={ig?.on ? ig.accountId : null} canRecord={d.canRecord} action={action} today={d.today} />
             </div>
-            <p className="muted">Reach adds up every post, so one person can count more than once. Interactions are reactions, comments, shares and saves. Posts made outside the portal are not included.</p>
+            <p className="muted">Reach adds up every post, so one person can count more than once. Interactions are reactions, comments, shares and saves. {ig?.on ? 'Posts made outside the portal are included for Instagram only.' : 'Posts made outside the portal are not included.'}</p>
           </>
         )}
     </div>
@@ -92,27 +97,30 @@ function Stat({ label, n, hint }: { label: string; n: string; hint: string }) {
   return <div className="stat"><span className="stat-label">{label}</span><span className="stat-n">{n}</span><span className="stat-hint">{hint}</span></div>;
 }
 
-const W = 640, H = 190, TOP = 8;
+const H = 190, TOP = 8;
+
+type Slot = { day: string; n: number };
+const spanOf = (days: number) => (days > 30 ? 7 : 1);
+/** One empty slot for each day, or each week for longer periods. */
+function slotsFor(today: string, days: number): Slot[] {
+  const span = spanOf(days), count = Math.ceil(days / span);
+  return Array.from({ length: count }, (_, i) => ({ day: addDays(today, -(count - i) * span + 1), n: 0 }));
+}
+function put(slots: Slot[], span: number, day: string, n: number) {
+  const i = Math.floor((Date.parse(day) - Date.parse(slots[0].day)) / 86400e3 / span);
+  if (slots[i]) slots[i].n += n;
+}
 
 /** What each day (or week, for longer periods) added: one measure at a time, so one colour and no legend. */
 function Daily({ d, days, sends }: { d: Insights; days: number; sends: Set<string> }) {
   const [m, setM] = useState<Measure>('reach');
   const [table, setTable] = useState(false);
-  const [at, setAt] = useState<number | null>(null);
-  const span = days > 30 ? 7 : 1;
-  const count = Math.ceil(days / span);
-  const slots = Array.from({ length: count }, (_, i) => ({ day: addDays(d.today, -(count - i) * span + 1), n: 0 }));
+  const span = spanOf(days);
+  const slots = slotsFor(d.today, days);
   for (const g of d.daily) {
     if (!sends.has(g.sendId) || !(m === 'interactions' ? ACTIONS.includes(g.metric) : g.metric === m)) continue;
-    const i = Math.floor((Date.parse(g.day) - Date.parse(slots[0].day)) / 86400e3 / span);
-    if (slots[i]) slots[i].n += g.n;
+    put(slots, span, g.day, g.n);
   }
-  const top = Math.max(1, ...slots.map((s) => s.n));
-  const sum = slots.reduce((n, s) => n + s.n, 0);
-  const name = (day: string) => (span === 7 ? `${short(day)} to ${short(addDays(day, 6))}` : short(day));
-  const step = W / count;
-  const label = MEASURES.find((x) => x.value === m)!.label;
-  const picked = at !== null ? slots[at] : undefined;
   return (
     <section className="card insights-daily" aria-label="New each day">
       <h2>New each {span === 7 ? 'week' : 'day'}</h2>
@@ -120,8 +128,21 @@ function Daily({ d, days, sends }: { d: Insights; days: number; sends: Set<strin
         <ViewSwitch label="Measure" value={m} onChange={setM} options={MEASURES} />
         <button type="button" className="btn btn-text" aria-pressed={table} onClick={() => setTable(!table)}>{table ? 'Show as a chart' : 'Show as a table'}</button>
       </div>
-      {sum === 0
-        ? <p className="muted">Nothing to draw yet. The first numbers arrive a day or two after a post goes out, and each day adds to the chart.</p>
+      <Columns slots={slots} span={span} table={table} label={MEASURES.find((x) => x.value === m)!.label} empty="Nothing to draw yet. The first numbers arrive a day or two after a post goes out, and each day adds to the chart." />
+    </section>
+  );
+}
+
+function Columns({ slots, span, table, label, empty, width: W = 640 }: { width?: number; slots: Slot[]; span: number; table: boolean; label: string; empty: string }) {
+  const [at, setAt] = useState<number | null>(null);
+  const top = Math.max(1, ...slots.map((s) => s.n));
+  const sum = slots.reduce((n, s) => n + s.n, 0);
+  const last = slots.length - 1;
+  const name = (day: string) => (span === 7 ? `${short(day)} to ${short(addDays(day, 6))}` : short(day));
+  const step = W / slots.length;
+  const picked = at !== null ? slots[at] : undefined;
+  return sum === 0
+        ? <p className="muted">{empty}</p>
         : table
           ? (
             <div className="table-wrap" tabIndex={0} role="region" aria-label={`${label} by ${span === 7 ? 'week' : 'day'}`}>
@@ -146,9 +167,39 @@ function Daily({ d, days, sends }: { d: Insights; days: number; sends: Set<strin
                   );
                 })}
               </svg>
-              <div className="insights-axis" aria-hidden="true"><span>{short(slots[0].day)}</span><span>Highest: {num(top)}</span><span>{short(d.today)}</span></div>
+              <div className="insights-axis" aria-hidden="true"><span>{short(slots[0].day)}</span><span>Highest: {num(top)}</span><span>{short(addDays(slots[last].day, span - 1))}</span></div>
             </figure>
-          )}
+          );
+}
+
+const ACCOUNT_MEASURES = [{ value: 'reach', label: 'Reach' }, { value: 'views', label: 'Views' }, { value: 'profile_views', label: 'Profile visits' }];
+
+/** The whole Instagram account, read from Meta: everything posted there, stories included. */
+function Account({ ig, d, days, action }: { ig: Instagram; d: Insights; days: number; action: ReturnType<typeof useAction> }) {
+  const [m, setM] = useState('reach');
+  const [table, setTable] = useState(false);
+  const wide = useWide();
+  const slots = slotsFor(d.today, days);
+  for (const g of ig.days) if (g.metric === m && g.day >= d.from) put(slots, spanOf(days), g.day, g.n);
+  const sum = (metric: string) => ig.days.filter((g) => g.metric === metric && g.day >= d.from).reduce((n, g) => n + g.n, 0);
+  const waiting = !ig.on && !ig.problem && !!ig.askedAt;
+  return (
+    <section className="card insights-account" aria-label="Instagram account">
+      <h2>Instagram account{ig.username && <span className="muted"> @{ig.username}</span>}</h2>
+      {ig.problem && <p className="notice notice-error">{ig.problem}</p>}
+      {ig.on ? (
+        <>
+          <div className="insights-bar">
+            <ViewSwitch label="Account measure" value={m} onChange={setM} options={ACCOUNT_MEASURES} />
+            <button type="button" className="btn btn-text" aria-pressed={table} onClick={() => setTable(!table)}>{table ? 'Show as a chart' : 'Show as a table'}<span className="visually-hidden"> for the account</span></button>
+          </div>
+          <Columns slots={slots} span={spanOf(days)} table={table} label={ACCOUNT_MEASURES.find((x) => x.value === m)!.label} empty="Instagram has no numbers for this period yet." width={wide ? 1240 : 640} />
+          <p className="muted">{num(sum('website_clicks'))} taps on the website link. Everything on the account counts here, stories included. Someone reached on two days counts twice. Read {formatDate(ig.checkedAt)}.</p>
+        </>
+      ) : <p className="muted">{waiting ? 'Asked Instagram. The first reading takes a minute or two: refresh the page then.' : 'Read followers, daily reach and every post straight from Instagram. The token has to be in Supabase first.'}</p>}
+      {ig.canCheck && (!ig.on || ig.problem) && (
+        <button type="button" className="btn btn-secondary" disabled={action.busy} onClick={() => void action.run(() => rpc('check_instagram', {}), 'Asked Instagram. Refresh in a minute.')}>{ig.on ? 'Check Instagram again' : 'Connect Instagram insights'}</button>
+      )}
     </section>
   );
 }
@@ -158,10 +209,11 @@ type By = 'pillar' | 'campaign' | 'account';
 /** Average reach of a post, by theme, campaign or account. */
 function Works({ posts }: { posts: InsightPost[] }) {
   const [by, setBy] = useState<By>('pillar');
-  const read = posts.filter((p) => p.readAt);
+  // Only posts planned in the portal have a theme or a campaign.
+  const read = posts.filter((p) => p.readAt && (by === 'account' || !p.outside));
   const groups = new Map<string, InsightPost[]>();
   for (const p of read) {
-    const key = by === 'pillar' ? PILLARS[p.pillar] ?? p.pillar : by === 'campaign' ? p.campaign ?? 'No campaign' : p.account;
+    const key = by === 'pillar' ? PILLARS[p.pillar!] ?? p.pillar! : by === 'campaign' ? p.campaign ?? 'No campaign' : p.account;
     groups.set(key, [...(groups.get(key) ?? []), p]);
   }
   const rows = [...groups].map(([name, list]) => ({ name, posts: list.length, avg: total(list, 'reach') / list.length, acts: total(list, 'interactions') / list.length })).sort((a, b) => b.avg - a.avg);
@@ -192,7 +244,7 @@ function Posts({ posts }: { posts: InsightPost[] }) {
     <section className="card insights-posts" aria-label="Posts">
       <h2>Posts</h2>
       {posts.length === 0
-        ? <EmptyState title="No posts in this period">Posts sent from the content calendar show here.</EmptyState>
+        ? <EmptyState title="No posts in this period">Posts show here once they are out.</EmptyState>
         : (
           <>
             <Field label="Order">
@@ -203,8 +255,8 @@ function Posts({ posts }: { posts: InsightPost[] }) {
             <ul className="post-sends stats-list" aria-label="All posts">
               {list.map((p) => (
                 <li key={p.sendId}>
-                  <strong>{p.title}</strong>
-                  <span className="muted">{p.account} · {SERVICES[p.service] ?? p.service} · {formatDate(p.sentAt)}{p.campaign && ` · ${p.campaign}`}{p.url && <> · <a href={p.url} target="_blank" rel="noreferrer">Open<span className="visually-hidden"> {p.title} on {SERVICES[p.service]}</span></a></>}</span>
+                  <strong className={p.outside ? 'insights-caption' : undefined}>{p.title}</strong>
+                  <span className="muted">{p.account} · {SERVICES[p.service] ?? p.service} · {formatDate(p.sentAt)}{p.campaign && ` · ${p.campaign}`}{p.outside && ' · Made outside the portal'}{p.url && <> · <a href={p.url} target="_blank" rel="noreferrer">Open<span className="visually-hidden"> {p.title} on {SERVICES[p.service]}</span></a></>}</span>
                   {p.readAt ? <Numbers stats={p.stats} /> : <span className="muted">No numbers yet.</span>}
                 </li>
               ))}
@@ -215,10 +267,12 @@ function Posts({ posts }: { posts: InsightPost[] }) {
   );
 }
 
-function Followers({ accounts, canRecord, action, today }: { accounts: SocialAccount[]; canRecord: boolean; action: ReturnType<typeof useAction>; today: string }) {
+function Followers({ accounts: shown, reads, canRecord, action, today }: { accounts: SocialAccount[]; reads: string | null; canRecord: boolean; action: ReturnType<typeof useAction>; today: string }) {
   const [account, setAccount] = useState('');
   const [count, setCount] = useState('');
   const [day, setDay] = useState(today);
+  // Instagram's own count fills in by itself once it is connected.
+  const accounts = shown.filter((a) => a.id !== reads);
   const chosen = accounts.some((a) => a.id === account) ? account : accounts[0]?.id ?? '';
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -227,9 +281,9 @@ function Followers({ accounts, canRecord, action, today }: { accounts: SocialAcc
   return (
     <section className="card" aria-label="Followers">
       <h2>Followers</h2>
-      {accounts.length === 0 ? <p className="muted">No social account is connected yet.</p> : (
+      {shown.length === 0 ? <p className="muted">No social account is connected yet.</p> : (
         <ul className="insights-works">
-          {accounts.map((a) => {
+          {shown.map((a) => {
             const last = a.followers.at(-1), prev = a.followers.at(-2);
             const diff = last && prev ? last.n - prev.n : 0;
             return (

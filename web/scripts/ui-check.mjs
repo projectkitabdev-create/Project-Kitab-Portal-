@@ -4742,7 +4742,11 @@ const scenarios = [
       const daily = [[-19, 4, 400], [-18, 4, 180], [-17, 4, 60], [-11, 3, 1500], [-10, 3, 600], [-9, 3, 210], [-5, 2, 700], [-4, 2, 390], [-3, 2, 150]].flatMap(([d, n, v]) => [
         { day: day(d), sendId: `SND-${n}`, metric: 'reach', n: v }, { day: day(d), sendId: `SND-${n}`, metric: 'reactions', n: Math.round(v / 20) }]);
       const base = { path: '/insights', session: true, wait: 1500 };
-      const answer = { ok: true, from: day(-29), today: day(0), canRecord: true, accounts, posts, daily };
+      const off = { on: false, accountId: null, username: null, askedAt: null, checkedAt: null, problem: null, canCheck: false, days: [] };
+      const answer = { ok: true, from: day(-29), today: day(0), canRecord: true, accounts, posts, daily, instagram: off };
+      const outside = { ...post(7, 4, 'Synthetic caption of a post made on a phone. '.repeat(4).trim(), null, null, 'instagram', { reach: 310, views: 520, reactions: 24, comments: 2, shares: 1, saves: 3 }), postId: null, outside: true };
+      const account = { on: true, accountId: 'SOC-1', username: 'synthetic_insta', askedAt: ISO(50), checkedAt: ISO(5), problem: null, canCheck: true,
+        days: Array.from({ length: 28 }, (_, i) => [{ day: day(-i - 1), metric: 'reach', n: 100 + ((i * 37) % 90) }, { day: day(-i - 1), metric: 'profile_views', n: 10 }, { day: day(-i - 1), metric: 'website_clicks', n: 1 }]).flat() };
       return [
         { ...base, name: 'insights', rpcs: { social_insights: answer, record_followers: { ok: true } }, act: async (page, problems) => {
           const summary = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
@@ -4772,6 +4776,28 @@ const scenarios = [
           if (!said(page, 'social_insights').some((b) => b.p_days === 90)) problems.push('the period is not asked for');
           await page.locator('.insights-filters select').first().selectOption('30');
           await page.waitForTimeout(300);
+        } },
+        // Instagram read straight from Meta: the account's days, a post made outside the portal, followers by themselves.
+        { ...base, name: 'insights-instagram', rpcs: { social_insights: { ...answer, posts: [outside, ...posts], instagram: account } }, act: async (page, problems) => {
+          const own = page.getByRole('region', { name: 'Instagram account' });
+          if ((await own.locator('.insights-col').count()) !== 28) problems.push('the account chart does not show 28 days');
+          await own.getByRole('button', { name: 'Profile visits' }).click();
+          const text = (await own.textContent()) ?? '';
+          if (!text.includes('280') || !text.includes('28 taps on the website link')) problems.push(`the account numbers are wrong: ${text.slice(0, 200)}`);
+          if (await own.getByRole('button', { name: /Check Instagram|Connect/ }).count()) problems.push('a working connection still offers to connect');
+          if (!((await page.getByRole('list', { name: 'All posts' }).textContent()) ?? '').includes('Made outside the portal')) problems.push('an outside post is not marked');
+          if (((await page.getByRole('region', { name: 'What works' }).textContent()) ?? '').includes('null')) problems.push('an outside post has a theme');
+          const options = await page.getByRole('region', { name: 'Followers' }).locator('option').allTextContents();
+          if (options.length !== 1 || !options[0].includes('LinkedIn')) problems.push(`followers are still typed for Instagram: ${options}`);
+          await page.locator('.insights-filters select').nth(1).selectOption('SOC-2');
+          if (await own.count()) problems.push('the Instagram account shows under LinkedIn');
+          await page.locator('.insights-filters select').nth(1).selectOption('');
+        } },
+        { ...base, name: 'insights-token', rpcs: { check_instagram: { ok: true, asked: true }, social_insights: { ...answer, instagram: { ...off, canCheck: true, askedAt: ISO(30), problem: 'Instagram refused the token. It may have ended: make a new one in the Meta app and put it in Supabase.' } } }, act: async (page, problems) => {
+          if (!(await page.getByText('Instagram refused the token').count())) problems.push('the problem is not shown');
+          await page.getByRole('button', { name: 'Connect Instagram insights' }).click();
+          await page.waitForTimeout(300);
+          if (!said(page, 'check_instagram').length) problems.push('asking Instagram sent nothing');
         } },
         { ...base, name: 'insights-first', profile: PERSONAS.operations, rpcs: { social_insights: { ...answer, canRecord: false, posts: posts.slice(0, 1), daily: [], accounts: accounts.map((a) => ({ ...a, followers: [] })) } }, act: async (page, problems) => {
           if (await page.getByRole('button', { name: 'Save the count' }).count()) problems.push('a reader is offered the follower form');

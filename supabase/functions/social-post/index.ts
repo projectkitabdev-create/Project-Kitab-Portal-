@@ -2,14 +2,17 @@
 //
 // Sends approved posts from the content calendar to Instagram and LinkedIn through the organisation's
 // Buffer account. Called only by the database (app.social_wake, migration 20270130000100) through pg_net,
-// with the header X-Push-Secret and the body {"task": "work"} or {"task": "accounts"}.
+// with the header X-Push-Secret and the body {"task": "work"}, "accounts" or "instagram".
 //   work      claims what is due (api.social_claim), sends it, asks what became of earlier posts, and
 //             deletes pictures no open post needs. Also reads the daily stats of posts already out.
 //   accounts  reads the list of connected accounts for the board.
+//   instagram reads our own Instagram account from Meta: followers, daily numbers, every post (migration 20270201000100).
 //
 // Secrets:
 //   BUFFER_API_KEY      typed in by the owner: Supabase dashboard, Edge Functions, Secrets. The key needs
 //                       to read the account, create posts, read and write assets (pictures, videos), and read insights (stats).
+//   INSTAGRAM_TOKEN     typed in by the owner, optional: a token for our own Instagram account from the Meta app's
+//                       dashboard. It only reads. The function renews it and keeps the renewed one in Vault.
 //   PUSH_SHARED_SECRET  already set for send-push; this function shares it.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 //
@@ -17,6 +20,7 @@
 // (no JWT: the caller is the database, which proves itself with the shared secret instead).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { readInstagram } from './instagram.ts';
 import { checkPost, listAccounts, NO_INSIGHTS, type Outcome, readStats, sendPost, type Send, uploadVideo } from './buffer.ts';
 
 const NO_KEY = 'No Buffer key has been added in Supabase yet.';
@@ -38,13 +42,43 @@ Deno.serve(async (req) => {
   const expected = Deno.env.get('PUSH_SHARED_SECRET') ?? '';
   if (!expected || !sameSecret(req.headers.get('X-Push-Secret') ?? '', expected)) return json(401, { error: 'secret' });
   const task = await req.json().then((b) => b?.task, () => null);
-  if (task !== 'work' && task !== 'accounts') return json(400, { error: 'task' });
+  if (task !== 'work' && task !== 'accounts' && task !== 'instagram') return json(400, { error: 'task' });
 
   const key = (Deno.env.get('BUFFER_API_KEY') ?? '').trim();
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
   const api = db.schema('api');
+
+  // Answers the database at once (it waits five seconds) and carries on in the background.
+  const background = async (run: () => Promise<void>) => {
+    // deno-lint-ignore no-explicit-any
+    const edge = (globalThis as any).EdgeRuntime;
+    if (edge?.waitUntil) edge.waitUntil(run().catch((e) => console.error('run failed', String(e))));
+    else await run();
+  };
+
+  if (task === 'instagram') {
+    const typed = (Deno.env.get('INSTAGRAM_TOKEN') ?? '').trim();
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const { data, error } = await api.rpc(name, args);
+      if (error) throw new Error(`${name}: ${error.message}`);
+      return data;
+    };
+    const finish = async (p_problem: string | null, p_soon: boolean) => { await call('instagram_finish', { p_problem, p_soon }); };
+    if (!typed) { await finish('No Instagram token has been added in Supabase yet.', false); return json(200, { ok: false }); }
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(typed)));
+    const hash = [...digest].map((b) => b.toString(16).padStart(2, '0')).join('');
+    await background(() => readInstagram(fetch, typed, {
+      start: () => call('instagram_start', { p_seed_hash: hash }),
+      keepToken: async (p_token, p_expires_in) => { await call('instagram_keep_token', { p_token, p_expires_in }); },
+      saveAccount: async (p_username, p_followers, p_days) => { await call('instagram_save_account', { p_username, p_followers, p_days }); },
+      savePosts: (p_posts) => call('instagram_save_posts', { p_posts }),
+      savePost: async (p_media_id, p_stats) => { await call('instagram_save_post_stats', { p_media_id, p_stats }); },
+      finish
+    }));
+    return json(200, { ok: true });
+  }
 
   if (task === 'accounts') {
     let accounts = null;
@@ -115,10 +149,6 @@ Deno.serve(async (req) => {
     if (work.unused.length) await files.remove(work.unused);
     if (key) await stats();
   };
-  // Answer the database at once (it waits five seconds) and carry on in the background.
-  // deno-lint-ignore no-explicit-any
-  const edge = (globalThis as any).EdgeRuntime;
-  if (edge?.waitUntil) edge.waitUntil(run().catch((e) => console.error('run failed', String(e))));
-  else await run();
+  await background(run);
   return json(200, { sends: work.sends.length, checks: work.checks.length });
 });
