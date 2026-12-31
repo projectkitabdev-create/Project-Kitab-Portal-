@@ -87,6 +87,7 @@ const SHAPES: Record<string, Shape> = {
   '/leaves': { title: 'Leave', wait: ['cols'] },
   '/onboarding': { title: 'Your First Chapter', wait: ['tabs', 'passport'] },
   '/kpis': { title: 'KPIs', own: ['tabs'], wait: ['kpis'] },
+  '/pulse': { title: 'Team pulse', wait: ['cards'] },
   '/internships': { title: 'Internships', wait: ['cols'] },
   '/partners': { title: 'Partners', wait: ['stats', 'tabs', 'covers'] },
   '/fundraising': { title: 'Fundraising', wait: ['tabs', 'list'] },

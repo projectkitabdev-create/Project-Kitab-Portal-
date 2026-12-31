@@ -7,7 +7,7 @@ export const SECTIONS: string[][] = [
   ['/work', '/workspace', '/submissions', '/library', '/requests', '/campaigns'],
   ['/messages', '/schedule', '/meetings'],
   ['/drives', '/places', '/volunteering', '/volunteers', '/conduct'],
-  ['/members', '/team', '/leaves', '/onboarding', '/kpis', '/internships'],
+  ['/members', '/team', '/leaves', '/onboarding', '/kpis', '/internships', '/pulse'],
   ['/partners', '/fundraising', '/calendar', '/insights', '/press', '/blog'],
   ['/dashboard', '/council', '/reports', '/issues', '/workflows', '/records', '/administration'],
   ['/profile', '/handbook', '/complaints', '/manual']

@@ -150,7 +150,8 @@ export const MANUAL: ManualSection[] = [
           'Open **Onboarding** and press **Open the book**.',
           'Read each page and do what it asks.',
           'Stamp the step as done. You can **Remove stamp** if you stamped it by mistake.',
-          'When the last required stamp is in, your induction goes to HR on its own.'
+          'When the last required stamp is in, your induction goes to HR on its own.',
+          'Then answer the five questions under **Quick check**. You can try again. HR sees whether you passed, not your answers.'
         ],
         next: [
           'HR is told your induction is ready for review.',
@@ -683,6 +684,22 @@ export const MANUAL: ManualSection[] = [
         next: ['Each line comes back invited, sent again (for a lapsed or cancelled invitation) or skipped with its reason.']
       },
       {
+        id: 'team-pulse', title: 'Run a team pulse',
+        page: { to: '/pulse', label: 'Team pulse' },
+        what: 'Ask everyone three quick questions: are they enjoying it, how heavy is the work, and do they get help.',
+        who: 'The HR Lead and the Executive Council.',
+        steps: [
+          'Open **Team pulse** and press **Start a pulse**, then **Yes, ask everyone**.',
+          'It stays open for 7 days. The results show on the same page when it closes.'
+        ],
+        rules: [
+          'There are at least 28 days between pulses.',
+          'You see averages only, and only for groups where 5 or more people answered. **Held back** means the figure would have shown what a small group said.',
+          'The portal records that someone answered, never what they said.'
+        ],
+        next: ['Every active member gets an Inbox update with a link to the questions.']
+      },
+      {
         id: 'inductions', title: 'Sign off inductions',
         page: { to: '/members', label: 'Members' },
         what: 'Review each new member’s finished induction.',
@@ -774,6 +791,7 @@ export const MANUAL: ManualSection[] = [
         steps: [
           'On **Volunteering**, entries routed to you are under **Entries waiting for you**.',
           'Press **Approve**, **Adjust** (fewer hours, with a note) or **Reject** (with a note, 10+ characters).',
+          'HR: press **Make the certificate** or **Make the letter** on a request. Check the name, add who will sign it, write the part of a letter in [square brackets], then press **Save as PDF**. The signature line stays blank for the signer.',
           'HR: mark certificate requests as Preparing, Dispatched or Rejected, with who signed it and how it was sent.',
           'HR: review legacy claims, set the legacy window and holidays, and set department credit schedules.'
         ],

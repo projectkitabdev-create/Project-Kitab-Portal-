@@ -381,6 +381,7 @@ const TABLES = {
     { template_id: 'cw_intro', item_id: 'style_guide', title: 'Read the style guide', description: 'Tone, spelling and formats used in every piece.', required: true, estimated_minutes: 15, sort_order: 1 },
     { template_id: 'cw_intro', item_id: 'past_issues', title: 'Browse past newsletters', description: 'Optional: see what earlier issues looked like.', required: false, estimated_minutes: 10, sort_order: 2 }],
   onboarding_item_completions: [{ template_id: 'org_core', item_id: 'code_of_conduct', completed_at: ISO(30) }],
+  quick_check_results: [],
   onboarding_runs: [{ member_id: 'PK-MBR-SYNTH01', status: 'in_progress', review_status: 'not_requested', member_completed_at: null, review_note: null, reopen_reason: null },
     { member_id: 'PK-MBR-SYNTH02', status: 'member_completed_pending_review', review_status: 'pending_hr_or_department_review', member_completed_at: ISO(20), review_note: null, reopen_reason: null }],
   volunteering_ledgers: [{ member_id: 'PK-MBR-SYNTH01', member_name: 'Synthetic Council Member', total_approved_hours: 12.5, live_approved_hours: 12.5, legacy_credited_hours: 0, submitted_entries: 3, approved_entries: 2, highest_milestone_level: 1, programme_status: 'active' }],
@@ -631,6 +632,15 @@ const RPCS = {
       { severity: 'attention', title: 'Overdue work needs attention', description: '1 open work item(s) are past their recorded deadline. Review department capacity and dependencies.' },
       { severity: 'attention', title: 'Submission review queue', description: 'Content Writing has 3 submissions waiting for review.' },
       { severity: 'info', title: 'Workload concentration', description: 'Content Writing currently holds 67% of tracked open work. Check whether cross-department support is appropriate.' }] },
+  quick_check: { passedAt: null, questions: [
+    { position: 1, question: 'You took a lovely photo of a child reading at a drive. Where may you post it?', options: ['On my own Instagram', 'Nowhere personal. Photos stay in the shared folder'] },
+    { position: 2, question: 'How soon should you log volunteering?', options: ['Any time in the year', 'Within 48 hours of finishing'] }] },
+  answer_quick_check: { ok: true, right: 1, total: 2, passedAt: null, results: [
+    { position: 1, right: true, why: 'Never post children on personal social media.' }, { position: 2, right: false, why: 'Log within 48 hours of finishing.' }] },
+  pulse: { open: null, canRead: true, canStart: true, nextFrom: null, rounds: [
+    { roundId: 'PLS-2', openedAt: ISO(24 * 40), closedAt: ISO(24 * 33), answers: 31, overall: { enjoy: 4.2, load: 3.1, support: 3.9 }, departments: [
+      { departmentId: 'content_writing', answers: 12, enjoy: 4.4, load: 3.6, support: 4.1 }, { departmentId: 'pr', answers: 19, enjoy: 4.1, load: 2.8, support: 3.8 }] },
+    { roundId: 'PLS-1', openedAt: ISO(24 * 80), closedAt: ISO(24 * 73), answers: 8, overall: null, departments: [{ departmentId: 'pr', answers: 6, enjoy: 3.9, load: 3.3, support: 3.5 }] }] },
   my_volunteering_departments: [{ department_id: 'content_writing', name: 'Content Writing', rule_group: 'content_writing' }, { department_id: 'pr', name: 'PR and Outreach', rule_group: null }],
   department_roster: [
     { member_id: 'PK-MBR-SYNTH02', display_name: 'Synthetic Member', member_type: 'regular_member', tier: 'tier_1', can_receive_work: true, department_role: 'lead' },
@@ -1183,7 +1193,7 @@ const scenarios = [
         h1: h1?.textContent.trim() ?? null, at: box(h1), next: box(next), sk: document.querySelectorAll('.main .sk').length, skTitle: !!document.querySelector('.sk-title'), scrollX: document.documentElement.scrollWidth > innerWidth };
     });
     const pages = ['/', '/work', '/workspace', '/submissions', '/library', '/requests', '/campaigns', '/messages', '/schedule', '/meetings', '/drives', '/places', '/volunteering', '/volunteers', '/conduct',
-      '/members', '/team', '/leaves', '/onboarding', '/kpis', '/internships', '/partners', '/fundraising', '/calendar', '/insights', '/press', '/blog', '/dashboard', '/council', '/reports', '/issues',
+      '/members', '/team', '/leaves', '/onboarding', '/kpis', '/internships', '/pulse', '/partners', '/fundraising', '/calendar', '/insights', '/press', '/blog', '/dashboard', '/council', '/reports', '/issues',
       '/workflows', '/records', '/administration', '/profile', '/handbook', '/complaints', '/manual', '/inbox'];
     let bar = null;
     await page.goto(new URL('/focus', page.url()).href); await page.waitForTimeout(1200);
@@ -3961,6 +3971,67 @@ const scenarios = [
     }
   } },
   { name: 'management', path: '/workspace?view=review', session: true },
+  // HR tools: a requested certificate is filled in, drawn and saved as a PDF; a letter waits for its own words.
+  ...['Certificate of Participation', 'Letter of Recommendation'].map((title, n) => ({
+    name: n ? 'letter-maker' : 'certificate-maker', path: '/volunteering', session: true, wait: 1200,
+    tables: { volunteering_certificate_requests: [{ request_id: 'VCR-1', member_id: 'PK-MBR-SYNTH01', level: n + 1, certificate_title: title, required_signatory: n ? 'Managing Trustee' : 'Department Director', status: 'requested', requested_at: ISO(30), dispatch_due_at: ISO(-120), dispatched_at: null, signatory_name: null, hr_note: null, hours_at_request: 12.5 }] },
+    rpcs: { hr_update_volunteering_certificate: { ok: true, status: 'preparing' } },
+    act: async (page, problems) => {
+      await page.getByRole('button', { name: /^Make the (certificate|letter)/ }).click();
+      const dlg = page.getByRole('dialog');
+      await dlg.getByLabel(/Who will sign it/).fill('Synthetic Signer');
+      const save = dlg.getByRole('button', { name: 'Save as PDF' });
+      if (n) {
+        if (!(await save.isDisabled())) problems.push('a letter with its [square brackets] left in can be saved');
+        const box = dlg.getByLabel(/^The letter/);
+        await box.fill((await box.inputValue()).replace(/\[[^\]]*\]/, 'They ran the reading corner every Saturday, kept its books in order and helped new volunteers settle in.'));
+      }
+      await page.waitForTimeout(900);
+      const drawn = await dlg.locator('canvas').evaluate((c) => { const d = c.getContext('2d').getImageData(c.width / 2, 20, 1, 1).data; return [c.width > c.height, d[0], d[1], d[2]].join(); });
+      if (drawn !== [n === 0, 11, 34, 52].join()) problems.push('the page was not drawn: ' + drawn);
+      const [file] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), save.click()]);
+      const pdf = await readFile(await file.path());
+      if (pdf.subarray(0, 8).toString() !== '%PDF-1.4' || !pdf.subarray(-6).toString().includes('%%EOF')) problems.push('what was saved is not a PDF');
+      if (!/^(Certificate|Letter)-of-[A-Za-z-]+-PK-MBR-SYNTH01\.pdf$/.test(file.suggestedFilename())) problems.push('the PDF is called ' + file.suggestedFilename());
+      await writeFile(join(OUT, (n ? 'letter' : 'certificate') + '.pdf'), pdf);
+      const call = (page.rpcCalls ?? []).find((c) => c.name === 'hr_update_volunteering_certificate');
+      if (call?.body.p_status !== 'preparing' || call?.body.p_request_id !== 'VCR-1') problems.push('saving did not mark it Preparing: ' + JSON.stringify(call?.body));
+    } })),
+  { name: 'members-quick-check', path: '/members', session: true, wait: 1200,
+    tables: { quick_check_results: [{ member_id: 'PK-MBR-SYNTH02', passed_at: ISO(48) }],
+      onboarding_runs: ['PK-MBR-SYNTH02', 'PK-MBR-SYNTH05'].map((member_id) => ({ member_id, status: 'completed', review_status: 'pending_hr_or_department_review', member_completed_at: ISO(24) })) },
+    act: async (page, problems) => {
+      const t = (await page.getByRole('region', { name: /^Onboarding awaiting review/ }).textContent()) ?? '';
+      if (!/Quick check: passed/.test(t) || !/Quick check: not taken yet/.test(t)) problems.push('the review does not say how the quick check went: ' + t);
+    } },
+  { name: 'pulse', path: '/pulse', session: true, wait: 1200, act: async (page, problems) => {
+    const old = (await page.getByRole('table').nth(1).textContent()) ?? '';
+    if (!old.includes('Held back')) problems.push('a held-back figure is not named');
+    await page.getByRole('button', { name: 'Start a pulse' }).click();
+    if ((page.rpcCalls ?? []).some((c) => c.name === 'start_pulse')) problems.push('one press asked everyone');
+    await page.getByRole('button', { name: 'Yes, ask everyone' }).click(); await page.waitForTimeout(300);
+    if (!(page.rpcCalls ?? []).some((c) => c.name === 'start_pulse')) problems.push('confirming did not start the pulse');
+  } },
+  { name: 'pulse-answer', path: '/pulse', session: true, wait: 1200, profile: PERSONAS.volunteer,
+    rpcs: { pulse: { open: { roundId: 'PLS-3', closesAt: ISO(-100), answered: false }, canRead: false, canStart: false, nextFrom: ISO(-600), rounds: [] } },
+    act: async (page, problems) => {
+      if (await page.getByRole('heading', { name: 'Results' }).count()) problems.push('a volunteer sees the results');
+      for (const [q, a] of [[/enjoying/, /^4/], [/workload/, /^2/], [/help/, /^5/]]) await page.getByRole('group', { name: q }).getByRole('radio', { name: a }).check();
+      await page.getByRole('button', { name: 'Send my answers' }).click(); await page.waitForTimeout(300);
+      const b = (page.rpcCalls ?? []).find((c) => c.name === 'answer_pulse')?.body;
+      if (b?.p_enjoy !== 4 || b?.p_load !== 2 || b?.p_support !== 5) problems.push('the answers sent were ' + JSON.stringify(b));
+    } },
+  { name: 'quick-check', path: '/onboarding', session: true, wait: 1200,
+    tables: { onboarding_template_items: [{ template_id: 'org_core', item_id: 'code_of_conduct', title: 'Read the code of conduct', description: 'Read it.', required: true, estimated_minutes: 5, sort_order: 1 }] },
+    act: async (page, problems) => {
+      const box = page.getByRole('region', { name: 'Quick check' });
+      if (!(await box.count())) { problems.push('no quick check once every stamp is in'); return; }
+      for (const q of await box.getByRole('group').all()) await q.getByRole('radio').first().check();
+      await box.getByRole('button', { name: 'Check my answers' }).click(); await page.waitForTimeout(400);
+      if (!/1 of 2 right/.test((await box.textContent()) ?? '') || !(await box.getByRole('button', { name: 'Try again' }).count())) problems.push('the result or Try again is missing');
+      const b = (page.rpcCalls ?? []).find((c) => c.name === 'answer_quick_check')?.body;
+      if (JSON.stringify(b?.p_answers) !== '[1,1]') problems.push('the answers sent were ' + JSON.stringify(b));
+    } },
   // Members: the summary tiles, and Invite a member opens in a drawer.
   // Department roles (migration 9500): the Members list shows each role; an admin sets it per department.
   { name: 'members-dept-role', path: '/members', session: true, wait: 1200, act: async (page, problems) => {

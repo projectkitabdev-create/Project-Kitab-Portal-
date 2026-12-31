@@ -1,0 +1,17 @@
+/* HR tools: the certificate maker, the quick check and the team pulse. */
+.cert-preview { display: block; width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: 6px; margin: var(--sp-3) 0 var(--sp-4); }
+
+.choices { border: 0; margin: 0 0 var(--sp-5); padding: 0; min-width: 0; }
+.choices legend { padding: 0; margin-bottom: var(--sp-2); font-weight: 700; }
+.choice-note { margin: var(--sp-2) 0 0; color: var(--ink-muted); }
+.choice-note strong { color: var(--st-late); }
+.choice-note.is-right strong { color: var(--st-done); }
+
+.pulse-scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-2); max-width: 420px; }
+.pulse-scale label { position: relative; display: block; cursor: pointer; }
+.pulse-scale input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pulse-scale label > span { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--line-strong); border-radius: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pulse-scale input:checked + span { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.pulse-scale input:focus-visible + span { outline: 3px solid var(--focus, var(--gold)); outline-offset: 2px; }
+.pulse-ends { display: flex; justify-content: space-between; max-width: 420px; margin: var(--sp-1) 0 0; font-size: var(--fs-13); color: var(--ink-muted); }
+.pulse-round + .pulse-round { margin-top: var(--sp-5); }

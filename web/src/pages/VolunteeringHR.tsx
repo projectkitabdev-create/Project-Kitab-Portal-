@@ -6,6 +6,8 @@ import { DataTable, Field, Notice, Status } from '../components/Ui';
 import { SkeletonList } from '../components/Skeleton';
 import type { Config, Entry } from './Volunteering';
 import { DriveLink } from '../components/DriveLink';
+import { CertificateMaker } from '../components/CertificateMaker';
+import { kindOf } from '../lib/certificate';
 
 type Claim = { member_id: string; estimated_hours: number; credited_hours_on_approval: number; explanation: string; evidence_url: string | null; status: string; submitted_at: string };
 type Cert = { request_id: string; member_id: string; level: number; certificate_title: string; required_signatory: string; status: string; requested_at: string; dispatch_due_at: string; hours_at_request: number | null };
@@ -58,7 +60,8 @@ export function VolunteeringHRPanel({ config, entries, reloadPage }: { config: C
 
       <h3>Certificate requests</h3>
       {data.certs.length === 0 ? <p className="muted">No certificate requests.</p> : (
-        <ul className="item-list">{data.certs.map((c) => <CertItem key={c.request_id} c={c} who={name(c.member_id)} manage={manage} action={action} />)}</ul>
+        <ul className="item-list">{data.certs.map((c) => <CertItem key={c.request_id} c={c} who={name(c.member_id)}
+          hours={Number(c.hours_at_request ?? data.ledgers.find((l) => l.member_id === c.member_id)?.total_approved_hours ?? 0)} manage={manage} action={action} reload={reload} />)}</ul>
       )}
 
       <h3>Volunteer ledgers</h3>
@@ -136,16 +139,21 @@ function ClaimItem({ c, who, manage, action }: { c: Claim; who: string; manage: 
   );
 }
 
-function CertItem({ c, who, manage, action }: { c: Cert; who: string; manage: boolean; action: Action }) {
+function CertItem({ c, who, hours, manage, action, reload }: { c: Cert; who: string; hours: number; manage: boolean; action: Action; reload: () => Promise<void> }) {
   const [status, setStatus] = useState('preparing');
   const [signer, setSigner] = useState('');
   const [method, setMethod] = useState('');
   const [note, setNote] = useState('');
+  const [making, setMaking] = useState(false);
   const open = ['requested', 'preparing', 'dispatched'].includes(c.status);
   return (
     <li className="item">
       <div className="item-head"><h4>{who}: {c.certificate_title}</h4><Status value={c.status} /></div>
       <p className="muted">Level {c.level}{c.hours_at_request != null ? ` · ${Number(c.hours_at_request)} verified hours to write on it` : ''} · signed by {c.required_signatory} · requested {formatDate(c.requested_at)} · due {formatDate(c.dispatch_due_at)}</p>
+      {manage && ['requested', 'preparing'].includes(c.status) && hours > 0 && (
+        <div className="actions"><button type="button" className="btn btn-secondary" onClick={() => setMaking(true)}>Make the {kindOf(c.certificate_title)}<span className="visually-hidden">: {who}, {c.certificate_title}</span></button></div>
+      )}
+      {making && <CertificateMaker request={c} who={who} hours={hours} onClose={() => setMaking(false)} onSaved={reload} />}
       {manage && open && (
         <details><summary>Update<span className="visually-hidden">: {who}, {c.certificate_title}</span></summary>
           <form className="form" onSubmit={(e) => { e.preventDefault(); void action.run(() => rpc('hr_update_volunteering_certificate', {

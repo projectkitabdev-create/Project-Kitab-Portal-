@@ -12,6 +12,7 @@ import { Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { ErrorState } from '../components/States';
 import { PageSkeleton } from '../components/Skeleton';
 import { haptic } from '../lib/feedback';
+import { QuickCheck } from '../components/QuickCheck';
 
 export type Template = { template_id: string; scope_type: string; scope_id: string; title: string; description: string; version: number };
 type Item = { template_id: string; item_id: string; title: string; description: string; required: boolean; estimated_minutes: number; sort_order: number };
@@ -139,6 +140,7 @@ export function OnboardingPage() {
         </>
       )}
       </div>
+      {required.length > 0 && completed === required.length && <QuickCheck />}
     </div>
   );
 }
