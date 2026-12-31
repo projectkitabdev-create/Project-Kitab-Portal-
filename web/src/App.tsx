@@ -3,7 +3,8 @@ import { supabase } from './lib/supabase';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession } from './lib/session';
 import { AppShell } from './components/AppShell';
-import { CenterPanel, LoadingPanel, SkeletonList } from './components/States';
+import { CenterPanel, LoadingPanel } from './components/States';
+import { PageSkeleton } from './components/Skeleton';
 import { rpc } from './lib/data';
 import { messageFor } from './lib/errors';
 import { installInteractionSounds } from './lib/sound';
@@ -74,7 +75,7 @@ function WorkspaceRoutes() {
   const { pathname } = useLocation();
   return (
     <ErrorBoundary key={pathname}>
-      <Suspense fallback={<div className="page page-wait"><SkeletonList label="Opening the page" /></div>}>
+      <Suspense fallback={<PageSkeleton label="Opening the page" />}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/inbox" element={<Inbox />} />

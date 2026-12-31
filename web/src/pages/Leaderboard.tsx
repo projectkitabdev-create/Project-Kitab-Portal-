@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { useDepartments } from '../lib/useDepartments';
 import { Notice, PageHeader } from '../components/Ui';
-import { ErrorState, SkeletonList } from '../components/States';
+import { ErrorState } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 import { renderRankImage } from '../lib/rankImage';
 import '../styles/leaderboard.css';
 

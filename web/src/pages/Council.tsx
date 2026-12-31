@@ -6,7 +6,8 @@ import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data
 import { formatDateTime, roleLabel, TIER_LABELS } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Reveal, Status } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageSkeleton } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { CouncilTitles } from '../components/CouncilTitles';
 import { useCanSeeCouncil, useCanVotePolicy, useCanVoteResolution } from '../lib/access';
@@ -64,7 +65,7 @@ export function CouncilPage() {
   const closeForm = () => { setForm(null); if (params.has('appoint')) setParams({}, { replace: true }); };
 
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page box"><SkeletonList label="Loading the Council centre" /></div>;
+  if (loading && !data) return <PageSkeleton label="Loading the Council centre" />;
   const d = data!;
   const nameOf = (id: string | null) => (id && d.members.find((m) => m.member_id === id)?.display_name) || id || '—';
 

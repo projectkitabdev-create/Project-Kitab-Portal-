@@ -4,7 +4,8 @@ import { api, supabase } from '../lib/supabase';
 import { useSession } from '../lib/session';
 import { messageFor } from '../lib/errors';
 import { formatDateTime } from '../lib/labels';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { NOTIFICATIONS_CHANGED } from '../lib/liveNotifications';
 import { isNetworkFailure, markStale, readSaved, saveRead, useOnRetry } from '../lib/offline';
 
@@ -144,7 +145,7 @@ export function InboxPage() {
       {error && items.length === 0 ? (
         <ErrorState message={error} onRetry={() => void load(0)} />
       ) : loading && items.length === 0 ? (
-        <SkeletonList label="Loading your inbox" />
+        <PageBones label="Loading your inbox" />
       ) : items.length === 0 ? (
         <EmptyState title="You’re all caught up">New updates will appear here when something needs your attention.</EmptyState>
       ) : (

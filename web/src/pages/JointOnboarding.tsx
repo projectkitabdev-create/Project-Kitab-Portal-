@@ -5,7 +5,8 @@ import { messageFor } from '../lib/errors';
 import { formatDateTime } from '../lib/labels';
 import type { JointState } from '../lib/joint';
 import { PageHeader } from '../components/Ui';
-import { ErrorState, LoadingPanel, SkeletonList } from '../components/States';
+import { ErrorState, LoadingPanel } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 
 const JointLobby = lazy(() => import('../components/joint/JointLobby').then((m) => ({ default: m.JointLobby })));
 

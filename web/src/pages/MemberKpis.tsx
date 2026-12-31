@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { istToday, kpiMonths, monthName } from '../lib/kpis';
 import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 
 /**
@@ -69,7 +70,7 @@ export function MemberKpisPage() {
       <Notice notice={action.notice} />
 
       {board.error && !b ? <ErrorState message={board.error} onRetry={() => void board.reload()} />
-        : !b ? <SkeletonList label="Loading KPIs" />
+        : !b ? <PageBones label="Loading KPIs" />
         : !view ? <EmptyState title="No KPIs here">KPIs are for ordinary members, their department heads and HR.</EmptyState>
         : view === 'mine' ? <Mine items={b.mine} period={period} action={action} />
         : view === 'team' ? b.departments.map((d) => (

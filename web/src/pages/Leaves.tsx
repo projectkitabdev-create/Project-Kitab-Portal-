@@ -4,7 +4,8 @@ import { DateSlip } from '../components/DateSlip';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader, Status } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { RecordSheet } from '../components/RecordHistory';
 
@@ -56,7 +57,7 @@ export function LeavesPage() {
       <Notice notice={action.notice} />
       {asking && <AskForm action={action} onDone={() => setAsking(false)} />}
 
-      {loading && !data ? <SkeletonList label="Loading leave" /> : (
+      {loading && !data ? <PageBones label="Loading leave" /> : (
         <>
           {toDecide.length > 0 && (
             <section aria-labelledby="decide-heading">

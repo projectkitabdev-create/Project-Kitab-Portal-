@@ -11,7 +11,8 @@ import { loadTitles, titlesOf } from '../lib/titles';
 import { useProfile } from '../lib/session';
 import type { CardStyle } from '../lib/card';
 import { Notice } from './Ui';
-import { ErrorState, SkeletonList } from './States';
+import { ErrorState } from './States';
+import { SkeletonList } from './Skeleton';
 
 export type Here = { memberId: string; name: string; online: boolean; lastSeen: string | null; status: string | null; typing: boolean };
 type Card = {

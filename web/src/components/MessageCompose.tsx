@@ -4,7 +4,8 @@ import { messageFor } from '../lib/errors';
 import { downloadImage, removeImages, uploadImage } from '../lib/messageFiles';
 import { useProfile } from '../lib/session';
 import { Drawer } from './Drawer';
-import { ErrorState, SkeletonList } from './States';
+import { ErrorState } from './States';
+import { SkeletonList } from './Skeleton';
 import type { MessagePicture } from './MessageExtras';
 
 /** Pieces of the messaging update, phase 1 (migration 20261217000100). */

@@ -6,7 +6,8 @@ import { groupDepartments } from '../lib/access';
 import { formatDate, rows, rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { RefButton, useRecordDrawer } from '../components/RecordHistory';
 import { DriveLink } from '../components/DriveLink';
 
@@ -90,7 +91,7 @@ export function RequestsPage() {
         lead="Ask another department for copy, design, volunteers or a partner introduction here, not in a private message, so every request has an owner, a date and a record. The receiving department replies within 1 working day." />
       <Notice notice={action.notice} />
       {rights.mine.length > 0 && sending && <SendForm from={rights.mine} action={action} onDone={() => setSending(false)} />}
-      {loading && !data ? <SkeletonList label="Loading requests" /> : (
+      {loading && !data ? <PageBones label="Loading requests" /> : (
         <>
           {list('incoming-heading', 'For your department', incoming, 'Requests other departments send to yours appear here.')}
           {list('outgoing-heading', 'Sent by your department', outgoing, 'Requests your department sends appear here until they’re delivered.')}

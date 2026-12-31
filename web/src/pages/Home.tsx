@@ -15,6 +15,7 @@ import { freshMilestone, hoursText, loadContribution, markMilestoneSeen, type Co
 import { applies } from '../lib/access';
 import { closeGap, coinToTray, onScreen, snapshotRows } from '../lib/motion';
 import { Notice } from '../components/Ui';
+import { SkeletonList } from '../components/Skeleton';
 import { OneTaskDrawer } from '../components/TaskPanel';
 import { IosList, type IosRow } from '../components/IosList';
 import { useIosPhone } from '../lib/ios';
@@ -265,7 +266,7 @@ export function HomePage() {
   const pickLabel = pick ? fmt(pick, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 
   // One sentence under the greeting. The gold card says what the first thing is.
-  const lead: ReactNode = !ready ? ' ' : !top ? summary
+  const lead: ReactNode = !ready ? '\u00a0' : !top ? summary
     : overdue.length > 1 ? <><b>{overdue.length} tasks are late.</b> Start with the first.</>
     : overdue.length === 1 ? 'One thing is late. The rest can wait until it’s done.'
     : sentBack.length ? 'Your reviewer asked for changes.' : 'Nothing is late. Here is what’s next.';
@@ -388,7 +389,7 @@ export function HomePage() {
         <section className="lid lid--navy nightlit box-tray" aria-labelledby="tray-heading">
           <div className="box-lid-head">
             <h2 id="tray-heading">Handed in</h2>
-            <span>{coins.length} done{coins.length > SOCKETS ? ` · ${coins.length - SOCKETS} more` : ''}</span>
+            <span>{ready && `${coins.length} done`}{coins.length > SOCKETS ? ` · ${coins.length - SOCKETS} more` : ''}</span>
           </div>
           <ol className="sockets" aria-label={`${plural(coins.length, 'thing', 'things')} finished in the last seven days`}>
             {Array.from({ length: SOCKETS }, (_, i) => {
@@ -400,7 +401,7 @@ export function HomePage() {
             <ol className="box-done">
               {coins.slice(0, 3).map((k) => <li key={k.key}><b>{k.title}</b><span>{coinDay(today, k.at)} · {k.detail}</span></li>)}
             </ol>
-          ) : <p className="box-empty">{ready ? 'What you hand in lands here as a coin.' : ' '}</p>}
+          ) : ready ? <p className="box-empty">What you hand in lands here as a coin.</p> : <SkeletonList count={2} label="Loading what you handed in" />}
           <Link className="box-more" to="/volunteering?view=record">Your full record</Link>
         </section>
 
@@ -423,7 +424,7 @@ export function HomePage() {
               <button type="button" className="btn btn-text btn-sm" onClick={() => { markMilestoneSeen(me, showMoment.level); setClosedLevel(showMoment.level); }}>Close</button>
             </div>
           )}
-          {!ready ? <p className="box-empty">Loading your work…</p> : <>
+          {!ready ? <SkeletonList count={4} label="Loading your work" /> : <>
             <ul className="after-list">
               {soon.filter((l) => l.late).map(line)}
               {!picked && needs.map((x) => <li key={x.key}><NeedRow x={x} /></li>)}

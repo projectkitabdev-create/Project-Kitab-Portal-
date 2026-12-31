@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { Field, Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 
 type StageDraft = { label: string; hint: string };
 type FieldType = 'text' | 'select' | 'date';
@@ -67,7 +68,7 @@ export function WorkflowsPage() {
       {data && !canPropose && !approver && all.length === 0 && (
         <EmptyState title="Nothing to see yet">Department managers and directors design workflows here. You’ll see your department’s once it’s approved, on the Workspace page.</EmptyState>
       )}
-      {loading && !data ? <SkeletonList label="Loading workflows" /> : data && (canPropose || approver || all.length > 0) && (
+      {loading && !data ? <PageBones label="Loading workflows" /> : data && (canPropose || approver || all.length > 0) && (
         <>
           {list('wf-pending', 'Waiting for approval', pending, approver ? 'Proposals waiting for HR or Integrated Operations appear here.' : 'Workflows you propose wait here for both approvals.')}
           {returned.length > 0 && list('wf-returned', 'Sent back', returned)}

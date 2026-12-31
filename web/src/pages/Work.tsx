@@ -8,7 +8,8 @@ import { departmentColour } from '../lib/departmentColours';
 import { reducedMotion } from '../lib/motion';
 import { popFeedback, tickFeedback } from '../lib/feedback';
 import { DataTable, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageSkeleton } from '../components/Skeleton';
 import { TaskPanel, dueText, statusLine, type Assignment, type Submission } from '../components/TaskPanel';
 import { useWorkflows } from '../lib/workflows';
 import { IosList, IosSegmented, type IosRow } from '../components/IosList';
@@ -88,7 +89,7 @@ export function WorkPage() {
   const openTask = useCallback((id: string) => { popFeedback(); setParams({ task: id }); if (!desk) window.scrollTo({ top: 0 }); }, [setParams, desk]);
 
   if (error && !data) return <div className="page box"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page box"><SkeletonList label="Loading your assignments" /></div>;
+  if (loading && !data) return <PageSkeleton label="Loading your assignments" />;
 
   const colourOf = (a: Assignment) => departmentColour(byId, a.department_id);
   const nameOf = (a: Assignment) => departmentName(byId, a.department_id);

@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import { formatDate } from '../lib/data';
 import { STAGES, directionsUrl, driveTimes, googleMapsUrl, stageName, type LatLng, type Pin, type PlaceRow } from '../lib/places';
 import '../styles/places-globe.css';
-import { SkeletonList } from './States';
+import { SkeletonList } from './Skeleton';
 import type { MapPin } from './PlaceMap';
 
 const PlaceMap = lazy(() => import('./PlaceMap'));

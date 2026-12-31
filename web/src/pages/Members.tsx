@@ -10,7 +10,8 @@ import { useCanHostJointOnboarding, useCanPostBanner, useCanSeeMembers, useHrDep
 import { BannerCard } from '../components/BannerCard';
 import { departmentName, useDepartments, type Department } from '../lib/useDepartments';
 import { DataTable, Field, Notice, PageHeader, Status } from '../components/Ui';
-import { ErrorState, SkeletonList } from '../components/States';
+import { ErrorState } from '../components/States';
+import { PageSkeleton } from '../components/Skeleton';
 import { ActivityFlags } from '../components/ActivityFlags';
 import { Drawer } from '../components/Drawer';
 import { DeptPicker } from '../components/DeptPicker';
@@ -93,7 +94,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
   const [bulk, setBulk] = useState(false);
 
   if (error && !data) return <div className="page box two-up"><ErrorState message={error} onRetry={() => void reload()} /></div>;
-  if (loading && !data) return <div className="page box two-up"><SkeletonList label="Loading members" /></div>;
+  if (loading && !data) return <PageSkeleton label="Loading members" />;
   const d = data!;
   // Council titles (migration 6700) come first; they are names only.
   const rolesOf = (id: string) => [...titlesOf(id, d.titles), ...describeRoles(rolesBesideTitles(d.roles.filter((r) => r.member_id === id).map((r) => ({ roleCode: r.role_code, departmentId: r.department_id })), titlesOf(id, d.titles)),

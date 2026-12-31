@@ -33,7 +33,7 @@
 @media (max-width: 899.98px) {
   .pm-frame.is-full .pm-zoom { right: var(--sp-3); bottom: auto; top: 150px; }
   .pm-frame.is-full .pm-zoom button:not(:last-child) { display: none; }
-  .pm-frame.is-full .maplibregl-ctrl-top-right { top: 124px; right: auto; left: var(--sp-3); }
+  .pm-frame.is-full .maplibregl-ctrl-top-right { top: 136px; right: auto; left: var(--sp-3); }
 }
 
 /* City coins when far out, site pins close up: teal marks a place, never gold. Running places are

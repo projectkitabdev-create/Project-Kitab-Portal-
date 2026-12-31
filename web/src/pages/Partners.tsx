@@ -5,7 +5,8 @@ import { PARTNER_CAPACITY_DEPARTMENTS, groupDepartments, useCanAddPartners } fro
 import { istToday } from '../lib/kpis';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones, SkeletonList } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
 
@@ -116,7 +117,7 @@ export function PartnersPage() {
       )}
 
       {board.error && !board.data ? <ErrorState message={board.error} onRetry={() => void board.reload()} />
-        : board.loading && !board.data ? <SkeletonList label="Loading partners" />
+        : board.loading && !board.data ? <PageBones label="Loading partners" />
         : (
           <>
             <section className="stats" aria-label="Summary">

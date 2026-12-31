@@ -4,7 +4,8 @@ import { initials } from '../lib/labels';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 import { WelcomeList, useWelcomeRights } from './Welcome';
 
 /** Migration 5100: each volunteer's way from the welcome to bringing a friend. */

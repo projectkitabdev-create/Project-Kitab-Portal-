@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { rpc, useAction, useLoad } from '../../lib/data';
 import { Field } from '../Ui';
-import { ErrorState, SkeletonList } from '../States';
+import { ErrorState } from '../States';
+import { SkeletonList } from '../Skeleton';
 
 /** The public donation page: whether visitors see it, and the facts it shows about the trust. */
 type Settings = { state: 'closed' | 'contact'; legalName: string | null; registration: string | null; address: string | null;

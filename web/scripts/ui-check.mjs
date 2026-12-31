@@ -765,6 +765,8 @@ async function mockBackend(page, { member = true, empty = [], roles = [], depart
     const url = new URL(route.request().url());
     // A stalled call never answers, so the screen stays on its loading state.
     if (stall.some((n) => url.pathname.endsWith(`/rpc/${n}`))) return;
+    // page.holdData: answers wait until it is cleared, so a page can be seen loading and then loaded.
+    while (page.holdData) await new Promise((r) => setTimeout(r, 40));
     // page.mockOffline: the network is gone, as on a train (the offline scenarios set it).
     if (page.mockOffline) return route.abort('internetdisconnected');
     const json = (body, headers = {}) => route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
@@ -1102,6 +1104,52 @@ const scenarios = [
   { name: 'sign-in', path: '/', session: false, act: (page, problems) => signInLanding(page, problems, false) },
   { name: 'sign-in-calm', path: '/', session: false, calm: true, act: (page, problems) => signInLanding(page, problems, true) },
   // The loading screen while the membership check is still out: the coin tray plays under its title.
+  // Moving between pages (owner, 31 Dec 2026): the bar of related pages never moves or vanishes, each
+  // page's loading shape has its real title in its real place, and a page seen before opens at once.
+  { name: 'steady-pages', path: '/', session: true, roles: ['managing_trustee'], wait: 1500, act: async (page, problems) => {
+    const shots = process.env.UI_STEADY_SHOTS, wide = page.viewportSize().width >= 1100, w = page.viewportSize().width;
+    const go = (to) => page.evaluate((x) => { history.pushState({}, '', x); dispatchEvent(new PopStateEvent('popstate')); }, to);
+    const look = () => page.evaluate(() => {
+      const box = (el) => { const b = el?.getBoundingClientRect(); return b && b.width ? { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width) } : null; };
+      const h1 = document.querySelector('.main h1:not(.visually-hidden)'), head = h1?.closest('.page-header');
+      const next = document.querySelector('.sk-body > *') ?? [...(head?.parentElement?.children ?? [])].find((el) => el !== head && !el.matches('dialog, .visually-hidden') && el.getBoundingClientRect().height > 12);
+      return { bar: box(document.querySelector('.section-tabs')), on: document.querySelector('.section-tabs [aria-current="page"], .section-tabs .is-current')?.textContent.trim() ?? null,
+        h1: h1?.textContent.trim() ?? null, at: box(h1), next: box(next), sk: document.querySelectorAll('.main .sk').length, skTitle: !!document.querySelector('.sk-title'), scrollX: document.documentElement.scrollWidth > innerWidth };
+    });
+    const pages = ['/', '/work', '/workspace', '/submissions', '/library', '/requests', '/campaigns', '/messages', '/schedule', '/meetings', '/drives', '/places', '/volunteering', '/volunteers', '/conduct',
+      '/members', '/team', '/leaves', '/onboarding', '/kpis', '/internships', '/partners', '/fundraising', '/calendar', '/insights', '/press', '/blog', '/dashboard', '/council', '/reports', '/issues',
+      '/workflows', '/records', '/administration', '/profile', '/handbook', '/complaints', '/manual', '/inbox'];
+    let bar = null;
+    await page.goto(new URL('/focus', page.url()).href); await page.waitForTimeout(1200);
+    for (const to of pages) {
+      page.holdData = true;
+      await go(to); await page.waitForTimeout(500);
+      const wait = await look();
+      if (shots) await page.screenshot({ path: join(shots, (to.slice(1) || 'home') + '-' + w + '-a.png') });
+      page.holdData = false;
+      await page.waitForFunction(() => !document.querySelector('.main .sk'), null, { timeout: 5000 }).catch(() => problems.push(to + ': still loading after its data came'));
+      await page.waitForTimeout(250);
+      const done = await look();
+      if (shots) await page.screenshot({ path: join(shots, (to.slice(1) || 'home') + '-' + w + '-b.png') });
+      if (process.env.UI_STEADY_LOG) console.log(to, JSON.stringify(wait), JSON.stringify(done));
+      if (wide && to !== '/inbox' && to !== '/') for (const [when, s] of [['loading', wait], ['loaded', done]]) {
+        if (!s.bar) { problems.push(`${to}: no bar of related pages while ${when}`); continue; }
+        bar ??= s.bar;
+        if (s.bar.x !== bar.x || s.bar.y !== bar.y) problems.push(`${to}: the bar moved to ${s.bar.x},${s.bar.y} from ${bar.x},${bar.y} (${when})`);
+        if (!s.on) problems.push(`${to}: the bar marks no page (${when})`);
+      }
+      if (wait.sk && wait.h1 && done.h1 && wait.h1 !== done.h1) problems.push(`${to}: titled "${wait.h1}" while loading, then "${done.h1}"`);
+      if (wait.sk && wait.at && done.at && Math.abs(wait.at.y - done.at.y) > 1) problems.push(`${to}: the title moved ${done.at.y - wait.at.y}px when the page loaded`);
+      if (wait.scrollX) problems.push(`${to}: the loading shape is wider than the screen`);
+    }
+    page.holdData = true;
+    for (const to of ['/members', '/work', '/leaves']) {
+      await go(to); await page.waitForTimeout(350);
+      const s = await look();
+      if (s.sk) problems.push(`${to}: opened a second time, it shows a loading shape again`);
+    }
+    page.holdData = false; await page.waitForTimeout(300);
+  } },
   { name: 'loading', path: '/', session: true, stall: ['my_profile'], act: (page, problems) => boxLoader(page, problems, false) },
   { name: 'loading-calm', path: '/', session: true, stall: ['my_profile'], calm: true, act: (page, problems) => boxLoader(page, problems, true) },
   { name: 'not-member', path: '/', session: true, member: false },
@@ -4843,6 +4891,11 @@ const PLATFORM_UA = {
 const SHOT_SUFFIX = (PLATFORM ? '-' + PLATFORM : '');
 // UI_VIDEO=<dir>: scenarios marked guide:true are recorded (see scripts/guide-kit.mjs).
 const VIDEO = process.env.UI_VIDEO ? resolve(process.env.UI_VIDEO) : null;
+// The walk through every page borrows each page's own made-up data.
+{
+  const from = ['meetings', 'places', 'volunteers-overview', 'member-kpis', 'partners', 'insights', 'blog', 'reports', 'fundraising', 'handbook', 'library', 'team-page', 'schedule', 'calendar', 'press', 'submissions'].map((n) => scenarios.find((x) => x.name === n)).filter(Boolean);
+  Object.assign(scenarios.find((x) => x.name === 'steady-pages'), { rpcs: Object.assign({}, ...from.map((x) => x.make?.().rpcs ?? x.rpcs)), tables: Object.assign({}, ...from.map((x) => x.tables)) });
+}
 scenarios.push(...volunteerScenarios(OUT));   // the volunteer address, scripts/ui-check-volunteer.mjs
 if (VIDEO) scenarios.push(...defineClips(scenarios, {}));
 await mkdir(OUT, { recursive: true });

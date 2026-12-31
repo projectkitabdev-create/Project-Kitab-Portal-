@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { istToday } from '../lib/kpis';
 import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
 
@@ -62,7 +63,7 @@ export function PressPage() {
       {!sheet && <Notice notice={action.notice} />}
 
       {board.error && !data ? <ErrorState message={board.error} onRetry={() => void board.reload()} />
-        : !data ? <SkeletonList label="Loading press releases" />
+        : !data ? <PageBones label="Loading press releases" />
         : (
           <>
             <section className="stats" aria-label="Summary">

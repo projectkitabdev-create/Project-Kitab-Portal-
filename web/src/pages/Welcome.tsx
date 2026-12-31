@@ -5,7 +5,8 @@ import { inGroup } from '../lib/access';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { Field, Notice } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 
 /** Migration 4900: new volunteers and their welcome. */
 export type NewVolunteer = {

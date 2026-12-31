@@ -6,7 +6,8 @@ import { downloadCsv, toCsv } from '../lib/records';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { hoursText, loadContribution, monthLabel, type Contribution } from '../lib/contribution';
 import { DataTable, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 
 /**
  * My contribution (rework Phase 5): the member's own record of approved work, volunteering
@@ -46,7 +47,7 @@ export function ContributionPage({ tabs }: { tabs?: ReactNode }) {
         action={c ? <button type="button" className="btn btn-secondary" onClick={() => download(c)}>Download as CSV</button> : undefined} />
       {tabs}
 
-      {loading && !c ? <SkeletonList label="Loading your record" /> : c && (
+      {loading && !c ? <PageBones label="Loading your record" /> : c && (
         <>
           <section className="stats stats-5" aria-label="All time">
             <Total label="Tasks approved" value={String(c.totals.tasks)} />

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { PageHeader, Notice } from '../components/Ui';
 import { Drawer } from '../components/Drawer';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { TeamCard, TeamFace, type Person } from '../components/team/TeamCard';
 import { reducedMotion } from '../lib/motion';
 import { useAction } from '../lib/data';
@@ -37,7 +38,7 @@ export function TeamPage() {
       <div className="page tm-page">
         <PageHeader title="Meet the team" />
         {error ? <ErrorState message={error} onRetry={() => { setError(''); loadTeam(true).catch(() => setError('The team could not be loaded.')); }} />
-          : <SkeletonList label="Loading the team" />}
+          : <PageBones label="Loading the team" />}
       </div>
     );
   }

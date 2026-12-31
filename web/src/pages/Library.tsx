@@ -3,7 +3,8 @@ import { rpc, useAction, useLoad, formatDate } from '../lib/data';
 import { DriveLink } from '../components/DriveLink';
 import { AGES, KINDS } from '../components/LibraryFields';
 import { Field, Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import '../styles/library.css';
 
 type Item = {
@@ -55,7 +56,7 @@ export function LibraryPage() {
       )}
       <Notice notice={action.notice} />
       {load.error && !load.data ? <ErrorState message={load.error} onRetry={() => void load.reload()} />
-        : !load.data ? <SkeletonList label="Loading the library" />
+        : !load.data ? <PageBones label="Loading the library" />
         : shown.length === 0 ? (
           <EmptyState title={all.length ? 'Nothing matches' : 'Nothing shared yet'}>
             {all.length ? 'Try fewer filters.' : 'Work appears here once a reviewer adds it.'}

@@ -3,7 +3,8 @@ import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { AGES, ageWords, type LearnStep, type LearnVersion } from '../lib/learn';
 import { Field, Notice } from '../components/Ui';
 import { LearnRead } from '../components/LearnRead';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { SkeletonList } from '../components/Skeleton';
 
 type Access = 'approve' | 'write' | 'see' | null;
 type Kind = LearnVersion['kind'];

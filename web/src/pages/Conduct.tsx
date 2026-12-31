@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { initials } from '../lib/labels';
 import { rpc, useAction, useLoad } from '../lib/data';
 import { Field, Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 
 /** Migration 5400: conduct on a drive (owner sign-off, 9 Dec 2026). */
 type Category = 'abusive_language' | 'discrimination' | 'harassment' | 'substances' | 'unapproved_promise' | 'children_safety' | 'ignoring_poc' | 'other';
@@ -64,7 +65,7 @@ export function ConductPage() {
         action={options.length > 0 && !recording ? <button type="button" className="btn btn-primary" onClick={() => setRecording(true)}>Record a note</button> : undefined} />
       <Notice notice={action.notice} />
       {recording && data && <RecordForm options={options} initialDrive={params.get('drive') ?? ''} action={action} onDone={() => setRecording(false)} />}
-      {loading && !data ? <SkeletonList label="Loading conduct notes" /> : notes.length === 0 && mine.length === 0 ? (
+      {loading && !data ? <PageBones label="Loading conduct notes" /> : notes.length === 0 && mine.length === 0 ? (
         <EmptyState title="No conduct notes">
           {options.length > 0 ? 'Nothing has been noted. Record a note only when something happened that the Volunteer Guidelines cover.'
             : 'Notes appear here for the drives you run, for HR and Volunteer Management, and about you. The drive’s POC and the people on a shift record them.'}

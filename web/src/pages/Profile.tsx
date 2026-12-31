@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { onThemeChange, setThemeChoice, themeChoice } from '../lib/theme';
 import { QuietSetting } from '../components/QuietSetting';
+import { CardBone } from '../components/Skeleton';
 import { setSoundEnabled, soundEnabled } from '../lib/sound';
 import { useProfile } from '../lib/session';
 import { describeRoles, plainWords, roleLabel, tierLabel } from '../lib/labels';
@@ -212,7 +213,7 @@ export function ProfilePage() {
             </div>
             <CardPanel memberId={m.memberId} card={card} onChange={(next) => setCard((c) => c && { ...c, ...next })} />
           </div>
-        ) : <p className="muted">Loading your card…</p>}
+        ) : <div className="sk"><p role="status" className="visually-hidden">Loading your card</p><CardBone /></div>}
       </section>
 
       <div className="profile-side">

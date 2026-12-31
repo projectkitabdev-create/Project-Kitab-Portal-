@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
 import { Field, Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import '../styles/handbook.css';
 
@@ -37,7 +38,7 @@ export function HandbookPage() {
         action={canManage ? <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>Add a document</button> : undefined} />
       <Notice notice={action.notice} />
       {load.error && !load.data ? <ErrorState message={load.error} onRetry={() => void load.reload()} />
-        : !load.data ? <SkeletonList label="Loading the shelf" />
+        : !load.data ? <PageBones label="Loading the shelf" />
         : !books.length ? (
           <EmptyState title="The shelf is empty">{canManage ? 'Add the first document. Use a Google Drive link.' : 'Documents will appear here once they are added.'}</EmptyState>
         ) : (

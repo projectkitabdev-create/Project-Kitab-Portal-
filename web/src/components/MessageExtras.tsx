@@ -5,7 +5,8 @@ import { formatDateTime } from '../lib/labels';
 import { driveLinks, useImageUrl, type DriveLink } from '../lib/messageFiles';
 import { Drawer } from './Drawer';
 import { NavIcon } from './NavIcon';
-import { ErrorState, SkeletonList } from './States';
+import { ErrorState } from './States';
+import { SkeletonList } from './Skeleton';
 
 /** Pieces of a message added by Messaging phases 3 to 5 (migrations 8600 to 8640). */
 

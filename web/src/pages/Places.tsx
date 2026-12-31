@@ -6,7 +6,8 @@ import { useProfile } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import { DAYS, STAGES, driveTimes as when, hhmm, stageName, type Pin, type PlaceRow as Row } from '../lib/places';
 import { Field, Notice, PageHeader, Status, ViewSwitch } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones, SkeletonList } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { PlacesOverview } from '../components/PlacesOverview';
 import { SiteLocation } from '../components/SiteLocation';
@@ -144,14 +145,14 @@ export function PlacesPage() {
   return (
     <div className="page page-wide box places">
       <PageHeader title="Places" action={addButton}
-        lead={board
+        lead={view === 'map' || !board ? undefined : board
           ? 'Where we run drives, who looks after each site, and the cities we are opening.'
           : 'Where we run drives: each site’s area, its drive days and its Project Kitab POC. Find one near you.'} />
       {!adding && !openId && <Notice notice={action.notice} />}
       {drawers}
 
       {list.error && !list.data ? <ErrorState message={list.error} onRetry={() => void list.reload()} />
-        : list.loading && !list.data ? <SkeletonList label="Loading places" />
+        : list.loading && !list.data ? <PageBones label="Loading places" />
         : (
           <>
             {board && (

@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
 import { HEARD, daysUntil, type Consent, type VolunteerStatus } from '../lib/volunteer';
 import { Field, Notice, PageHeader } from '../components/Ui';
-import { EmptyState, ErrorState, SkeletonList } from '../components/States';
+import { EmptyState, ErrorState } from '../components/States';
+import { PageBones } from '../components/Skeleton';
 import { useCanSeeVolunteerOverview, useCanSeeVolunteers } from '../lib/access';
 import { HoursReports, VolunteerOverview } from './VolunteerOverview';
 import { KipoDesk } from './KipoDesk';
@@ -108,7 +109,7 @@ function VolunteerDesk({ view }: { view: string | null }) {
         : view === 'learn' ? <LearnDesk />
         : !tab && view !== 'hours' ? <VolunteerOverview />
         : list.error ? <ErrorState message={list.error} onRetry={() => void list.reload()} />
-        : !d ? <SkeletonList label="Loading volunteers" />
+        : !d ? <PageBones label="Loading volunteers" />
         : !tab ? (d.access === 'manage' ? <HoursReports onAnswered={() => void list.reload()} /> : <VolunteerOverview />)
         : shown.length === 0 ? <EmptyState title="Nothing here">{tab.empty}</EmptyState>
         : (
