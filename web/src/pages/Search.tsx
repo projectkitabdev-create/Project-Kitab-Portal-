@@ -24,7 +24,7 @@ async function find(q: string): Promise<Hit[]> {
       .then((r) => (Array.isArray(r?.meetings) ? r.meetings : []).filter((m) => m.title.toLowerCase().includes(needle)).slice(0, 8)))
   ]);
   return [
-    ...members.map((m) => ({ key: m.member_id, kind: 'Member', label: m.display_name, to: '/members' })),
+    ...members.map((m) => ({ key: m.member_id, kind: 'Member', label: m.display_name, to: `/members?person=${encodeURIComponent(m.member_id)}` })),
     ...tasks.map((t) => ({ key: t.assignment_id, kind: 'Task', label: t.title, to: `/work?task=${encodeURIComponent(t.assignment_id)}` })),
     ...drives.map((d) => ({ key: d.drive_id, kind: 'Drive', label: d.title, to: '/drives' })),
     ...places.map((p) => ({ key: p.place_id, kind: 'Place', label: p.name, to: '/places' })),

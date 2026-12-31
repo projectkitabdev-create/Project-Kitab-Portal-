@@ -71,6 +71,72 @@ const asPersona = (roleCode, extra = [], memberType = 'regular_member', departme
   capabilities: [...SELF.map((code) => ({ code, departmentId: null })), ...extra],
   unreadNotifications: 2
 });
+/** Made-up records for the member profile. */
+function memberFileScenarios() {
+  const V = 'PK-MBR-SYNTH02', month = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 7);
+  const person = (n, name, more) => ({ member_id: 'PK-MBR-SYNTH' + n, display_name: name, email_lower: 's' + n + '@example.org', member_type: 'regular_member', status: 'active', tier: 'tier_1', primary_department_id: 'content_writing', ...more });
+  const leave = (more) => ({ leave_id: 'LV-F1', ref: 'LVE-0091', member_id: V, member_name: 'Synthetic Member', department_id: 'content_writing', kind: 'exams', starts_on: '2099-01-08', ends_on: '2099-01-12',
+    reason: 'Synthetic exams, five papers.', status: 'pending', requested_at: ISO(20), decided_at: null, decided_by_name: null, decision_note: null, mine: false, can_decide: true, ...more });
+  const tables = {
+    members: [person('01', 'Synthetic Council Member', { member_type: 'appointed_role', tier: null }), person('02', 'Synthetic Member'),
+      person('40', 'Synthetic Venkataraghavan-Subramaniam Kumaraswamy'), person('41', 'Synthetic HR Lead', { member_type: 'appointed_role', tier: null }), person('42', 'Synthetic Left Member', { status: 'inactive' }), person('09', 'New Volunteer', { status: 'invited', tier: null })],
+    member_departments: ['01', '02', '40', '41', '42'].map((n) => ({ member_id: 'PK-MBR-SYNTH' + n, department_id: 'content_writing', department_role: n === '02' ? 'co_lead' : 'volunteer' })),
+    role_assignments: [{ member_id: 'PK-MBR-SYNTH01', role_code: 'executive_council', department_id: null }, { member_id: 'PK-MBR-SYNTH41', role_code: 'hr_admin', department_id: null }],
+    onboarding_runs: [{ member_id: 'PK-MBR-SYNTH40', review_status: 'pending_hr_or_department_review', member_completed_at: ISO(20) }],
+    complaints: [{ complaint_id: 'CP-1', ref: 'CPL-0091', title: 'Synthetic late replies', status: 'open', filed_at: ISO(90), outcome: null, against_member_id: 'PK-MBR-SYNTH41', filed_by_member_id: V }],
+    appointment_requests: [], appointment_approvals: [], internships: [],
+    member_kpi_items: [{ member_id: V, period: month + '-01', mark: 'met' }, { member_id: V, period: month + '-01', mark: null }],
+    volunteering_entries: [{ member_id: V, status: 'approved', approved_hours: 2.5, reviewed_at: ISO(0.1) }],
+    work_submissions: [{ assignment_id: 'WF-2', member_id: V, submitted_at: ISO(1), reviewed_at: ISO(0.1), review_status: 'approved' }],
+    work_assignments: [{ assignment_id: 'WF-1', ref: 'TSK-0901', member_id: V, title: 'Synthetic call list', status: 'in_progress', due_date: '2026-01-02', updated_at: ISO(9) },
+      { assignment_id: 'WF-2', ref: 'TSK-0902', member_id: V, title: 'Synthetic finished script', status: 'approved', due_date: '2099-01-01', updated_at: ISO(0.1) }],
+    drive_rsvps: [{ drive_id: 'DRV-4', member_id: V, status: 'going', outcome: 'no_show' }]
+  };
+  const rpcs = { leaves: [leave()], member_activity_flags: [], conduct_notes: [conductNote({ memberId: V, status: 'upheld', canDecide: false })], department_skills: [{ member_id: V, skills: 'Reading aloud', days: ['sat'] }],
+    decide_leave: { ok: true }, start_direct_chat: { channelId: 'CH-SYN' } };
+  const asked = (page) => page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name.match(/rest\/v1\/(?:rpc\/)?([a-z_]+)/)?.[1]).filter(Boolean));
+  const tab = (page, name) => page.getByRole('group', { name: /^Show for/ }).getByRole('button', { name, exact: true }).click().then(() => page.waitForTimeout(250));
+  const main = async (page) => (await page.locator('.mf-main').textContent()) ?? '';
+  const without = ['member_kpi_items', 'complaints', 'conduct_notes', 'members', 'audit_log', 'volunteering_entries', 'drive_rsvps', 'department_skills', 'onboarding_runs', 'role_assignments'];
+  return [
+    { name: 'member-file', path: '/members?person=' + V, session: true, wait: 1500, tables, rpcs, profile: { ...PROFILE, roles: [{ roleCode: 'regular_member', departmentId: null }, { roleCode: 'hr_admin', departmentId: null }] }, act: async (page, problems) => {
+      const text = await main(page);
+      for (const want of ['Decide Synthetic’s leave', 'Synthetic exams, five papers.', '1 of 1', '2.5', '1 of 2', 'Co-lead', 'Reading aloud', 'Saturday']) if (!text.includes(want)) problems.push('the overview lacks "' + want + '"');
+      await page.getByRole('button', { name: 'Approve', exact: true }).click(); await page.waitForTimeout(500);
+      const sent = (page.rpcCalls ?? []).find((c) => c.name === 'decide_leave')?.body;
+      if (sent?.p_leave_id !== 'LV-F1' || sent?.p_decision !== 'approved') problems.push('approving sent ' + JSON.stringify(sent));
+      await tab(page, 'Work'); if (!/Synthetic call list[^]*Late, due/.test(await main(page))) problems.push('late work is not marked');
+      await tab(page, 'Drives'); if (!(await main(page)).includes('Came to 0 of 1 drive')) problems.push('the missed drive is not counted');
+      await tab(page, 'History'); if (!(await main(page)).includes('Member invited')) problems.push('the history is empty');
+      await tab(page, 'Private'); if (!(await main(page)).includes('Kept making remarks')) problems.push('HR cannot read the conduct note');
+      if (await page.evaluate(() => JSON.stringify({ ...localStorage }).includes('five papers'))) problems.push('a leave reason was kept on the device');
+    } },
+    { name: 'member-file-council', path: '/members?person=PK-MBR-SYNTH41', session: true, wait: 1500, tables, rpcs: { ...rpcs, leaves: [leave({ can_decide: false })] }, act: async (page, problems) => {
+      if (!(await main(page)).includes('Complaint CPL-0091 is open')) problems.push('the Council does not see the complaint about an HR Lead');
+      await page.goto(BASE + '/members?person=' + V + '&tab=private'); await page.waitForTimeout(1500);
+      const text = await main(page);
+      if (!text.includes('The Council sees only those about an HR Lead')) problems.push('it does not say who handles complaints');
+      if ((await asked(page)).includes('member_kpi_items')) problems.push('the Council asked for monthly KPIs');
+      await page.goto(BASE + '/members'); await page.getByRole('link', { name: 'Synthetic Member', exact: true }).click(); await page.waitForTimeout(900);
+      if (!(await page.getByRole('heading', { level: 1, name: 'Synthetic Member' }).count())) problems.push('a name on Members does not open the profile');
+    } },
+    { name: 'member-file-io', path: '/members', session: true, wait: 1500, tables, rpcs: { ...rpcs, leaves: [leave({ can_decide: false })], member_activity_flags: [{ member_id: V, last_activity_at: ISO(24 * 50), inactive: true, check_in_due: ISO(-24), no_shows: 0, on_no_show_list: false }] },
+      profile: { ...PERSONAS.operations, member: { ...PERSONAS.operations.member, memberId: 'PK-MBR-SYNTH90' }, capabilities: [...PERSONAS.operations.capabilities, { code: 'work.read.all', departmentId: null }] }, act: async (page, problems) => {
+        await page.getByRole('link', { name: /^Synthetic Member/ }).click(); await page.waitForTimeout(900);
+        if (!(await main(page)).includes('Synthetic is behind on 1 task')) problems.push('it does not say the person is behind');
+        const names = await page.getByRole('group', { name: /^Show for/ }).getByRole('button').allInnerTexts();
+        if (names.join() !== 'Overview,Work,Leave') problems.push('Integrated Operations has the tabs ' + names.join());
+        const extra = (await asked(page)).filter((x) => without.includes(x));
+        if (extra.length) problems.push('Integrated Operations asked for ' + extra.join());
+      } },
+    { name: 'member-file-department-hr', path: '/members?person=PK-MBR-SYNTH40', session: true, wait: 1500, tables, rpcs: { ...rpcs, leaves: [] },
+      profile: asPersona('department_hr', [{ code: 'hr.department.members', departmentId: 'content_writing' }], 'appointed_role', 'content_writing'), act: async (page, problems) => {
+        if (!(await main(page)).includes('onboarding')) problems.push('onboarding to sign off is not first');
+        const extra = (await asked(page)).filter((x) => ['complaints', 'member_kpi_items', 'work_submissions', 'audit_log', 'drive_rsvps'].includes(x));
+        if (extra.length) problems.push('Department HR asked for ' + extra.join());
+      } }
+  ];
+}
 /** Made-up blogs for the Blog page. */
 function blogScenarios() {
   const base = { blogId: 'BLG-SYNTH1', stage: 'draft', rev: 3, live: false, slugFixed: false, words: 12, nameShown: 'none', byline: 'Project Kitab', writer: 'Synthetic Writer', mine: true,
@@ -3978,6 +4044,9 @@ const scenarios = [
     const results = (await dlg.getByRole('region', { name: 'Bulk invite results' }).textContent().catch(() => '')) ?? '';
     if (!results.includes('Invited') || !results.includes('Skipped: You’ve done this a lot today')) problems.push(`the results read "${results}"`);
   } },
+  // The member profile (/members?person=): the same page for HR, the Council, Department HR and Integrated Operations,
+  // each asking only for what it could already read. memberFileAsked lists the tables and functions a page asked for.
+  ...memberFileScenarios(),
   // The two separate follow-up lists: inactive (6+ weeks, leaders too) and the manual no-show list.
   { name: 'activity-flags', path: '/members', session: true, wait: 1500, act: async (page, problems) => {
     const inactive = await page.getByRole('region', { name: 'Inactive members' }).textContent().catch(() => '');

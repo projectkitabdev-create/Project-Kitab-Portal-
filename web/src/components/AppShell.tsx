@@ -23,6 +23,7 @@ import { useMessagesUnread } from '../lib/messagesUnread';
 import { needsTotal, useNeeds, useNeedsRefresh, type Need } from '../lib/needs';
 import { usePins } from '../lib/pins';
 import { SectionTabs, sectionOf, TABS_SHOWN } from '../lib/sections';
+import { useCanSeeWorkFiles } from '../lib/memberFiles';
 // Loaded when asked for: it brings the Messages card with it.
 const StatusDrawer = lazy(() => import('./MessagePresence').then((m) => ({ default: m.StatusDrawer })));
 const ChatDock = lazy(() => import('./ChatDock'));
@@ -44,7 +45,8 @@ export function useNavItems(): NavItem[] {
   const managed = useManagedDepartments();
   // Banner posters who cannot read members see Members with only the banner card (migration 7200).
   const bannerPoster = useCanPostBanner();
-  const members = useCanSeeMembers() || bannerPoster;
+  const workFiles = useCanSeeWorkFiles();
+  const members = useCanSeeMembers() || bannerPoster || workFiles;
   const council = useCanSeeCouncil();
   const policyVoter = useCanVotePolicy();
   const administration = useCanSeeAdministration();
