@@ -92,7 +92,7 @@ export function useNavItems(): NavItem[] {
     { to: '/kpis', label: 'KPIs', hint: 'Your goals for the month', icon: 'kpis', group: 'you', show: memberKpis },
     { to: '/volunteering', label: 'Volunteering', hint: 'Your hours, certificates and record', icon: 'volunteering', group: 'department', show: true },
     { to: '/internships', label: 'Internships', hint: 'Interns, supervisors and their reports', icon: 'internships', group: 'organisation', show: can('hr.members.read') || managed.length > 0 || inGroup(profile, 'board') },
-    { to: '/applicants', label: 'Applicants', hint: 'People applying to join, and their interviews', icon: 'applicants', group: 'organisation', show: profile.roles.some((r) => r.roleCode === 'hr_admin' || r.roleCode === 'executive_council') || hrDepartments.length > 0 },
+    { to: '/applicants', label: 'Applicants', hint: 'People applying to join, and their interviews', icon: 'applicants', group: 'organisation', show: profile.roles.some((r) => r.roleCode === 'hr_admin' || r.roleCode === 'executive_council' || r.roleCode === 'managing_trustee') || hrDepartments.length > 0 },
     { to: '/pulse', label: 'Team pulse', hint: 'How people are doing, as group averages', icon: 'pulse', group: 'organisation', show: can('hr.members.read') || can('admin.members.read') },
     { to: '/conduct', label: 'Conduct notes', hint: 'Notes from drives, and HR’s decisions', icon: 'conduct', group: 'organisation', show: can('hr.members.read') || managed.length > 0 || hrDepartments.length > 0 || inGroup(profile, 'board') },
     { to: '/handbook', label: 'Handbook shelf', hint: 'What every member should read', icon: 'handbook', group: 'you', show: true },

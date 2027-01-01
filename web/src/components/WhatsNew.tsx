@@ -5,7 +5,7 @@ import { newsDate, RELEASES, type NewsItem, type Release } from '../lib/whatsNew
 import '../styles/whats-new.css';
 
 /** How many pieces each small picture is made of (drawn in styles/whats-new.css). */
-const PARTS: Record<NewsItem['pic'], number> = { certificate: 5, today: 5, glide: 5, light: 5 };
+const PARTS: Record<NewsItem['pic'], number> = { applicants: 6, today: 5, glide: 5, light: 5 };
 
 /** The pop-up itself: a panel in the middle of a laptop, a sheet from the bottom of a phone. */
 export function WhatsNew({ news, items, onClose }: { news: Release[]; items: NewsItem[]; onClose: () => void }) {

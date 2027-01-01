@@ -7,19 +7,19 @@ import { useSyncExternalStore } from 'react';
  *
  * To announce something, add a release at the TOP of the list, in the same pull request:
  *  - id: the date, or the date and a letter for a second one that day ("2027-01-01b").
- *  - items: what changed, for the person using it. `can` limits an item to people with that
- *    organisation-wide capability; put those first. At most three show. No names of people.
+ *  - items: what changed, for the person using it. `roles` limits an item to people with one of
+ *    those roles; put those first. At most three show. No names of people.
  *  - pic: a small picture drawn in components/WhatsNew.tsx and styles/whats-new.css.
  *  - short: one line for Earlier updates.
  */
-export type NewsItem = { pic: 'certificate' | 'today' | 'glide' | 'light'; title: string; text: string; link?: { to: string; label: string }; can?: string };
+export type NewsItem = { pic: 'applicants' | 'today' | 'glide' | 'light'; title: string; text: string; link?: { to: string; label: string }; roles?: string[] };
 export type Release = { id: string; items: NewsItem[]; fixed?: string; short: string };
 
 export const RELEASES: Release[] = [
   {
     id: '2027-01-01',
     items: [
-      { pic: 'certificate', title: 'Certificates, ready to print', text: 'Open a certificate request. The member’s verified hours fill in.', link: { to: '/volunteering', label: 'Open Volunteering' }, can: 'hr.volunteering.manage' },
+      { pic: 'applicants', title: 'Applicants in one place', text: 'Applications, interview times and scorecards, from first form to answer.', link: { to: '/applicants', label: 'Open Applicants' }, roles: ['hr_admin', 'department_hr', 'executive_council', 'managing_trustee'] },
       { pic: 'today', title: 'Today is made for you', text: 'Your department’s numbers, your week and your folders come first.', link: { to: '/', label: 'Open Today' } },
       { pic: 'glide', title: 'Slide between pages', text: 'Drag the marker along the menu. Tapping still works.' },
       { pic: 'light', title: 'A light mode', text: 'Warm paper instead of navy.', link: { to: '/profile', label: 'Choose it in Profile' } }

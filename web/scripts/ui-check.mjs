@@ -25,6 +25,7 @@ try { ({ chromium } = require('playwright')); } catch {
 const AXE = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 const DIST = resolve('dist-uicheck');
+const CERTIFICATES_ON = /CERTIFICATES_ON: boolean = true/.test(await readFile('src/lib/certificate.ts', 'utf8'));
 const OUT = resolve('ui-check-output');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
@@ -4122,7 +4123,12 @@ const scenarios = [
   } },
   { name: 'management', path: '/workspace?view=review', session: true },
   // HR tools: a requested certificate is filled in, drawn and saved as a PDF; a letter waits for its own words.
-  ...['Certificate of Participation', 'Letter of Recommendation'].map((title, n) => ({
+  // While CERTIFICATES_ON is false (src/lib/certificate.ts) the request stays, with no way to make one.
+  ...(CERTIFICATES_ON ? [] : [{ name: 'certificates-on-hold', path: '/volunteering', session: true, wait: 1200, act: async (page, problems) => {
+    if (await page.getByRole('button', { name: /^Make the (certificate|letter)/ }).count()) problems.push('a certificate can be made while they are on hold');
+    if (!(await page.getByText('On hold until the registration number').count())) problems.push('HR is not told certificates are on hold');
+  } }]),
+  ...(CERTIFICATES_ON ? ['Certificate of Participation', 'Letter of Recommendation'] : []).map((title, n) => ({
     name: n ? 'letter-maker' : 'certificate-maker', path: '/volunteering', session: true, wait: 1200,
     tables: { volunteering_certificate_requests: [{ request_id: 'VCR-1', member_id: 'PK-MBR-SYNTH01', level: n + 1, certificate_title: title, required_signatory: n ? 'Managing Trustee' : 'Department Director', status: 'requested', requested_at: ISO(30), dispatch_due_at: ISO(-120), dispatched_at: null, signatory_name: null, hr_note: null, hours_at_request: 12.5 }] },
     rpcs: { hr_update_volunteering_certificate: { ok: true, status: 'preparing' } },
@@ -4541,7 +4547,7 @@ const scenarios = [
   } },
   // Meet the team (migration 9100). Synthetic people only.
   // What's new after an update: once, only this person's items, newest first, and never with the short notice.
-  ...[['whats-new', undefined, ['Certificates, ready to print', 'Today is made for you', 'Slide between pages']],
+  ...[['whats-new', undefined, ['Applicants in one place', 'Today is made for you', 'Slide between pages']],
     ['whats-new-member', PERSONAS.volunteer, ['Today is made for you', 'Slide between pages', 'A light mode']]].map(([name, profile, titles]) => ({
     name, path: '/', session: true, news: true, wait: 3800, ...(profile ? { profile } : {}),
     init: () => { if (!localStorage.getItem('pk-news-seen')) { localStorage.setItem('pk-news-seen', '2026-12-31'); } }, act: async (page, problems) => {
@@ -4558,6 +4564,7 @@ const scenarios = [
       if (await page.locator('dialog.wn').count()) problems.push('What’s new opened twice');
       // Left open for the screenshot and the accessibility check.
       await page.evaluate(() => localStorage.setItem('pk-news-seen', '2026-12-31')); await page.reload(); await page.waitForTimeout(3800);
+      await page.screenshot({ path: join(OUT, `${name}-screen-${page.viewportSize().width}.png`) });
     } })),
   { name: 'team-tour', path: '/', session: true, wait: 1500, profile: PERSONAS.volunteer, rpcs: { meet_team: TEAM({ toured: false, seenVersion: null }) }, act: async (page, problems) => {
     const tour = page.getByRole('dialog', { name: 'Meet the team' });
