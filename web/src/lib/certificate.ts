@@ -3,6 +3,12 @@
  * is uploaded and no outside service is used. The signature line is always left blank. The person
  * named below it signs the page themselves; the portal never puts a signature on for them.
  */
+/**
+ * Off until the owner says so (1 Jan 2027): the new certificate carries Project Kitab's registration
+ * number, which is still being processed. Add the number to the page before turning this on.
+ */
+export const CERTIFICATES_ON: boolean = false;
+
 export type Signer = { name: string; role: string };
 export type Paper = {
   kind: 'certificate' | 'letter';
