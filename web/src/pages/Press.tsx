@@ -6,6 +6,8 @@ import { EmptyState, ErrorState } from '../components/States';
 import { PageBones } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
+import { NEWS_SEARCHES } from '../lib/outreach';
+import '../styles/outreach.css';
 
 /**
  * Press releases and the media coverage log (migration 9200, docs/departments/partner-register.md):
@@ -84,6 +86,9 @@ export function PressPage() {
               ? <EmptyState title="No press releases yet">{data.canWrite ? 'Write the first one with the button above.' : 'Releases show here once PR writes one.'}</EmptyState>
               : <div className="press-list">{releases.map((r) => <ReleaseCard key={r.releaseId} r={r} action={action} setSheet={setSheet} />)}</div>)}
 
+            {view === 'coverage' && data.canWrite && (
+              <p className="news-look">Look for new stories about us: {NEWS_SEARCHES.map((n, i) => <span key={n.url}>{i > 0 && ', '}<a href={n.url} target="_blank" rel="noopener noreferrer">{n.label}</a></span>)}. Log what you find.</p>
+            )}
             {view === 'coverage' && (coverage.length === 0
               ? <EmptyState title="No coverage logged yet">{data.canWrite ? 'Log a story, a mention or an interview with the button above.' : 'Stories about Project Kitab show here once PR logs them.'}</EmptyState>
               : <ul className="coverage-list" aria-label="Coverage log">{coverage.map((c) => <CoverageRow key={c.coverageId} c={c} action={action} />)}</ul>)}

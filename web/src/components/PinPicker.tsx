@@ -6,7 +6,7 @@ import { SkeletonList } from './Skeleton';
 const PlaceMap = lazy(() => import('./PlaceMap'));
 
 /** Choosing a spot: paste a Google Maps link, tap the map, use the phone's location or type the numbers. */
-export function PinPicker({ start, onChange }: { start: LatLng | null; onChange: (point: LatLng | null) => void }) {
+export function PinPicker({ start, onChange, intro = 'Mark the spot where the drive happens, never a child’s home.' }: { start: LatLng | null; onChange: (point: LatLng | null) => void; intro?: string }) {
   const [lat, setLat] = useState(start ? String(start[0]) : '');
   const [lng, setLng] = useState(start ? String(start[1]) : '');
   const [link, setLink] = useState('');
@@ -43,7 +43,7 @@ export function PinPicker({ start, onChange }: { start: LatLng | null; onChange:
 
   return (
     <>
-      <p className="muted">Mark the spot where the drive happens, never a child’s home.</p>
+      <p className="muted">{intro}</p>
       <Field label="Google Maps link" hint="In Google Maps, open the place and copy the address or link.">
         <input type="text" inputMode="url" value={link} onChange={(e) => pasted(e.target.value)} />
       </Field>

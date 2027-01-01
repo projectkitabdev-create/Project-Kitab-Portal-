@@ -65,6 +65,28 @@ function twoSides(): Plugin {
   };
 }
 
+/** The business card reader's files at fixed addresses (src/lib/outreach.ts), copied from their free packages. */
+function cardReader(): Plugin {
+  const files: Record<string, string> = {
+    'ocr/worker.min.js': 'tesseract.js/dist/worker.min.js',
+    'ocr/core.wasm.js': 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+    'ocr/eng.traineddata.gz': '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'
+  };
+  const read = (f: string) => readFileSync(`node_modules/${files[f]}`);
+  return {
+    name: 'pk-card-reader',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const f = (req.url ?? '').slice(1);
+        if (!files[f]) { next(); return; }
+        if (f.endsWith('.js')) res.setHeader('Content-Type', 'text/javascript');
+        res.end(read(f));
+      });
+    },
+    generateBundle() { for (const f of Object.keys(files)) this.emitFile({ type: 'asset', fileName: f, source: read(f) }); }
+  };
+}
+
 /** A phone turned on its side is wider than 700px, so every phone rule switched off and the laptop
     rail squeezed into a 390px-tall screen. The stylesheets keep one switch, (max-width: 699.98px)
     for phones and (min-width: 700px) for laptops. This step adds "or a touch device under 500px
@@ -96,6 +118,7 @@ export default defineConfig({
   plugins: [
     react(),
     twoSides(),
+    cardReader(),
     // Installable app + offline shell. The service worker precaches the shell, every page's
     // code and the Latin fonts, so the portal opens with no connection; data comes from the
     // offline read cache (src/lib/offline.ts). public/push-sw.js adds push notifications.
@@ -128,6 +151,8 @@ export default defineConfig({
         globIgnores: ['**/*-latin-ext-*.woff2', '**/*-vietnamese-*.woff2', '**/PlaceMap-*', '**/maplibre-gl-worker-*',
           // Finds faces in team photos: only a manager with a new photo downloads it.
           '**/face-api*',
+          // Reads business cards: only someone who scans one downloads it.
+          'ocr/**', '**/tesseract*',
           // Makes WebP photos in Safari: only someone adding a drive photo downloads it.
           '**/webpWorker-*', '**/webp_enc*',
           // Only the volunteer address uses these; it has its own worker.

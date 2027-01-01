@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { formatDate, humanize, rpc, useAction, useLoad } from '../lib/data';
 import { useProfile } from '../lib/session';
 import { PARTNER_CAPACITY_DEPARTMENTS, groupDepartments, useCanAddPartners } from '../lib/access';
@@ -9,6 +9,10 @@ import { EmptyState, ErrorState } from '../components/States';
 import { PageBones, SkeletonList } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
+import { CardScan, MessageMaker, PartnerFinder, VisitPlanner } from '../components/OutreachTools';
+import { PinPicker } from '../components/PinPicker';
+import type { Card, Found } from '../lib/outreach';
+import { googleMapsUrl, type LatLng } from '../lib/places';
 
 /**
  * Partners (feature D, docs/departments/partner-register.md): one record per partner, with one
@@ -52,7 +56,7 @@ type Partner = Omit<Row, 'closed' | 'overdue' | 'checkin_due' | 'mou_ending' | '
   why: string | null; closed_at: string | null; closed_note: string | null; age_groups: string | null; children_count: number | null;
   preferred_days: string | null; capacity_request_id: string | null; capacity_confirmed_at: string | null; capacity_confirmed_name: string | null;
   agreement_link: string | null; mou_decision_id: string | null; mou_signed_link: string | null; launch: Record<string, string>;
-  can_see_contacts: boolean; next_block: string | null;
+  can_see_contacts: boolean; next_block: string | null; lat?: number | null; lng?: number | null;
 };
 type Contact = { contact_id: string; name: string; role: string | null; phone: string | null; email: string | null; is_site_coordinator: boolean };
 type Interaction = {
@@ -76,6 +80,9 @@ export function PartnersPage() {
   const profile = useProfile();
   const [view, setView] = useState<View>('pipeline');
   const [adding, setAdding] = useState(false);
+  const [tool, setTool] = useState<'' | 'find' | 'plan'>('');
+  const [place, setPlace] = useState<Found | null>(null);
+  const stopAdding = () => { setAdding(false); setPlace(null); };
   const [openId, setOpenId] = useState<string | null>(null);
   const board = useLoad(() => rpc<Row[]>('partner_board'), []);
   const action = useAction(async () => { await board.reload(); });
@@ -100,13 +107,19 @@ export function PartnersPage() {
       <PageHeader title="Partners"
         action={canAdd ? <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Add a partner</button> : undefined}
         lead="Every school, NGO, college and company we work with: who owns it, where it stands, and the next step with its date." />
-      {!adding && !openId && <Notice notice={action.notice} />}
+      {!adding && !openId && !tool && <Notice notice={action.notice} />}
 
       {adding && (
-        <Drawer label="Add a partner" onClose={() => setAdding(false)}>
-          <button type="button" className="btn btn-secondary drawer-close" onClick={() => setAdding(false)}>Close<span className="visually-hidden"> the form</span></button>
+        <Drawer label="Add a partner" onClose={stopAdding}>
+          <button type="button" className="btn btn-secondary drawer-close" onClick={stopAdding}>Close<span className="visually-hidden"> the form</span></button>
           <Notice notice={action.notice} />
-          <AddPartner action={action} onDone={(id) => { setAdding(false); setOpenId(id); }} />
+          <AddPartner place={place} action={action} onDone={(id) => { stopAdding(); setOpenId(id); }} />
+        </Drawer>
+      )}
+      {tool && !adding && (
+        <Drawer label={tool === 'find' ? 'Find partners nearby' : 'Plan a day of visits'} onClose={() => setTool('')}>
+          <button type="button" className="btn btn-secondary drawer-close" onClick={() => setTool('')}>Close<span className="visually-hidden"> this tool</span></button>
+          {tool === 'find' ? <PartnerFinder known={list} onAdd={(f) => { setPlace(f); setTool(''); setAdding(true); }} /> : <VisitPlanner />}
         </Drawer>
       )}
       {openId && (
@@ -126,6 +139,10 @@ export function PartnersPage() {
               <Stat label="Next step overdue" n={open.filter((p) => p.overdue).length} hint="Past its date" alert />
               <Stat label="Check-in due" n={open.filter((p) => p.checkin_due).length} hint="Active, no contact in 31 days" alert />
             </section>
+            <div className="partner-tools">
+              {canAdd && <button type="button" className="btn btn-secondary" onClick={() => setTool('find')}>Find partners nearby</button>}
+              <button type="button" className="btn btn-secondary" onClick={() => setTool('plan')}>Plan visits</button>
+            </div>
             <ViewSwitch label="Show" value={view} onChange={setView} options={views} />
             {shown.length === 0
               ? <EmptyState title={view === 'attention' ? 'Nothing needs attention' : view === 'closed' ? 'No closed partners' : 'No partners yet'}>
@@ -179,14 +196,17 @@ function PartnerRow({ p, onOpen, showStage }: { p: Row; onOpen: (id: string) => 
   );
 }
 
-function AddPartner({ action, onDone }: { action: Action; onDone: (id: string) => void }) {
-  const [name, setName] = useState('');
-  const [kind, setKind] = useState('school');
-  const [city, setCity] = useState('');
+function AddPartner({ place, action, onDone }: { place: Found | null; action: Action; onDone: (id: string) => void }) {
+  const [name, setName] = useState(place?.name ?? '');
+  const [kind, setKind] = useState(place?.kind ?? 'school');
+  const [city, setCity] = useState(place?.city ?? '');
+  const [person, setPerson] = useState<Card | null>(null);
+  // Kept when a later step fails, so pressing the button again never adds the partner twice.
+  const added = useRef('');
   const [why, setWhy] = useState('');
   const [owner, setOwner] = useState('');
   const [confirmNew, setConfirmNew] = useState(false);
-  const [checked, setChecked] = useState('');
+  const [checked, setChecked] = useState(place ? `${place.name.trim().toLowerCase()}|${place.city.trim().toLowerCase()}` : '');
   const owners = useLoad(() => rpc<Owner[]>('partner_owners'), []);
   const key = `${name.trim().toLowerCase()}|${city.trim().toLowerCase()}`;
   const dupes = useLoad(async () => (name.trim().length >= 3 && city.trim().length >= 2
@@ -199,16 +219,21 @@ function AddPartner({ action, onDone }: { action: Action; onDone: (id: string) =
       e.preventDefault();
       let id = '';
       const ok = await action.run(async () => {
-        const r = await rpc<{ partnerId: string }>('add_partner', {
+        added.current ||= (await rpc<{ partnerId: string }>('add_partner', {
           p_name: name, p_kind: kind, p_city: city, p_why: why || null, p_owner_member_id: owner || null, p_confirm_new: confirmNew
-        });
-        id = r.partnerId;
+        })).partnerId;
+        id = added.current;
+        if (person?.name) await rpc('save_partner_contact', { p_partner_id: id, p_contact_id: null, p_name: person.name, p_role: person.role || null,
+          p_phone: person.phone || null, p_email: person.email || null, p_is_site_coordinator: false });
+        if (place) await rpc('set_partner_pin', { p_partner_id: id, p_lat: place.at[0], p_lng: place.at[1] });
       }, 'Partner added.');
       if (ok) onDone(id);
       else setChecked(key);
     }}>
       <h2>Add a partner</h2>
       <p className="muted">Partners already in the register with a similar name in the same city are shown first.</p>
+      {place ? <p className="subtle">From the map. Its pin is saved with it.</p>
+        : <CardScan onRead={(c) => { setPerson(c); if (c.org) { setName(c.org); setConfirmNew(false); setChecked(`${c.org.trim().toLowerCase()}|${city.trim().toLowerCase()}`); } }} />}
       <Field label="Name"><input type="text" value={name} onChange={(e) => { setName(e.target.value); setConfirmNew(false); }}
         onBlur={() => setChecked(key)} minLength={2} maxLength={160} required /></Field>
       <div className="form-row">
@@ -227,6 +252,13 @@ function AddPartner({ action, onDone }: { action: Action; onDone: (id: string) =
           <label className="check"><input type="checkbox" checked={confirmNew} onChange={(e) => setConfirmNew(e.target.checked)} /> This is a different partner</label>
         </div>
       )}
+      {person && (
+        <fieldset className="field card-person">
+          <legend className="field-label">The person on the card</legend>
+          <ContactFields value={person} onChange={(c) => setPerson({ ...person, ...c })} optional />
+          <button type="button" className="btn btn-text" onClick={() => setPerson(null)}>Don’t save a person</button>
+        </fieldset>
+      )}
       <Field label="Why this partner" hint="Optional. One or two lines for whoever picks it up.">
         <textarea value={why} onChange={(e) => setWhy(e.target.value)} rows={2} maxLength={500} />
       </Field>
@@ -243,11 +275,29 @@ function AddPartner({ action, onDone }: { action: Action; onDone: (id: string) =
   );
 }
 
+type Person = { name: string; role: string | null; phone: string | null; email: string | null };
+function ContactFields({ value, onChange, optional }: { value: Person; onChange: (c: { name: string; role: string; phone: string; email: string }) => void; optional?: boolean }) {
+  const now = { name: value.name, role: value.role ?? '', phone: value.phone ?? '', email: value.email ?? '' };
+  return (
+    <>
+      <div className="form-row">
+        <Field label={optional ? 'Their name' : 'Name'}><input type="text" value={now.name} onChange={(e) => onChange({ ...now, name: e.target.value })} minLength={2} maxLength={120} required /></Field>
+        <Field label="Role"><input type="text" value={now.role} onChange={(e) => onChange({ ...now, role: e.target.value })} maxLength={120} /></Field>
+      </div>
+      <div className="form-row">
+        <Field label="Phone"><input type="tel" inputMode="tel" value={now.phone} onChange={(e) => onChange({ ...now, phone: e.target.value })} maxLength={20} /></Field>
+        <Field label="Email"><input type="email" value={now.email} onChange={(e) => onChange({ ...now, email: e.target.value })} maxLength={200} /></Field>
+      </div>
+    </>
+  );
+}
+
 function PartnerRecord({ id, isCapacityHead, onChanged }: { id: string; isCapacityHead: boolean; onChanged: () => void }) {
   const profile = useProfile();
   const { byId } = useDepartments();
   const detail = useLoad(() => rpc<Detail>('partner_detail', { p_partner_id: id }), [id], { cacheKey: false });
   const action = useAction(async () => { await detail.reload(); onChanged(); });
+  const [draft, setDraft] = useState<LogDraft>({ n: 0, kind: 'call', summary: '' });
   if (detail.error && !detail.data) return <ErrorState message={detail.error} onRetry={() => void detail.reload()} />;
   if (!detail.data) return <SkeletonList label="Loading the partner" />;
   const d = detail.data;
@@ -280,7 +330,12 @@ function PartnerRecord({ id, isCapacityHead, onChanged }: { id: string; isCapaci
       <Notice notice={action.notice} />
 
       {edit && !closed && <StageMove p={p} action={action} />}
-      {edit && !closed && <LogContact p={p} action={action} />}
+      {edit && !closed && d.contacts !== null && (
+        <Section title="Write a message">
+          <MessageMaker partner={p.name} me={profile.member.displayName} contacts={d.contacts} onSent={(kind, summary) => setDraft({ n: draft.n + 1, kind, summary })} />
+        </Section>
+      )}
+      {edit && !closed && <LogContact key={draft.n} p={p} action={action} draft={draft} />}
 
       <Section title="Log" count={d.interactions.length}>
         {d.interactions.length === 0 ? <p className="muted">No contact logged yet.</p> : (
@@ -381,11 +436,15 @@ function StageMove({ p, action }: { p: Partner; action: Action }) {
   );
 }
 
-function LogContact({ p, action }: { p: Partner; action: Action }) {
+/** What the message maker fills in; n counts up, so each one starts a fresh form. */
+type LogDraft = { n: number; kind: string; summary: string };
+function LogContact({ p, action, draft }: { p: Partner; action: Action; draft: LogDraft }) {
   const today = istToday();
-  const [kind, setKind] = useState('call');
+  const [kind, setKind] = useState(draft.kind);
   const [on, setOn] = useState(today);
-  const [summary, setSummary] = useState('');
+  const [summary, setSummary] = useState(draft.summary);
+  const line = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (draft.n) line.current?.focus(); }, [draft.n]);
   const [step, setStep] = useState('');
   const [due, setDue] = useState('');
   const needsStep = kind === 'meeting' || (p.stage < 8 && !p.next_step);
@@ -408,7 +467,7 @@ function LogContact({ p, action }: { p: Partner; action: Action }) {
             <input type="date" value={on} max={today} onChange={(e) => setOn(e.target.value)} required />
           </Field>
         </div>
-        <Field label="What happened, in one line"><input type="text" value={summary} onChange={(e) => setSummary(e.target.value)} minLength={4} maxLength={500} required /></Field>
+        <Field label="What happened, in one line"><input ref={line} type="text" value={summary} onChange={(e) => setSummary(e.target.value)} minLength={4} maxLength={500} required /></Field>
         <div className="form-row">
           <Field label={needsStep ? 'Next step' : 'Next step (optional)'} hint={kind === 'meeting' ? 'Due within 3 working days of the meeting.' : undefined}>
             <input type="text" value={step} onChange={(e) => setStep(e.target.value)} minLength={4} maxLength={200} required={needsStep || !!due} />
@@ -458,14 +517,8 @@ function Contacts({ p, contacts, edit, action }: { p: Partner; contacts: Contact
           }), 'Contact saved.');
           if (ok) setForm(null);
         }}>
-          <div className="form-row">
-            <Field label="Name"><input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} minLength={2} maxLength={120} required /></Field>
-            <Field label="Role"><input type="text" value={form.role ?? ''} onChange={(e) => setForm({ ...form, role: e.target.value })} maxLength={120} /></Field>
-          </div>
-          <div className="form-row">
-            <Field label="Phone"><input type="tel" inputMode="tel" value={form.phone ?? ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} maxLength={20} /></Field>
-            <Field label="Email"><input type="email" value={form.email ?? ''} onChange={(e) => setForm({ ...form, email: e.target.value })} maxLength={200} /></Field>
-          </div>
+          {!form.contact_id && <CardScan onRead={(c) => setForm({ ...form, name: c.name, role: c.role, phone: c.phone, email: c.email })} />}
+          <ContactFields value={form} onChange={(c) => setForm({ ...form, ...c })} />
           <label className="check"><input type="checkbox" checked={form.is_site_coordinator} onChange={(e) => setForm({ ...form, is_site_coordinator: e.target.checked })} /> Site coordinator</label>
           <div className="actions">
             <button type="submit" className="btn btn-secondary" disabled={action.busy}>Save contact</button>
@@ -493,6 +546,7 @@ function Together({ p, edit, action }: { p: Partner; edit: boolean; action: Acti
       <p className="subtle">Numbers only. Never a child’s name or details.</p>
       {edit && !open && <button type="button" className="btn btn-text" onClick={() => setOpen(true)}>Edit the record</button>}
       {edit && !open && <MapCity partnerId={p.partner_id} action={action} />}
+      {!open && <PartnerPin p={p} edit={edit} action={action} />}
       {edit && open && (
         <form className="form" onSubmit={async (e) => {
           e.preventDefault();
@@ -554,6 +608,34 @@ function MapCity({ partnerId, action }: { partnerId: string; action: Action }) {
       <button type="submit" className="btn btn-secondary" disabled={action.busy || !city}>Link</button>
       <button type="button" className="btn btn-text" onClick={() => setOpen(false)}>Cancel</button>
     </form>
+  );
+}
+
+/** Where the partner is, for directions and the visit planner. */
+function PartnerPin({ p, edit, action }: { p: Partner; edit: boolean; action: Action }) {
+  const at: LatLng | null = p.lat != null && p.lng != null ? [p.lat, p.lng] : null;
+  const [open, setOpen] = useState(false);
+  const [point, setPoint] = useState<LatLng | null>(at);
+  const save = async (to: LatLng | null) => {
+    if (await action.run(() => rpc('set_partner_pin', { p_partner_id: p.partner_id, p_lat: to?.[0] ?? null, p_lng: to?.[1] ?? null }), to ? 'Map pin saved.' : 'Map pin removed.')) setOpen(false);
+  };
+  return (
+    <>
+      <div className="actions">
+        {at && <a className="btn btn-text" href={googleMapsUrl(at[0], at[1])} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}
+        {edit && !open && <button type="button" className="btn btn-text" onClick={() => setOpen(true)}>{at ? 'Move the map pin' : 'Add a map pin'}</button>}
+        {edit && !open && at && <button type="button" className="btn btn-text" disabled={action.busy} onClick={() => void save(null)}>Remove the pin</button>}
+      </div>
+      {edit && open && (
+        <form className="form" onSubmit={(e) => { e.preventDefault(); void save(point); }}>
+          <PinPicker start={at} onChange={setPoint} intro="Mark the partner’s building." />
+          <div className="actions">
+            <button type="submit" className="btn btn-secondary" disabled={action.busy || !point}>Save the pin</button>
+            <button type="button" className="btn btn-text" onClick={() => setOpen(false)}>Cancel</button>
+          </div>
+        </form>
+      )}
+    </>
   );
 }
 

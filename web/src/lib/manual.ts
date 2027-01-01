@@ -620,6 +620,24 @@ export const MANUAL: ManualSection[] = [
         ]
       },
       {
+        id: 'outreach-tools', title: 'Find, message and visit partners',
+        page: { to: '/partners', label: 'Partners' },
+        what: 'Find new partners on the map, write to them, scan their cards and plan a day of visits.',
+        who: 'PR and Outreach, Integrated Operations and Expansions. Everyone who sees the register can plan visits.',
+        steps: [
+          'Press **Find partners nearby**, mark a point, choose what to look for and press **Search**. Then press **Add as partner** on a good one.',
+          'Met someone? Press **Add a partner**, then **Scan a business card**. Check every field before you save.',
+          'In a partner’s record, under **Write a message**, choose a message, change it and press **Open in WhatsApp**. You press Send yourself. Then press **Sent on WhatsApp? Add it to the log**.',
+          'Press **Add a map pin** in the record, then **Plan visits** on the page to put a day’s visits in the best order.',
+          'On **Press**, under **Coverage log**, open the news searches and log any story about us.'
+        ],
+        rules: [
+          'Don’t promise dates, volunteers or money in a message before that department agrees.',
+          'The map is made by the public. Small schools are often missing, and details can be old.',
+          'A card’s photo stays on your device. Only the details you save are kept.'
+        ]
+      },
+      {
         id: 'fundraising', title: 'Fundraising',
         page: { to: '/fundraising', label: 'Fundraising' },
         what: 'Donors, who looks after each one, what happens next, and questions waiting for a reply. For practice with made-up donors until real ones are allowed.',
