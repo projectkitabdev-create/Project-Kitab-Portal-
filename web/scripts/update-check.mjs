@@ -43,7 +43,13 @@ async function scenario(name, run, { width = 1280 } = {}) {
   const t = {
     open, problems,
     release: () => { version++; },
-    look: (page) => page.evaluate(() => dispatchEvent(new Event('online'))),
+    // Asked again until the page answers: on a slow machine it may not be listening yet.
+    look: async (page) => {
+      for (let i = 0; i < 20; i++) {
+        if (await page.evaluate(() => { dispatchEvent(new Event('online')); return !window.sameLoad || !!document.querySelector('.update-note'); }).catch(() => true)) return;
+        await page.waitForTimeout(400);
+      }
+    },
     stays: async (page, why) => { await page.waitForTimeout(1200); if (!(await page.evaluate(() => window.sameLoad).catch(() => false))) problems.push(`reloaded ${why}`); },
     reloads: async (page, why) => { if (!(await page.waitForFunction(() => !window.sameLoad && !document.querySelector('.boot'), null, { timeout: 10000 }).then(() => true, () => false))) problems.push(`did not reload ${why}`); },
     says: async (page, text) => { if (!(await page.locator('.update-slot', { hasText: text }).waitFor({ timeout: 10000 }).then(() => true, () => false))) problems.push(`no “${text}”`); },
