@@ -710,6 +710,26 @@ input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(
 @media (prefers-reduced-motion: reduce) { .msg-alert { animation: msg-alert-fade 160ms ease-out; } }
 @keyframes msg-alert-fade { from { opacity: 0; } }
 
+/* Update notice (components/UpdateNotice.tsx): top centre, over the page, under the feedback slip. */
+.update-slot { position: fixed; z-index: 150; top: calc(var(--sp-4) + env(safe-area-inset-top, 0px)); left: var(--sp-3); right: var(--sp-3); display: grid; justify-items: center; pointer-events: none; }
+.update-note {
+  pointer-events: auto; display: flex; align-items: center; gap: var(--sp-2); max-width: 100%; padding: 10px 10px 10px 18px;
+  background: var(--surface-raised); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-float);
+  animation: update-in 320ms var(--ease-out);
+}
+.update-note p { flex: 1; min-width: 0; margin: 0 var(--sp-2) 0 0; line-height: 1.4; }
+.update-note :is(strong, span) { display: block; }
+.update-note span { font-size: 14px; color: var(--ink-muted); }
+.update-note .btn { flex: none; min-height: var(--target); }
+@media (max-width: 699.98px) {
+  .update-slot { top: calc(54px + env(safe-area-inset-top, 0px)); justify-items: stretch; }
+  .update-note:not(.is-done) { flex-wrap: wrap; }
+  .update-note:not(.is-done) p { flex-basis: 100%; }
+  .update-note .btn-primary { flex: 1; }
+}
+@keyframes update-in { from { opacity: 0; transform: translateY(-16px); } }
+@media (prefers-reduced-motion: reduce) { .update-note { animation: msg-alert-fade 160ms ease-out; } }
+
 /* Onboarding: "Your First Chapter" =========================================
    A book with one page per induction step and a Kitab Passport of stamps.
    Organisation palette; a department's chapter takes that department's colour (--c). */
