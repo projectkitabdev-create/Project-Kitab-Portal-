@@ -1069,6 +1069,10 @@ async function homeHandIn(page, problems, calm) {
     if (first.drops < 1) problems.push('the first coin made no sound');
   }
   if (first.slip) problems.push('the stamped slip played as well as the coin');
+  // Every coin sits in the middle of its socket.
+  const off = await page.evaluate(() => [...document.querySelectorAll('.home .socket > .disc')].map((d) => { const a = d.getBoundingClientRect(), b = d.parentElement.getBoundingClientRect();
+    return Math.max(Math.abs(a.left + a.right - b.left - b.right), Math.abs(a.top + a.bottom - b.top - b.bottom)) / 2; }).filter((n) => n > 0.3));
+  if (off.length) problems.push(`a coin is ${off[0]}px off the middle of its socket`);
   // A second hand-in within 8 seconds: it still lands, but quietly.
   // On a phone the list's socket may be scrolled away; the coin then lands on the My work tab.
   if (phone) await page.evaluate(() => { document.querySelector('.td-dish').style.display = 'none'; });
