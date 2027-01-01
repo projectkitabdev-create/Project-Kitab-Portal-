@@ -4546,6 +4546,26 @@ const scenarios = [
     if (call?.body.p_vote !== 'approve' || call?.body.p_decision_id !== 'ECD-1') problems.push('Approve sent ' + JSON.stringify(call?.body));
   } },
   // Meet the team (migration 9100). Synthetic people only.
+  // What's new after an update: once, only this person's items, newest first, and never with the short notice.
+  ...[['whats-new', undefined, ['Applicants in one place', 'Today is made for you', 'Slide between pages']],
+    ['whats-new-member', PERSONAS.volunteer, ['Today is made for you', 'Slide between pages', 'A light mode']]].map(([name, profile, titles]) => ({
+    name, path: '/', session: true, news: true, wait: 3800, ...(profile ? { profile } : {}),
+    init: () => { if (!localStorage.getItem('pk-news-seen')) { localStorage.setItem('pk-news-seen', '2026-12-31'); } }, act: async (page, problems) => {
+      const box = page.getByRole('dialog', { name: 'What’s new' });
+      if (!(await box.count())) { problems.push('What’s new did not open after the update'); return; }
+      const got = await box.locator('h3').allTextContents();
+      if (got.join() !== titles.join()) problems.push(`What’s new lists: ${got.join(', ')}`);
+      await box.getByRole('button', { name: 'Earlier updates' }).click();
+      if (!(await page.getByRole('dialog', { name: 'Earlier updates' }).getByText('28 December 2026').count())) problems.push('Earlier updates has no past releases');
+      await page.getByRole('button', { name: 'Back to this update' }).click();
+      await page.getByRole('button', { name: 'Continue', exact: true }).last().click(); await page.waitForTimeout(600);
+      if (await page.locator('dialog.wn').count()) problems.push('Continue did not close What’s new');
+      await page.reload(); await page.waitForTimeout(2500);
+      if (await page.locator('dialog.wn').count()) problems.push('What’s new opened twice');
+      // Left open for the screenshot and the accessibility check.
+      await page.evaluate(() => localStorage.setItem('pk-news-seen', '2026-12-31')); await page.reload(); await page.waitForTimeout(3800);
+      await page.screenshot({ path: join(OUT, `${name}-screen-${page.viewportSize().width}.png`) });
+    } })),
   { name: 'team-tour', path: '/', session: true, wait: 1500, profile: PERSONAS.volunteer, rpcs: { meet_team: TEAM({ toured: false, seenVersion: null }) }, act: async (page, problems) => {
     const tour = page.getByRole('dialog', { name: 'Meet the team' });
     if (!(await tour.count())) { problems.push('the tour did not open for a member who has not seen it'); return; }
@@ -5329,6 +5349,8 @@ for (const { vp, s } of mine) {
   const page = await context.newPage();
   // UI_THEME=light runs every screen in light mode.
   if (process.env.UI_THEME) await page.addInitScript((c) => localStorage.setItem('pk-theme-choice', c), process.env.UI_THEME);
+  // What's new opens only in its own scenario.
+  if (!s.news) await page.addInitScript(() => localStorage.setItem('pk-news-seen', '9999'));
   const errors = [];
   if (VIDEO && s.guide) await page.addInitScript(GUIDE_INIT);
   page.on('pageerror', (e) => errors.push(e.message));

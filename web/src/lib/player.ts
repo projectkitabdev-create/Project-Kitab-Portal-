@@ -20,6 +20,8 @@ function set(next: Partial<State>) {
   try { localStorage.setItem(KEY, JSON.stringify({ mood: state.mood, volume: state.volume })); } catch { /* private mode */ }
   listeners.forEach((l) => l());
 }
+/** Something is playing: an update waits for it (lib/pwa.ts). */
+export const playerBusy = () => state.playing || !!state.video;
 export const usePlayer = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => state);
 
 export function playMusic(mood = state.mood) {

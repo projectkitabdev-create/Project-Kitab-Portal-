@@ -45,6 +45,7 @@ async function pageAs(browser: Browser, who: Persona, errors: string[]): Promise
     localStorage.setItem(key, value);
     localStorage.setItem('pk-work-view', 'list');   // My work as a list: plain links, no wheel to turn
     localStorage.setItem('pk-sounds', 'off');
+    localStorage.setItem('pk-news-seen', '9999');   // no What's new pop-up over the page
   }, { key: storageKey, value: JSON.stringify(session) });
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(`${who}: ${e.message}`));

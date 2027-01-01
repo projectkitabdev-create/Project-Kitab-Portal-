@@ -16,6 +16,9 @@ import { useNavItems } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LiveNotifications } from './lib/liveNotifications';
 import { MessageAlerts } from './components/MessageAlerts';
+import { UpdateNotice } from './components/UpdateNotice';
+import { WhatsNewGate } from './components/WhatsNewGate';
+import { markNewsSeen } from './lib/whatsNew';
 import { PhoneSetupGate } from './components/PhoneSetup';
 import { finishArrival, takeArrival } from './lib/arrival';
 import { firstName } from './lib/labels';
@@ -176,7 +179,7 @@ function IntroGate() {
   if (intro.status === 'open') {
     return (
       <Suspense fallback={<LoadingPanel title="Connecting your workspace" detail="Opening the portal." />}>
-        <PortalIntro stopsDone={intro.stopsDone} onFinished={() => setIntro({ status: 'done' })} />
+        <PortalIntro stopsDone={intro.stopsDone} onFinished={() => { markNewsSeen(); setIntro({ status: 'done' }); }} />
       </Suspense>
     );
   }
@@ -186,6 +189,7 @@ function IntroGate() {
       <MessageAlerts />
       <WorkspaceRoutes />
       {!arrive && <TeamTourGate />}
+      {!arrive && <WhatsNewGate />}
       {arrive && (
         <Suspense fallback={<div className="ar-pre" style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#071721' }} />}>
           <Arrival name={session.status === 'ready' ? firstName(session.profile.member.displayName) : 'Member'} onDone={endArrival} />
@@ -202,6 +206,7 @@ export function App() {
       <SessionProvider>
         <Gate />
       </SessionProvider>
+      <UpdateNotice />
     </BrowserRouter>
   );
 }
