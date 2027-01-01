@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNews } from '../lib/whatsNew';
 import { closeUpdated, updateNow, useUpdate } from '../lib/pwa';
 
 const SHOW_MS = 8000;
@@ -6,7 +7,9 @@ const SHOW_MS = 8000;
 /** Says that a new version is ready, and, once it is in, that the portal was updated. Top of the
     screen, clear of the message pop-ups and the tab bar. When updates go in: lib/pwa.ts. */
 export function UpdateNotice() {
-  const { ready, going, updated } = useUpdate();
+  const { ready, going, updated: isNew } = useUpdate();
+  // What's new says it instead, when there is something to tell.
+  const updated = !useNews().length && isNew;
   const [later, setLater] = useState(false);
   const [held, setHeld] = useState(false);
 

@@ -27,6 +27,8 @@ async function scenario(name, run, { width = 1280 } = {}) {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const context = await browser.newContext({ viewport: { width, height: 844 } });
+  // No What's new waiting: it would speak instead of the short notice.
+  await context.addInitScript(() => localStorage.setItem('pk-news-seen', '9999'));
   const problems = [];
   const open = async () => {
     const page = await context.newPage();
