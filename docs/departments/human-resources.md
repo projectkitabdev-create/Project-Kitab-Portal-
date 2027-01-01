@@ -245,9 +245,9 @@ One page per person at `/members?person=`, opened from a name on Members or in S
 - **Anonymous by design:** an answer is added to its department's total and never stored on its own. The portal keeps only that a person answered, so nobody answers twice.
 - **Who reads it:** the people who already read every member record (HR Lead, Council, Managing Trustee). Averages only, after it closes, and only for groups with 5 or more answers. When the groups too small to show come to 1 to 4 answers together, the overall figure is held back too, or it could be used to work them out. Someone with no primary department counts under "No department".
 
-## Applicant tracker and interview booking (plan, 31 Dec 2026). Status: **waiting for the owner's sign-off; nothing built**
+## Applicant tracker and interview booking (migration 20270203000100). Status: **built**
 
-This is a new register holding personal details of people outside Project Kitab, so it waits for sign-off. Interview booking is part of it: applicants have no portal account, so there is nobody to book until the tracker exists.
+The owner signed off the plan below on 1 Jan 2027 with all four recommended answers. Nothing is public until HR opens a round on the Applicants page.
 
 ### What it solves
 Every applicant hears back within 5 days of their interview, including rejections (HR Director KPI 1), and interview times are agreed without message chains.
@@ -266,8 +266,19 @@ Every applicant hears back within 5 days of their interview, including rejection
 | Applications | All | Their departments | Only people they interview | All | None |
 | Scorecards | All | Their departments | Their own | All | None |
 
-### Decisions for the owner
+### Decisions (owner, 1 Jan 2027: the recommended answer to each)
 1. **Under-18 applicants.** *Recommended:* allow them with a parent's consent by email, the same rule as the Volunteer Portal. *Other:* 18 and over only.
 2. **How long to keep people who did not join.** *Recommended:* delete their details 6 months after the round closes. *Other:* 12 months.
 3. **How applicants get their messages.** *Recommended:* email sent by the portal in the same way as invitations, if the free daily limit allows. *Other:* HR copies the message into WhatsApp or email.
 4. **Who may read applications.** *Recommended:* the table above.
+
+### How it was built
+- **Applying** (`/apply`): the applicant signs in with Google, which proves the address is theirs, as in the Volunteer Portal. One application per round. They get no member account.
+- **Interview times:** the email links to the applicant's own page, where they sign in with the same Google account. The plan said a private link; signing in means a forwarded email gives nothing away. The page shows times only.
+- **Under 18:** nobody at Project Kitab sees the name or the answers until a parent agrees; HR sees a count. This is stricter than the Volunteer Portal, which lets someone start while a parent is being asked. One reminder after 3 days, deletion after 30 days without an answer, and at once when a parent says no or withdraws.
+- **Managing Trustee:** no access, because the approved table does not name them, although their role holds the same member capabilities as the Council.
+- **Scorecards:** HR, Department HR and the Council see the other scorecard after filling in their own, or once two are in. An interviewer only ever sees their own. Accepting needs two.
+- **Interviewers** can be any active member. They see the people booked with them, without the email address. The meeting link is one they make themselves (D11).
+- **Emails** go with the hourly mailer (GitHub sometimes runs it hours late: gaps of 5 to 7 hours were seen on 31 Dec 2026), at most 300 a day about applications, because Gmail's limit is shared with invitations. HR sees on each application whether an email went.
+- **Deletion:** people who did not join go 6 months after their round closes, with their scorecards and their sign-in. The application of someone who did join is kept.
+- **Records:** opening an application is written to the audit log by ID. The log never holds an applicant's name or address.

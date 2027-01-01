@@ -1,0 +1,14 @@
+/* The public apply page and the parent's page (src/apply/ApplyApp.tsx). One column, no portal menu. */
+.apply { max-width: 640px; margin: 0 auto; padding: var(--sp-6) var(--sp-4) var(--sp-8, 64px); display: grid; gap: var(--sp-4); justify-items: start; }
+.apply > * { margin: 0; min-width: 0; max-width: 100%; }
+.apply > .card { width: 100%; }
+.apply .card > * + h2 { margin-top: var(--sp-5); }
+.apply-mark { width: 150px; height: auto; margin-bottom: var(--sp-3); }
+.apply-steps { padding-left: 1.3em; margin: var(--sp-3) 0 var(--sp-4); display: grid; gap: var(--sp-2); }
+.apply-what strong { display: block; font-size: 1.15em; }
+.apply-when { font-size: 1.5rem; font-weight: 700; margin: var(--sp-3) 0; }
+.apply-times { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--sp-2); }
+.apply-times .btn { width: 100%; }
+.apply-foot { color: var(--ink-muted); overflow-wrap: anywhere; }
+.apply input[readonly] { opacity: .75; }
+.apply .btn + .field-hint { margin-top: var(--sp-3); display: block; }

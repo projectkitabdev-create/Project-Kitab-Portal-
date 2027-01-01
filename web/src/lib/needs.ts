@@ -18,6 +18,7 @@ const NEEDS: Record<string, { to: string; label: string; icon: string; reason: (
   leave: { to: '/leaves', label: 'Leave', icon: 'leaves', reason: (n) => `${plural(n, 'leave request', 'leave requests')} to decide` },
   council: { to: '/council', label: 'Council', icon: 'council', reason: (n) => `${plural(n, 'item', 'items')} waiting for you` },
   members: { to: '/members', label: 'Members', icon: 'members', reason: (n) => `${plural(n, 'onboarding', 'onboardings')} to sign off` },
+  recruitment: { to: '/applicants', label: 'Applicants', icon: 'members', reason: (n) => `${plural(n, 'applicant', 'applicants')} waiting over 5 days for an answer` },
   conduct: { to: '/conduct', label: 'Conduct notes', icon: 'conduct', reason: (n) => `${plural(n, 'note', 'notes')} for HR to decide` },
   reports: { to: '/reports', label: 'Reports', icon: 'reports', reason: (n) => `${plural(n, 'report or KPI', 'reports and KPIs')} to review` },
   workflows: { to: '/workflows', label: 'Workflows', icon: 'workflows', reason: (n) => `${plural(n, 'workflow', 'workflows')} to approve` },

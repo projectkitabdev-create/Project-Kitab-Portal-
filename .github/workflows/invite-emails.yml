@@ -3,6 +3,9 @@
 # Every hour: email each new invitee, and remind anyone who has not signed in yet (2 days and 7 days
 # after the invite, and 3 days before it expires). Sent from the admin Gmail account.
 #
+# It also writes to people applying to join, and to the parent of one under 18 (migration
+# 20270203000100).
+#
 # The repository is PUBLIC: the mailer prints counts only, never addresses or names.
 #
 # Needs repository secrets (Settings -> Secrets and variables -> Actions), added by the owner:

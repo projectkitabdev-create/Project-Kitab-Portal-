@@ -103,7 +103,10 @@ select test.ok(not exists (select 1 from probe where result <> 'NOT_AN_ACTIVE_ME
       'api.volunteer_drives()', 'api.volunteer_join_drive(text)', 'api.volunteer_leave_drive(text)', 'api.volunteer_confirm_drive(text)', 'api.volunteer_read_briefing(text)',
       'api.volunteer_running_late(text,integer)', 'api.volunteer_send_feedback(text,integer,text,text,text,text)', 'api.learn()', 'api.learn_read(text)',
       'api.volunteer_report_hours(text,text)', 'api.volunteer_notices()', 'api.volunteer_notices_read()', 'api.volunteer_save_push(text,text,text)', 'api.volunteer_remove_push(text)',
-      'api.volunteer_set_reminders(boolean)', 'api.volunteer_set_phone(text)', 'api.volunteer_coming_soon()', 'api.drive_preview(text)', 'api.team_for_volunteers()', 'api.team_for_website()', 'api.kipo()', 'api.kipo_send_question(text)', 'api.kipo_vote(text,boolean)', 'api.consent_view(text)', 'api.consent_answer(text,boolean,text,boolean)', 'api.give_public()', 'api.blog_list()', 'api.blog_page(text)')),
+      'api.volunteer_set_reminders(boolean)', 'api.volunteer_set_phone(text)', 'api.volunteer_coming_soon()', 'api.drive_preview(text)', 'api.team_for_volunteers()', 'api.team_for_website()', 'api.kipo()', 'api.kipo_send_question(text)', 'api.kipo_vote(text,boolean)', 'api.consent_view(text)', 'api.consent_answer(text,boolean,text,boolean)', 'api.give_public()', 'api.blog_list()', 'api.blog_page(text)',
+      -- A volunteer may apply to join as a member, like anyone else (migration 20270203000100): only ever their own application.
+      'api.recruitment_open()', 'api.my_application()', 'api.apply_to_join(text,text,text,text,text,text,text,boolean)', 'api.application_set_parent_email(text)', 'api.application_book(text)', 'api.application_withdraw()',
+      'api.application_consent_view(text)', 'api.application_consent_answer(text,boolean,text,boolean)')),
   'no other function answers a volunteer: ' || coalesce((select string_agg(sig, ', ') from probe where result like 'ANSWERED%'), ''));
 -- And reads no row of any table.
 truncate probe;

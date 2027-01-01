@@ -19,10 +19,14 @@ import { MessageAlerts } from './components/MessageAlerts';
 import { PhoneSetupGate } from './components/PhoneSetup';
 import { finishArrival, takeArrival } from './lib/arrival';
 import { firstName } from './lib/labels';
+import { isApplyPage } from './lib/recruitment';
 import { TeamTourGate } from './components/team/TeamTourGate';
 
 // Shown once per member, so its code and styles load only when it is needed.
 const PortalIntro = lazy(() => import('./components/intro/PortalIntro').then((m) => ({ default: m.PortalIntro })));
+// The public apply page (/apply) and a parent's page: no member session, so nothing of the portal starts.
+const ApplyApp = lazy(() => import('./apply/ApplyApp').then((m) => ({ default: m.ApplyApp })));
+const applying = isApplyPage();
 const Arrival = lazy(() => import('./components/Arrival').then((m) => ({ default: m.Arrival })));
 const JointLobby = lazy(() => import('./components/joint/JointLobby').then((m) => ({ default: m.JointLobby })));
 
@@ -65,7 +69,7 @@ function usePrefetchOnIntent() {
 
 /** Routes only for screens this member may use (same rule as the menu); others fall to "not found". */
 function WorkspaceRoutes() {
-  const allowed = useNavItems().filter((i) => i.show && PAGES[i.to] && i.to !== '/inbox' && i.to !== '/profile' && i.to !== '/internships' && i.to !== '/conduct' && i.to !== '/pulse');
+  const allowed = useNavItems().filter((i) => i.show && PAGES[i.to] && i.to !== '/inbox' && i.to !== '/profile' && i.to !== '/internships' && i.to !== '/conduct' && i.to !== '/pulse' && i.to !== '/applicants');
   const Verify = PAGES['/verify'];
   usePrefetchOnIntent();
   const Inbox = PAGES['/inbox'];
@@ -73,6 +77,7 @@ function WorkspaceRoutes() {
   const Internships = PAGES['/internships'];
   const Conduct = PAGES['/conduct'];
   const Pulse = PAGES['/pulse'];
+  const Applicants = PAGES['/applicants'];
   const { pathname } = useLocation();
   return (
     <ErrorBoundary key={pathname}>
@@ -84,6 +89,8 @@ function WorkspaceRoutes() {
           <Route path="/internships" element={<Internships />} />
           <Route path="/conduct" element={<Conduct />} />
           <Route path="/pulse" element={<Pulse />} />
+          {/* Any member can be an interviewer, so the page opens for all; the server decides what it shows. */}
+          <Route path="/applicants" element={<Applicants />} />
           <Route path="/verify/:memberId" element={<Verify />} />
           {/* Pages folded into others (12 Dec 2026): old links and bookmarks still land. */}
           <Route path="/operations" element={<Navigate to="/dashboard?view=operations" replace />} />
@@ -189,6 +196,7 @@ function IntroGate() {
 }
 
 export function App() {
+  if (applying) return <Suspense fallback={null}><ApplyApp /></Suspense>;
   return (
     <BrowserRouter>
       <SessionProvider>
