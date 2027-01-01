@@ -167,7 +167,8 @@ export function HomePage() {
       : well?.querySelector<HTMLElement>(`[data-flip="${CSS.escape(x.assignment_id)}"] .tile`) ?? null;
     const sockets = [...document.querySelectorAll<HTMLElement>('.home .box-tray .socket')];
     const inTray = sockets.find((el) => !el.querySelector('.disc')) ?? sockets[sockets.length - 1] ?? null;
-    const socket = onScreen(inTray) ? inTray : document.querySelector<HTMLElement>('.home .td-dish');
+    // The tray if it shows, else the small socket by the list, else (phones) the tab where the work now waits.
+    const socket = [inTray, ...document.querySelectorAll<HTMLElement>('.home .td-dish, .tabbar .tab:is([href="/work"], [href="/workspace"]) svg')].find((el) => onScreen(el)) ?? null;
     // Focus goes to the next tile (or the one before), else to the gold lid's button.
     const tiles = [...(well?.querySelectorAll<HTMLElement>('a.tile') ?? [])].filter((t) => t.getClientRects().length > 0);
     const at = source ? tiles.indexOf(source) : -1;

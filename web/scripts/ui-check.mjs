@@ -1070,6 +1070,8 @@ async function homeHandIn(page, problems, calm) {
   }
   if (first.slip) problems.push('the stamped slip played as well as the coin');
   // A second hand-in within 8 seconds: it still lands, but quietly.
+  // On a phone the list's socket may be scrolled away; the coin then lands on the My work tab.
+  if (phone) await page.evaluate(() => { document.querySelector('.td-dish').style.display = 'none'; });
   const second = await handIn(two, TITLE[two], phone ? 'WA-1' : 'lid');
   if (!calm && second.coin !== 2) problems.push('the second coin did not fly');
   if (second.disc < first.disc + 1) problems.push('the second coin did not land in the tray');
