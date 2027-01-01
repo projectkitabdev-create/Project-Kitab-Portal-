@@ -232,6 +232,7 @@ One page per person at `/members?person=`, opened from a name on Members or in S
 - **Signatures:** the line above each signer is always blank. The portal never signs for anyone.
 - **Saving marks the request Preparing** on the server first, which also refuses it while a conduct note holds the member's certificates. Marking it dispatched stays a separate step.
 - **Private:** the page is made in the browser. Nothing is uploaded and no copy is kept.
+- **Off for now** (owner, 1 Jan 2027): the new certificate will carry the registration number, which is still being processed. Nothing can be made until the owner says so. Members can still ask, and their requests wait. To turn it on, add the number to the page and set `CERTIFICATES_ON` in `web/src/lib/certificate.ts`.
 - **The design** is Claude's, in Kitab colours. The owner has not yet approved it as the official certificate.
 
 ### Quick check
@@ -261,7 +262,7 @@ Every applicant hears back within 5 days of their interview, including rejection
 6. **Join:** accepting someone fills in **Invite a member**, so nothing is typed twice.
 
 ### Who would see what
-| | HR Lead | Department HR | Interviewer | Council | Everyone else |
+| | HR Lead | Department HR | Interviewer | Council, Managing Trustee | Everyone else |
 |---|---|---|---|---|---|
 | Applications | All | Their departments | Only people they interview | All | None |
 | Scorecards | All | Their departments | Their own | All | None |
@@ -276,7 +277,7 @@ Every applicant hears back within 5 days of their interview, including rejection
 - **Applying** (`/apply`): the applicant signs in with Google, which proves the address is theirs, as in the Volunteer Portal. One application per round. They get no member account.
 - **Interview times:** the email links to the applicant's own page, where they sign in with the same Google account. The plan said a private link; signing in means a forwarded email gives nothing away. The page shows times only.
 - **Under 18:** nobody at Project Kitab sees the name or the answers until a parent agrees; HR sees a count. This is stricter than the Volunteer Portal, which lets someone start while a parent is being asked. One reminder after 3 days, deletion after 30 days without an answer, and at once when a parent says no or withdraws.
-- **Managing Trustee:** no access, because the approved table does not name them, although their role holds the same member capabilities as the Council.
+- **Managing Trustee:** the same access as the HR Lead and the Council (owner, 1 Jan 2027, migration 20270206000100). The first release left them out, because the approved table did not name them.
 - **Scorecards:** HR, Department HR and the Council see the other scorecard after filling in their own, or once two are in. An interviewer only ever sees their own. Accepting needs two.
 - **Interviewers** can be any active member. They see the people booked with them, without the email address. The meeting link is one they make themselves (D11).
 - **Emails** go with the hourly mailer (GitHub sometimes runs it hours late: gaps of 5 to 7 hours were seen on 31 Dec 2026), at most 300 a day about applications, because Gmail's limit is shared with invitations. HR sees on each application whether an email went.

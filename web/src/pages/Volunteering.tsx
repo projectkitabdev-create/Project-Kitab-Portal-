@@ -13,6 +13,7 @@ import { PageSkeleton } from '../components/Skeleton';
 import { VolunteeringHRPanel } from './VolunteeringHR';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
+import { CERTIFICATES_ON } from '../lib/certificate';
 
 export type Config = {
   programme_launch_at: string; rule_version: string; legacy_window_open: boolean; legacy_window_start: string | null;
@@ -170,7 +171,7 @@ function Hours({ tabs }: { tabs: ReactNode }) {
                   <p className="muted">{m.meaning} Signed by {m.signer}.</p>
                   {got && canSubmit && !removed && (
                     <div className="actions"><button type="button" className="btn btn-secondary" disabled={action.busy}
-                      onClick={() => void action.run(() => rpc('request_volunteering_certificate', { p_level: m.level }), `Requested your ${m.title}. HR has 7 working days to dispatch it.`)}>
+                      onClick={() => void action.run(() => rpc('request_volunteering_certificate', { p_level: m.level }), CERTIFICATES_ON ? `Requested your ${m.title}. HR has 7 working days to dispatch it.` : `Requested your ${m.title}. HR will send it once the new certificates are ready.`)}>
                       Request certificate<span className="visually-hidden">: level {m.level}</span></button></div>
                   )}
                 </li>

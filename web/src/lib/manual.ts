@@ -6,6 +6,8 @@
  * In steps and rules, **double stars** mark a button or label exactly as the portal shows it.
  */
 
+import { CERTIFICATES_ON } from './certificate';
+
 /** Who a section is written for. Everyone sees "everyone"; the rest follow the member's roles. */
 export type Audience = 'everyone' | 'head' | 'hr' | 'io' | 'board';
 
@@ -687,7 +689,7 @@ export const MANUAL: ManualSection[] = [
         id: 'applicants', title: 'Take in new applicants',
         page: { to: '/applicants', label: 'Applicants' },
         what: 'Open a round, interview the people who apply, and answer every one of them.',
-        who: 'The HR Lead and the Executive Council for every team, Department HR for theirs. Interviewers see only the people booked with them.',
+        who: 'The HR Lead, the Executive Council and the Managing Trustee for every team, Department HR for theirs. Interviewers see only the people booked with them.',
         steps: [
           'Press **Open a round**, name it, choose the teams and dates, and share the link it gives you.',
           'Under **Interviewers and their times**, add interviewers. Each one adds their own free times and a meeting link.',
@@ -812,12 +814,13 @@ export const MANUAL: ManualSection[] = [
         steps: [
           'On **Volunteering**, entries routed to you are under **Entries waiting for you**.',
           'Press **Approve**, **Adjust** (fewer hours, with a note) or **Reject** (with a note, 10+ characters).',
-          'HR: press **Make the certificate** or **Make the letter** on a request. Check the name, add who will sign it, write the part of a letter in [square brackets], then press **Save as PDF**. The signature line stays blank for the signer.',
+          ...(CERTIFICATES_ON ? ['HR: press **Make the certificate** or **Make the letter** on a request. Check the name, add who will sign it, write the part of a letter in [square brackets], then press **Save as PDF**. The signature line stays blank for the signer.'] : []),
           'HR: mark certificate requests as Preparing, Dispatched or Rejected, with who signed it and how it was sent.',
           'HR: review legacy claims, set the legacy window and holidays, and set department credit schedules.'
         ],
         rules: [
           'Reviewers have 5 working days. HR has 7 working days to send a certificate.',
+          ...(CERTIFICATES_ON ? [] : ['Certificates and letters are on hold until Project Kitab’s registration number is ready to go on them. Members can still ask. Keep the requests open and don’t send any yet.']),
           'Removing a volunteer from the programme (for fraud) voids their certificate requests; their portal membership stays.'
         ]
       },

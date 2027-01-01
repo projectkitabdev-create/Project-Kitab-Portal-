@@ -7,7 +7,7 @@ import { SkeletonList } from '../components/Skeleton';
 import type { Config, Entry } from './Volunteering';
 import { DriveLink } from '../components/DriveLink';
 import { CertificateMaker } from '../components/CertificateMaker';
-import { kindOf } from '../lib/certificate';
+import { CERTIFICATES_ON, kindOf } from '../lib/certificate';
 
 type Claim = { member_id: string; estimated_hours: number; credited_hours_on_approval: number; explanation: string; evidence_url: string | null; status: string; submitted_at: string };
 type Cert = { request_id: string; member_id: string; level: number; certificate_title: string; required_signatory: string; status: string; requested_at: string; dispatch_due_at: string; hours_at_request: number | null };
@@ -150,7 +150,8 @@ function CertItem({ c, who, hours, manage, action, reload }: { c: Cert; who: str
     <li className="item">
       <div className="item-head"><h4>{who}: {c.certificate_title}</h4><Status value={c.status} /></div>
       <p className="muted">Level {c.level}{c.hours_at_request != null ? ` · ${Number(c.hours_at_request)} verified hours to write on it` : ''} · signed by {c.required_signatory} · requested {formatDate(c.requested_at)} · due {formatDate(c.dispatch_due_at)}</p>
-      {manage && ['requested', 'preparing'].includes(c.status) && hours > 0 && (
+      {manage && !CERTIFICATES_ON && ['requested', 'preparing'].includes(c.status) && <p className="notice notice-info">On hold until the registration number is ready to go on it. Don’t send it yet.</p>}
+      {manage && CERTIFICATES_ON && ['requested', 'preparing'].includes(c.status) && hours > 0 && (
         <div className="actions"><button type="button" className="btn btn-secondary" onClick={() => setMaking(true)}>Make the {kindOf(c.certificate_title)}<span className="visually-hidden">: {who}, {c.certificate_title}</span></button></div>
       )}
       {making && <CertificateMaker request={c} who={who} hours={hours} onClose={() => setMaking(false)} onSaved={reload} />}

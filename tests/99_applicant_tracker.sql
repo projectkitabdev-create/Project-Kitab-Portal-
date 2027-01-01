@@ -44,7 +44,11 @@ select test.expect_error('select api.recruitment_save_round(null, ''Spring'', ar
 select test.as_user(6);
 select test.expect_error('select api.recruitment()', 'RECRUITMENT_NOT_AUTHORISED');
 select test.as_user(7);
-select test.expect_error('select api.recruitment()', 'RECRUITMENT_NOT_AUTHORISED');
+select test.ok((api.recruitment() ->> 'canManageRounds')::boolean and api.recruitment() -> 'departments' @> '["at_a", "at_b", "at_c"]', 'the Managing Trustee works with applicants of every department');
+select test.ok(api.recruitment_save_round(null, 'Trustee round', array['at_c'], test.today() + 200, test.today() + 210) ? 'roundId', 'and can plan a round');
+reset role;
+delete from public.recruitment_rounds where name = 'Trustee round';
+set role authenticated;
 select test.as_user(8);
 select test.expect_error('select api.recruitment()', 'RECRUITMENT_NOT_AUTHORISED');
 select test.as_user(1);
@@ -73,6 +77,9 @@ select test.ok(api.apply_to_join('at_a', 'Synthetic Eleven', 'Pune', '18_24', re
 select test.expect_error('select api.apply_to_join(''at_b'', ''Synthetic Eleven'', ''Pune'', ''18_24'', repeat(''I want to help. '', 4), null, null, true)', 'APPLY_ALREADY');
 select test.as_user(12);
 select api.apply_to_join('at_b', 'Synthetic Twelve', 'Delhi', '25_34', repeat('I want to help. ', 4), null, null, true);
+select test.as_user(7);
+select test.ok(api.recruitment_application(a ->> 'applicationId') ->> 'access' = 'manage', 'the Managing Trustee opens an application')
+  from jsonb_array_elements(api.recruitment() -> 'rounds') r, jsonb_array_elements(r -> 'applications') a where a ->> 'name' = 'Synthetic Twelve';
 select test.as_user(13);
 select test.expect_error('select api.apply_to_join(''at_a'', ''Synthetic Thirteen'', ''Pune'', ''under_18'', repeat(''I want to help. '', 4), null, null, true)', 'VOLUNTEER_PARENT_EMAIL_INVALID');
 select test.expect_error('select api.apply_to_join(''at_a'', ''Synthetic Thirteen'', ''Pune'', ''under_18'', repeat(''I want to help. '', 4), null, ''AT13@example.org'', true)', 'VOLUNTEER_PARENT_EMAIL_OWN');
