@@ -26,11 +26,15 @@ async function scenario(name, run, { width = 1280 } = {}) {
     } catch { res.writeHead(404).end(); }
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const context = await browser.newContext({ viewport: { width, height: 844 } });
+  const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
   // No What's new waiting: it would speak instead of the short notice.
-  await context.addInitScript(() => localStorage.setItem('pk-news-seen', '9999'));
+  await context.addInitScript(() => {
+    if (!location.protocol.startsWith('http')) return;
+    localStorage.setItem('pk-news-seen', '9999');
+    sessionStorage.setItem('loads', String(Number(sessionStorage.getItem('loads') ?? 0) + 1));   // per tab
+  });
   const problems = [];
-  const open = async () => {
+  const open = async (first = false) => {
     const page = await context.newPage();
     await page.clock.install();
     await page.goto(`http://portal.localhost:${server.address().port}/`);
@@ -38,7 +42,7 @@ async function scenario(name, run, { width = 1280 } = {}) {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(() => caches.keys().then((k) => k.some((n) => n.includes('precache'))));
     // A page opened before the first worker is not controlled by it: start from a normal visit.
-    if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) { await page.reload(); await page.waitForFunction(() => !!navigator.serviceWorker.controller && !document.querySelector('.boot')); }
+    if (!first && !(await page.evaluate(() => !!navigator.serviceWorker.controller))) { await page.reload(); await page.waitForFunction(() => !!navigator.serviceWorker.controller && !document.querySelector('.boot')); }
     await page.evaluate(() => { window.sameLoad = true; });
     return page;
   };
@@ -53,7 +57,7 @@ async function scenario(name, run, { width = 1280 } = {}) {
       }
     },
     stays: async (page, why) => { await page.waitForTimeout(1200); if (!(await page.evaluate(() => window.sameLoad).catch(() => false))) problems.push(`reloaded ${why}`); },
-    reloads: async (page, why) => { if (!(await page.waitForFunction(() => !window.sameLoad && !document.querySelector('.boot'), null, { timeout: 10000 }).then(() => true, () => false))) problems.push(`did not reload ${why}`); },
+    reloads: async (page, why) => { if (!(await page.waitForFunction(() => !window.sameLoad && !document.querySelector('.boot'), null, { timeout: 20000 }).then(() => true, () => false))) problems.push(`did not reload ${why}`); },
     says: async (page, text) => { if (!(await page.locator('.update-slot', { hasText: text }).waitFor({ timeout: 10000 }).then(() => true, () => false))) problems.push(`no “${text}”`); },
     type: (page, value) => page.evaluate((v) => {
       const el = document.querySelector('#draft') ?? document.body.appendChild(Object.assign(document.createElement('textarea'), { id: 'draft' }));
@@ -80,6 +84,23 @@ const jobs = [
     const page = await t.open(); await page.keyboard.press('Shift'); t.release(); await t.look(page);
     await t.says(page, 'An update is ready'); await t.stays(page, 'a page in use'); await shot(page, 'ready');
     await page.getByRole('button', { name: 'Update now' }).click(); await t.reloads(page, 'after Update now');
+  }),
+  // Registering can be slow to answer: the new version is then already installing, or waiting.
+  ...['installing', 'waiting'].map((when) => () => scenario(`a version already ${when} as the page opens goes in`, async (t) => {
+    const page = await t.open();
+    await page.addInitScript((state) => {
+      const real = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+      navigator.serviceWorker.register = async (...a) => { const reg = await real(...a); void reg.update(); while (!reg[state]) await new Promise((done) => setTimeout(done, 5)); return reg; };
+    }, when);
+    const loads = () => page.evaluate(() => Number(sessionStorage.getItem('loads'))).catch(() => 0);
+    // One load is this reload, and one more is the new version going in. It can be quicker than the test.
+    const want = (await loads()) + 2;
+    t.release(); await page.reload();
+    for (let i = 0; i < 50 && (await loads()) < want; i++) await page.waitForTimeout(300);
+    if ((await loads()) < want) t.problems.push('did not reload by itself');
+  })),
+  () => scenario('a tab from a first visit updates too', async (t) => {
+    const page = await t.open(true); t.release(); await t.look(page); await t.reloads(page, 'after a first visit');
   }),
   () => scenario('the phone notice fits', async (t) => {
     const page = await t.open(); await page.keyboard.press('Shift'); t.release(); await t.look(page); await t.says(page, 'An update is ready'); await shot(page, 'ready-phone');

@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react';
-import { registerSW } from 'virtual:pwa-register';
 import { playerBusy } from './player';
 
 /**
@@ -36,13 +35,13 @@ function unsaved(): boolean {
 const busy = () => unsaved() || playerBusy() || location.pathname === '/focus'
   || !!document.querySelector('dialog[open], [role="dialog"]') || [...document.querySelectorAll<HTMLMediaElement>('video, audio')].some((m) => !m.paused && !m.muted);
 
-let activate: (() => void) | undefined;
+let reg: ServiceWorkerRegistration | undefined;
 let tookOver = false;      // the new version already runs the page's files (another tab may have let it in)
 let reloading = false;
 function reload() { if (!reloading) { reloading = true; location.reload(); } }
 function goIn() {
   if (tookOver) { reload(); return; }
-  activate?.();            // the new version takes over, and onNeedReload reloads the page
+  reg?.waiting?.postMessage({ type: 'SKIP_WAITING' });   // it takes over, and controllerchange reloads the page
 }
 
 /** The Update now button. */
@@ -77,29 +76,48 @@ export function installServiceWorker(): void {
   }, true);
   const quiet = () => !busy() && (!touched || document.visibilityState === 'hidden' || Date.now() - touched > IDLE_MS);
 
-  const update = registerSW({
-    immediate: true,
-    onNeedRefresh() { set({ ready: true }); if (quiet()) goIn(); },
-    onNeedReload() {
-      tookOver = true;
-      if (state.going || quiet()) reload(); else set({ ready: true });
-    },
-    onRegisteredSW(_url, reg) {
-      if (!reg) return;
-      let looked = Date.now();
-      const look = () => {
-        if (!navigator.onLine || state.ready) return;
-        looked = Date.now();
-        reg.update().catch(() => undefined);
-      };
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') look(); });
-      addEventListener('online', look);
-      setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - looked >= LOOK_EVERY) look(); }, 60_000);
-    }
+  const sw = navigator.serviceWorker;
+  // False on a first visit (and after a forced refresh): the worker does not run this page yet.
+  const had = !!sw.controller;
+  sw.addEventListener('controllerchange', () => {
+    if (!had) return;
+    tookOver = true;
+    if (state.going || quiet()) reload(); else set({ ready: true });
   });
-  activate = () => { void update(true); };
 
-  const ifQuiet = () => { if (state.ready && quiet()) goIn(); };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') ifQuiet(); });
-  setInterval(ifQuiet, 15_000);
+  // The registration is read directly. The plugin's own helper (virtual:pwa-register) listens only for
+  // what happens after it has registered, and missed versions that arrived while the page was opening.
+  const check = () => {
+    if (had && reg?.waiting && !state.ready) set({ ready: true });
+    ifQuiet();
+  };
+  const follow = (worker: ServiceWorker | null) => {
+    const replaces = !!reg?.active;
+    worker?.addEventListener('statechange', () => {
+      // With no page to wait for, a newer version starts straight away: this page only has to reload.
+      if (!had && replaces && worker.state === 'activated') { tookOver = true; set({ ready: true }); }
+      check();
+    });
+  };
+  let looked = Date.now();
+  const look = () => {
+    if (!navigator.onLine || state.ready) return;
+    looked = Date.now();
+    reg?.update().then(check, () => undefined);
+  };
+  sw.register('/sw.js', { scope: '/' }).then((r: ServiceWorkerRegistration | undefined) => {
+    if (!r) return;
+    reg = r;
+    r.addEventListener('updatefound', () => follow(r.installing));
+    follow(r.installing);
+    check();
+  }).catch(() => undefined);
+
+  function ifQuiet() { if (state.ready && quiet()) goIn(); }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') ifQuiet(); else look(); });
+  addEventListener('online', look);
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && Date.now() - looked >= LOOK_EVERY) look();
+    check();
+  }, 15_000);
 }
