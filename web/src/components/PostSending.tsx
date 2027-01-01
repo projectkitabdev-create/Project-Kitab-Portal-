@@ -3,6 +3,7 @@ import { formatDate, rpc, type useAction } from '../lib/data';
 import { useProfile } from '../lib/session';
 import { isVideo, preparePicture, readVideo, uploadPicture, uploadVideo, usePictureUrl } from '../lib/postMedia';
 import { messageFor } from '../lib/errors';
+import { PostPreview } from './PostPreview';
 import { Field } from './Ui';
 
 /**
@@ -68,8 +69,11 @@ function Video({ path, alt, coverMs, onCover }: { path: string; alt: string; cov
 
 export function SendDetails({ p, accounts, edit, action }: { p: Sendable; accounts: Account[]; edit: boolean; action: Action }) {
   const [open, setOpen] = useState(false);
+  const [peek, setPeek] = useState(false);
   if (open && edit) return <SendForm p={p} accounts={accounts} action={action} onDone={() => setOpen(false)} />;
   const nothing = !p.caption && !p.pictures.length && !p.sends.length;
+  // Its pictures are deleted from the portal once a post is out, so there is nothing left to preview.
+  const canPeek = (!!p.caption || p.pictures.length > 0) && ['planned', 'approved', 'scheduled'].includes(p.status) && !p.sends.some((s) => s.status === 'sent');
   return (
     <>
       {nothing
@@ -82,7 +86,13 @@ export function SendDetails({ p, accounts, edit, action }: { p: Sendable; accoun
             {p.sends.length > 0 && <ul className="post-sends">{p.sends.map((s) => <SendRow key={s.id} s={s} open={edit || p.status === 'scheduled'} action={action} />)}</ul>}
           </>
         )}
-      {edit && <div className="actions"><button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>{nothing ? 'Set up the post' : 'Change what goes out'}</button></div>}
+      {(edit || canPeek) && (
+        <div className="actions">
+          {edit && <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>{nothing ? 'Set up the post' : 'Change what goes out'}</button>}
+          {canPeek && <button type="button" className="btn btn-secondary" aria-expanded={peek} onClick={() => setPeek(!peek)}>{peek ? 'Hide the preview' : 'Preview the post'}</button>}
+        </div>
+      )}
+      {canPeek && peek && <PostPreview caption={p.caption ?? ''} media={p.pictures} accounts={p.sends} />}
     </>
   );
 }
@@ -123,6 +133,7 @@ function SendForm({ p, accounts, action, onDone }: { p: Sendable; accounts: Acco
   const input = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
   const [share, setShare] = useState<number | null>(null);
+  const [peek, setPeek] = useState(false);
   const stop = useRef<AbortController | null>(null);
   useEffect(() => () => stop.current?.abort(), []);
   const hasVideo = pictures.some((x) => isVideo(x.path));
@@ -244,6 +255,12 @@ function SendForm({ p, accounts, action, onDone }: { p: Sendable; accounts: Acco
         {needsPicture && <p className="muted">Instagram needs a picture or a video.</p>}
         {newPictures && p.shows_people !== 'none' && p.consent_confirmed && <p className="muted">New pictures or a new video mean consent must be confirmed again.</p>}
       </div>
+      {(caption.trim() !== '' || pictures.length > 0) && (
+        <>
+          <div className="actions"><button type="button" className="btn btn-secondary" aria-expanded={peek} onClick={() => setPeek(!peek)}>{peek ? 'Hide the preview' : 'Preview the post'}</button></div>
+          {peek && <PostPreview caption={caption} media={pictures} accounts={usable.filter((a) => chosen.includes(a.id))} />}
+        </>
+      )}
       <div className="actions">
         <button type="submit" className="btn btn-primary" disabled={action.busy || uploading || share !== null || needsPicture}>Save</button>
         <button type="button" className="btn btn-text" onClick={onDone}>Cancel</button>

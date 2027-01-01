@@ -128,3 +128,22 @@ published) and published posts still waiting for results.
 **Not in this version:** PR and Campaign Director sign-off on partner or campaign posts (the Lead approves;
 they can be asked through a request), the community rota and enquiry hand-off, KPI numbers for feature F
 (the consent KPI holds by construction: an unconfirmed post can't be scheduled), and an asset library.
+
+## Post preview (spec, 2 Jan 2027)
+Asked for by the owner, 2 Jan 2027. **Problem:** bad crops and cut-off captions are only seen once a post is out.
+
+- **Where:** "What goes out" on a post in the content calendar, behind **Preview the post**. It follows the form as it is
+  typed, and the approver sees the same preview before approving. Nobody sees a post they could not see before.
+- **Instagram:** the feed (every slide in the first picture's shape), the profile grid (3:4) or the Reel (9:16), and the
+  caption as far as "more".
+- **LinkedIn:** the caption as far as "more" on a phone, and the pictures.
+- **Notes under it:** "Fix this" for what Instagram refuses (a shape outside 4:5 to 1.91:1, over 30 hashtags, over 20 @ tags,
+  no picture), and plain advice for slides that get cropped, a Reel that is not 9:16, links nobody can tap, and more than five
+  hashtags. Notes never block saving or approving.
+- **Sources:** shapes, hashtags and @ tags are from Meta's reference for publishing (read 2 Jan 2027). Meta still says 30
+  hashtags; news reports since December 2025 say the app allows five, so more than five is advice, not a refusal. Neither
+  network publishes where it cuts a caption: 125 characters (Instagram) and 140 (LinkedIn on a phone) are what most guides
+  report. How LinkedIn arranges several pictures is our guess. The preview says it is a close guess.
+- **Not included:** Stories, desktop views, and Reel subtitles (next).
+- No database change. Code: `web/src/lib/postPreview.ts`, `web/src/components/PostPreview.tsx`. Test: `calendar-preview` and
+  `calendar-preview-form` in the screen check.
