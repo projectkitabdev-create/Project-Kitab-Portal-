@@ -16,6 +16,7 @@ import { useNavItems } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LiveNotifications } from './lib/liveNotifications';
 import { MessageAlerts } from './components/MessageAlerts';
+import { UpdateNotice } from './components/UpdateNotice';
 import { PhoneSetupGate } from './components/PhoneSetup';
 import { finishArrival, takeArrival } from './lib/arrival';
 import { firstName } from './lib/labels';
@@ -202,6 +203,7 @@ export function App() {
       <SessionProvider>
         <Gate />
       </SessionProvider>
+      <UpdateNotice />
     </BrowserRouter>
   );
 }
