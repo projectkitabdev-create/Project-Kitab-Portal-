@@ -684,6 +684,27 @@ export const MANUAL: ManualSection[] = [
         next: ['Each line comes back invited, sent again (for a lapsed or cancelled invitation) or skipped with its reason.']
       },
       {
+        id: 'applicants', title: 'Take in new applicants',
+        page: { to: '/applicants', label: 'Applicants' },
+        what: 'Open a round, interview the people who apply, and answer every one of them.',
+        who: 'The HR Lead and the Executive Council for every team, Department HR for theirs. Interviewers see only the people booked with them.',
+        steps: [
+          'Press **Open a round**, name it, choose the teams and dates, and share the link it gives you.',
+          'Under **Interviewers and their times**, add interviewers. Each one adds their own free times and a meeting link.',
+          'Open a person under **New**, read their application, and press **Shortlist for an interview**. They get an email and choose a time.',
+          'Two people each fill in a scorecard. You see the other one after you fill in yours.',
+          'Press **Accept**, then **Invite them as a member**: the form is already filled in. Or press **Say no, kindly**, check the message and send it.'
+        ],
+        rules: [
+          'Answer within 5 days of the interview. Late ones show in **Needs you**.',
+          'Accepting needs two scorecards.',
+          'Someone under 18 shows only after a parent agrees by email. Have a second adult on their interview call.',
+          'People who don’t join are deleted 6 months after the round closes.',
+          'Emails go out about once an hour, sometimes later. An email to choose a time waits until that team has a free time.'
+        ],
+        next: ['Interviewers open the page from their Inbox update. It is not in their menu.']
+      },
+      {
         id: 'team-pulse', title: 'Run a team pulse',
         page: { to: '/pulse', label: 'Team pulse' },
         what: 'Ask everyone three quick questions: are they enjoying it, how heavy is the work, and do they get help.',

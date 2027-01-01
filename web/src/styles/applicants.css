@@ -1,0 +1,34 @@
+/* Applicants: the round, its five columns, interviewers' times and one application. */
+.ap-round { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); justify-content: space-between; }
+.ap-round > :first-child { flex: 1 1 280px; min-width: 0; }
+.ap-link { overflow-wrap: anywhere; }
+.ap-board { display: grid; gap: var(--sp-4); }
+.ap-col { min-width: 0; }
+.ap-col h2 { font-size: 1.05rem; margin: 0 0 var(--sp-2); display: flex; gap: var(--sp-2); align-items: baseline; }
+.ap-col h2 span { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.ap-col ul, .ap-people, .ap-emails { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.ap-card { width: 100%; min-height: 44px; display: grid; gap: 2px; text-align: left; padding: var(--sp-3); font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; cursor: pointer; overflow-wrap: anywhere; }
+.ap-card span { font-size: var(--fs-13); color: var(--ink-muted); }
+.ap-card.is-late .ap-next { color: var(--st-late); font-weight: 700; }
+@media (hover: hover) and (pointer: fine) { .ap-card:hover { border-color: var(--gold); } }
+.ap-people li { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); align-items: center; justify-content: space-between; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.ap-people li > span { min-width: 0; }
+.ap-add { margin-top: var(--sp-5); }
+.ap-facts { margin: var(--sp-4) 0; display: grid; gap: var(--sp-2); }
+.ap-facts > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--sp-2); }
+.ap-facts dt { color: var(--ink-muted); }
+.ap-facts dd { margin: 0; overflow-wrap: anywhere; }
+.ap-drawer h3 { margin: var(--sp-5) 0 var(--sp-2); }
+.ap-why { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ap-score { display: grid; gap: 2px; padding-bottom: var(--sp-3); margin-bottom: var(--sp-3); border-bottom: 1px solid var(--line); }
+.ap-score span { font-size: var(--fs-13); color: var(--ink-muted); }
+.ap-score p { margin: var(--sp-1) 0 0; overflow-wrap: anywhere; }
+.ap-scorecard .choices { margin-bottom: var(--sp-4); }
+.ap-scorecard .actions { margin-top: var(--sp-4); }
+.ap-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 1100px) {
+  .ap-board { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-3); }
+  .ap-when { grid-template-columns: 1.3fr 1fr 1fr 1.1fr; }
+}
+.ap-call { text-decoration: underline; text-underline-offset: 2px; }
+.ap-times { margin-top: var(--sp-6); }

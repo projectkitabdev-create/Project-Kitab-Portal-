@@ -413,7 +413,7 @@ select test.ok((select stage_start = 1 and stage_end = 2 and moves = 1 and not p
                'the monthly summary shows the month''s move');
 select test.ok((select count(*) from api.city_pipeline_summary((date_trunc('month', app.ist_today()) - interval '1 month')::date)) = 1,
                'and only the cities that existed then');
-select test.ok((select sites_added = 2 and stage_start is null from api.city_pipeline_summary(app.ist_today()) where place_id = :'new'),
-               'this month counts the sites added');
+select test.ok((select sites_added = 2 and (stage_start is null or extract(day from app.ist_today()) <= 11) from api.city_pipeline_summary(app.ist_today()) where place_id = :'new'),
+               'this month counts the sites added');   -- its stage was set 10 days ago above, so early in a month the month starts with one
 select test.ok((select paused from api.city_pipeline_summary(app.ist_today()) where name = 'Synthetic Busy Two'), 'a paused city is marked');
 reset role;

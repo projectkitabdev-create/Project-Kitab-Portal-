@@ -632,6 +632,19 @@ const RPCS = {
       { severity: 'attention', title: 'Overdue work needs attention', description: '1 open work item(s) are past their recorded deadline. Review department capacity and dependencies.' },
       { severity: 'attention', title: 'Submission review queue', description: 'Content Writing has 3 submissions waiting for review.' },
       { severity: 'info', title: 'Workload concentration', description: 'Content Writing currently holds 67% of tracked open work. Check whether cross-department support is appropriate.' }] },
+  recruitment: { canManageRounds: true, departments: ['content_writing', 'pr'], people: [{ memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Council Member' }, { memberId: 'PK-MBR-SYNTH02', name: 'Synthetic Member' }], rounds: [
+    { roundId: 'RND-1', name: 'Synthetic spring round', departmentIds: ['content_writing', 'pr'], opensOn: ISO(240).slice(0, 10), closesOn: ISO(-240).slice(0, 10), open: true, closedEarly: false, deleteOn: ISO(-24 * 190).slice(0, 10), waitingForParent: 2,
+      interviewers: [{ memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Council Member', departmentId: 'content_writing' }],
+      slots: [{ slotId: 'SLT-1', departmentId: 'content_writing', memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Council Member', startsAt: ISO(-48), endsAt: ISO(-48.5), link: 'https://meet.google.com/synthetic', applicationId: 'APP-3' },
+        { slotId: 'SLT-2', departmentId: 'content_writing', memberId: 'PK-MBR-SYNTH01', name: 'Synthetic Council Member', startsAt: ISO(-50), endsAt: ISO(-50.5), link: 'https://meet.google.com/synthetic', applicationId: null }],
+      applications: [['APP-1', 'Synthetic Applicant With A Long Name', 'new', 'pr'], ['APP-2', 'Synthetic Chooser', 'shortlisted', 'pr'], ['APP-3', 'Synthetic Booked', 'interview', 'content_writing'], ['APP-4', 'Synthetic Late', 'decision', 'content_writing'], ['APP-5', 'Synthetic Accepted', 'closed', 'pr']].map(([applicationId, name, stage, departmentId], i) => ({
+        applicationId, name, stage, departmentId, city: 'Synthetic City', under18: i === 2, appliedAt: ISO(200 - i), outcome: stage === 'closed' ? 'accepted' : null, decidedAt: null, interviewAt: i === 2 ? ISO(-48) : i === 3 ? ISO(170) : null,
+        interviewer: i === 2 || i === 3 ? 'Synthetic Council Member' : null, decideBy: i === 3 ? ISO(50) : null, scorecards: i === 3 ? 2 : 0, scoredByMe: false, joined: false, invited: false })) }] },
+  recruitment_application: { applicationId: 'APP-4', access: 'manage', name: 'Synthetic Late', city: 'Synthetic City', ageBand: '18_24', why: 'I want every child to have a book. I have written for my school paper for two years.', workLink: 'https://example.org/synthetic-work', consent: 'not_needed', othersHidden: true, scores: [], email: 'synthetic.applicant.long.address@example.org',
+    emails: [{ kind: 'received', sentAt: ISO(190), failed: false }, { kind: 'booked', sentAt: null, failed: true }] },
+  recruitment_score: { ok: true }, recruitment_decide: { ok: true }, recruitment_add_times: { ok: true, added: 4 }, recruitment_set_interviewer: { ok: true }, recruitment_remove_time: { ok: true }, recruitment_save_round: { ok: true, roundId: 'RND-2' },
+  recruitment_open: { name: 'Synthetic spring round', closesOn: ISO(-240).slice(0, 10), departments: [{ id: 'content_writing', name: 'Content Writing' }, { id: 'pr', name: 'PR and Outreach' }] },
+  my_application: { email: 'synthetic.applicant@example.org', isMember: false, canApply: true, application: null },
   quick_check: { passedAt: null, questions: [
     { position: 1, question: 'You took a lovely photo of a child reading at a drive. Where may you post it?', options: ['On my own Instagram', 'Nowhere personal. Photos stay in the shared folder'] },
     { position: 2, question: 'How soon should you log volunteering?', options: ['Any time in the year', 'Within 48 hours of finishing'] }] },
@@ -1193,7 +1206,7 @@ const scenarios = [
         h1: h1?.textContent.trim() ?? null, at: box(h1), next: box(next), sk: document.querySelectorAll('.main .sk').length, skTitle: !!document.querySelector('.sk-title'), scrollX: document.documentElement.scrollWidth > innerWidth };
     });
     const pages = ['/', '/work', '/workspace', '/submissions', '/library', '/requests', '/campaigns', '/messages', '/schedule', '/meetings', '/drives', '/places', '/volunteering', '/volunteers', '/conduct',
-      '/members', '/team', '/leaves', '/onboarding', '/kpis', '/internships', '/pulse', '/partners', '/fundraising', '/calendar', '/insights', '/press', '/blog', '/dashboard', '/council', '/reports', '/issues',
+      '/members', '/team', '/leaves', '/onboarding', '/kpis', '/internships', '/applicants', '/pulse', '/partners', '/fundraising', '/calendar', '/insights', '/press', '/blog', '/dashboard', '/council', '/reports', '/issues',
       '/workflows', '/records', '/administration', '/profile', '/handbook', '/complaints', '/manual', '/inbox'];
     let bar = null;
     await page.goto(new URL('/focus', page.url()).href); await page.waitForTimeout(1200);
@@ -4004,6 +4017,70 @@ const scenarios = [
       const t = (await page.getByRole('region', { name: /^Onboarding awaiting review/ }).textContent()) ?? '';
       if (!/Quick check: passed/.test(t) || !/Quick check: not taken yet/.test(t)) problems.push('the review does not say how the quick check went: ' + t);
     } },
+  // Applicant tracker (migration 20270203000100): HR's page, then the public one at /apply.
+  { name: 'applicants', path: '/applicants', session: true, wait: 1200, act: async (page, problems) => {
+    if (await page.locator('.ap-col').count() !== 5) problems.push('the five columns are not there');
+    if (!/Late\. Answer was due/.test((await page.getByRole('region', { name: /^Decision/ }).textContent()) ?? '')) problems.push('a late answer is not marked');
+    if (!/PR and Outreach has someone waiting/.test((await page.getByRole('region', { name: 'Interviewers and their times' }).textContent()) ?? '')) problems.push('a team with nobody free is not named');
+    await page.getByLabel('Day', { exact: true }).fill(ISO(-72).slice(0, 10)); await page.getByLabel(/^Meeting link/).fill('https://meet.google.com/abc');
+    await page.getByRole('button', { name: 'Add 4 times' }).click(); await page.waitForTimeout(300);
+    const b = (page.rpcCalls ?? []).find((c) => c.name === 'recruitment_add_times')?.body;
+    if (b?.p_starts?.length !== 4 || !b.p_starts[0].endsWith('T10:30:00.000Z') || b.p_minutes !== 30) problems.push('the times sent were ' + JSON.stringify(b));
+  } },
+  { name: 'applicant-open', path: '/applicants', session: true, wait: 1200, act: async (page, problems) => {
+    await page.getByRole('button', { name: /^Synthetic Late/ }).click(); await page.waitForTimeout(500);
+    const box = page.getByRole('dialog');
+    if (!/once you’ve filled in yours/.test((await box.textContent()) ?? '')) problems.push('a hidden scorecard is not explained');
+    await box.getByRole('button', { name: 'Fill in your scorecard' }).click();
+    for (const g of ['Motivation', 'Skills for this team', 'Communication', 'Time and reliability']) await box.getByRole('group', { name: g }).getByRole('radio', { name: '4' }).check();
+    await box.getByRole('group', { name: 'Should they join?' }).getByRole('radio', { name: 'Yes' }).check();
+    await page.screenshot({ path: join(OUT, `applicant-scorecard-${page.viewportSize().width}.png`) });
+    await box.getByRole('button', { name: 'Save my scorecard' }).click(); await page.waitForTimeout(300);
+    const b = (page.rpcCalls ?? []).find((c) => c.name === 'recruitment_score')?.body;
+    if (b?.p_skills !== 4 || b?.p_recommend !== 'yes') problems.push('the scorecard sent was ' + JSON.stringify(b));
+    await box.getByRole('button', { name: 'Say no, kindly' }).click();
+    if (!/^Hi Synthetic,/.test(await box.getByLabel(/^The email they get/).inputValue())) problems.push('no ready-made message');
+    if ((page.rpcCalls ?? []).some((c) => c.name === 'recruitment_decide')) problems.push('one press said no');
+    await box.getByRole('button', { name: 'Send and close' }).click(); await page.waitForTimeout(300);
+    if ((page.rpcCalls ?? []).find((c) => c.name === 'recruitment_decide')?.body?.p_decision !== 'reject') problems.push('the answer was not sent');
+  } },
+  { name: 'applicant-invite', path: '/applicants', session: true, wait: 1200, rpcs: { recruitment_application: { applicationId: 'APP-5', access: 'manage', name: 'Synthetic Accepted', city: 'Synthetic City', ageBand: '18_24', why: 'Books.', workLink: null, consent: 'not_needed', othersHidden: false, scores: [], email: 'accepted@example.org', emails: [] } }, act: async (page, problems) => {
+    await page.getByRole('button', { name: /^Synthetic Accepted/ }).click(); await page.getByRole('link', { name: 'Invite them as a member' }).click(); await page.waitForTimeout(1200);
+    if (await page.getByLabel('Google email').inputValue() !== 'accepted@example.org' || await page.getByLabel('Full name').inputValue() !== 'Synthetic Accepted') problems.push('the invite form is not filled in');
+  } },
+  { name: 'applicants-round', path: '/applicants', session: true, wait: 1200, act: async (page, problems) => {
+    await page.getByRole('button', { name: 'Open a round' }).click(); await page.waitForTimeout(400);
+    if (!(await page.getByRole('button', { name: 'Save and open it' }).isDisabled())) problems.push('a round can be saved with no team');
+  } },
+  { name: 'apply-start', path: '/apply', session: false, wait: 800, act: async (page, problems) => {
+    if (!(await page.getByRole('button', { name: 'Continue with Google' }).count())) problems.push('no way to start');
+    if ((page.rpcCalls ?? []).some((c) => ['claim_invitation', 'my_profile'].includes(c.name))) problems.push('the public page started the portal');
+  } },
+  { name: 'apply-form', path: '/apply', session: true, wait: 800, rpcs: { apply_to_join: { email: 'synthetic.applicant@example.org', isMember: false, canApply: false, application: { name: 'Synthetic', round: 'Synthetic spring round', department: 'Content Writing', appliedAt: ISO(0), consent: 'waiting', parentEmail: 'parent@example.org', stage: 'new', interview: null, times: null } } }, act: async (page, problems) => {
+    await page.getByLabel('Full name').fill('Synthetic Young'); await page.getByLabel('City').fill('Synthetic City');
+    if (await page.getByLabel(/^A parent/).count()) problems.push('an adult is asked for a parent');
+    await page.getByLabel('Your age').selectOption('under_18'); await page.getByLabel(/^A parent/).fill('parent@example.org');
+    await page.getByLabel('Which team?').selectOption('content_writing'); await page.getByLabel(/^Why do you/).fill('I want every child near me to have a book.');
+    await page.getByRole('checkbox').check();
+    await page.screenshot({ path: join(OUT, `apply-filled-${page.viewportSize().width}.png`), fullPage: true });
+    await page.getByRole('button', { name: 'Send my application' }).click(); await page.waitForTimeout(400);
+    const b = (page.rpcCalls ?? []).find((c) => c.name === 'apply_to_join')?.body;
+    if (b?.p_parent_email !== 'parent@example.org' || b?.p_age_band !== 'under_18' || b?.p_work_link !== null) problems.push('the application sent was ' + JSON.stringify(b));
+    if (!(await page.getByRole('heading', { name: 'Waiting for your parent or guardian' }).count())) problems.push('no word on what happens next');
+  } },
+  { name: 'apply-choose', path: '/apply', session: true, wait: 800, rpcs: { my_application: { email: 'synthetic.applicant@example.org', isMember: false, canApply: false, application: { name: 'Synthetic', round: 'Synthetic spring round', department: 'Content Writing', appliedAt: ISO(50), consent: 'not_needed', parentEmail: null, stage: 'shortlisted', interview: null, times: [-48, -49, -72].map((h, i) => ({ slotId: 'SLT-' + i, startsAt: ISO(h), endsAt: ISO(h - 0.5) })) } },
+    application_book: { email: 'synthetic.applicant@example.org', isMember: false, canApply: false, application: { name: 'Synthetic', round: 'Synthetic spring round', department: 'Content Writing', appliedAt: ISO(50), consent: 'not_needed', parentEmail: null, stage: 'interview', interview: { slotId: 'SLT-0', startsAt: ISO(-48), endsAt: ISO(-48.5), link: 'https://meet.google.com/synthetic', canChange: true }, times: [] } } }, act: async (page, problems) => {
+    await page.getByRole('list', { name: 'Times you can choose' }).getByRole('button').first().click(); await page.waitForTimeout(400);
+    if (await page.getByRole('link', { name: 'Open the interview link' }).getAttribute('href') !== 'https://meet.google.com/synthetic') problems.push('booking does not show the link');
+    await page.getByRole('button', { name: 'Withdraw my application' }).click();
+    if ((page.rpcCalls ?? []).some((c) => c.name === 'application_withdraw')) problems.push('one press deleted the application');
+  } },
+  { name: 'apply-parent', path: '/apply/parent#synthetic-code', session: false, wait: 800, rpcs: { application_consent_view: { state: 'ask', name: 'Synthetic', department: 'Content Writing' }, application_consent_answer: { state: 'agreed', name: 'Synthetic' } }, act: async (page, problems) => {
+    await page.getByLabel('Your name').fill('Synthetic Parent'); await page.getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'I agree' }).click(); await page.waitForTimeout(400);
+    const b = (page.rpcCalls ?? []).find((c) => c.name === 'application_consent_answer')?.body;
+    if (b?.p_code !== 'synthetic-code' || b?.p_agree !== true || b?.p_guardian !== true) problems.push('the answer sent was ' + JSON.stringify(b));
+  } },
   { name: 'pulse', path: '/pulse', session: true, wait: 1200, act: async (page, problems) => {
     const old = (await page.getByRole('table').nth(1).textContent()) ?? '';
     if (!old.includes('Held back')) problems.push('a held-back figure is not named');

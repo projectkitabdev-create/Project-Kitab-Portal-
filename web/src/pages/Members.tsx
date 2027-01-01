@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
 import { formatDate, humanize, rows, rpc, useAction, useLoad } from '../lib/data';
@@ -101,7 +101,9 @@ function MembersRegister({ poster }: { poster: boolean }) {
   }, [canAudit, councilVoter, orgReader, hrDepts.join()]);
   const action = useAction(reload);
   const [editing, setEditing] = useState('');
-  const [inviting, setInviting] = useState(false);
+  // From an accepted applicant (pages/Applicants.tsx): the invite form opens filled in.
+  const { state: from } = useLocation() as { state: { invite?: InviteFrom } | null };
+  const [inviting, setInviting] = useState(!!from?.invite);
   const [bulk, setBulk] = useState(false);
 
   if (error && !data) return <div className="page box two-up"><ErrorState message={error} onRetry={() => void reload()} /></div>;
@@ -178,7 +180,7 @@ function MembersRegister({ poster }: { poster: boolean }) {
                 canManage={canManage} canTier={canTier} canRole={canRole} people={d.members}
                 roles={Object.fromEntries(deptsOf(editMember.member_id).map((x) => [x, roleIn(editMember.member_id, x) ?? 'volunteer']))} action={action} />
             : bulk ? <BulkInvite activeDepts={activeDepts} known={known} myEmail={profile.member.email} action={action} />
-            : <InviteForm activeDepts={activeDepts} action={action} onDone={closeDrawer} roleDefs={d.roleDefs} />}
+            : <InviteForm activeDepts={activeDepts} action={action} onDone={closeDrawer} roleDefs={d.roleDefs} from={from?.invite} />}
         </Drawer>
       )}
 
@@ -243,17 +245,19 @@ function MembersRegister({ poster }: { poster: boolean }) {
  * the person is a Tier 1 member. If the role request fails, the invitation still stands and
  * "Give a role" on their row tries again.
  */
-function InviteForm({ activeDepts, action, onDone, roleDefs }: {
-  activeDepts: Department[]; action: ReturnType<typeof useAction>; onDone: () => void; roleDefs: RoleDef[];
+type InviteFrom = { name: string; email: string; department: string };
+
+function InviteForm({ activeDepts, action, onDone, roleDefs, from }: {
+  activeDepts: Department[]; action: ReturnType<typeof useAction>; onDone: () => void; roleDefs: RoleDef[]; from?: InviteFrom;
 }) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [name, setName] = useState(from?.name ?? '');
+  const [email, setEmail] = useState(from?.email ?? '');
   const [joinsAs, setJoinsAs] = useState<'member' | 'role'>('member');
   const [tier, setTier] = useState('tier_1');
   const [role, setRole] = useState('');
-  const [depts, setDepts] = useState<string[]>([]);
+  const [depts, setDepts] = useState<string[]>(from ? [from.department] : []);
   const [primary, setPrimary] = useState('');
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(from ? 'Accepted after applying to join.' : '');
   const primaryValue = depts.includes(primary) ? primary : depts[0] ?? '';
   const withRole = joinsAs === 'role' && roleDefs.length > 0;
   const roleValue = role || roleDefs[0]?.role_code || '';
