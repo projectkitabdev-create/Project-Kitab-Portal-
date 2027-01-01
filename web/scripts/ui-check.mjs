@@ -5190,6 +5190,65 @@ const scenarios = [
       else { await approve.click(); await page.waitForTimeout(300); }
       if (said(page, 'approve_content_post')[0]?.p_post_id !== 'CAL-4') problems.push('approving sent nothing');
     } },
+    // The preview an approver opens: a square first picture, a wide second, a third that is too tall, and too many hashtags.
+    ...(() => {
+      const sizes = { one: [1000, 1000], two: [1500, 1000], three: [600, 1000] };
+      const pictures = Object.keys(sizes).map((n) => ({ path: `PK-MBR-SYNTH01/${n}.jpg`, alt: `Synthetic picture ${n}` }));
+      const caption = 'Books for everyone in the neighbourhood, carried by hand and read aloud under one tree until the very last child had chosen a story to take home.\n\nhttps://example.org #kitab #books #reading #pune #stories #drive';
+      const serve = (page) => page.route('**/storage/v1/object/sign/post-media/**', (r) => {
+        if (r.request().method() === 'POST') return r.fallback();
+        const [w, h] = sizes[/(one|two|three)\.jpg/.exec(r.request().url())?.[1]] ?? [1000, 1000];
+        return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#c46a3a"/><circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) * 0.45}" fill="#f5d9a8"/></svg>` });
+      });
+      return [
+        { ...calendar, name: 'calendar-preview', rpcs: { ...calendar.rpcs, content_calendar: calendar.rpcs.content_calendar.map((p) => (p.post_id === 'CAL-4' ? { ...p, caption, pictures } : p)) }, act: async (page, problems) => {
+          await serve(page);
+          const dialog = await open(page, /Synthetic campaign launch/);
+          await dialog.getByRole('button', { name: 'Preview the post' }).click();
+          const peek = dialog.getByRole('group', { name: 'Post preview' });
+          const notes = peek.getByRole('list', { name: 'Before it goes out' });
+          await notes.getByText('Picture 3 is too tall').waitFor({ timeout: 8000 }).catch(() => problems.push('a picture Instagram refuses is not named'));
+          const words = (await notes.textContent()) ?? '';
+          for (const w of ['Picture 2 loses its sides', '6 hashtags', 'Nobody can tap a link']) if (!words.includes(w)) problems.push(`the notes miss “${w}”: ${words}`);
+          if (words.includes('Picture 1')) problems.push('a good first picture is complained about');
+          const text = peek.locator('.peek-caption');
+          if ((await text.textContent())?.includes('#kitab')) problems.push('the caption is not cut');
+          await peek.getByRole('button', { name: 'more', exact: true }).click();
+          if (!(await text.textContent())?.includes('#kitab')) problems.push('more does not open the caption');
+          await peek.getByRole('button', { name: 'less', exact: true }).click();
+          const box = await peek.locator('.peek-slides').boundingBox();
+          if (!box || Math.abs(box.width / box.height - 1) > 0.02) problems.push(`slides do not take the first picture's shape: ${JSON.stringify(box)}`);
+          await peek.getByRole('button', { name: 'Next picture' }).click();
+          if (!(await peek.getByText('2/3').count())) problems.push('the next picture does not show');
+          await peek.getByRole('button', { name: 'LinkedIn' }).click();
+          if (await notes.count()) problems.push('LinkedIn repeats Instagram’s notes');
+          const wall = await peek.locator('.peek-wall').boundingBox();
+          const tiles = await peek.locator('.peek-wall > div').evaluateAll((all) => all.map((d) => d.getBoundingClientRect().width));
+          if (tiles.length !== 3 || Math.abs(tiles[0] - wall.width) > 1 || tiles[1] > wall.width / 2) problems.push(`LinkedIn lays three pictures out wrongly: ${JSON.stringify(tiles)}`);
+          if (process.env.UI_PEEK_SHOT) await peek.screenshot({ path: `${process.env.UI_PEEK_SHOT}-linkedin-${page.viewportSize().width}.png` });
+          await peek.getByRole('button', { name: 'Instagram' }).click();
+          await peek.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(300);
+          if (process.env.UI_PEEK_SHOT) await peek.screenshot({ path: `${process.env.UI_PEEK_SHOT}-instagram-${page.viewportSize().width}.png` });
+        } },
+        // While writing: it follows the words, and shows only the chosen network.
+        { ...calendar, name: 'calendar-preview-form', act: async (page, problems) => {
+          const dialog = await open(page, /Synthetic drive recap/);
+          await dialog.getByRole('button', { name: 'Set up the post' }).click();
+          if (await dialog.getByRole('button', { name: 'Preview the post' }).count()) problems.push('an empty post offers a preview');
+          await dialog.getByLabel(/Synthetic Instagram/).check();
+          await dialog.getByRole('textbox', { name: 'Caption' }).fill('Books for everyone.');
+          await dialog.getByRole('button', { name: 'Preview the post' }).click();
+          const peek = dialog.getByRole('group', { name: 'Post preview' });
+          await dialog.getByRole('textbox', { name: 'Caption' }).fill('किताबें सबके लिए #किताब');
+          if ((await peek.locator('.peek-tag').textContent()) !== '#किताब') problems.push('a Hindi hashtag is not whole');
+          if (await peek.getByRole('button', { name: 'LinkedIn' }).count()) problems.push('a network that was not chosen is shown');
+          if (!(await peek.getByText('Instagram needs a picture or a video.').count())) problems.push('a missing picture is not said');
+          await peek.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(300);
+        } }
+      ];
+    })(),
     { ...calendar, name: 'calendar-reel', act: async (page, problems) => {
       const clip = await readFile(new URL('./fixtures/clip.webm', import.meta.url));   // Chromium here has no MP4 decoder; it reads the bytes, not the name
       let sent = null;
@@ -5221,6 +5280,14 @@ const scenarios = [
       // Left open on a chosen video, for the picture.
       await dialog.getByRole('button', { name: 'Set up the post' }).click();
       await dialog.getByLabel('Choose a video').setInputFiles({ name: 'reel.mp4', mimeType: 'video/mp4', buffer: clip });
+      await dialog.locator('.post-video video').waitFor({ timeout: 10000 });
+      await dialog.getByRole('button', { name: 'Preview the post' }).click();
+      const peek = dialog.getByRole('group', { name: 'Post preview' });
+      const reel = await peek.locator('.peek-slides').boundingBox();
+      if (!(await peek.getByText('As a Reel').count()) || Math.abs(reel.width / reel.height - 9 / 16) > 0.02) problems.push(`the preview is not an upright Reel: ${JSON.stringify(reel)}`);
+      await page.waitForTimeout(600);
+      if (await peek.getByText('The video is not 9:16').count()) problems.push('an upright video is complained about');
+      if (process.env.UI_PEEK_SHOT) await peek.screenshot({ path: `${process.env.UI_PEEK_SHOT}-reel-${page.viewportSize().width}.png` });
       await dialog.locator('.post-video video').scrollIntoViewIfNeeded({ timeout: 10000 });
       await page.waitForTimeout(500);
     } },
@@ -5391,7 +5458,7 @@ const nestedCards = () => {
     const edge = ['Top', 'Right', 'Bottom', 'Left'].every((s) => c['border' + s + 'Style'] !== 'none' && num(c['border' + s + 'Width']) && alpha(c['border' + s + 'Color']) > 0.02);
     const yes = b.width >= 140 && b.height >= 52 && num(c.borderTopLeftRadius) >= 6 && num(c.opacity) > 0.05 && c.visibility !== 'hidden'
       && (alpha(c.backgroundColor) > 0.02 || c.backgroundImage !== 'none' || (c.boxShadow !== 'none' && el !== document.activeElement) || edge)
-      && !el.matches('td, th') && !el.closest('button, input, select, textarea, label, svg, img, video, iframe, canvas, .maplibregl-map, .msg-b, .btn, .btn-primary, .btn-secondary, [role="tablist"], [role="menu"], [role="switch"], .menu-link, .ring, .msg-field, [class*="lp-"], .pi-mock, .pi-nav, .share-preview, .pseg, .plan-seg, .view-switch, .section-tabs, .msg-seg, .idc-tilt, .member-av');
+      && !el.matches('td, th') && !el.closest('button, input, select, textarea, label, svg, img, video, iframe, canvas, .maplibregl-map, .msg-b, .btn, .btn-primary, .btn-secondary, [role="tablist"], [role="menu"], [role="switch"], .menu-link, .ring, .msg-field, [class*="lp-"], .pi-mock, .pi-nav, .share-preview, .peek-card, .pseg, .plan-seg, .view-switch, .section-tabs, .msg-seg, .idc-tilt, .member-av');
     seen.set(el, yes); return yes;
   };
   const name = (el) => el.tagName.toLowerCase() + [...el.classList].map((k) => '.' + k).join('');
