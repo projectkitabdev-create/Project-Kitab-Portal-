@@ -24,7 +24,9 @@ import { needsTotal, useNeeds, useNeedsRefresh, type Need } from '../lib/needs';
 import { usePins } from '../lib/pins';
 import { useCanSeeWorkFiles } from '../lib/memberFiles';
 import { prefetch } from '../lib/routes';
-import { sectionOf, TABS_SHOWN } from '../lib/sections';
+import { sectionOf } from '../lib/sections';
+import { playIconsOnHover } from '../lib/iconPlay';
+import { GlideBar } from './GlideBar';
 // Loaded when asked for: it brings the Messages card with it.
 const StatusDrawer = lazy(() => import('./MessagePresence').then((m) => ({ default: m.StatusDrawer })));
 const ChatDock = lazy(() => import('./ChatDock'));
@@ -81,19 +83,19 @@ export function useNavItems(): NavItem[] {
     { to: '/workspace', label: 'Board', hint: 'Your department’s board', icon: 'workspace', group: 'department', show: can('work.read.self') },
     { to: '/onboarding', label: 'Onboarding', hint: 'Your induction checklist', icon: 'onboarding', group: 'you', show: can('onboarding.read.self') },
     { to: '/requests', label: 'Requests', hint: 'Ask another department', icon: 'requests', group: 'department', show: profile.departments.length > 0 },
-    { to: '/library', label: 'Work library', hint: 'Signed-off work to reuse', icon: 'records', group: 'department', show: true },
-    { to: '/submissions', label: 'Submissions', hint: 'What is in, what is waiting', icon: 'records', group: 'department', show: followsUp },
-    { to: '/meetings', label: 'Meetings', hint: 'Agendas, minutes and actions', icon: 'calendar', group: 'department', show: true },
-    { to: '/calendar', label: 'Content calendar', hint: 'The next two weeks of posts', icon: 'calendar', group: 'department', show: calendar },
-    { to: '/insights', label: 'Social insights', hint: 'Reach, interactions and followers', icon: 'reports', group: 'department', show: insights },
+    { to: '/library', label: 'Work library', hint: 'Signed-off work to reuse', icon: 'library', group: 'department', show: true },
+    { to: '/submissions', label: 'Submissions', hint: 'What is in, what is waiting', icon: 'submissions', group: 'department', show: followsUp },
+    { to: '/meetings', label: 'Meetings', hint: 'Agendas, minutes and actions', icon: 'meetings', group: 'department', show: true },
+    { to: '/calendar', label: 'Content calendar', hint: 'The next two weeks of posts', icon: 'content', group: 'department', show: calendar },
+    { to: '/insights', label: 'Social insights', hint: 'Reach, interactions and followers', icon: 'insights', group: 'department', show: insights },
     { to: '/drives', label: 'Drives', hint: 'Sign up, attendance and hours', icon: 'drives', group: 'department', show: can('volunteer.hours.submit.self') || can('work.assign.all') || profile.capabilities.some((c) => c.code === 'work.assign.department') },
-    { to: '/kpis', label: 'KPIs', hint: 'Your goals for the month', icon: 'reports', group: 'you', show: memberKpis },
+    { to: '/kpis', label: 'KPIs', hint: 'Your goals for the month', icon: 'kpis', group: 'you', show: memberKpis },
     { to: '/volunteering', label: 'Volunteering', hint: 'Your hours, certificates and record', icon: 'volunteering', group: 'department', show: true },
     { to: '/internships', label: 'Internships', hint: 'Interns, supervisors and their reports', icon: 'internships', group: 'organisation', show: can('hr.members.read') || managed.length > 0 || inGroup(profile, 'board') },
-    { to: '/applicants', label: 'Applicants', hint: 'People applying to join, and their interviews', icon: 'members', group: 'organisation', show: profile.roles.some((r) => r.roleCode === 'hr_admin' || r.roleCode === 'executive_council') || hrDepartments.length > 0 },
-    { to: '/pulse', label: 'Team pulse', hint: 'How people are doing, as group averages', icon: 'volunteering', group: 'organisation', show: can('hr.members.read') || can('admin.members.read') },
+    { to: '/applicants', label: 'Applicants', hint: 'People applying to join, and their interviews', icon: 'applicants', group: 'organisation', show: profile.roles.some((r) => r.roleCode === 'hr_admin' || r.roleCode === 'executive_council') || hrDepartments.length > 0 },
+    { to: '/pulse', label: 'Team pulse', hint: 'How people are doing, as group averages', icon: 'pulse', group: 'organisation', show: can('hr.members.read') || can('admin.members.read') },
     { to: '/conduct', label: 'Conduct notes', hint: 'Notes from drives, and HR’s decisions', icon: 'conduct', group: 'organisation', show: can('hr.members.read') || managed.length > 0 || hrDepartments.length > 0 || inGroup(profile, 'board') },
-    { to: '/handbook', label: 'Handbook shelf', hint: 'What every member should read', icon: 'records', group: 'you', show: true },
+    { to: '/handbook', label: 'Handbook shelf', hint: 'What every member should read', icon: 'handbook', group: 'you', show: true },
     { to: '/manual', label: 'Manual', hint: 'A tour of the portal, and how to do each task', icon: 'guide', group: 'you', show: true },
     { to: '/focus', label: 'Focus', hint: 'A timer with music', icon: 'focus', group: 'today', show: true },
     { to: '/leaves', label: 'Leave', hint: leaves ? 'Ask for leave; see who is away' : 'Ask for time away', icon: 'leaves', group: 'you', show: true },
@@ -115,7 +117,7 @@ export function useNavItems(): NavItem[] {
     { to: '/administration', label: 'Administration', hint: 'Structure and role templates', icon: 'administration', group: 'organisation', show: administration },
     { to: '/records', label: 'Records', hint: 'Every item by reference, with history', icon: 'records', group: 'organisation', show: can('work.read.all') || can('hr.audit.read') || managed.length > 0 || campaigns || council || administration || leaves },
     { to: '/council', label: 'Council', hint: 'Votes, policy and decisions', icon: 'council', group: 'organisation', show: council || policyVoter },
-    { to: '/team', label: 'Meet the team', hint: 'Who runs Project Kitab, and what to ask them', icon: 'management', group: 'organisation', show: true }
+    { to: '/team', label: 'Meet the team', hint: 'Who runs Project Kitab, and what to ask them', icon: 'team', group: 'organisation', show: true }
   ];
 }
 
@@ -382,6 +384,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.scrollTo({ top: 0 });
   }, [location.pathname]);
 
+  useEffect(playIconsOnHover, []);
+
   // Ctrl K or Cmd K opens All pages from anywhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -431,8 +435,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(OPEN_CHAT, onOpen);
   }, [wide, onMessages, navigate, profile.member.memberId]);
   useEffect(() => { if (onMessages) setChat(null); }, [onMessages]);
-  const inMore = related.length > TABS_SHOWN + 1 ? related.slice(TABS_SHOWN) : [];
-  const moreHere = inMore.find((i) => location.pathname.startsWith(i.to));
   // Their code is fetched while the browser is idle, so a tab opens without a wait.
   const relatedPaths = related.map((i) => i.to).join(' ');
   useEffect(() => {
@@ -441,10 +443,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [wide, relatedPaths]);
   const sectionTabs = related.length > 1 ? (
-    <nav className="section-tabs" aria-label="Related pages">
-      {related.filter((i) => !inMore.includes(i)).map((i) => <NavLink key={i.to} to={i.to}>{i.to === '/workspace' ? 'Board' : i.label}</NavLink>)}
-      {inMore.length > 0 && <NavMenu id="menu-related" current={!!moreHere} button={moreHere?.label ?? 'More'}><MenuLinks items={inMore} label="More related pages" /></NavMenu>}
-    </nav>
+    <GlideBar className="section-tabs" label="Related pages" items="a" axis="x" swell={3}>
+      {related.map((i) => <NavLink key={i.to} className="section-tab" to={i.to}><NavIcon name={i.icon} />{i.to === '/workspace' ? 'Board' : i.label}</NavLink>)}
+    </GlideBar>
   ) : null;
   return (
     <div className="shell">
@@ -460,7 +461,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button type="button" className="find-button" onClick={() => setFinderOpen(true)} aria-keyshortcuts="Control+K" aria-haspopup="dialog" title="Every page, and records by reference (Ctrl K)">
           <NavIcon name="grid" /><span>All pages</span><kbd>Ctrl K</kbd>
         </button>
-        <nav className="rail-nav" aria-label="Main">
+        <GlideBar className="rail-nav" label="Main" items="a" axis="y" swell={2} round={0.58}>
           <ul className="nav-list">{coreLinks.map(railLink)}</ul>
           {needs.length > 0 && (
             <>
@@ -487,7 +488,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button type="button" className="nav-link rail-link rail-ghost" onClick={() => setFinderOpen(true)} aria-haspopup="dialog">
             <NavIcon name="pin" /><span className="nav-text"><span className="nav-label">Pin a page</span></span>
           </button>
-        </nav>
+        </GlideBar>
         <PlayerBar place="rail" onOpen={() => setPlayerOpen(true)} />
         <div className="rail-foot">
           <NavMenu id="menu-you" align="up" current={onYourPage}
@@ -535,14 +536,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Phone: a floating capsule. What needs you is on Today, so Today carries its count; every
           other page is in All pages. */}
-      <nav className="tabbar" aria-label="Quick">
+      <GlideBar className="tabbar" label="Quick" items=".tab" axis="x" swell={ios ? 7 : 2} glass={ios} buzz={!ios}>
         <NavLink className="tab" to="/" end><NavIcon name="home" />Today{needCount > 0 && <><span className="badge" aria-hidden="true">{needCount > 99 ? '99+' : needCount}</span><span className="visually-hidden">, {needCount} waiting for you</span></>}</NavLink>
         {workTab && <NavLink className="tab" to={workTab.to}><NavIcon name={workTab.icon} />{ios && workTab.to === '/work' ? 'Work' : workTab.label}</NavLink>}
         <NavLink className="tab" to="/messages"><NavIcon name="messages" />Messages{msgs.unread > 0 && <><span className="badge" aria-hidden="true">{msgText}</span><span className="visually-hidden">, {msgs.unread} unread</span></>}</NavLink>
         <button type="button" className="tab" aria-haspopup="dialog" aria-expanded={finderOpen} onClick={() => setFinderOpen(true)}>
           <NavIcon name="grid" />{ios ? 'More' : 'All pages'}
         </button>
-      </nav>
+      </GlideBar>
       {ios && <IosNew />}
       <PlayerBar place="phone" onOpen={() => setPlayerOpen(true)} />
       <PlayerVideo />

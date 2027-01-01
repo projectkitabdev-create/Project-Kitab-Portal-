@@ -1012,10 +1012,10 @@ async function homeHandIn(page, problems, calm) {
 // returns focus, and it stays open for axe. Phone: the floating tab bar, with All pages as a sheet.
 async function shellNav(page, problems, pinned, tag) {
   if (page.viewportSize().width < 700) {
-    const tabs = (await page.locator('.tabbar .tab').allTextContents()).map((t) => t.replace(/\d+|,|unread|waiting for you/g, '').trim());
+    const tabs = (await page.locator('.tabbar :is(a, button).tab').allTextContents()).map((t) => t.replace(/\d+|,|unread|waiting for you/g, '').trim());
     if (tabs.join('|') !== 'Today|My work|Messages|All pages') problems.push(`the tab bar reads ${tabs.join(', ')}`);
-    if (!((await page.locator('.tabbar .tab[aria-current="page"]').textContent()) ?? '').trim().startsWith('Today')) problems.push('Today is not the current tab');
-    if (!(await page.locator('.tabbar .tab[aria-current="page"] .badge').count())) problems.push('Today does not carry the Needs you count');
+    if (!((await page.locator('.tabbar :is(a, button).tab[aria-current="page"]').textContent()) ?? '').trim().startsWith('Today')) problems.push('Today is not the current tab');
+    if (!(await page.locator('.tabbar :is(a, button).tab[aria-current="page"] .badge').count())) problems.push('Today does not carry the Needs you count');
     const bar = await page.locator('.tabbar').boundingBox();
     const vw = page.viewportSize();
     if (!bar || bar.x < 9 || vw.width - (bar.x + bar.width) < 9 || vw.height - (bar.y + bar.height) < 9) problems.push('the tab bar does not float 10px off the edges');
@@ -1037,9 +1037,9 @@ async function shellNav(page, problems, pinned, tag) {
   if (await page.locator('header.topbar').isVisible()) problems.push('the phone top bar shows on a laptop');
   if (await page.locator('.tabbar').isVisible()) problems.push('the tab bar shows on a laptop');
   const labels = async (sel) => (await page.locator(sel).allTextContents()).map((t) => t.trim());
-  const core = await labels('.rail-nav > ul:first-child .nav-label');
+  const core = await labels('.rail-nav .glide-row:not(.glide-on) > ul:first-child .nav-label');
   if (core.join('|') !== 'Today|My work|Messages|Inbox') problems.push(`the rail reads ${core.join(', ')}`);
-  const needs = await labels('.need-link .nav-label');
+  const needs = await labels('a.need-link .nav-label');
   if (needs.join('|') !== 'Reviews|Leave|Drives') problems.push(`Needs you reads ${needs.join(', ')}`);
   const pins = await labels('[aria-labelledby="rail-pinned"] .nav-label');
   if (pins.join('|') !== pinned.join('|')) problems.push(`Pinned reads ${pins.join(', ')}, expected ${pinned.join(', ')}`);
@@ -1195,6 +1195,48 @@ const scenarios = [
   // The loading screen while the membership check is still out: the coin tray plays under its title.
   // Moving between pages (owner, 31 Dec 2026): the bar of related pages never moves or vanishes, each
   // page's loading shape has its real title in its real place, and a page seen before opens at once.
+  // Glide: the marker of each bar can be dragged and flicked, a quick tap after a drag still counts, and the
+  // marker always rests on the page that is open. The copy it is made of is hidden from screen readers.
+  { name: 'glide', path: '/work', session: true, roles: ['managing_trustee'], wait: 900, act: async (page, problems) => {
+    let shot = 0;
+    const wide = page.viewportSize().width >= 1100, phone = page.viewportSize().width < 700, at = () => new URL(page.url()).pathname;
+    const mid = async (l) => { await l.scrollIntoViewIfNeeded(); const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    const drag = async (from, to) => { const a = await mid(from), b = await mid(to); await page.mouse.move(...a); await page.mouse.down(); for (let i = 1; i <= 12; i++) { await page.mouse.move(a[0] + (b[0] - a[0]) * i / 12, a[1] + (b[1] - a[1]) * i / 12); await page.waitForTimeout(14); if (i === 5 && process.env.UI_GLIDE_SHOTS) await page.screenshot({ path: `${process.env.UI_GLIDE_SHOTS}-${page.viewportSize().width}-${++shot}.png` }); } await page.waitForTimeout(110); await page.mouse.up(); };
+    const rests = async (sel, label) => { await page.waitForTimeout(900); const r = await page.evaluate((s) => {
+      const nav = document.querySelector(s), on = nav.querySelector('.glide-on'), b = on.getBoundingClientRect(), m = on.style.clipPath.match(/inset\((.*?) round/)?.[1].split(' ').map(parseFloat);
+      const cur = nav.querySelector(':is(a, button)[aria-current="page"]'); if (!m || !cur) return null; const c = cur.getBoundingClientRect(); const [t, rr = t, bb = t, l = rr] = m;
+      return { dx: Math.abs((b.left + l + b.right - rr) / 2 - (c.left + c.right) / 2), dy: Math.abs((b.top + t + b.bottom - bb) / 2 - (c.top + c.bottom) / 2), o: +on.style.opacity }; }, sel);
+      if (!r || r.dx > 2 || r.dy > 2 || r.o < 1) problems.push(`${label}: the marker does not rest on the open page (${JSON.stringify(r)})`); };
+    const want = async (path, label) => { await page.waitForTimeout(250); if (at() !== path) problems.push(`${label} opened ${at()}, expected ${path}`); };
+    if (await page.locator('.glide-over:not([inert]), .glide-over a, .glide-over button, .glide-over [id]').count()) problems.push('the marker copy can be reached by keyboard or screen reader');
+    if (!phone) {
+      const rail = (t) => page.locator('.rail-nav a', { hasText: t }).first();
+      await rests('.rail-nav', 'the menu');
+      await drag(rail('My work'), rail('Messages')); await want('/messages', 'dragging the menu marker to Messages'); await rests('.rail-nav', 'the menu after a drag');
+      await rail('My work').click(); await want('/work', 'a tap in the menu'); await rests('.rail-nav', 'the menu after a tap');
+    }
+    if (wide) {
+      const tab = (t) => page.locator('.section-tabs a', { hasText: t }).first();
+      if (await page.evaluate(() => { const n = document.querySelector('.section-tabs'); return n.scrollWidth > n.clientWidth + 1; })) problems.push('the bar of related pages is cut off');
+      await drag(tab('My work'), tab('Work library')); await want('/library', 'dragging the bar to Work library');
+      await tab('Board').click(); await want('/workspace', 'a quick tap after a drag'); await rests('.section-tabs', 'the bar');
+      await tab('Requests').focus(); await page.keyboard.press('Enter'); await want('/requests', 'Enter on a tab'); await rests('.section-tabs', 'the bar after Enter');
+      await drag(tab('Requests'), tab('Requests')); await want('/requests', 'picking the marker up and putting it back');
+      await page.evaluate(() => { history.pushState({}, '', '/members'); dispatchEvent(new PopStateEvent('popstate')); }); await page.waitForTimeout(900);
+      const cut = await page.evaluate(() => { const n = document.querySelector('.section-tabs'), b = n.getBoundingClientRect(), l = [...n.querySelectorAll('a')].at(-1).getBoundingClientRect(); return { n: n.querySelectorAll('a').length, over: Math.round(l.right - b.right) }; });
+      if (cut.over > 0) problems.push(`the last of ${cut.n} related pages sticks ${cut.over}px out of the bar`);
+      await rests('.section-tabs', 'the longest bar');
+    }
+    if (phone) {
+      const tab = (i) => page.locator('.tabbar :is(a, button).tab').nth(i);
+      await rests('.tabbar', 'the tab bar');
+      await drag(tab(1), tab(2)); await want('/messages', 'dragging the tab bar to Messages'); await rests('.tabbar', 'the tab bar after a drag');
+      await tab(0).click(); await want('/', 'a quick tap after a drag'); await rests('.tabbar', 'the tab bar after a tap');
+      await drag(tab(0), tab(3)); await page.waitForTimeout(500);
+      if (!(await page.locator('dialog.launcher[open]').count())) problems.push('dragging to All pages did not open it');
+      await page.keyboard.press('Escape'); await rests('.tabbar', 'the tab bar after closing All pages');
+    }
+  } },
   { name: 'steady-pages', path: '/', session: true, roles: ['managing_trustee'], wait: 1500, act: async (page, problems) => {
     const shots = process.env.UI_STEADY_SHOTS, wide = page.viewportSize().width >= 1100, w = page.viewportSize().width;
     const go = (to) => page.evaluate((x) => { history.pushState({}, '', x); dispatchEvent(new PopStateEvent('popstate')); }, to);

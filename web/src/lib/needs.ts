@@ -11,14 +11,14 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** Where each need leads, and how it reads. Unknown keys from a newer database are skipped. */
 const NEEDS: Record<string, { to: string; label: string; icon: string; reason: (n: number) => string }> = {
-  reviews: { to: '/workspace?view=review', label: 'Reviews', icon: 'management', reason: (n) => `${plural(n, 'submission', 'submissions')} to review` },
+  reviews: { to: '/workspace?view=review', label: 'Reviews', icon: 'submissions', reason: (n) => `${plural(n, 'submission', 'submissions')} to review` },
   volunteering: { to: '/volunteering', label: 'Volunteering hours', icon: 'volunteering', reason: (n) => `${plural(n, 'entry', 'entries')} to review` },
   requests: { to: '/requests', label: 'Requests', icon: 'requests', reason: (n) => `${plural(n, 'request', 'requests')} to accept` },
   issues: { to: '/issues', label: 'Issues', icon: 'issues', reason: (n) => `${plural(n, 'issue', 'issues')} at your level` },
   leave: { to: '/leaves', label: 'Leave', icon: 'leaves', reason: (n) => `${plural(n, 'leave request', 'leave requests')} to decide` },
   council: { to: '/council', label: 'Council', icon: 'council', reason: (n) => `${plural(n, 'item', 'items')} waiting for you` },
   members: { to: '/members', label: 'Members', icon: 'members', reason: (n) => `${plural(n, 'onboarding', 'onboardings')} to sign off` },
-  recruitment: { to: '/applicants', label: 'Applicants', icon: 'members', reason: (n) => `${plural(n, 'applicant', 'applicants')} waiting over 5 days for an answer` },
+  recruitment: { to: '/applicants', label: 'Applicants', icon: 'applicants', reason: (n) => `${plural(n, 'applicant', 'applicants')} waiting over 5 days for an answer` },
   conduct: { to: '/conduct', label: 'Conduct notes', icon: 'conduct', reason: (n) => `${plural(n, 'note', 'notes')} for HR to decide` },
   reports: { to: '/reports', label: 'Reports', icon: 'reports', reason: (n) => `${plural(n, 'report or KPI', 'reports and KPIs')} to review` },
   workflows: { to: '/workflows', label: 'Workflows', icon: 'workflows', reason: (n) => `${plural(n, 'workflow', 'workflows')} to approve` },
