@@ -71,6 +71,88 @@ const asPersona = (roleCode, extra = [], memberType = 'regular_member', departme
   capabilities: [...SELF.map((code) => ({ code, departmentId: null })), ...extra],
   unreadNotifications: 2
 });
+/** Today for each department, role and tier (docs/TAILORED-TODAY.md). Every record is made up. */
+function todayScenarios() {
+  const D = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(Date.now() + n * 864e5));
+  const DEPTS = { content_writing: 'Content Writing', graphic_design: 'Graphic Design', social_media_marketing: 'Social Media Marketing', curriculum_development: 'Curriculum Development', volunteer_management: 'Volunteer Management',
+    pr_outreach: 'PR and Outreach', campaigns: 'Campaigns Department', mumbai_team: 'Mumbai Team', bangalore_team: 'Bangalore Team', human_resources: 'Human Resources', integrated_operations: 'Integrated Operations', executive_council: 'Executive Council' };
+  const DIV = { content_writing: 'multimedia', graphic_design: 'multimedia', social_media_marketing: 'multimedia', curriculum_development: 'programs_education', volunteer_management: 'programs_education', mumbai_team: 'expansions', bangalore_team: 'expansions', pr_outreach: 'pr_outreach' };
+  const departments = Object.entries(DEPTS).map(([department_id, name]) => ({ department_id, name, division_id: DIV[department_id] ?? department_id, status: 'active' }));
+  const who = (dept, role, tier, caps = []) => ({ ...PROFILE, member: { ...PROFILE.member, displayName: 'Synthetic Member', memberType: role ? 'appointed_role' : 'regular_member', tier: role ? null : tier, primaryDepartmentId: dept },
+    departments: dept ? [dept] : [], roles: [{ roleCode: 'regular_member', departmentId: null }, ...(role ? [{ roleCode: role, departmentId: ['executive_council', 'managing_trustee', 'hr_admin', 'integrated_operations', 'integrated_operations_director', 'campaigns_leadership'].includes(role) ? null : dept }] : [])],
+    capabilities: [...SELF, ...caps].map((code) => ({ code, departmentId: /department/.test(code) ? dept : null })) });
+  const HEAD = ['work.read.department', 'work.assign.department'];
+  const ORG = ['operations.read.all', 'operations.analytics.read', 'work.read.all', 'campaigns.read.all', 'campaigns.manage'];
+  const COUNCIL = [...ORG, 'admin.members.read', 'admin.members.manage'];
+  const task = (i, dept, status, due, member = 'PK-MBR-SYNTH0' + (1 + i % 4)) => ({ assignment_id: 'TD-' + i, ref: 'TSK-08' + i, member_id: member, department_id: dept, title: ['Winter drive story', 'Three captions for the book drive', 'Education map, part 3', 'Reading aloud, a long synthetic title that wraps', 'Volunteer spotlight', 'Poster for Sunday', 'Partner thank-you'][i % 7], status, priority: 'normal', due_date: due === null ? null : D(due), assigned_at: ISO(90), updated_at: ISO(30) });
+  const team = (dept) => [task(0, dept, 'assigned', 4), task(1, dept, 'in_progress', -2), task(2, dept, 'submitted', 1), task(3, dept, 'in_progress', 3), task(4, dept, 'changes_requested', 2), task(5, dept, 'approved', -3), task(6, dept, 'assigned', 9)];
+  const mine = (dept) => [task(0, dept, 'assigned', 3, 'PK-MBR-SYNTH01'), task(1, dept, 'submitted', 1, 'PK-MBR-SYNTH01'), task(2, dept, 'in_progress', 6, 'PK-MBR-SYNTH01'), task(5, dept, 'approved', -4, 'PK-MBR-SYNTH01')];
+  const folders = (dept) => [{ department_id: dept, position: 1, title: 'Synthetic plans', link: 'https://drive.google.com/drive/folders/synthetic-a' }, { department_id: dept, position: 2, title: 'Photos with consent', link: 'https://drive.google.com/drive/folders/synthetic-b' }];
+  const request = (i, from, to, status, due, title) => ({ request_id: 'RQ-T' + i, from_department_id: from, to_department_id: to, kind: 'copy', title, brief: 'Synthetic', needed_by: D(due), link_url: null, status, requested_by_member_id: 'PK-MBR-SYNTH02', requester_name: 'Synthetic', sent_at: ISO(20), reply_due_at: ISO(-5), replied_at: null, owner_member_id: null, owner_name: null, return_reason: null, delivered_at: null, delivery_note: null, delivery_url: null });
+  const post = (i, n, title, status, more = {}) => ({ post_id: 'PT-' + i, planned_on: D(n), platform: 'instagram', pillar: 'impact', goal: 'inform', title, notes: null, shows_people: 'none', status, owner_member_id: 'PK-MBR-SYNTH01', owner_name: 'Synthetic', is_mine: i === 2, can_edit: true, copy_not_needed: true, design_not_needed: true, copy_status: null, design_status: null, consent_confirmed: false, slipped: false, results_due: false, can_approve: true, sends: [], pictures: [], ...more });
+  const posts = [post(1, 0, 'Winter recap', 'scheduled'), post(2, 3, 'Story hour Reel', 'planned'), post(3, 5, 'Education map 3', 'planned', { design_not_needed: false, design_status: 'accepted' }), post(4, 9, 'Partner thanks', 'approved'), post(5, -2, 'Quote card', 'planned', { slipped: true })];
+  const modules = ['Story stones', 'Counting', 'Animal sounds', 'Paper boats', 'Market maths', 'Build a bridge'].map((title, i) => ({ assignmentId: 'MD-' + i, ref: 'TSK-07' + i, title, description: '', departmentId: 'curriculum_development', department: 'Curriculum Development', doneBy: 'Synthetic', signedOffBy: null, signedOffAt: ISO(100), note: null, link: null, kind: 'lesson_plan', ageGroup: i < 3 ? '5-7' : i < 5 ? '8-10' : '11-14', tags: [], canEdit: false }));
+  const drive = (id, dept, hours, title) => ({ drive_id: id, department_id: dept, kind: 'drive', title, location: 'Synthetic community library', starts_at: ISO(-hours), ends_at: ISO(-hours - 2), capacity: 12, status: 'open', briefed_at: null, volunteers_called_at: ISO(40), details: '', poc_member_id: 'PK-MBR-SYNTH02', photo_url: null, closed_at: null, cancel_reason: null, reminders_sent_at: null });
+  const partner = (i, name, stage, more = {}) => ({ partner_id: 'PN-' + i, name, kind: 'school', city: 'Synthetic', stage, closed: false, closed_reason: null, owner_member_id: 'PK-MBR-SYNTH01', owner_name: 'Synthetic', next_step: 'Call back', next_step_due: D(-1), overdue: false, checkin_due: false, mou_ending: false, is_mine: i < 4, can_edit: true, ...more });
+  const partners = [partner(1, 'Blue Kite Club', 1), partner(2, 'Greenfield School', 4, { overdue: true }), partner(3, 'Sunrise School', 8, { checkin_due: true }), partner(4, 'Maple College', 5), partner(5, 'Open Door NGO', 8), partner(6, 'Seaside School', 6)];
+  const place = (id, kind, parent, name, stage) => ({ place_id: id, kind, parent_id: parent, name, stage, stage_entered_on: stage === null ? null : D(-20), paused: false, paused_reason: null, lead_name: null, area: null, poc_member_id: null, poc_name: null, drive_days: null, drive_from: null, drive_to: null, status: 'active', gate: null, gate_status: null, checkin_due: null, partner_name: null, can_edit: false, sites: 1, next_drive: null });
+  const places = [place('PL-S', 'state', null, 'Synthetic State', null), place('PL-M', 'city', 'PL-S', 'Mumbai', 3), place('PL-B', 'city', 'PL-S', 'Bengaluru', 1), place('PL-M1', 'site', 'PL-M', 'Synthetic Harbour Library', null)];
+  const gate = ['pilot_drives', 'turnout', 'returned', 'coordinator_happy', 'no_safety_issue'].map((key, i) => ({ key, auto: true, done: i % 2 === 1 }));
+  const issue = (i, level, hours, title) => ({ issue_id: 'IS-' + i, ref: 'ISS-00' + i, department_id: 'campaigns', category: 'operations', title, details: '', level, status: 'open', raised_by_member_id: 'PK-MBR-SYNTH02', raised_at: ISO(hours), went_direct_to_board: false, level_entered_at: ISO(hours), first_response_at: null, board_tag: null, settled_at: null, outcome: null });
+  const subs = { period: D(-30), tasks: ['content_writing', 'graphic_design'].map((departmentId, i) => ({ ref: 'S' + i, who: 'Synthetic', departmentId, state: 'assigned', overdue: !i, remindedAt: null, canRemind: false })), internships: [],
+    reports: Object.keys(DEPTS).slice(0, 9).map((departmentId, i) => ({ ref: departmentId, who: DEPTS[departmentId], departmentId, state: i % 4 === 3 ? 'missing' : 'sent', remindedAt: null, canRemind: false })),
+    induction: [1, 2, 3].map((i) => ({ ref: 'I' + i, who: 'Synthetic Joiner ' + i, departmentId: 'graphic_design', state: ['submitted', 'in_progress', 'not_started'][i - 1], remindedAt: null, canRemind: false })) };
+  const months = [-5, -4, -3, -2, -1].map((n, i) => { const d = new Date(Date.UTC(2026, 11 + n + 1, 1)); return { report_id: 'MR' + i, department_id: 'graphic_design', period: d.toISOString().slice(0, 10), numbers: { tasks_approved: 8 + i * 3, hours_approved: 20 + i * 4, members_active: 5 + i } }; });
+  const row = (departmentId, i) => ({ departmentId, name: DEPTS[departmentId], divisionId: DIV[departmentId] ?? departmentId, divisionName: '', mine: false, members: 6 + i, openWork: 4 + i, overdue: i % 3, awaitingReview: i, hoursLast30Days: 10 + i, upcomingDrives: 0, requestsWaiting: 0, awayToday: 0 });
+  const board = { ...RPCS_ORG(), departments: Object.keys(DEPTS).map(row) };
+  const votes = [{ decision_id: 'V1', title: 'Agreement with the synthetic college', summary: '', category: 'partnership', is_major: false, status: 'open_for_vote', requested_by_member_id: 'PK-MBR-SYNTH02', created_at: ISO(100), quorum_percent: 50, approval_percent: 50, earliest_resolution_at: ISO(0), resolution_note: null, trustee_note: null }];
+  // [name, department, role, tier, capabilities, tables, rpcs, text the page must show, text it must not]
+  const cases = [
+    ['cw-t1', 'content_writing', null, 'tier_1', [], { work_assignments: mine('content_writing') }, {}, ['Your pieces', 'How we work', 'Every claim needs a source', 'Tier 1'], ['Who is writing what', 'Change folders']],
+    ['cw-manager', 'content_writing', 'department_manager', null, HEAD, { work_assignments: team('content_writing') }, { my_needs: [{ key: 'reviews', count: 3, oldestAt: ISO(60) }], my_department_requests: [request(1, 'social_media_marketing', 'content_writing', 'sent', 2, 'Captions for the week'), request(2, 'content_writing', 'graphic_design', 'accepted', 4, 'Carousel art')] }, ['Who is writing what', 'Between departments', '3 submissions to review', 'Change folders'], ['How we work']],
+    ['gd-t3', 'graphic_design', null, 'tier_3', [], { work_assignments: mine('graphic_design') }, {}, ['Your pieces', 'With a reviewer'], ['How we work']],
+    ['gd-director', 'graphic_design', 'department_director', null, HEAD, { work_assignments: team('graphic_design') }, { monthly_reports_list: months }, ['Where every piece is', 'Is it getting better?', 'Director, Graphic Design'], []],
+    ['gd-hr', 'graphic_design', 'department_hr', null, ['hr.department.members'], {}, { submissions_board: { ...subs, tasks: [], reports: [subs.reports[1]] } }, ['The people in Graphic Design', 'Synthetic Joiner 1', 'Department HR'], ['Where every piece is', 'Change folders']],
+    ['smm-manager', 'social_media_marketing', 'department_manager', null, HEAD, {}, { content_calendar: posts }, ['The next two weeks', 'Story hour Reel', 'Approve: Story hour Reel', 'posts ready'], []],
+    ['cd-t2', 'curriculum_development', null, 'tier_2', [], { work_assignments: mine('curriculum_development') }, { work_library: modules }, ['The module shelf', 'Story stones', 'Room for more'], []],
+    ['vm-manager', 'volunteer_management', 'department_manager', null, HEAD, { drives: [drive('DV-1', 'volunteer_management', 50, 'Reading circle at the library')] }, { drive_going_counts: [{ drive_id: 'DV-1', going: 9, confirmed: 6 }] }, ['Reading circle at the library', '9 of 12', 'No briefing, no drive'], []],
+    ['vm-driveday', 'volunteer_management', 'acting_manager', null, HEAD, { drives: [drive('DV-1', 'volunteer_management', 0.02, 'Reading circle at the library')] }, { drive_going_counts: [{ drive_id: 'DV-1', going: 9, confirmed: 6 }] }, ['Acting Manager', 'Reading circle at the library'], []],
+    ['pr-t2', 'pr_outreach', null, 'tier_2', [], { work_assignments: [] }, { partner_board: partners }, ['Your partners', 'Greenfield School', 'Follow up'], ['Open Door NGO']],
+    ['cmp-lead', 'campaigns', 'campaigns_leadership', null, ORG, { campaigns: [{ campaign_id: 'C1', ref: 'CMP-001', title: 'Synthetic Volfest', summary: '', status: 'active', stage: 'delivery', start_date: D(-40), target_date: D(22), updated_at: ISO(5) }],
+      campaign_milestones: [['graphic_design', 'completed', -5], ['graphic_design', 'planned', 5], ['volunteer_management', 'in_progress', -4], ['pr_outreach', 'completed', -9]].map(([department_id, status, n], i) => ({ milestone_id: 'M' + i, campaign_id: 'C1', department_id, title: 'Synthetic step ' + i, description: '', status, due_date: D(n) })), campaign_workstreams: [] }, {}, ['The road to Synthetic Volfest', 'Where each team should be today', 'days to go'], []],
+    ['mum-manager', 'mumbai_team', 'department_manager', null, HEAD, { drives: [] }, { places_overview: places, place_detail: { checklist: { scout: [], setup: [], pilot: [], gate_b: gate } } }, ['Mumbai: Pilot', 'Four pilot drives', '2 of 5'], []],
+    ['blr-t1', 'bangalore_team', null, 'tier_1', [], { drives: [], work_assignments: [] }, { places_overview: places, place_detail: { checklist: { scout: gate, setup: [], pilot: [], gate_b: [] } } }, ['Bangalore: Scout', 'Visit before you promise'], []],
+    ['mum-nocity', 'mumbai_team', 'department_manager', null, HEAD, { drives: [], work_assignments: team('mumbai_team') }, { places_overview: places.filter((p) => p.name !== 'Mumbai') }, ['Where every piece is', 'Partner thank-you'], ['Mumbai: Pilot']],
+    ['hr-lead', 'human_resources', 'hr_admin', null, ['hr.members.read', 'hr.members.manage'], {}, { submissions_board: subs, organisation_dashboard: board }, ['How each department is doing', 'Missing', 'HR Lead'], []],
+    ['io-director', 'integrated_operations', 'integrated_operations_director', null, ORG, { issues: [issue(1, 'io_director', 39, 'Two teams need the same people'), issue(2, 'operations', 60, 'Venue papers missing'), issue(3, 'department', 3, 'Short for Sunday')] }, {}, ['Where each issue stands', 'IO Director', 'overdue'], []],
+    ['division', 'graphic_design', 'division_director', null, HEAD, {}, { organisation_dashboard: board }, ['Your departments, side by side', 'Content Writing', 'Division Director'], ['Mumbai Team']],
+    ['council', 'executive_council', 'executive_council', null, COUNCIL, { council_decisions: votes, council_votes: [], issues: [] }, { organisation_dashboard: board }, ['On the table', 'not yours yet', 'Vote: Agreement with the synthetic college', 'Where work is waiting'], []],
+    ['trustee', 'executive_council', 'managing_trustee', null, [...COUNCIL, 'executive.major_decision.signoff'], { council_decisions: [], council_votes: [], issues: [issue(1, 'board', 10, 'Synthetic agreement')] }, { organisation_dashboard: board }, ['Managing Trustee', 'Nothing is waiting for a decision', 'Synthetic agreement'], []]
+  ];
+  return cases.map(([name, dept, role, tier, caps, tables, rpcs, has, not]) => ({ name: 'today-' + name, path: '/', session: true, wait: 1400, profile: who(dept, role, tier, caps),
+    tables: { departments, work_assignments: [], work_submissions: [], drive_rsvps: [], onboarding_template_items: [], department_folders: folders(dept), ...tables },
+    rpcs: { my_needs: [], my_department_requests: [], ...rpcs }, act: async (page, problems) => {
+      const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+      for (const s of has) if (!text.includes(s)) problems.push('Today does not show "' + s + '"');
+      for (const s of not) if (text.includes(s)) problems.push('Today should not show "' + s + '"');
+      if (!text.includes('Synthetic plans')) problems.push('the department’s folder is missing');
+      if ((await page.locator('.home .btn-primary').count()) !== 1) problems.push('Today does not have exactly one primary button');
+      const bad = await page.evaluate(() => { const out = []; for (const e of document.querySelectorAll('.today *')) { const r = e.getBoundingClientRect(); if (!r.width) continue; const s = getComputedStyle(e);
+        if ([...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(s.fontSize) < 14 && !e.closest('svg') && !e.closest('.visually-hidden')) out.push('small text: ' + e.textContent.slice(0, 30));
+        if (e.scrollWidth > e.clientWidth + 2 && ['visible', 'clip', 'hidden'].includes(s.overflowX) && s.display !== 'inline' && !e.closest('.visually-hidden, svg, .box-moment') && !e.querySelector(':scope > .btn-text, :scope > * > .btn-text')) out.push('cut off: ' + (e.className || e.tagName) + ' ' + e.textContent.slice(0, 30)); }
+        if (document.documentElement.scrollWidth > innerWidth + 1) out.push('the page scrolls sideways'); return [...new Set(out)].slice(0, 5); });
+      problems.push(...bad);
+      if (name === 'vm-driveday' && !(await page.evaluate(() => document.querySelector('[data-tool=drive]').getBoundingClientRect().top < document.querySelector('.td-numbers').getBoundingClientRect().top))) problems.push('on drive day the drive does not come before the numbers');
+      if (name === 'cw-manager') {
+        await page.getByRole('button', { name: 'Change folders' }).click(); await page.getByLabel('Name').nth(2).fill('Synthetic third'); await page.getByLabel('Google Drive link').nth(2).fill('https://drive.google.com/drive/folders/synthetic-c');
+        await page.getByRole('button', { name: 'Save folders' }).click(); await page.waitForTimeout(400);
+        const call = (page.rpcCalls ?? []).find((c) => c.name === 'save_department_folders');
+        if (!call || call.body?.p_department_id !== 'content_writing' || call.body?.p_folders?.length !== 3) problems.push('saving folders did not send the three folders');
+      }
+      if (name === 'cw-t1') { const first = await page.locator('.box-focus h2').innerText(); await page.getByRole('button', { name: 'Do this later' }).click(); if ((await page.locator('.box-focus h2').innerText()) === first) problems.push('Do this later kept the same task on top'); }
+    } }));
+}
+const RPCS_ORG = () => RPCS.organisation_dashboard;
 /** Made-up records for the member profile. */
 function memberFileScenarios() {
   const V = 'PK-MBR-SYNTH02', month = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 7);
@@ -425,6 +507,7 @@ const TABLES = {
   appointment_approvals: [],
   council_decisions: [{ decision_id: 'ECD-1', title: 'Adopt the new portal after testing', summary: 'Move members to the new portal once every module passes testing.', category: 'organisational', is_major: false, status: 'open_for_vote', requested_by_member_id: 'PK-MBR-SYNTH03', created_at: ISO(4), quorum_percent: 50, approval_percent: 51, earliest_resolution_at: ISO(4), resolution_note: null }],
   council_votes: [],
+  department_folders: [],
   role_definitions: [
     { role_code: 'department_manager', name: 'Department Manager', scope_kind: 'department', description: 'Appointed, department-scoped assignment and review access.', member_type: 'appointed_role', template_version: 1 },
     { role_code: 'hr_admin', name: 'Human Resources', scope_kind: 'organisation', description: 'Organisation-wide member administration and HR oversight.', member_type: 'appointed_role', template_version: 2 },
@@ -987,6 +1070,8 @@ async function homeHandIn(page, problems, calm) {
   }
   if (first.slip) problems.push('the stamped slip played as well as the coin');
   // A second hand-in within 8 seconds: it still lands, but quietly.
+  // On a phone the list's socket may be scrolled away; the coin then lands on the My work tab.
+  if (phone) await page.evaluate(() => { document.querySelector('.td-dish').style.display = 'none'; });
   const second = await handIn(two, TITLE[two], phone ? 'WA-1' : 'lid');
   if (!calm && second.coin !== 2) problems.push('the second coin did not fly');
   if (second.disc < first.disc + 1) problems.push('the second coin did not land in the tray');
@@ -996,7 +1081,7 @@ async function homeHandIn(page, problems, calm) {
   if (!phone) {
     // A low tile on a laptop: with the tray scrolled out of sight, the slip plays and no coin flies.
     // The tray sits beside the list, so move it away to stand for a window too short to show it.
-    await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; Object.assign(document.querySelector('.box-tray').style, { position: 'relative', top: '-4000px' }); document.querySelector('.box-rest [data-flip="WA-1"]')?.scrollIntoView({ block: 'start' }); });
+    await page.evaluate(() => { document.body.style.paddingBottom = '100vh'; document.querySelector('.td-dish').style.display = 'none'; Object.assign(document.querySelector('.box-tray').style, { position: 'relative', top: '-4000px' }); document.querySelector('.box-rest [data-flip="WA-1"]')?.scrollIntoView({ block: 'start' }); });
     const third = await handIn('WA-1', TITLE['WA-1'], 'WA-3');
     if (third.coin !== second.coin || third.disc !== second.disc) problems.push('a coin played with the tray out of sight');
     if (!calm && third.slip < 1) problems.push('the slip did not play with the tray out of sight');
@@ -1427,8 +1512,14 @@ const scenarios = [
   } },
   // Home, "The Geometry Box" (comp D): the head and date coin, the one thing on the gold lid with the
   // page's only primary button, the bento areas, the week tray's sockets, the well, and a day filter.
+  ...todayScenarios(),
+  // A block that cannot draw its data leaves only itself out.
+  { name: 'today-bad-block', path: '/', session: true, wait: 1400, rpcs: { organisation_dashboard: { departments: [{ openWork: 1 }, null] } }, tables: { council_decisions: [{ decision_id: 'V9', title: 'Synthetic', status: 'open_for_vote', created_at: 'not a date' }], council_votes: [] }, act: async (page, problems) => {
+    if (await page.locator('[data-tool=votes]').count()) problems.push('the broken block is still shown');
+    if (!(await page.locator('.box-focus').count()) || !(await page.locator('.td-folders').count())) problems.push('one broken block took the rest of Today with it');
+  } },
   { name: 'home', path: '/', session: true, wait: 1200, act: async (page, problems) => {
-    const summary = ((await page.locator('.home-summary').textContent()) ?? '').trim();
+    const summary = ((await page.locator('.home-summary > span').last().textContent()) ?? '').trim();
     if (summary !== 'One thing is late. The rest can wait until it’s done.') problems.push(`the summary reads "${summary}"`);
     if (!/^(Morning|Afternoon|Evening|Up late), Synthetic\.$/.test(((await page.locator('main h1').textContent()) ?? '').trim())) problems.push('the title does not greet the member by name');
     if (await page.locator('.counts, .sticker').count()) problems.push('the count boxes are still on Today');
@@ -1443,7 +1534,7 @@ const scenarios = [
       if (new Set(areas.map((a) => a.x)).size < 2) problems.push('the bento is not side by side');
     } else {
       const order = [...areas].sort((a, b) => a.y - b.y).map((a) => a.q).join(' ');
-      if (order !== '.box-focus .box-days .box-rest .box-tray' || new Set(areas.map((a) => a.x)).size !== 1) problems.push(`the phone column reads ${order}`);
+      if (order !== '.box-focus .box-rest .box-days .box-tray' || new Set(areas.map((a) => a.x)).size !== 1) problems.push(`the phone column reads ${order}`);
     }
     // The tray: five sockets, none clipped.
     const sockets = await page.evaluate(() => { const t = document.querySelector('.box-tray .sockets').getBoundingClientRect();
@@ -1473,7 +1564,7 @@ const scenarios = [
     if (!((await page.locator('.box-rest').textContent()) ?? '').includes('Write three captions')) problems.push('Show everything did not bring the rest back');
   } },
   // Home with nothing assigned: the gold lid says so and still carries the one primary button.
-  { name: 'home-empty', path: '/', session: true, wait: 1200, empty: ['work_assignments', 'work_submissions', 'drive_rsvps', 'onboarding_template_items'], act: async (page, problems) => {
+  { name: 'home-empty', path: '/', session: true, wait: 1200, profile: asPersona(null), rpcs: { my_needs: [] }, empty: ['work_assignments', 'work_submissions', 'drive_rsvps', 'onboarding_template_items'], act: async (page, problems) => {
     if (!((await page.locator('.box-focus').textContent()) ?? '').includes('Nothing in your box.')) problems.push('the empty gold lid does not say the box is empty');
     if ((await page.locator('.home .btn-primary').count()) !== 1) problems.push('the empty Home does not have exactly one primary button');
     if ((await page.locator('.box-tray .socket').count()) !== 5 || (await page.locator('.box-tray .disc').count()) !== 0) problems.push('the empty tray is not five empty sockets');

@@ -4,8 +4,7 @@ import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useProfile, useSession } from '../lib/session';
-import { rows, rpc, useLoad } from '../lib/data';
-import { useWide } from '../lib/useWide';
+import { rows, useLoad } from '../lib/data';
 import { firstName } from '../lib/labels';
 import { departmentName, useDepartments } from '../lib/useDepartments';
 import { departmentColour } from '../lib/departmentColours';
@@ -19,6 +18,14 @@ import { SkeletonList } from '../components/Skeleton';
 import { OneTaskDrawer } from '../components/TaskPanel';
 import { IosList, type IosRow } from '../components/IosList';
 import { useIosPhone } from '../lib/ios';
+import { useWho } from '../today/who';
+import { loadTools, toolsFor, toolsWithData, type Num, type Tool } from '../today/registry';
+import { TOOLS } from '../today/tools';
+import { Numbers } from '../today/Numbers';
+import { Folders } from '../today/Folders';
+import { Guard, attempt } from '../today/Guard';
+import { useLater } from '../today/later';
+import '../styles/today.css';
 
 type Assignment = { assignment_id: string; ref: string | null; member_id: string; department_id: string; title: string; status: string; priority: string | null; due_date: string | null; assigned_at: string };
 type MyDrive = { drive_id: string; kind: string; title: string; starts_at: string; ends_at: string; status: string; department_id: string };
@@ -131,6 +138,12 @@ export function HomePage() {
   }, [me, seesWork]);
 
   const today = now.day;
+  // Whose page this is, and the tools that make it theirs (docs/TAILORED-TODAY.md).
+  const who = useWho();
+  const tools = toolsFor(TOOLS, who);
+  const { data: loaded } = useLoad(() => loadTools(tools, who), [who.level, who.dept, who.divisionId, tools.map((t) => t.key).join()]);
+  const live = toolsWithData(tools, loaded, who);
+  const later = useLater(today);
   // What is on in the next fortnight (docs/ORG-CALENDAR.md). If it cannot load, the week still shows tasks.
   const { data: cal } = useLoad(() => loadOrgCalendar(today, addDays(today, 13)).catch(() => null), [today]);
   const happening = (cal?.items ?? []).filter((x) => HAPPENS.includes(x.type));
@@ -153,7 +166,9 @@ export function HomePage() {
     const source = from === 'focus' ? document.querySelector<HTMLElement>('.home .box-focus')
       : well?.querySelector<HTMLElement>(`[data-flip="${CSS.escape(x.assignment_id)}"] .tile`) ?? null;
     const sockets = [...document.querySelectorAll<HTMLElement>('.home .box-tray .socket')];
-    const socket = sockets.find((el) => !el.querySelector('.disc')) ?? sockets[sockets.length - 1] ?? null;
+    const inTray = sockets.find((el) => !el.querySelector('.disc')) ?? sockets[sockets.length - 1] ?? null;
+    // The tray if it shows, else the small socket by the list, else (phones) the tab where the work now waits.
+    const socket = [inTray, ...document.querySelectorAll<HTMLElement>('.home .td-dish, .tabbar .tab:is([href="/work"], [href="/workspace"]) svg')].find((el) => onScreen(el)) ?? null;
     // Focus goes to the next tile (or the one before), else to the gold lid's button.
     const tiles = [...(well?.querySelectorAll<HTMLElement>('a.tile') ?? [])].filter((t) => t.getClientRects().length > 0);
     const at = source ? tiles.indexOf(source) : -1;
@@ -191,7 +206,15 @@ export function HomePage() {
   const rank = (x: Assignment) => (isLate(x) ? 0 : x.status === 'changes_requested' ? 1 : 2);
   const todo = open.filter((x) => x.status !== 'submitted')
     .sort((x, y) => rank(x) - rank(y) || (x.due_date ?? '9999').localeCompare(y.due_date ?? '9999') || x.assigned_at.localeCompare(y.assigned_at));
-  const top = todo[0];
+  // "Do this later" moves a task behind the rest until tomorrow.
+  todo.sort((x, y) => later.at(x.assignment_id) - later.at(y.assignment_id));
+  // What waits on you as a leader (api.my_needs): the same feed as the rail's Needs you.
+  const needs = useNeeds();
+  // For someone who leads, other people's waiting comes before their own next task, unless theirs is late or sent back.
+  const firstNeed = [...needs].sort((x, y) => later.at(x.key) - later.at(y.key))[0] ?? null;
+  const ownFirst = !!todo[0] && (rank(todo[0]) < 2 && !later.has(todo[0].assignment_id) || !!firstNeed && later.has(firstNeed.key) && later.at(todo[0].assignment_id) < later.at(firstNeed.key));
+  const leadNeed = who.kind !== 'own' && !ownFirst ? firstNeed : null;
+  const top = leadNeed ? undefined : todo[0];
 
   // Everything in the box: tasks and the drives the member is going to, in date order.
   const lines: Line[] = [
@@ -215,7 +238,7 @@ export function HomePage() {
   // One list, in the order to do it. What is more than a week away folds under Later.
   const daysTo = (l: Line) => (l.date ? daysFrom(today, l.date) : 99);
   const soon = picked ? rest : rest.filter((l) => l.late || daysTo(l) <= 7);
-  const later = picked ? [] : rest.filter((l) => !soon.includes(l));
+  const further = picked ? [] : rest.filter((l) => !soon.includes(l));
 
   // One sentence on what needs attention; overdue in bold.
   const summary: ReactNode = !seesWork ? 'Your role has no assigned work. Your Inbox has what is addressed to you.'
@@ -223,10 +246,6 @@ export function HomePage() {
     : overdue.length || sentBack.length
       ? <>You have {overdue.length > 0 && <b>{plural(overdue.length, 'overdue task', 'overdue tasks')}</b>}{overdue.length > 0 && sentBack.length > 0 && ' and '}{sentBack.length > 0 && plural(sentBack.length, 'change request', 'change requests')}.{overdue.length ? '' : ' Everything else is on time.'}</>
       : dueThisWeek ? `${plural(dueThisWeek, 'thing is', 'things are')} due this week. Nothing is late.` : 'Nothing is late or due this week.';
-
-  // What waits on you as a leader (api.my_needs): the same feed as the rail's Needs you. It shows
-  // once: in the rail on a laptop, and in Your other open work on a phone, where there is no rail.
-  const needs = useNeeds();
 
   // The week tray: work handed in (and not sent back since) and drives confirmed, in the last seven days.
   const c = data?.contribution ?? null;
@@ -266,13 +285,48 @@ export function HomePage() {
   const pickLabel = pick ? fmt(pick, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 
   // One sentence under the greeting. The gold card says what the first thing is.
-  const lead: ReactNode = !ready ? '\u00a0' : !top ? summary
+  const lead: ReactNode = !ready ? '\u00a0' : leadNeed ? (needs.length > 1 ? 'Other people are waiting on you. Start with the first.' : 'Someone is waiting on you.') : !top && who.kind !== 'own' ? 'Here is where things stand.' : !top ? summary
     : overdue.length > 1 ? <><b>{overdue.length} tasks are late.</b> Start with the first.</>
     : overdue.length === 1 ? 'One thing is late. The rest can wait until it’s done.'
     : sentBack.length ? 'Your reviewer asked for changes.' : 'Nothing is late. Here is what’s next.';
   const hello = greeting(now.hour).replace(/^Good /, '').replace(/^./, (ch) => ch.toUpperCase());
 
-  const goldLid = top ? (
+  // What else the tools want done, and the numbers: the department's own first, then the person's.
+  const allAlerts = live.flatMap((t) => attempt(() => t.alerts?.(loaded![t.key], who) ?? [], []))
+    .filter((x) => !needs.some((n) => n.to === x.to));   // already said by Needs you
+  // With no task and nobody waiting, a tool's first alert is the thing to do now.
+  const leadAlert = !top && !leadNeed && ready ? allAlerts[0] ?? null : null;
+  const alerts = allAlerts.filter((x) => x !== leadAlert);
+  const others = needs.filter((x) => x !== leadNeed);
+  const own: Num[] = !ready || !seesWork ? [] : [
+    { n: waiting.length, label: 'with a reviewer' },
+    ...(c ? [{ n: hoursText(c.totals.hours), label: 'approved so far', note: c.nextMilestone ? `${hoursText(Math.max(0, c.nextMilestone.hours - c.totals.hours))} to ${c.nextMilestone.title}` : undefined }] : []),
+    { n: todo.length, label: todo.length === 1 ? 'task to do' : 'tasks to do', note: overdue.length ? `${overdue.length} late` : 'nothing late', tone: overdue.length ? 'late' as const : 'ok' as const },
+    ...(c ? [{ n: c.totals.tasks, label: c.totals.tasks === 1 ? 'task finished' : 'tasks finished' }] : [])
+  ];
+  const fromTools = who.level === 'tier_1' ? [] : live.flatMap((t) => attempt(() => t.numbers?.(loaded![t.key], who) ?? [], []));
+  const numbers = !loaded ? [] : [...fromTools.slice(0, who.kind === 'own' ? 2 : 4), ...own].slice(0, 4);
+  const show = (t: Tool) => <Guard key={t.key}><t.View d={loaded![t.key]} w={who} /></Guard>;
+  const big = live.filter((t) => attempt(() => t.big?.(loaded![t.key], who) ?? false, false));
+  const main = live.filter((t) => t.col !== 'side' && !big.includes(t));
+  const side = live.filter((t) => t.col === 'side' && !big.includes(t));
+  const shortcuts = tools.flatMap((t) => t.shortcut?.(who) ?? []).slice(0, 2);
+  const canWait = (leadNeed ? needs.length + todo.length : todo.length) > 1;
+
+  const goldLid = leadNeed ? (
+          <section className="lid lid--gold daylit box-focus" aria-labelledby="focus-heading">
+            <div className="box-focus-top">
+              <span className="box-knob" aria-hidden="true">{ICON.work}</span>
+              <span className="status-pill">{leadNeed.label}</span>
+            </div>
+            <h2 id="focus-heading">{leadNeed.reason.replace(/^./, (ch) => ch.toUpperCase())}</h2>
+            {waited(leadNeed) >= 1 && <p className="box-focus-meta"><span>The oldest has waited {plural(waited(leadNeed), 'day', 'days')}</span></p>}
+            <div className="box-focus-act">
+              <Link className="btn btn-primary" to={leadNeed.to}>Open</Link>
+              {canWait && <button type="button" className="td-later" onClick={() => later.add(leadNeed.key)}>Do this later</button>}
+            </div>
+          </section>
+        ) : top ? (
           <section className="lid lid--gold daylit box-focus" aria-labelledby="focus-heading">
             <div className="box-focus-top">
               <span className="box-knob" aria-hidden="true">{ICON.work}</span>
@@ -292,18 +346,50 @@ export function HomePage() {
             <div className="box-focus-act">
               <Link className="btn btn-primary" to={`/work?task=${encodeURIComponent(top.assignment_id)}`} aria-label={`${VERB[top.status]}: ${top.title}`}
                 onClick={ios ? undefined : openFrom(top.assignment_id, 'focus')}>{VERB[top.status]}</Link>
+              {canWait && <button type="button" className="td-later" onClick={() => later.add(top.assignment_id)}>Do this later</button>}
             </div>
+          </section>
+        ) : leadAlert ? (
+          <section className="lid lid--gold daylit box-focus" aria-labelledby="focus-heading">
+            <div className="box-focus-top"><span className="box-knob" aria-hidden="true">{ICON.work}</span></div>
+            <h2 id="focus-heading">{leadAlert.title}</h2>
+            {leadAlert.note && <p className="box-focus-meta"><span>{leadAlert.note}</span></p>}
+            <div className="box-focus-act"><Link className="btn btn-primary" to={leadAlert.to}>Open</Link></div>
           </section>
         ) : (
           <section className="lid lid--gold daylit box-focus is-clear" aria-labelledby="focus-heading">
             <span className="box-knob" aria-hidden="true">{ICON.check}</span>
-            <h2 id="focus-heading">{ready ? 'Nothing in your box.' : 'Opening your box…'}</h2>
+            <h2 id="focus-heading">{ready ? (who.kind === 'own' ? 'Nothing in your box.' : 'You’re all clear.') : 'Opening your box…'}</h2>
             {ready && <>
-              <p>{seesWork ? 'When someone gives you work, it lands on this lid first.' : 'Your role has no assigned work.'}</p>
+              <p>{who.kind !== 'own' ? 'No task of yours is open, and nobody is waiting on you.' : seesWork ? 'When someone gives you work, it lands on this lid first.' : 'Your role has no assigned work.'}</p>
               <div className="box-focus-act"><Link className="btn btn-primary" to={fallback.to}>{fallback.action}</Link></div>
             </>}
           </section>
         );
+  // Two columns that end together: with many blocks, the last one and the coins move beside.
+  const hasTray = who.kind === 'own' || a.length > 0;
+  const beside = main.length > 2 || (main.length > 1 && !side.length && !hasTray) ? [...main.slice(-1), ...side] : side;
+  const trayBeside = main.length > 1 && side.length < 2;
+  const trayLid = hasTray && (
+        <section className="lid lid--navy nightlit box-tray" aria-labelledby="tray-heading">
+          <div className="box-lid-head">
+            <h2 id="tray-heading">Handed in</h2>
+            <span>{ready && `${coins.length} done`}{coins.length > SOCKETS ? ` · ${coins.length - SOCKETS} more` : ''}</span>
+          </div>
+          <ol className="sockets" aria-label={`${plural(coins.length, 'thing', 'things')} finished in the last seven days`}>
+            {Array.from({ length: SOCKETS }, (_, i) => {
+              const coin = coins.slice(0, SOCKETS).reverse()[i];
+              return <li key={i} className="socket" data-slot={coin?.key}>{coin && <><span className="disc">{ICON.check}</span><span className="disc-ring" /></>}</li>;
+            })}
+          </ol>
+          {coins.length ? (
+            <ol className="box-done">
+              {coins.slice(0, 3).map((k) => <li key={k.key}><b>{k.title}</b><span>{coinDay(today, k.at)} · {k.detail}</span></li>)}
+            </ol>
+          ) : ready ? <p className="box-empty">What you hand in lands here as a coin.</p> : <SkeletonList count={2} label="Loading what you handed in" />}
+          <Link className="box-more" to="/volunteering?view=record">Your full record</Link>
+        </section>
+  );
   const daysLid = (
         <section className="lid lid--teal daylit box-days" aria-labelledby="days-heading">
           <div className="box-lid-head">
@@ -349,7 +435,8 @@ export function HomePage() {
       key: l.key, title: l.d.title, date: l.date, sub: `${indiaClock(l.d.starts_at)} · ${l.confirmed ? 'Going, confirmed' : 'Going'}`, to: '/drives'
     };
     const needRows: IosRow[] = [
-      ...needs.map((x): IosRow => ({ key: x.key, title: x.label, sub: x.reason, count: x.count > 99 ? '99+' : x.count, to: x.to })),
+      ...others.map((x): IosRow => ({ key: x.key, title: x.label, sub: x.reason, count: x.count > 99 ? '99+' : x.count, to: x.to })),
+      ...alerts.map((x): IosRow => ({ key: x.key, title: x.title, sub: x.note ?? '', to: x.to, late: x.late })),
       ...(onb ? [{ key: 'onboarding', title: 'Onboarding', sub: onb.next ? `Next: ${onb.next}` : 'Waiting for HR to sign it off.', count: `${onb.done}/${onb.total}`, to: '/onboarding' }] : [])
     ];
     return (
@@ -357,6 +444,7 @@ export function HomePage() {
         <header className="ios-title">
           <p className="ios-hi">{longToday(today).replace(/ \d{4}$/, '')}</p>
           <h1 id="welcome-heading" data-bar="Today">{hello}, {firstName(profile.member.displayName)}.</h1>
+          <p className="td-who"><i aria-hidden="true" style={{ background: who.dept ? departmentColour(byId, who.dept) : 'var(--teal)' }} />{who.title}</p>
         </header>
         <div className="ios-lids">{goldLid}{seesWork && daysLid}</div>
         {ready && <>
@@ -365,6 +453,7 @@ export function HomePage() {
           {!picked && waiting.length > 0 && <section aria-label="With your reviewer"><h2 className="ios-head">With your reviewer</h2><IosList rows={waiting.map(taskRow)} /></section>}
           {!picked && needRows.length > 0 && <section aria-label="Needs you"><h2 className="ios-head">Needs you</h2><IosList rows={needRows} /></section>}
         </>}
+        <div className="today">{big.map(show)}<Numbers list={numbers} />{main.map(show)}{side.map(show)}<Guard><Folders w={who} /></Guard></div>
       </div>
     );
   }
@@ -373,48 +462,31 @@ export function HomePage() {
     <div className="page page-wide home">
       <header className="page-header home-head">
         <h1 id="welcome-heading">{hello}, {firstName(profile.member.displayName)}.</h1>
-        <p className="home-summary">{lead}</p>
+        <p className="home-summary"><span className="td-who"><i aria-hidden="true" style={{ background: who.dept ? departmentColour(byId, who.dept) : 'var(--teal)' }} />{who.title}</span> <span>{lead}</span></p>
         <nav className="home-quick" aria-label="Shortcuts">
+          {shortcuts.map((s) => <Link key={s.label} className="btn btn-secondary" to={s.to}>{s.label}</Link>)}
           <Link className="btn btn-secondary" to="/volunteering?new=1">Log hours</Link>
           <Link className="btn btn-secondary" to="/leaves?new=1">Ask for leave</Link>
         </nav>
         <p className="visually-hidden">Today is {longToday(today)}.</p>
       </header>
 
-      <div className="bento">
+      <div className={`today is-${who.level}`}>
+        <div className="td-top">
         {/* The gold lid: the one thing to do now. */}
         {goldLid}
-
-        {/* The navy tray: what was handed in this week, as coins in sockets. */}
-        <section className="lid lid--navy nightlit box-tray" aria-labelledby="tray-heading">
-          <div className="box-lid-head">
-            <h2 id="tray-heading">Handed in</h2>
-            <span>{ready && `${coins.length} done`}{coins.length > SOCKETS ? ` · ${coins.length - SOCKETS} more` : ''}</span>
-          </div>
-          <ol className="sockets" aria-label={`${plural(coins.length, 'thing', 'things')} finished in the last seven days`}>
-            {Array.from({ length: SOCKETS }, (_, i) => {
-              const coin = coins.slice(0, SOCKETS).reverse()[i];
-              return <li key={i} className="socket" data-slot={coin?.key}>{coin && <><span className="disc">{ICON.check}</span><span className="disc-ring" /></>}</li>;
-            })}
-          </ol>
-          {coins.length ? (
-            <ol className="box-done">
-              {coins.slice(0, 3).map((k) => <li key={k.key}><b>{k.title}</b><span>{coinDay(today, k.at)} · {k.detail}</span></li>)}
-            </ol>
-          ) : ready ? <p className="box-empty">What you hand in lands here as a coin.</p> : <SkeletonList count={2} label="Loading what you handed in" />}
-          <Link className="box-more" to="/volunteering?view=record">Your full record</Link>
-        </section>
-
-        {/* The teal lid: the next seven days. */}
-        {daysLid}
-        <LatestMessages />
-
         {/* The well: everything else, as tiles. */}
         <section ref={wellRef} className="well box-rest" aria-labelledby="rest-heading">
           <div className="box-rest-head">
             <h2 id="rest-heading">{picked ? pickLabel : 'After that'}</h2>
             {picked ? <button type="button" className="btn btn-text btn-sm" onClick={() => setPick(null)}>Show everything</button>
-              : seesWork && <Link to="/work">All my work ({open.length})</Link>}
+              : seesWork && (
+                <span className="td-all">
+                  {/* Where a coin lands when the tray is further down the page. */}
+                  {(open.length > 0 || coins.length > 0) && <span className="socket td-dish" aria-hidden="true">{coins.length > 0 && <span className="disc">{ICON.check}</span>}</span>}
+                  <Link to="/work">All my work ({open.length})</Link>
+                </span>
+              )}
           </div>
           {showMoment && !picked && (
             <div className="box-moment">
@@ -427,19 +499,20 @@ export function HomePage() {
           {!ready ? <SkeletonList count={4} label="Loading your work" /> : <>
             <ul className="after-list">
               {soon.filter((l) => l.late).map(line)}
-              {!picked && needs.map((x) => <li key={x.key}><NeedRow x={x} /></li>)}
+              {!picked && others.map((x) => <li key={x.key}><NeedRow x={x} /></li>)}
+              {!picked && alerts.map((x) => <li key={x.key}><Link className="tile after-row" to={x.to}><b>{x.title}</b>{x.note && <span className={`after-when${x.late ? ' is-late' : ''}`}>{x.note}</span>}</Link></li>)}
               {onb && !picked && (
                 <li><Link className="tile after-row" to="/onboarding"><b>{onb.next ? `Onboarding: ${onb.next}` : 'Onboarding'}</b><span className="after-when">{onb.next ? `${onb.done} of ${onb.total} done` : 'With HR'}</span></Link></li>
               )}
               {soon.filter((l) => !l.late).map(line)}
             </ul>
-            {soon.length === 0 && !(!picked && (needs.length > 0 || onb)) && (
-              <p className="box-empty">{picked ? 'Nothing else is due that day.' : top ? 'Nothing else this week.' : 'Nothing is waiting.'}</p>
+            {soon.length === 0 && !(!picked && (others.length > 0 || alerts.length > 0 || onb)) && (
+              <p className="box-empty">{picked ? 'Nothing else is due that day.' : top || leadNeed || leadAlert ? 'Nothing else this week.' : 'Nothing is waiting.'}</p>
             )}
-            {later.length > 0 && (
+            {further.length > 0 && (
               <details className="box-fold">
-                <summary>Later ({later.length})</summary>
-                <ul className="after-list">{later.map(line)}</ul>
+                <summary>Later ({further.length})</summary>
+                <ul className="after-list">{further.map(line)}</ul>
               </details>
             )}
             {waiting.length > 0 && !picked && (
@@ -450,6 +523,26 @@ export function HomePage() {
             )}
           </>}
         </section>
+        </div>
+
+        {/* The department's own day (a drive today) comes before the numbers. */}
+        {big.map(show)}
+        <Numbers list={numbers} />
+
+        <div className="td-cols">
+          <div>
+            {!loaded && tools.length > 0 && <section className="td-card"><SkeletonList count={4} label="Loading your department" /></section>}
+            {(beside === side ? main : main.slice(0, -1)).map(show)}
+        {/* The navy tray: what was handed in this week, as coins in sockets. */}
+            {!trayBeside && trayLid}
+          </div>
+          <div>
+            {daysLid}
+            {beside.map(show)}
+            {trayBeside && trayLid}
+          </div>
+        </div>
+        <Guard><Folders w={who} /></Guard>
       </div>
       <Notice notice={said} celebratesItself={said?.coin !== false} />
       {opened && <OneTaskDrawer id={opened.id} me={me} onClose={() => setOpened(null)} onSubmitted={(x) => void handIn(x)} />}
@@ -457,36 +550,12 @@ export function HomePage() {
   );
 }
 
-type ChannelLine = { channelId: string; label: string; unread: number; last: { author: string; mine: boolean; text: string | null; at: string } | null };
-
-/** Laptops: the latest conversations, under the week tray. Unread ones first. */
-function LatestMessages() {
-  const wide = useWide();
-  return wide ? <LatestMessagesList /> : null;
-}
-function LatestMessagesList() {
-  const { data } = useLoad(() => rpc<ChannelLine[]>('my_channels'), [], { cacheKey: 'messages:list' });
-  const list = (Array.isArray(data) ? data : []).filter((x) => x.last)
-    .sort((x, y) => Number(y.unread > 0) - Number(x.unread > 0) || y.last!.at.localeCompare(x.last!.at)).slice(0, 5);
-  if (!list.length) return null;
-  return (
-    <section className="well box-msgs" aria-labelledby="msgs-heading">
-      <div className="box-rest-head"><h2 id="msgs-heading">Messages</h2><Link to="/messages">Open</Link></div>
-      <ul>
-        {list.map((x) => (
-          <li key={x.channelId}><Link to={`/messages?c=${encodeURIComponent(x.channelId)}`}>
-            <span className="box-t"><b>{x.label}</b><span className="box-msg-line">{x.last!.mine ? 'You' : x.last!.author}: {x.last!.text ?? 'Message removed'}</span></span>
-            {x.unread > 0 && <span className="badge">{x.unread > 99 ? '99+' : x.unread}<span className="visually-hidden"> unread</span></span>}
-          </Link></li>
-        ))}
-      </ul>
-    </section>
-  );
-}
+/** Whole days the oldest one has waited. */
+const waited = (x: Need) => (x.oldestAt ? Math.max(0, Math.floor((Date.now() - Date.parse(x.oldestAt)) / 864e5)) : 0);
 
 /** One kind of thing waiting on you: what to do, and how long the oldest has waited. */
 function NeedRow({ x }: { x: Need }) {
-  const days = x.oldestAt ? Math.floor((Date.now() - Date.parse(x.oldestAt)) / 864e5) : 0;
+  const days = waited(x);
   return (
     <Link className="tile after-row" to={x.to}>
       <b>{x.reason.replace(/^./, (c) => c.toUpperCase())}</b>
