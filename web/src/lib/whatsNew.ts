@@ -16,6 +16,7 @@ export type NewsItem = { pic: 'applicants' | 'today' | 'glide' | 'light'; title:
 export type Release = { id: string; items: NewsItem[]; fixed?: string; short: string };
 
 export const RELEASES: Release[] = [
+  { id: '2027-01-01b', items: [], short: 'Partners: find places on a map, write messages, scan business cards and plan visits.' },
   {
     id: '2027-01-01',
     items: [
