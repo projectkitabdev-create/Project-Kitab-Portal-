@@ -38,6 +38,7 @@ import './styles/flat.css';
 import './styles/align.css';
 import './styles/backdrop.css';
 import './styles/skeleton.css';
+import './styles/glide.css';
 
 installTheme();
 installMotion();

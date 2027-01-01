@@ -1,0 +1,65 @@
+/* Glide (lib/glide.ts): the links, and over them a copy in the "you are here" colours that is cut to
+   the marker. .is-gliding is set once the bar is measured; until then the plain current styles show. */
+html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
+.glide { -webkit-user-select: none; user-select: none; }
+.glide a, .glide .tab { -webkit-user-drag: none; -webkit-touch-callout: none; }
+.glide-over { position: absolute; inset: 0; pointer-events: none; }
+.glide-on { opacity: 0; will-change: clip-path; }
+.glide-none { visibility: hidden; }
+.is-gliding .glide-here, .is-gliding .glide-row a, .is-gliding .tab { scale: 1 !important; transform: none !important; }
+.nav-icon { overflow: visible; }
+.nav-icon [data-k] { transform-box: fill-box; transform-origin: center; }
+
+/* Laptops: the related pages. */
+@media (min-width: 1100px) {
+  .section-tabs { max-width: calc(100% - 52px); touch-action: none; }
+  .section-tabs .glide-row { display: flex; align-items: center; gap: 2px; }
+  .section-tabs.glide { padding: 0; }
+  .section-tabs .glide-row { height: 48px; padding: 4px; }
+  .section-tab { padding: 0 14px 0 11px; cursor: grab; }
+  .section-tab .nav-icon { width: 18px; height: 18px; opacity: 1; }
+  /* Eight pages on a small laptop: the names stay, the icons make room. */
+  @media (max-width: 1399.98px) { .section-tabs:has(.section-tab:nth-child(7)) .section-tab { padding: 0 11px 0 9px; gap: 6px; } }
+  @media (max-width: 1299.98px) { .section-tabs:has(.section-tab:nth-child(8)) .section-tab { padding: 0 12px; } .section-tabs:has(.section-tab:nth-child(8)) .nav-icon { display: none; } }
+  .section-tabs .glide-over { filter: drop-shadow(0 2px 3px rgb(var(--shade, 0 0 0) / calc(0.5 * var(--shade-k, 1)))); }
+  .section-tabs .glide-on { background: linear-gradient(180deg, var(--pill, #fff) 10%, var(--pill-2, #e3eaef) 90%); }
+  .section-tab.glide-here { color: var(--lid-ink); background: none; }
+}
+@media (hover: hover) and (pointer: fine) { .section-tab:hover { text-decoration: none; } .is-gliding .section-tab:hover { background: none; } }
+
+/* The menu. It can be taller than the window, so the copy is as tall as the links and scrolls with them. */
+@media (min-width: 700px) {
+  .rail-nav.glide { position: relative; padding-bottom: 0; }
+  .rail-nav .glide-row { padding-bottom: 6px; }
+  .rail-nav .glide-over { inset: 0 6px auto; }
+  .rail-nav .glide-on { background: linear-gradient(180deg, var(--pill, #fff), var(--pill-2, #e3eaef)); }
+  .rail-nav.is-gliding a[data-here] { touch-action: none; }
+  .rail-nav.is-gliding :is(a, a[aria-current="page"]), .rail-nav .glide-on .glide-here { background: none; }
+  .rail-nav.is-gliding a:not(:focus-visible), .rail-nav .glide-on .glide-here { box-shadow: none; }
+  .rail-nav.is-gliding a[aria-current="page"], .rail-nav.is-gliding a[aria-current="page"] :is(.nav-icon, .badge) { color: var(--ink); }
+  .rail-nav .glide-on .glide-here, .rail-nav .glide-on .glide-here .nav-icon, .rail-nav .glide-on .need-link .badge { color: var(--lid-ink); opacity: 1; }
+  .rail-nav .glide-on .rail-part { border-color: transparent; }
+}
+@media (hover: hover) and (pointer: fine) { .rail-nav.is-gliding a:not([data-here]):hover { background: none; color: var(--ink); } }
+
+/* Phones: the gold pill, or the iPhone's glass lens, which swells past the bar while it is held. */
+@media (max-width: 699.98px) {
+  .tabbar.glide { touch-action: none; }
+  .tabbar.glide { display: block; padding: 0; }
+  .tabbar .glide-row { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px; border-radius: inherit; }
+  .tabbar.is-gliding .tab { background: none; }
+  .tabbar.is-gliding .tab:not(:focus-visible) { box-shadow: none; }
+  .tabbar.is-gliding .glide-row > :is(a, button).tab[aria-current="page"] { color: var(--night-ink-b9cad3, #b9cad3); }
+  .tabbar.is-gliding .glide-row > :is(a, button).tab[aria-current="page"] .badge { background: var(--gold); color: #0b2234; }
+  .tabbar .glide-on { background: linear-gradient(180deg, #ffcd3a, #f5b800); }
+  .tabbar .glide-here { color: #0b2234; }
+  .tabbar .glide-here .badge { background: #0b2234; color: #fff; }
+  [data-platform="ios"] .tabbar .glide-row { gap: 0; padding: 5px; }
+  [data-platform="ios"] .tabbar .glide-on { inset: -10px; padding: 15px; border-radius: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .1) 55%, rgba(255, 255, 255, .2)); }
+  [data-theme="light"][data-platform="ios"] .tabbar .glide-on { background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 252, 245, .66) 55%, rgba(255, 255, 255, .86)); }
+  [data-platform="ios"] .tabbar .glide-here { color: var(--gold-text); }
+  [data-platform="ios"] .tabbar .glide-here .badge { background: var(--gold); color: #0b2234; }
+  [data-platform="ios"] .tabbar .glide-on .nav-icon { transition: scale .2s cubic-bezier(.23, 1, .32, 1); }
+  [data-platform="ios"] .tabbar.is-held .glide-on .nav-icon { scale: 1.1; }
+}
+@media print { .glide-over { display: none; } }
