@@ -1,0 +1,15 @@
+/* Outreach tools on Partners: the card reader, the message maker, the map search and the visit planner. */
+.partner-tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.card-scan .field-hint, .message-maker .field-hint { margin: var(--sp-1) 0 0; }
+.message-maker, .nearby, .planner { display: grid; gap: var(--sp-3); }
+.message-maker > *, .nearby > *, .planner > * { min-width: 0; margin-block: 0; }
+.nearby-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 0 var(--sp-3); }
+.nearby-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.nearby-row > span:first-child { display: grid; justify-items: start; gap: 2px; flex: 1 1 220px; overflow-wrap: anywhere; }
+.planner-list { list-style: none; margin: 0; padding: 0; }
+.planner .check, .nearby .check { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); }
+.planner-order { display: grid; gap: var(--sp-2); margin: var(--sp-2) 0 0; padding-left: var(--sp-5); }
+.planner-order .subtle { display: block; }
+.news-look { margin: 0 0 var(--sp-4); }
+.news-look a, .nearby .field-hint a { text-decoration: underline; }
+.nearby fieldset, .card-person { border: 0; margin: 0; padding: 0; min-width: 0; }

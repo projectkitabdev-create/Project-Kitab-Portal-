@@ -105,3 +105,21 @@ read everything. Every step is in the audit log.
 5. **Press releases and the coverage log:** a separate small feature after D (proposed), or part of D?
 6. **Existing partners:** the owner or PR head enters current partners by hand once D is live (proposed),
    or should there be a one-off spreadsheet import?
+
+## Outreach tools (1 Jan 2027, migration 20270207000100)
+Asked for by the owner ("build PR and outreach"), from the list of free tools for each department. No new
+account, key or cost, and no new access: each tool shows only what the register already shows that person.
+
+| Tool | What it does | Runs on |
+|---|---|---|
+| **Find partners nearby** | Schools, libraries, NGOs and colleges within 1, 2 or 5 km of a point, nearest first, marked when the name is already in the register. "Add as partner" fills in the form and saves the pin | OpenStreetMap's free search (overpass-api.de, about 10,000 searches a day). It receives the point and what to look for, never who asked |
+| **Write a message** | Five messages with the names filled in, opened in WhatsApp or email. The member sends it, then logs it in one press. None promises dates, volunteers or money | Our own code |
+| **Scan a business card** | Fills in the partner and the person from a photo. A person checks every field | Tesseract, on the device. The photo is not uploaded or kept. Reads English letters only |
+| **Map pin and Plan visits** | Up to 8 partners in the shortest order, opened as a route in Google Maps. Distances are straight lines, not roads | Our own code |
+| **News searches** (Press) | Links to Google News and Bing News for our name | Links a person opens |
+
+**Not built:**
+- **Automatic press alerts.** Google's and Bing's news feeds forbid automatic use, and GDELT, the free one
+  that allows it, refused every test request on 1 Jan 2027.
+- **Online signing of agreements.** It would send partners' names and emails to an outside company
+  (Documenso), so it needs the owner's yes and its own plan.

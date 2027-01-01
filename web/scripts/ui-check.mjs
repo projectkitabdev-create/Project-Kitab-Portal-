@@ -2336,6 +2336,74 @@ const scenarios = [
     const add = (page.rpcCalls ?? []).find((c) => c.name === 'add_partner')?.body ?? {};
     if (add.p_name !== 'Synthetic Valley School' || add.p_city !== 'Pune' || add.p_confirm_new !== true || add.p_kind !== 'school') problems.push(`adding sent ${JSON.stringify(add)}`);
   } },
+  // Outreach tools on Partners: the message maker, the map search, the visit planner and the card reader.
+  { name: 'partner-message', path: '/partners', session: true, wait: 1500, like: 'partners', act: async (page, problems) => {
+    await page.getByRole('button', { name: /Synthetic Valley School/ }).first().click();
+    const box = page.getByRole('dialog').getByRole('region', { name: 'Write a message' });
+    await box.waitFor({ timeout: 8000 });
+    const href = await box.getByRole('link', { name: 'Open in WhatsApp' }).getAttribute('href');
+    if (!href?.startsWith('https://wa.me/919000000000?text=Hello%20Synthetic%20Head%20Teacher')) problems.push('the WhatsApp link is ' + href);
+    await box.getByLabel('Message').selectOption('meeting');
+    if (await box.getByRole('link', { name: 'Open in WhatsApp' }).count()) problems.push('a message with its [brackets] left in can be sent');
+    await box.getByLabel('Message').selectOption('nudge');
+    await box.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(OUT, `partner-message-maker-${page.viewportSize().width}.png`) });
+    await box.getByRole('button', { name: /^Sent on WhatsApp/ }).click();
+    const log = page.getByRole('dialog').getByRole('region', { name: /^Log a contact/ });
+    if (await log.locator('select').first().inputValue({ timeout: 4000 }) !== 'message' || !/gentle reminder/.test(await log.getByLabel('What happened, in one line').inputValue())) problems.push('the log was not filled in from the message');
+  } },
+  { name: 'partner-finder', path: '/partners', session: true, wait: 1500, like: 'partners', act: async (page, problems) => {
+    let asked = '';
+    await page.route('https://overpass-api.de/**', (r) => { asked = new URLSearchParams(r.request().postData() ?? '').get('data') ?? '';
+      return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ elements: [
+        { type: 'way', id: 2, center: { lat: 18.54, lon: 73.85 }, tags: { amenity: 'school', name: 'Synthetic Far School' } },
+        { type: 'node', id: 1, lat: 18.531, lon: 73.841, tags: { amenity: 'school', name: 'Synthetic Near School', 'addr:city': 'Pune' } },
+        { type: 'node', id: 3, lat: 18.55, lon: 73.86, tags: { amenity: 'school', name: 'Synthetic Valley School' } }] }) }); });
+    await page.getByRole('button', { name: 'Find partners nearby' }).click();
+    const d = page.getByRole('dialog');
+    await d.getByLabel('Latitude').fill('18.53'); await d.getByLabel('Longitude').fill('73.84');
+    await d.getByRole('button', { name: 'Search', exact: true }).click();
+    await d.getByText('3 found, nearest first.').waitFor({ timeout: 5000 }).catch(() => problems.push('the search showed nothing'));
+    if (!asked.includes('(around:2000,18.53000,73.84000)') || !asked.includes('school')) problems.push('the map was asked ' + asked);
+    const first = (await d.locator('.nearby-row').first().textContent()) ?? '';
+    if (!first.includes('Synthetic Near School')) problems.push('the nearest is not first: ' + first);
+    if (!(await d.getByText('Same name in the register, Pune').count())) problems.push('a partner already in the register is not marked');
+    await d.locator('.nearby-row').first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(OUT, `partner-finder-results-${page.viewportSize().width}.png`) });
+    await d.locator('.nearby-row').first().getByRole('button', { name: /^Add as partner/ }).click({ timeout: 5000 });
+    const form = page.getByRole('dialog', { name: 'Add a partner' });
+    if (await form.getByRole('textbox', { name: 'Name', exact: true }).inputValue() !== 'Synthetic Near School') problems.push('the form is not filled in from the map');
+    await form.getByLabel('This is a different partner').check({ timeout: 4000 }).catch(() => {});
+    await form.getByRole('button', { name: 'Add partner' }).click();
+    await page.waitForTimeout(400);
+    const pin = (page.rpcCalls ?? []).find((c) => c.name === 'set_partner_pin')?.body;
+    if (pin?.p_partner_id !== 'PTR-9' || pin?.p_lat !== 18.531) problems.push('the pin sent was ' + JSON.stringify(pin));
+  } },
+  { name: 'visit-planner', path: '/partners', session: true, wait: 1500, like: 'partners', rpcs: { partner_pins: [
+    { partner_id: 'PTR-A', name: 'Synthetic West', city: 'Pune', lat: 18.5, lng: 73.7, is_mine: true }, { partner_id: 'PTR-B', name: 'Synthetic East', city: 'Pune', lat: 18.5, lng: 73.9, is_mine: false },
+    { partner_id: 'PTR-C', name: 'Synthetic Middle', city: 'Pune', lat: 18.5, lng: 73.8, is_mine: false }] }, act: async (page, problems) => {
+    await page.getByRole('button', { name: 'Plan visits' }).click();
+    const d = page.getByRole('dialog');
+    for (const n of ['West', 'East', 'Middle']) await d.getByLabel(new RegExp('Synthetic ' + n)).check();
+    const order = (await d.getByRole('region', { name: 'Best order' }).getByRole('listitem').allTextContents()).map((t) => t.match(/West|East|Middle/)?.[0]);
+    if (order[1] !== 'Middle') problems.push('the order is ' + order.join());
+    const href = decodeURIComponent(await d.getByRole('link', { name: 'Open the route in Google Maps' }).getAttribute('href'));
+    if (!href.includes('waypoints=18.5,73.8')) problems.push('the route link is ' + href);
+  } },
+  { name: 'card-scan', path: '/partners', session: true, wait: 1500, like: 'partners', act: async (page, problems) => {
+    // The live rule for the reader's worker, which the preview server does not send.
+    const rule = (await readFile('public/_headers', 'utf8')).match(/\/ocr\/\*[\s\S]*?\n  Content-Security-Policy: (.*)/)?.[1].trim();
+    if (!rule) problems.push('the card reader has no rule in _headers');
+    await page.route('**/ocr/*.js', async (r) => r.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'content-security-policy': rule ?? '' }, body: await readFile(join(DIST, new URL(r.request().url()).pathname)) }));
+    await page.getByRole('button', { name: 'Add a partner' }).click();
+    const d = page.getByRole('dialog');
+    const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1000; c.height = 560; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1000, 560); x.fillStyle = '#111';
+      [['Meera Testwala', 52], ['Principal', 34], ['Sunrise Public School', 42], ['+91 98765 43210', 34], ['meera@example.org', 34]].forEach(([t, s], i) => { x.font = s + 'px Arial'; x.fillText(t, 70, 110 + i * 88); }); return c.toDataURL('image/png').split(',')[1]; });
+    await d.locator('input[type=file]').setInputFiles({ name: 'card.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await d.getByText('Filled in from the card').waitFor({ timeout: 60000 }).catch(async () => problems.push('the card was not read: ' + await d.locator('.card-scan').textContent()));
+    const got = [await d.getByRole('textbox', { name: 'Name', exact: true }).inputValue(), ...await Promise.all(['Their name', 'Role', 'Phone', 'Email'].map((l) => d.getByLabel(l, { exact: true }).inputValue({ timeout: 2000 }).catch(() => '')))];
+    if (got.join('|') !== 'Sunrise Public School|Meera Testwala|Principal|+91 98765 43210|meera@example.org') problems.push('the card was read as ' + got.join('|'));
+  } },
   // Fundraising: follow-ups, contact details hidden until asked for, a private donor, logging, adding past
   // the duplicate check, answering an enquiry, and who has access. Practice mode shows its notice.
   // The public donation page: its preview in the portal's address, then the public side on a give.* address.
@@ -5234,7 +5302,7 @@ const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_SIZES ? process.
 {
   const csp = (await readFile(new URL('../public/_headers', import.meta.url), 'utf8')).match(/Content-Security-Policy: (.*)/)?.[1] ?? '';
   const dir = (name) => (csp.match(new RegExp(`(?:^|; )${name} ([^;]*)`))?.[1] ?? '').split(' ');
-  const need = { 'media-src': ['blob:', 'https://*.supabase.co'], 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co', 'https://tiles.openfreemap.org'], 'frame-src': ['https://docs.google.com', 'https://drive.google.com', 'https://www.youtube-nocookie.com'] };
+  const need = { 'media-src': ['blob:', 'https://*.supabase.co'], 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co', 'https://tiles.openfreemap.org', 'https://overpass-api.de'], 'frame-src': ['https://docs.google.com', 'https://drive.google.com', 'https://www.youtube-nocookie.com'] };
   const missing = Object.entries(need).flatMap(([d, vals]) => vals.filter((v) => !dir(d).includes(v)).map((v) => `${d} ${v}`));
   if (missing.length) { console.log(`FAIL _headers CSP is missing: ${missing.join(', ')} (member photos, map tiles or the Google viewer would not load)`); process.exit(1); }
   console.log('PASS _headers CSP allows member photos, map tiles and the Google viewer');
@@ -5260,6 +5328,8 @@ scenarios.push(...volunteerScenarios(OUT));   // the volunteer address, scripts/
 if (VIDEO) scenarios.push(...defineClips(scenarios, {}));
 await mkdir(OUT, { recursive: true });
 // UI_ONLY=drives,drive-desk runs just those scenarios (handy while working on one screen).
+// like: 'partners' starts from that screen's made-up answers and changes some.
+for (const s of scenarios) if (s.like) s.rpcs = { ...scenarios.find((x) => x.name === s.like).rpcs, ...s.rpcs };
 const every = viewports.flatMap((vp) => scenarios.filter((x) => !process.env.UI_ONLY || process.env.UI_ONLY.split(',').includes(x.name)).map((s) => ({ vp, s })));
 // UI_SHARD=0/5 runs the first of five groups: every fifth screen, so slow neighbours are shared out.
 // The groups together are always every screen. GitHub runs them side by side (.github/workflows/test.yml).
