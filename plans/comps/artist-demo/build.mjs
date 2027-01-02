@@ -37,3 +37,19 @@ for (const os of ['ios', 'android']) fs.writeFileSync(path.join(dist, `${os}.htm
 fs.cpSync(path.join(web, 'public/kipo'), path.join(dist, 'kipo'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'brand'), { recursive: true });
 fs.copyFileSync(path.join(web, 'public/brand/wordmark.png'), path.join(dist, 'brand/wordmark.png'));
+
+/* The same demo as one file, ./single/index.html, to send to someone: it opens from disk with no internet. */
+const read = (f) => fs.readFileSync(path.join(dist, f), 'utf8');
+const data = (f, type) => `data:${type};base64,${fs.readFileSync(path.join(dist, f), 'base64')}`;
+const pictures = {};
+for (const f of fs.readdirSync(path.join(dist, 'kipo'), { recursive: true })) if (f.endsWith('.webp')) { const name = `kipo/${f.replaceAll('\\', '/')}`; pictures[name] = data(name, 'image/webp'); }
+const code = read('phone.js').replaceAll('brand/wordmark.png', data('brand/wordmark.png', 'image/png')).replaceAll('</script', '<\\/script').replaceAll('<!--', '<\\!--');
+// Kipo's pictures are asked for by name; each frame looks them up in the page around it.
+const lookup = `{const d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');Object.defineProperty(HTMLImageElement.prototype,'src',{...d,set(v){d.set.call(this,parent.PICTURES[v]||v)}})}`;
+const whole = (os) => frame(os).replace('<link rel="stylesheet" href="phone.css">', () => `<style>${read('phone.css')}</style>`)
+  .replace('<script src="phone.js"></script>', () => `<script>${lookup}</script><script>${code}</script>`);
+const json = (v) => JSON.stringify(v).replaceAll('<', '\\u003c');
+const one = read('index.html').replace(' src="ios.html"', '').replace(' src="android.html"', '')
+  .replace('<script>', () => `<script>window.PICTURES=${json(pictures)};{const P=${json(whole('ios'))};document.querySelector('#ios iframe').srcdoc=P;document.querySelector('#android iframe').srcdoc=P.replace('data-os="ios"','data-os="android"').replace('iPhone look','Android look')}</script>\n<script>`);
+fs.mkdirSync(path.join(here, 'single'), { recursive: true });
+fs.writeFileSync(path.join(here, 'single/index.html'), one);
