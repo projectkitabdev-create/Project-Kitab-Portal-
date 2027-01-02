@@ -43,6 +43,21 @@ const read = (f) => fs.readFileSync(path.join(dist, f), 'utf8');
 const data = (f, type) => `data:${type};base64,${fs.readFileSync(path.join(dist, f), 'base64')}`;
 const pictures = {};
 for (const f of fs.readdirSync(path.join(dist, 'kipo'), { recursive: true })) if (f.endsWith('.webp')) { const name = `kipo/${f.replaceAll('\\', '/')}`; pictures[name] = data(name, 'image/webp'); }
+// Kipo is most of the weight: saved again at a slightly lower quality, so the file stays under 10 MB.
+const { chromium } = need('playwright');
+const browser = await chromium.launch();
+await Promise.all(Object.keys(pictures).filter((n) => !n.includes('still-')).map(async (n) => {
+  const tab = await browser.newPage();
+  const small = await tab.evaluate(async (u) => {
+    const i = new Image(); i.src = u; await i.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height });
+    c.getContext('2d').drawImage(i, 0, 0);
+    return c.toDataURL('image/webp', 0.7);
+  }, pictures[n]);
+  if (small.length < pictures[n].length) pictures[n] = small;
+  await tab.close();
+}));
+await browser.close();
 const code = read('phone.js').replaceAll('brand/wordmark.png', data('brand/wordmark.png', 'image/png')).replaceAll('</script', '<\\/script').replaceAll('<!--', '<\\!--');
 // Kipo's pictures are asked for by name; each frame looks them up in the page around it.
 const lookup = `{const d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');Object.defineProperty(HTMLImageElement.prototype,'src',{...d,set(v){d.set.call(this,parent.PICTURES[v]||v)}})}`;
