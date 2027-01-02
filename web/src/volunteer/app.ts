@@ -80,6 +80,8 @@ export class VolunteerApp {
   private mini = false;
   private used = false;
   private skipClick = false;
+  /** The promise was held to the end and the finger is still down: lifting it must not press what is there now. */
+  private heldThrough = false;
   private guard = false;
   private leavingGuard = false;
   private timers: Record<string, ReturnType<typeof setTimeout>> = {};
@@ -857,6 +859,7 @@ export class VolunteerApp {
 
     R.addEventListener('pointerdown', (e) => {
       this.used = true;
+      this.heldThrough = false;
       const b = (e.target as Element).closest<HTMLButtonElement>(PRESSABLE);
       if (this.ios || !b || b.disabled || calm.matches) return;
       const q = b.getBoundingClientRect();   // Material's ripple
@@ -871,6 +874,7 @@ export class VolunteerApp {
       this.used = true;
       const t = e.target as HTMLElement;
       if (this.skipClick) { this.skipClick = false; e.preventDefault(); return; }
+      if (this.heldThrough && e.detail) { this.heldThrough = false; e.preventDefault(); return; }
       const b = t.closest<HTMLButtonElement>('[data-a]');
       if (b && !b.disabled && b.dataset.a) { this.act(b.dataset.a, b); return; }
       if (t === this.dim) this.closeSheet();
@@ -909,7 +913,7 @@ export class VolunteerApp {
       b.classList.add('dn');
       const a = fill.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 1100, easing: 'linear', fill: 'forwards' });
       hold = { b, fill, a };
-      a.onfinish = () => { hold = null; b.classList.remove('dn'); navigator.vibrate?.(18); void this.promised(); };
+      a.onfinish = () => { hold = null; this.heldThrough = true; b.classList.remove('dn'); navigator.vibrate?.(18); void this.promised(); };
     }, { signal });
     const release = () => {
       if (!hold) return;

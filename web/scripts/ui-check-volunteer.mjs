@@ -214,7 +214,11 @@ export function volunteerScenarios(OUT) {
     await page.getByLabel('City').fill('Pune'); await page.getByLabel('Area').fill('Kothrud'); await k.tap('Continue');
     await page.getByRole('radio', { name: 'A friend' }).click(); await k.tap('Continue');
     const hold = await k.btn('Hold to promise').boundingBox();
-    await page.mouse.move(hold.x + 60, hold.y + 20); await page.mouse.down(); await page.waitForTimeout(1500); await page.mouse.up(); await page.waitForTimeout(500);
+    // A real finger: when it lifts, the browser clicks whatever is there by then ("Not now").
+    const finger = await page.context().newCDPSession(page);
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: hold.x + hold.width / 2, y: hold.y + hold.height / 2 }] });
+    await page.waitForTimeout(2000);
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(500);
     await k.title('Hear from us'); await k.shot('ask');
     if (k.sent('volunteer_save_push').length) problems.push('notifications were turned on without asking');
     await k.tap('Turn on notifications'); await k.title('Request sent'); await k.see('We’ll send a notification');
