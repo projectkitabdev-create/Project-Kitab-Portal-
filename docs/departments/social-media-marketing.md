@@ -144,6 +144,24 @@ Asked for by the owner, 2 Jan 2027. **Problem:** bad crops and cut-off captions 
   hashtags; news reports since December 2025 say the app allows five, so more than five is advice, not a refusal. Neither
   network publishes where it cuts a caption: 125 characters (Instagram) and 140 (LinkedIn on a phone) are what most guides
   report. How LinkedIn arranges several pictures is our guess. The preview says it is a close guess.
-- **Not included:** Stories, desktop views, and Reel subtitles (next).
+- **Not included:** Stories, desktop views, and Reel subtitles (later).
 - No database change. Code: `web/src/lib/postPreview.ts`, `web/src/components/PostPreview.tsx`. Test: `calendar-preview` and
   `calendar-preview-form` in the screen check.
+
+## Tracked links (spec, 2 Jan 2027)
+Asked for by the owner, 2 Jan 2027. **Problem:** nobody knows which posts bring volunteers.
+
+- **A post's links:** "Links that count" on a post in the content calendar. Whoever may edit the post makes a link to volunteer
+  sign-up (`volunteer.projectkitab.org/p/<code>`), to joining a team (`portal.projectkitab.org/apply?from=<code>`), or both.
+- **Profile links:** `/p/instagram` and `/p/linkedin` always exist, for each account's bio, because nobody can tap a link in an
+  Instagram caption. They count for the account, not for one post.
+- **What counts:** a visit, once a day for each device, and a sign-up or application sent from that device within 30 days of
+  the last link opened. Sign-ups are counted when sent, not when approved, and not taken back if someone withdraws.
+- **Privacy:** daily totals only. Nothing says who visited or signed up, and nothing is written on a volunteer or an application,
+  because people under 18 sign up too. The device keeps the link's code until sign-up.
+- **Who sees the totals:** the readers of the content calendar, on the post and in Social insights ("What brings volunteers").
+- **Limits:** a sign-up on another device is not counted. Anyone can open a link many times from different browsers, so visits are
+  a guide. While sign-up is closed, visitors see Coming soon and only visits count.
+- **Not included:** links to one drive, counting who turned up, filling in the "Volunteer form clicks" result.
+- Migration `20270208000100_post_links.sql`, tests `tests/99_post_links.sql`, `web/src/components/PostLinks.tsx`,
+  `web/src/lib/postLink.ts`.

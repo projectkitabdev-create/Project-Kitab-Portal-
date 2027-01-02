@@ -1,3 +1,4 @@
+import { forgetPostLink, postLink } from '../lib/postLink';
 import { Shapes, icon, type Os } from './art';
 import { h, raw, type Html } from './html';
 import { E, POP, SOFT, Spring, calm, project, rubber } from './motion';
@@ -733,8 +734,9 @@ export class VolunteerApp {
     try {
       const mine = await rpc<MyVolunteer>('volunteer_sign_up', {
         p_name: s.name.trim(), p_adult: s.age === 'yes', p_phone: s.age === 'yes' ? s.phone : null,
-        p_city: s.city.trim(), p_area: s.area.trim(), p_heard: s.heard, p_promise: true
+        p_city: s.city.trim(), p_area: s.area.trim(), p_heard: s.heard, p_promise: true, p_link: postLink()
       });
+      forgetPostLink();
       this.mine = mine;
       this.deps.onMine(mine);
       s.sending = false;

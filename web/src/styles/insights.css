@@ -27,3 +27,9 @@
 .insights-account > .btn { justify-self: start; }
 .insights-account h2 .muted { font: 400 16px/1.4 var(--font-body); letter-spacing: 0; }
 .insights-caption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.link-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+/* What brings volunteers: the name and its counts on the left, the link and Copy on the right. */
+@media (min-width: 1100px) {
+  .insights-account .post-sends li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; align-items: center; }
+  .insights-account .post-sends li > :nth-child(3) { grid-area: 1 / 2; }
+}

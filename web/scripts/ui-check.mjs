@@ -2560,7 +2560,10 @@ const scenarios = [
           url: 'https://example.org/l/9', readAt: ISO(20), stats: { reach: 2310, impressions: 3400, reactions: 40, comments: 3, shares: 5, clicks: 77, engagementRate: 3.7 } },
         { sendId: 'SND-10', postId: 'CAL-NEW', title: 'Synthetic fresh post', pillar: 'join', accountId: 'SOC-2', account: 'Synthetic LinkedIn', service: 'linkedin', sentAt: ISO(3),
           url: null, readAt: null, stats: {} }] },
-      save_content_details: { ok: true }, retry_content_send: { ok: true }, switch_social_account: { ok: true }
+      content_links: { ok: true, open: { volunteer: false, apply: true }, links: [
+        { code: 'ab12cd3', postId: 'CAL-4', title: 'Synthetic campaign launch', platform: 'instagram', goesTo: 'volunteer', visits: 1240, signups: 1 },
+        { code: 'instagram', postId: null, title: 'Instagram profile', platform: null, goesTo: 'volunteer', visits: 0, signups: 0 }] },
+      make_content_link: { ok: true, code: 'ef45gh6' }, save_content_details: { ok: true }, retry_content_send: { ok: true }, switch_social_account: { ok: true }
     };
   })(), act: async (page, problems) => {
     if (!(await page.locator('.stat.is-alert').count())) problems.push('consent to confirm is not flagged in the summary');
@@ -4267,7 +4270,7 @@ const scenarios = [
     if (!(await page.getByRole('button', { name: 'Continue with Google' }).count())) problems.push('no way to start');
     if ((page.rpcCalls ?? []).some((c) => ['claim_invitation', 'my_profile'].includes(c.name))) problems.push('the public page started the portal');
   } },
-  { name: 'apply-form', path: '/apply', session: true, wait: 800, rpcs: { apply_to_join: { email: 'synthetic.applicant@example.org', isMember: false, canApply: false, application: { name: 'Synthetic', round: 'Synthetic spring round', department: 'Content Writing', appliedAt: ISO(0), consent: 'waiting', parentEmail: 'parent@example.org', stage: 'new', interview: null, times: null } } }, act: async (page, problems) => {
+  { name: 'apply-form', path: '/apply?from=xy98zw7', session: true, wait: 800, rpcs: { apply_to_join: { email: 'synthetic.applicant@example.org', isMember: false, canApply: false, application: { name: 'Synthetic', round: 'Synthetic spring round', department: 'Content Writing', appliedAt: ISO(0), consent: 'waiting', parentEmail: 'parent@example.org', stage: 'new', interview: null, times: null } } }, act: async (page, problems) => {
     await page.getByLabel('Full name').fill('Synthetic Young'); await page.getByLabel('City').fill('Synthetic City');
     if (await page.getByLabel(/^A parent/).count()) problems.push('an adult is asked for a parent');
     await page.getByLabel('Your age').selectOption('under_18'); await page.getByLabel(/^A parent/).fill('parent@example.org');
@@ -4276,7 +4279,8 @@ const scenarios = [
     await page.screenshot({ path: join(OUT, `apply-filled-${page.viewportSize().width}.png`), fullPage: true });
     await page.getByRole('button', { name: 'Send my application' }).click(); await page.waitForTimeout(400);
     const b = (page.rpcCalls ?? []).find((c) => c.name === 'apply_to_join')?.body;
-    if (b?.p_parent_email !== 'parent@example.org' || b?.p_age_band !== 'under_18' || b?.p_work_link !== null) problems.push('the application sent was ' + JSON.stringify(b));
+    if (b?.p_parent_email !== 'parent@example.org' || b?.p_age_band !== 'under_18' || b?.p_work_link !== null || b?.p_link !== 'xy98zw7') problems.push('the application sent was ' + JSON.stringify(b));
+    if ((page.rpcCalls ?? []).filter((c) => c.name === 'link_opened' && c.body.p_code === 'xy98zw7').length !== 1) problems.push('the visit was not counted once');
     if (!(await page.getByRole('heading', { name: 'Waiting for your parent or guardian' }).count())) problems.push('no word on what happens next');
   } },
   { name: 'apply-choose', path: '/apply', session: true, wait: 800, rpcs: { my_application: { email: 'synthetic.applicant@example.org', isMember: false, canApply: false, application: { name: 'Synthetic', round: 'Synthetic spring round', department: 'Content Writing', appliedAt: ISO(50), consent: 'not_needed', parentEmail: null, stage: 'shortlisted', interview: null, times: [-48, -49, -72].map((h, i) => ({ slotId: 'SLT-' + i, startsAt: ISO(h), endsAt: ISO(h - 0.5) })) } },
@@ -5151,6 +5155,20 @@ const scenarios = [
       if (!text.includes('Synthetic winter drive') || !text.includes('Goes out') || !text.includes('the portal sends it')) problems.push(`queued post wrong: ${text.slice(0, 300)}`);
       if (await dialog.getByRole('button', { name: 'Mark as published' }).count()) problems.push('a post on its way asks for a link');
     } },
+    { ...calendar, name: 'calendar-links', act: async (page, problems) => {
+      const dialog = await open(page, /Synthetic campaign launch/);
+      const box = dialog.getByRole('region', { name: 'Links that count' });
+      await box.getByText('1 sign-up from 1,240 visits').waitFor({ timeout: 3000 }).catch(() => problems.push('the totals are missing'));
+      const text = (await box.textContent()) ?? '';
+      for (const want of ['https://volunteer.projectkitab.org/p/ab12cd3', 'Coming soon', 'story’s link sticker']) if (!text.includes(want)) problems.push(`the links miss ${want}`);
+      if (await box.getByRole('button', { name: 'Link to volunteer sign-up' }).count()) problems.push('a link that exists is offered again');
+      await box.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: join(OUT, `calendar-links-box-${page.viewportSize().width}.png`) });
+      await box.getByRole('button', { name: 'Link to joining a team' }).click();
+      await page.waitForTimeout(300);
+      const body = said(page, 'make_content_link')[0] ?? {};
+      if (body.p_post_id !== 'CAL-4' || body.p_goes_to !== 'apply') problems.push(`making a link sent ${JSON.stringify(body)}`);
+    } },
     { ...calendar, name: 'calendar-unsure', act: async (page, problems) => {
       const dialog = await open(page, /Synthetic thank you/);
       if (await dialog.getByRole('button', { name: /send again|Try again/ }).count()) problems.push('an unsure post can be sent again without looking first');
@@ -5311,7 +5329,14 @@ const scenarios = [
       const account = { on: true, accountId: 'SOC-1', username: 'synthetic_insta', askedAt: ISO(50), checkedAt: ISO(5), problem: null, canCheck: true,
         days: Array.from({ length: 28 }, (_, i) => [{ day: day(-i - 1), metric: 'reach', n: 100 + ((i * 37) % 90) }, { day: day(-i - 1), metric: 'profile_views', n: 10 }, { day: day(-i - 1), metric: 'website_clicks', n: 1 }]).flat() };
       return [
-        { ...base, name: 'insights', rpcs: { social_insights: answer, record_followers: { ok: true } }, act: async (page, problems) => {
+        { ...base, name: 'insights', rpcs: { social_insights: answer, record_followers: { ok: true }, content_links: { ok: true, open: { volunteer: false, apply: true }, links: [
+          { code: 'ab12cd3', postId: 'CAL-3', title: 'Synthetic volunteers wanted', platform: 'linkedin', goesTo: 'volunteer', visits: 310, signups: 14 },
+          { code: 'cd34ef5', postId: 'CAL-4', title: 'Synthetic thank you', platform: 'instagram', goesTo: 'apply', visits: 22, signups: 1 },
+          { code: 'instagram', postId: null, title: 'Instagram profile', platform: null, goesTo: 'volunteer', visits: 95, signups: 0 },
+          { code: 'zz99zz9', postId: 'CAL-5', title: 'Synthetic quiet post', platform: 'linkedin', goesTo: 'volunteer', visits: 0, signups: 0 }] } }, act: async (page, problems) => {
+          const brings = (await page.getByRole('region', { name: 'What brings volunteers' }).textContent()) ?? '';
+          for (const want of ['14 sign-ups from 310 visits', '1 application from 22 visits', 'Instagram profile', '1 more post link has no visits']) if (!brings.includes(want)) problems.push(`what brings volunteers misses ${want}`);
+          if (brings.includes('Synthetic quiet post')) problems.push('a link nobody opened is listed');
           const summary = (await page.getByRole('region', { name: 'Summary' }).textContent()) ?? '';
           for (const want of ['4,190', '249', '1,240', '110% more']) if (!summary.includes(want)) problems.push(`the summary misses ${want}: ${summary}`);
           if ((await page.locator('.insights-col').count()) !== 9) problems.push('the chart does not show nine days');

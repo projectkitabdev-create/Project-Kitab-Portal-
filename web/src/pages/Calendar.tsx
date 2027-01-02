@@ -8,6 +8,7 @@ import { EmptyState, ErrorState } from '../components/States';
 import { PageBones } from '../components/Skeleton';
 import { Drawer } from '../components/Drawer';
 import { DriveLink } from '../components/DriveLink';
+import { PostLinks } from '../components/PostLinks';
 import { PostNumbers } from '../components/PostStats';
 import { type Account, ConnectedAccounts, type Connection, isSending, needsLook, type Picture, type PostSend, SendDetails } from '../components/PostSending';
 
@@ -388,6 +389,12 @@ function PostRecord({ p, ctx, action }: { p: Post; ctx: Context; action: Action 
       <Section title="What goes out">
         <SendDetails key={p.post_id} p={p} accounts={ctx.accounts} edit={edit && p.status === 'planned'} action={action} />
       </Section>
+
+      {p.status !== 'dropped' && (
+        <Section title="Links that count">
+          <PostLinks key={p.post_id} postId={p.post_id} platform={p.platform} edit={edit} action={action} />
+        </Section>
+      )}
 
       {p.shows_people !== 'none' && <Consent p={p} ctx={ctx} edit={edit} action={action} />}
 
