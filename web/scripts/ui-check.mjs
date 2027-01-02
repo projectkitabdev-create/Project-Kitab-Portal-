@@ -2264,7 +2264,9 @@ const scenarios = [
     const tile = page.locator('.kpi-tile').filter({ hasText: 'Finish tasks' });
     await tile.getByRole('textbox').fill('Two pieces waited on the editor.');
     await tile.getByRole('button', { name: 'Save' }).click();
-    const note = (page.rpcCalls ?? []).find((c) => c.name === 'note_member_kpi')?.body ?? {};
+    const saved = () => (page.rpcCalls ?? []).find((c) => c.name === 'note_member_kpi')?.body;
+    for (let i = 0; i < 30 && !saved(); i++) await page.waitForTimeout(100);   // the save leaves a moment after the click
+    const note = saved() ?? {};
     if (note.p_item_id !== 'MKI-1' || !note.p_note) problems.push('the note sent ' + JSON.stringify(note));
     if (await page.locator('.kpi-tile').filter({ hasText: 'Join a drive' }).getByRole('textbox').count()) problems.push('a marked KPI still takes a note');
     await page.screenshot({ path: join(OUT, `member-kpis-mine-${page.viewportSize().width}.png`), fullPage: true });
