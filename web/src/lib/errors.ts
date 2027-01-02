@@ -802,6 +802,8 @@ const MESSAGES: Record<string, string> = {
   PARTNER_LAUNCH_ITEM_REQUIRED: 'Volunteers and curriculum are always needed for a launch.',
   // Feature H: the content calendar (migration 4600).
   CONTENT_NOT_AUTHORISED: 'The content calendar is for Social Media Marketing, Content Writing, Graphic Design, Campaigns and the board.',
+  CONTENT_LINK_LEADS_INVALID: 'Choose where the link leads.',
+  CONTENT_LINK_DROPPED: 'This post was dropped, so it cannot have a link.',
   CONTENT_POST_NOT_FOUND: 'Only the post’s owner or the people who approve it can change this post.',
   CONTENT_PLATFORM_INVALID: 'Choose the platform.',
   CONTENT_PILLAR_INVALID: 'Choose the pillar.',

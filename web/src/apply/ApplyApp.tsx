@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { rpc } from '../lib/data';
 import { messageFor } from '../lib/errors';
 import { AGE_BANDS, longDate, markFromApply, slotTime, type AgeBand } from '../lib/recruitment';
+import { forgetPostLink, noticePostLink, postLink } from '../lib/postLink';
 import { currentSession, isConfigured, supabase } from '../lib/supabase';
 import { Field } from '../components/Ui';
 import '../styles/apply.css';
@@ -50,7 +51,7 @@ function Apply() {
       setOpen(o);
     } catch (e) { setError(messageFor(e, 'This page could not load. Check your connection and try again.')); }
   }, []);
-  useEffect(() => { document.title = 'Join Project Kitab'; void load(); }, [load]);
+  useEffect(() => { document.title = 'Join Project Kitab'; noticePostLink(); void load(); }, [load]);
 
   const signIn = async () => {
     markFromApply();
@@ -95,7 +96,8 @@ function Form({ open, email, onMine }: { open: NonNullable<Open>; email: string;
     setBusy(true);
     try {
       onMine(await rpc<Mine>('apply_to_join', { p_department_id: f.dept, p_name: f.name, p_city: f.city, p_age_band: f.age, p_why: f.why, p_work_link: f.link.trim() || null,
-        p_parent_email: f.age === 'under_18' ? f.parent : null, p_agree: f.agree }));
+        p_parent_email: f.age === 'under_18' ? f.parent : null, p_agree: f.agree, p_link: postLink() }));
+      forgetPostLink();
     } catch (x) { setError(messageFor(x, 'Your application could not be sent. Try again.')); setBusy(false); }
   };
   return (

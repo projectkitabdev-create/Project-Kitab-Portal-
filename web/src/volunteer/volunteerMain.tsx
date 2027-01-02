@@ -10,6 +10,7 @@ import { ParentPage } from './ParentPage';
 import { ComingSoon, SoonBlank, useComingSoon } from './ComingSoon';
 import { DrivePage } from './DrivePage';
 import { linkedDrive, wantDrive } from './driveLink';
+import { noticePostLink } from '../lib/postLink';
 import { TeamPanel, useBesideTeam } from './team';
 import { practise, stopPractice } from './server';
 import { pushForVolunteers, resyncPush } from '../lib/push';
@@ -140,6 +141,7 @@ function Door() {
 /** A parent opens /parent from an email. No account, no sign-in: the code after # is the key. */
 const forParent = location.pathname === '/parent';
 
+noticePostLink();
 pushForVolunteers();
 followTextSize();
 installChunkReload();

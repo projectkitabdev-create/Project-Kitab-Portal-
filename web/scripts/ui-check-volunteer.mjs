@@ -104,7 +104,7 @@ export function volunteerScenarios(OUT) {
     if (!url?.includes('provider=google') || !decodeURIComponent(url).includes('volunteer.localhost')) problems.push(`Google sign-in would come back to ${url}`);
   } });
 
-  both('signup', { make: () => server(null, OTHERS), act: async ({ page, problems, tap, btn, title, see, sent, shot }) => {
+  both('signup', { path: '/p/AB12CD3', make: () => server(null, OTHERS), act: async ({ page, problems, tap, btn, title, see, sent, shot }) => {
     await tap('Continue');
     await see('Enter your name'); await see('Choose Yes or No');
     await page.getByLabel('Name').fill('Synthetic <b>Volunteer</b>');
@@ -125,7 +125,10 @@ export function volunteerScenarios(OUT) {
     await page.mouse.down(); await page.waitForTimeout(1400); await page.mouse.up();
     await title('Request sent');
     const b = sent('volunteer_sign_up').pop()?.body;
-    if (b?.p_adult !== false || b?.p_phone !== null || b?.p_heard !== 'friend') problems.push('sign-up sent ' + JSON.stringify(b));
+    if (b?.p_adult !== false || b?.p_phone !== null || b?.p_heard !== 'friend' || b?.p_link !== 'ab12cd3') problems.push('sign-up sent ' + JSON.stringify(b));
+    const opened = sent('link_opened');
+    if (opened.length !== 1 || opened[0].body.p_code !== 'ab12cd3') problems.push('the post link was counted as ' + JSON.stringify(opened));
+    if (await page.evaluate(() => location.pathname !== '/' || localStorage.getItem('pk-post-link'))) problems.push('the post link is still kept after sign-up');
     await tap('Me');
     await see('Synthetic <b>Volunteer</b>', 'a name with markup is not shown as plain text');
   } });

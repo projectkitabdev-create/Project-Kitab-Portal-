@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { EmptyState, ErrorState } from '../components/States';
 import { PageBones } from '../components/Skeleton';
+import { LinkResults } from '../components/PostLinks';
 import { Numbers, SERVICES, type StatPost } from '../components/PostStats';
 import { Field, Notice, PageHeader, ViewSwitch } from '../components/Ui';
 import { formatDate, rpc, useAction, useLoad } from '../lib/data';
@@ -84,6 +85,7 @@ export function InsightsPage() {
               <Daily d={d} days={days} sends={new Set(mine.map((p) => p.sendId))} />
               <Works posts={now} />
               {ig && (ig.on || ig.canCheck) && (!account || account === ig.accountId) && <Account ig={ig} d={d} days={days} action={action} />}
+              <LinkResults days={days} />
               <Posts posts={now} />
               <Followers accounts={shownAccounts} reads={ig?.on ? ig.accountId : null} canRecord={d.canRecord} action={action} today={d.today} />
             </div>
