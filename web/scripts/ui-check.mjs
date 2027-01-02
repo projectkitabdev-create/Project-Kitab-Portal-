@@ -2037,6 +2037,8 @@ const scenarios = [
     act: async (page, problems) => {
       const asked = page.weatherAsked ?? [];
       await page.getByRole('link', { name: /^Run this drive.*Reading circle/ }).click();
+      // The list shows forecasts too, so wait for the drive's own page before reading one.
+      await page.getByRole('link', { name: 'Back to all drives' }).waitFor({ timeout: 10000 });
       const wx = page.getByRole('group', { name: 'Weather during the drive' });
       await wx.waitFor({ timeout: 5000 }).catch(() => problems.push('no forecast on the drive desk'));
       const desk = (await wx.textContent().catch(() => '')) ?? '';
@@ -2047,6 +2049,7 @@ const scenarios = [
       await calm.waitFor({ timeout: 5000 }).catch(() => problems.push('no forecast on a calm card'));
       const text = (await calm.textContent().catch(() => '')) ?? '';
       if (!text.includes('21 to 24°C, dry') || /likely|hot/i.test(text)) problems.push('the calm card says ' + text);
+      await wx.nth(1).waitFor({ timeout: 5000 }).catch(() => {});
       if (await wx.count() !== 2) problems.push(`${await wx.count()} cards show a forecast, not 2: one drive has no pin and one is ten days away`);
       const links = await page.getByRole('link', { name: 'Weather data by Open-Meteo.com' }).count();
       if (links !== 2) problems.push('the weather credit is missing');
