@@ -143,6 +143,7 @@ export default function PlaceMap({ label, pins = [], focus, full, pad = NO_PAD, 
         });
         const marker = new Marker({ element: el, anchor: 'center' }).setLngLat([mean(list, 'lng'), mean(list, 'lat')]).addTo(m);
         // After adding: MapLibre puts its own "Map marker" label on the element.
+        if (!whole) el.setAttribute('role', 'img');   // a plain div may not carry a label
         el.setAttribute('aria-label', far ? `${el.querySelector('i')!.textContent}: ${list.length} ${list.length === 1 ? 'site' : 'sites'}` : list[0].name);
         return marker;
       });

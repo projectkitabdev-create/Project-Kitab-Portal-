@@ -21,6 +21,7 @@ import { UniversityList } from './Universities';
 import { useCanSeePartners } from '../lib/access';
 import { coverUrl } from '../lib/driveCover';
 import { DriveLink } from '../components/DriveLink';
+import { DriveWeather } from '../components/DriveWeather';
 import { AddToGoogleCalendar } from '../components/GoogleCalendar';
 import { useWide } from '../lib/useWide';
 
@@ -276,6 +277,7 @@ function DriveCard({ d, now, rsvp, att, fb, count, manage, action, shifts = [], 
         {d.capacity != null && d.capacity > 0 && (
           <span className="capbar" aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, n / d.capacity)})` }} /></span>
         )}
+        <DriveWeather d={d} />
         {d.details && <p className="drive-details">{d.details}</p>}
         {state && !(goingNow && /^You’re going\.$|^You’re going, and|^You’re going\. The POC/.test(state)) && <p className="drive-state">{state}</p>}
         {goingNow && shifts.length > 0 && (
@@ -605,6 +607,7 @@ function DriveDesk({ driveId }: { driveId: string }) {
         lead={`${weekday(d.starts_at)}, ${clock(d.starts_at)} to ${clock(d.ends_at)} · ${d.location}`} />
       <Notice notice={action.notice} />
       <DrivePin d={d} action={action} />
+      <DriveWeather d={d} desk />
       {d.status !== 'open' && <p className="drive-state"><Status value={d.status} /> {d.status === 'cancelled' ? d.cancel_reason : 'Hours have been added from the register.'}</p>}
       <section className="stats" aria-label="This drive">
         <div className="stat">

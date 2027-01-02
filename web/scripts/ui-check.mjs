@@ -925,6 +925,11 @@ async function fakeRealtime(page) {
 async function mockBackend(page, { member = true, empty = [], roles = [], departments = [], tables = {}, rpcs = {}, stall = [], refuse = {}, profile = PROFILE } = {}) {
   // The map's tiles: an empty vector world, so no scenario leaves the machine. UI_REAL_TILES=1
   // fetches the real ones, for screenshots to look at.
+  // A made-up forecast: a storm at latitude 18.52, a calm day anywhere else.
+  await page.route('https://api.open-meteo.com/**', (r) => { const q = new URL(r.request().url()).searchParams; (page.weatherAsked ??= []).push(q);
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ hourly: q.get('latitude') === '18.52'
+      ? { time: ['a', 'b', 'c'], temperature_2m: [33, 35, 36], apparent_temperature: [38, 42.4, 41], precipitation: [0, 9, 7.2], precipitation_probability: [20, 80, null], weather_code: [3, 95, 61] }
+      : { time: ['a', 'b'], temperature_2m: [21, 24.4], apparent_temperature: [20, 24], precipitation: [0, 0], precipitation_probability: [5, 0], weather_code: [0, 0] } }) }); });
   if (!process.env.UI_REAL_TILES) await page.route('https://tiles.openfreemap.org/**', (route) => {
     const headers = { 'access-control-allow-origin': '*' };
     if (route.request().url().endsWith('/planet')) {
@@ -2028,6 +2033,30 @@ const scenarios = [
   } },
   // Drives: say you're going, confirm, pull out, send feedback, plan a drive.
   { name: 'drives', path: '/drives', session: true, wait: 1500 },
+  { name: 'drives-weather', path: '/drives', session: true, wait: 1500, tables: { drives: TABLES.drives.map((d) => (d.drive_id === 'DRV-3' ? d : { ...d, lat: d.drive_id === 'DRV-2' ? 28.823456 : 18.523456, lng: 73.856789 })) },
+    act: async (page, problems) => {
+      const asked = page.weatherAsked ?? [];
+      await page.getByRole('link', { name: /^Run this drive.*Reading circle/ }).click();
+      // The list shows forecasts too, so wait for the drive's own page before reading one.
+      await page.getByRole('link', { name: 'Back to all drives' }).waitFor({ timeout: 10000 });
+      const wx = page.getByRole('group', { name: 'Weather during the drive' });
+      await wx.waitFor({ timeout: 5000 }).catch(() => problems.push('no forecast on the drive desk'));
+      const desk = (await wx.textContent().catch(() => '')) ?? '';
+      for (const t of ['Thunderstorm possible', 'Heavy rain likely', 'Very hot', 'keep the books covered', '33 to 36°C, feels like 42°C, 80% chance of rain, about 16.2 mm']) if (!desk.includes(t)) problems.push('the desk does not say ' + t);
+      await page.screenshot({ path: join(OUT, `drive-weather-desk-${page.viewportSize().width}.png`) });
+      await page.getByRole('link', { name: 'Back to all drives' }).click();
+      const calm = page.locator('article', { hasText: 'Volfest helpers' }).getByRole('group', { name: 'Weather during the drive' });
+      await calm.waitFor({ timeout: 5000 }).catch(() => problems.push('no forecast on a calm card'));
+      const text = (await calm.textContent().catch(() => '')) ?? '';
+      if (!text.includes('21 to 24°C, dry') || /likely|hot/i.test(text)) problems.push('the calm card says ' + text);
+      await wx.nth(1).waitFor({ timeout: 5000 }).catch(() => {});
+      if (await wx.count() !== 2) problems.push(`${await wx.count()} cards show a forecast, not 2: one drive has no pin and one is ten days away`);
+      const links = await page.getByRole('link', { name: 'Weather data by Open-Meteo.com' }).count();
+      if (links !== 2) problems.push('the weather credit is missing');
+      if (asked.some((q) => !/^\d+\.\d\d$/.test(q.get('latitude')) || !/^\d+\.\d\d$/.test(q.get('longitude')))) problems.push('the exact pin was sent');
+      if (asked.some((q) => !/^\d{4}-\d\d-\d\dT\d\d:00$/.test(q.get('start_hour')) || q.get('end_hour') <= q.get('start_hour'))) problems.push('the hours asked for are wrong');
+      if (asked.length !== 2) problems.push(`asked ${asked.length} times, not once for each drive`);
+    } },
   // Feature B: as Content Writing's manager, accept an incoming request; fix and resend a returned one.
   { name: 'requests', path: '/requests', session: true, wait: 1500, roles: [{ roleCode: 'department_manager', departmentId: 'content_writing' }], act: async (page, problems) => {
     const incoming = (await page.getByRole('region', { name: /For your department/ }).textContent().catch(() => '')) ?? '';
@@ -5416,7 +5445,7 @@ const viewports = PHONE ? [{ w: 360, h: 740 }] : process.env.UI_SIZES ? process.
 {
   const csp = (await readFile(new URL('../public/_headers', import.meta.url), 'utf8')).match(/Content-Security-Policy: (.*)/)?.[1] ?? '';
   const dir = (name) => (csp.match(new RegExp(`(?:^|; )${name} ([^;]*)`))?.[1] ?? '').split(' ');
-  const need = { 'media-src': ['blob:', 'https://*.supabase.co'], 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co', 'https://tiles.openfreemap.org', 'https://overpass-api.de'], 'frame-src': ['https://docs.google.com', 'https://drive.google.com', 'https://www.youtube-nocookie.com'] };
+  const need = { 'media-src': ['blob:', 'https://*.supabase.co'], 'img-src': ['blob:', 'https://*.supabase.co'], 'connect-src': ['https://*.supabase.co', 'https://tiles.openfreemap.org', 'https://overpass-api.de', 'https://api.open-meteo.com'], 'frame-src': ['https://docs.google.com', 'https://drive.google.com', 'https://www.youtube-nocookie.com'] };
   const missing = Object.entries(need).flatMap(([d, vals]) => vals.filter((v) => !dir(d).includes(v)).map((v) => `${d} ${v}`));
   if (missing.length) { console.log(`FAIL _headers CSP is missing: ${missing.join(', ')} (member photos, map tiles or the Google viewer would not load)`); process.exit(1); }
   console.log('PASS _headers CSP allows member photos, map tiles and the Google viewer');

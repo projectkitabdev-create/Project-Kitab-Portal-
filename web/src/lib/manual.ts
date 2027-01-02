@@ -244,7 +244,8 @@ export const MANUAL: ManualSection[] = [
         ],
         next: [
           'When the POC marks the briefing done, you get **Your briefing** on the drive card and a notice in your Inbox.',
-          'If you are given a shift, the card shows **Your shift** (or **Backup for**) with the role and times.'
+          'If you are given a shift, the card shows **Your shift** (or **Backup for**) with the role and times.',
+          'In the week before, a drive with a map pin shows the forecast for its hours, with a warning for rain, storms or heat.'
         ]
       },
       {

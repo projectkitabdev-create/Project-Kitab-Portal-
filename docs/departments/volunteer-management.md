@@ -299,6 +299,21 @@ HR (the Complaints route covers them), and police or legal escalation (handled o
   is with HR or upheld. *Upheld, no further action* lifts the hold; the drive still does not count.
 - Reminders older than 12 months are no longer shown to anyone; nothing is deleted.
 
+## Drive weather (short spec, 2 Jan 2027; no migration)
+
+A drive with a map pin shows the forecast for its own hours, from 7 days before until it ends.
+
+- **Where:** on the drive's card for everyone, and on the drive desk, which adds what to do about a warning. Drives without a
+  pin show nothing on the card; the desk says to add one.
+- **The hours:** from one hour before the start, when people travel, to the end.
+- **Warnings (our own limits, not an official alert):** thunderstorm possible; heavy rain likely (15 mm in all, or 7.5 mm in an
+  hour); rain likely (2 mm, or 0.5 mm with a 60% chance); very hot (feels like 41°C, or 40°C measured); hot (feels like 37°C).
+- **Source:** Open-Meteo, free for non-profit sites without adverts or subscriptions, under 10,000 requests a day, no key. Its
+  terms ask for a link beside each forecast. If the portal ever carries adverts or paid subscriptions, this must be looked at again.
+- **Privacy:** the browser sends the drive's hours and its pin rounded to about 1 km. No title, name or account goes with it.
+  Open-Meteo sees the device's internet address, and keeps its logs for 90 days.
+- **Not built:** nobody is sent a notice, and the Volunteer Portal does not show it yet.
+
 ## Feedback summary (short spec, 9 Dec 2026; built in migration 6300)
 
 The drive desk's "Photos and feedback" step shows the POC and the department's managers what the people who came
