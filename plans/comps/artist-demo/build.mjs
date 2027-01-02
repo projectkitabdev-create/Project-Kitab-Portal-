@@ -38,6 +38,16 @@ fs.cpSync(path.join(web, 'public/kipo'), path.join(dist, 'kipo'), { recursive: t
 fs.mkdirSync(path.join(dist, 'brand'), { recursive: true });
 fs.copyFileSync(path.join(web, 'public/brand/wordmark.png'), path.join(dist, 'brand/wordmark.png'));
 
+// For the public copy on Cloudflare Pages (project kitab-volunteer-demo): kept out of search engines, and unable to contact anything else.
+fs.rmSync(path.join(dist, 'assets'), { recursive: true, force: true });
+fs.writeFileSync(path.join(dist, '_headers'), `/*
+  X-Robots-Tag: noindex, nofollow
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'
+`);
+
 /* The same demo as one file, ./single/index.html, to send to someone: it opens from disk with no internet. */
 const read = (f) => fs.readFileSync(path.join(dist, f), 'utf8');
 const data = (f, type) => `data:${type};base64,${fs.readFileSync(path.join(dist, f), 'base64')}`;
